@@ -194,18 +194,55 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ---------------------------------------------------------------- constants
 const CELL = 15.6, BLOCK = 12, HR = 1.8, INSET = 0.6;      // grid: block 12, road 3.6
-const COLS = 12, ROWS = 6;                                  // city blocks; railway band below
-const PL = { c0: 4, c1: 7, r0: 2, r1: 4 };                  // plaza spans these blocks
-const PLAZA = { x0: PL.c0 * CELL + HR, x1: (PL.c1 + 1) * CELL - HR, z0: PL.r0 * CELL + HR, z1: (PL.r1 + 1) * CELL - HR };
-const PCX = (PLAZA.x0 + PLAZA.x1) / 2, PCZ = (PLAZA.z0 + PLAZA.z1) / 2;
-const WORLD = { x0: -HR, x1: COLS * CELL + HR, z0: -HR, z1: 116 };
+const COLS = 16, ROWS = 10;                                  // city blocks; the City Loop railway runs round the outside
+const PCX = COLS * CELL / 2, PCZ = ROWS * CELL / 2;           // the market square sits at the exact centre
+const PLAZA = { x0: PCX - 29.4, x1: PCX + 29.4, z0: PCZ - 21.6, z1: PCZ + 21.6 };
+const LOOP_A_OFF = 8.8, LOOP_B_OFF = 14.4, LOOP_R = 16;      // inner (passenger) + outer (goods) loop: offset from city edge, corner radius
+const WORLD = { x0: -HR - 22.2, x1: COLS * CELL + HR + 22.2, z0: -HR - 22.2, z1: ROWS * CELL + HR + 22.2 };
 const RAIL_Z0 = ROWS * CELL + HR;                           // 95.4
-const TRACK_A = 104.2, TRACK_B = 109.8;
-const STATION = { x0: PLAZA.x0, x1: PLAZA.x1, z0: RAIL_Z0, z1: 102.6 };
-const ST_DOOR = { x: PCX, z: RAIL_Z0 + 0.6 }, ST_INNER = { x: PCX, z: 99.8 };
-const CANAL = { x0: 11 * CELL + HR + 8, x1: 11 * CELL + HR + 12, z0: WORLD.z0, z1: 5 * CELL + HR + BLOCK };
+const STATION = { x0: PLAZA.x0, x1: PLAZA.x1, z0: RAIL_Z0, z1: RAIL_Z0 + 7.2 };
+const CANAL = { x0: 197.2, x1: 201.2, z0: -HR, z1: ROWS * CELL - HR };
 const CANAL_CX = (CANAL.x0 + CANAL.x1) / 2;
 const WATER_Y = -1.1;
+// ---- the City Loop: a rounded-rectangle railway around the whole city
+function makeLoop(off, r) {
+  const x0 = -HR - off, x1 = COLS * CELL + HR + off, z0 = -HR - off, z1 = RAIL_Z0 + off;
+  const segs = []; let L = 0;
+  const line = (ax, az, bx, bz) => { const len = Math.hypot(bx - ax, bz - az); segs.push({ line: true, ax, az, dx: (bx - ax) / len, dz: (bz - az) / len, len, s0: L }); L += len; };
+  const arc = (cx, cz, phi0) => { const len = r * Math.PI / 2; segs.push({ line: false, cx, cz, phi0, len, s0: L }); L += len; };
+  line(x0 + r, z1, x1 - r, z1); arc(x1 - r, z1 - r, Math.PI / 2);      // south straight (eastbound), SE curve
+  line(x1, z1 - r, x1, z0 + r); arc(x1 - r, z0 + r, 0);                // east side, NE curve
+  line(x1 - r, z0, x0 + r, z0); arc(x0 + r, z0 + r, -Math.PI / 2);     // north side, NW curve
+  line(x0, z0 + r, x0, z1 - r); arc(x0 + r, z1 - r, -Math.PI);         // west side, SW curve
+  const at = (s, o = {}) => {
+    s = ((s % L) + L) % L; let g = segs[segs.length - 1];
+    for (const q of segs) if (s < q.s0 + q.len) { g = q; break; }
+    const t = s - g.s0;
+    if (g.line) { o.x = g.ax + g.dx * t; o.z = g.az + g.dz * t; o.dx = g.dx; o.dz = g.dz; }
+    else { const ph = g.phi0 - t / r; o.x = g.cx + r * Math.cos(ph); o.z = g.cz + r * Math.sin(ph); o.dx = Math.sin(ph); o.dz = -Math.cos(ph); }
+    return o;
+  };
+  const project = (x, z) => { let best = 0, bd = Infinity; for (let s = 0; s < L; s += 0.25) { const p = at(s), d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; best = s; } } return best; };
+  return { segs, L, at, project };
+}
+const pathA = makeLoop(LOOP_A_OFF, LOOP_R), pathB = makeLoop(LOOP_B_OFF, LOOP_R + LOOP_B_OFF - LOOP_A_OFF);
+// stations sit between the city edge and the inner track. u runs along the platform, w inward from the track edge
+function mkStation(key, name, axis, edge, sgn, uc, half) {
+  const st = { key, name, axis, edge, sgn, uc, half };
+  const w1 = edge + sgn * 7.2;
+  if (axis === 'x') { Object.assign(st, { x0: uc - half, x1: uc + half, z0: Math.min(edge, w1), z1: Math.max(edge, w1), inward: { x: 0, z: sgn } }); }
+  else { Object.assign(st, { z0: uc - half, z1: uc + half, x0: Math.min(edge, w1), x1: Math.max(edge, w1), inward: { x: sgn, z: 0 } }); }
+  st.cx = (st.x0 + st.x1) / 2; st.cz = (st.z0 + st.z1) / 2;
+  st.P = (u, w) => axis === 'x' ? { x: u, z: edge + sgn * w } : { x: edge + sgn * w, z: u };
+  st.door = st.P(uc, 6.6); st.inner = st.P(uc, 2.8);
+  const tp = st.P(uc, -1.6); st.s = pathA.project(tp.x, tp.z);
+  return st;
+}
+const STATIONS = [
+  mkStation('central', 'Central Station', 'x', RAIL_Z0 + 7.2, -1, PCX, (PLAZA.x1 - PLAZA.x0) / 2),
+  mkStation('north', 'Northgate', 'x', -HR - 7.2, 1, PCX, 22),
+  mkStation('wharf', 'Wharf Road', 'z', COLS * CELL + HR + 7.2, -1, PCZ, 22),
+];
 const LAT = 51.5072, LON = -0.1276;                         // London, for sun + weather
 const ACCENT = '#E8A33D';
 const UNIT_M = 2.5;                                         // 1 world unit ≈ 2.5 m
@@ -219,7 +256,7 @@ const CAR_COLORS = ['#c94c4c','#3f6fb5','#e8e4dc','#3c3f44','#7a8b99','#2f6b4f',
 const FIRST = ['Ava','Ben','Chloe','Dev','Ella','Finn','Grace','Hugo','Isla','Jack','Kemi','Leo','Maya','Noah','Olive','Priya','Quinn','Rosa','Sam','Tara','Umar','Vera','Will','Xena','Yusuf','Zara','Amir','Bea','Cal','Dina','Eli','Fern','Gus','Hana','Ivan','Jade','Kai','Lola','Milo','Nia','Owen','Pia','Raj','Sofia','Theo','Uma','Vik','Wren'];
 const LAST = ['Adams','Begum','Clarke','Davies','Evans','Fischer','Green','Hughes','Iqbal','Jones','Khan','Lewis','Moore','Nowak','Okafor','Patel','Quinn','Reid','Singh','Taylor','Usman','Vance','Walsh','Young','Zhou','Murphy','Ali','Brown','Chen','Doyle'];
 const H_STREETS = ['Kings Road','Mill Street','Market Street','Union Street','Albion Street','Canal Street','Station Road'];
-const V_STREETS = ['West End','Elm Street','Chapel Street','Bridge Street','High Street','Queen Street','Church Street','Albert Street','Victoria Street','Bank Street','Mill Lane','Wharf Street','Towpath Lane'];
+const V_STREETS = ['West End','Elm Street','Chapel Street','Bridge Street','High Street','Queen Street','Church Street','Albert Street','Victoria Street','Bank Street','Mill Lane','Wharf Street','Towpath Lane','Dock Road','Foundry Lane','Gasworks Road','East End'];
 const BIZ = ['Studio','Offices','Bank','Agency','Design Co','Law Firm','Labs','Print Works','Clinic','Bakery','Library','Tech Hub'];
 
 // ---------------------------------------------------------------- utils
@@ -231,6 +268,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = t => t * t * (3 - 2 * t);
 const pad = n => String(n).padStart(2, '0');
+const mod = (a, n) => ((a % n) + n) % n;
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0), _col = new THREE.Color();
 const HIDE = new THREE.Matrix4().makeTranslation(0, -500, 0);
 function shade(hex, amt) { const c = new THREE.Color(hex); const hsl = {}; c.getHSL(hsl); c.setHSL(hsl.h, hsl.s, clamp(hsl.l + amt, 0, 1)); return '#' + c.getHexString(); }
@@ -244,17 +282,17 @@ renderer.setSize(innerWidth, innerHeight, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = 1.06;
 renderer.localClippingEnabled = true;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#ece7df');
 scene.fog = new THREE.Fog('#ece7df', 300, 700);
-const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.5, 1500);
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 1.5, 3000);
 const controls = new MapControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08;
-controls.minDistance = 10; controls.maxDistance = 280;
-controls.minPolarAngle = 0.12; controls.maxPolarAngle = 1.28;
+controls.minDistance = 10; controls.maxDistance = 430;
+controls.minPolarAngle = 0.12; controls.maxPolarAngle = 1.42;
 controls.zoomToCursor = true; controls.screenSpacePanning = false;
 
 const hemi = new THREE.HemisphereLight('#fff6ea', '#c9bfae', 1.25); scene.add(hemi);
@@ -411,63 +449,286 @@ const factories = [], homes = [], workplaces = [], pickables = [];
   mk(WORLD.x0, CANAL.x0, WORLD.z0, WORLD.z1);
   mk(CANAL.x1, WORLD.x1, WORLD.z0, WORLD.z1);
   mk(CANAL.x0, CANAL.x1, CANAL.z1, WORLD.z1);
+  mk(CANAL.x0, CANAL.x1, WORLD.z0, CANAL.z0);
   const bed = new THREE.Mesh(new THREE.BoxGeometry(CANAL.x1 - CANAL.x0, 0.6, CANAL.z1 - CANAL.z0), clay({ color: '#3d4640' }));
   bed.position.set(CANAL_CX, -1.9, (CANAL.z0 + CANAL.z1) / 2); scene.add(bed);
   const water = new THREE.Mesh(new THREE.PlaneGeometry(CANAL.x1 - CANAL.x0, CANAL.z1 - CANAL.z0), M.water);
   water.rotation.x = -Math.PI / 2; water.position.set(CANAL_CX, WATER_Y, (CANAL.z0 + CANAL.z1) / 2); water.receiveShadow = true; scene.add(water);
 })();
 
-// ---- block rectangles (walkable sidewalk rings)
-const PARKS = new Set(['1,2', '9,4', '10,0']);
-function blockType(c, r) {
-  if (c >= PL.c0 && c <= PL.c1 && r >= PL.r0 && r <= PL.r1) return 'plaza';
-  if (c === 11) return 'canal';
-  if (PARKS.has(c + ',' + r)) return 'park';
-  if (c >= 3 && c <= 8) return 'commercial';
-  return 'residential';
+/* ---- sky: a gradient dome with a sun glow, and stars at night */
+const sky = new THREE.Mesh(new THREE.SphereGeometry(2400, 48, 24), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() }, sunAmt: { value: 1 }, stars: { value: 0 } },
+  vertexShader: `varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform vec3 top, horizon, sunCol, sunDir; uniform float sunAmt, stars; varying vec3 vDir;
+    float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 45.164))) * 43758.5453); }
+    void main() {
+      vec3 d = normalize(vDir); float h = d.y;
+      vec3 col = mix(horizon, top, pow(clamp(h, 0.0, 1.0), 0.27));
+      float s = max(dot(d, normalize(sunDir)), 0.0);
+      col += sunCol * (pow(s, 5.0) * 0.22 + pow(s, 60.0) * 0.5 + smoothstep(0.9990, 0.9995, s) * 1.6) * sunAmt;
+      if (stars > 0.0) { vec3 q = floor(d * 380.0); col += vec3(step(0.9972, hash(q)) * smoothstep(0.02, 0.25, h) * stars * (0.5 + 0.5 * hash(q + 7.0))); }
+      gl_FragColor = vec4(col, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`
+}));
+sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky); scene.background = null;
+
+/* ---- countryside: a patchwork of fields and hedgerows, copses, and low hills fading into the haze */
+{
+  const SZ = 2600, cx = PCX, cz = PCZ, px = 2048, cv = document.createElement('canvas'); cv.width = cv.height = px;
+  const g = cv.getContext('2d'), fr = mulberry32(77), FC = ['#a3bf82', '#adc488', '#9ab77c', '#bcc993', '#cdc994', '#b0bc84', '#a2bd86', '#c4b98a', '#98b07a'];
+  g.fillStyle = '#a3bf82'; g.fillRect(0, 0, px, px);
+  const cell = 30, n = Math.ceil(px / cell) + 1, jit = (i, j) => { const r = mulberry32(i * 9173 + j * 131 + 5); return [i * cell + (r() - 0.5) * cell * 0.7, j * cell + (r() - 0.5) * cell * 0.7]; };
+  for (let j = -1; j < n; j++) for (let i = -1; i < n; i++) {
+    const a = jit(i, j), b = jit(i + 1, j), c = jit(i + 1, j + 1), d = jit(i, j + 1);
+    g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(...c); g.lineTo(...d); g.closePath();
+    g.fillStyle = FC[Math.floor(fr() * FC.length)]; g.fill();
+    g.strokeStyle = 'rgba(88,120,70,0.55)'; g.lineWidth = 1.1; g.stroke();
+    if (fr() < 0.25) { g.save(); g.clip(); g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 1; for (let k = -cell; k < cell * 2; k += 3) { g.beginPath(); g.moveTo(a[0] + k, a[1] - cell); g.lineTo(a[0] + k + cell, a[1] + cell * 2); g.stroke(); } g.restore(); }
+  }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  // the fields surround the city with a hole cut for it, so they never overlap the city ground or cover the canal
+  const fs = new THREE.Shape([new THREE.Vector2(cx - SZ / 2, -(cz - SZ / 2)), new THREE.Vector2(cx + SZ / 2, -(cz - SZ / 2)), new THREE.Vector2(cx + SZ / 2, -(cz + SZ / 2)), new THREE.Vector2(cx - SZ / 2, -(cz + SZ / 2))]);
+  fs.holes.push(new THREE.Path([new THREE.Vector2(WORLD.x0 + 0.4, -(WORLD.z0 + 0.4)), new THREE.Vector2(WORLD.x0 + 0.4, -(WORLD.z1 - 0.4)), new THREE.Vector2(WORLD.x1 - 0.4, -(WORLD.z1 - 0.4)), new THREE.Vector2(WORLD.x1 - 0.4, -(WORLD.z0 + 0.4))]));
+  tex.repeat.set(1 / SZ, 1 / SZ); tex.offset.set(-(cx - SZ / 2) / SZ, (cz + SZ / 2) / SZ);
+  const fields = new THREE.Mesh(new THREE.ShapeGeometry(fs), new THREE.MeshLambertMaterial({ map: tex }));
+  fields.rotation.x = -Math.PI / 2; fields.position.y = -0.25; fields.receiveShadow = true; scene.add(fields);
+  const ctrees = [], tr = mulberry32(99), TG = ['#5f8f4c', '#6c9e52', '#557f45', '#7aa85c', '#4f7a42'];
+  const outside = (x, z) => x < WORLD.x0 - 4 || x > WORLD.x1 + 4 || z < WORLD.z0 - 4 || z > WORLD.z1 + 4;
+  for (let k = 0; k < 90; k++) {
+    const a = tr() * Math.PI * 2, r = 190 + tr() * 330, ox = cx + Math.cos(a) * r * 1.15, oz = cz + Math.sin(a) * r;
+    for (let m = 0, cnt = 4 + Math.floor(tr() * 12); m < cnt; m++) { const x = ox + (tr() - 0.5) * 30, z = oz + (tr() - 0.5) * 30; if (outside(x, z)) ctrees.push({ x, z, y: -0.3, sx: 1.6 + tr() * 1.6, ry: tr() * 3, color: TG[Math.floor(tr() * TG.length)] }); }
+  }
+  for (let k = 0; k < 260; k++) { const x = cx + (tr() - 0.5) * 900, z = cz + (tr() - 0.5) * 700; if (outside(x, z)) ctrees.push({ x, z, y: -0.3, sx: 1.2 + tr() * 1.2, ry: tr() * 3, color: TG[Math.floor(tr() * TG.length)] }); }
+  const crown = new THREE.IcosahedronGeometry(1.0, 0); crown.scale(1, 1.15, 1); crown.translate(0, 1.6, 0);
+  const trunk = new THREE.CylinderGeometry(0.12, 0.16, 0.8, 5); trunk.translate(0, 0.4, 0);
+  instanced(mergeGeometries([colorize(trunk.toNonIndexed(), '#6b4f3a'), colorize(crown.toNonIndexed(), '#ffffff')].map(gg => { gg.deleteAttribute('uv'); return gg; })), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), ctrees, false, true);
+  const hills = new THREE.RingGeometry(380, 1300, 180, 16), hp = hills.attributes.position;
+  for (let i = 0; i < hp.count; i++) {
+    const x = hp.getX(i), y = hp.getY(i), r = Math.hypot(x, y), a = Math.atan2(y, x), t = clamp((r - 380) / 520, 0, 1);
+    hp.setZ(i, t * t * (46 + Math.sin(a * 3 + 1) * 24 + Math.sin(a * 7 + 2) * 12 + Math.sin(a * 13) * 6 + Math.sin(r * 0.02 + a * 5) * 8));
+  }
+  hills.computeVertexNormals();
+  const hillM = new THREE.Mesh(hills, new THREE.MeshLambertMaterial({ color: '#97b37f', flatShading: true }));
+  hillM.rotation.x = -Math.PI / 2; hillM.position.set(cx, -1.4, cz); scene.add(hillM);
 }
-const rects = [];
-for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-  const t = blockType(c, r); if (t === 'plaza') continue;
-  const x0 = c * CELL + HR, z0 = r * CELL + HR;
-  rects.push({ c, r, type: t, x0, x1: x0 + (t === 'canal' ? 8 : BLOCK), z0, z1: z0 + BLOCK, top: 0.18, nodes: [], free: false });
+
+/* ===================================================================== STREETS — an organic old town around the square
+   Streets are drawn as polylines (radials, a cathedral ring, boulevards, the old wall road). Their crossings become
+   junctions; the faces between them become irregular perimeter blocks with courtyards. */
+const CW = COLS * CELL, CH = ROWS * CELL;                               // wall road centrelines: x 0..CW, z 0..CH
+const PRX0 = PLAZA.x0 - HR, PRX1 = PLAZA.x1 + HR, PRZ0 = PLAZA.z0 - HR, PRZ1 = PLAZA.z1 + HR;
+const nzr = mulberry32(4242);
+const polys = [];
+const addStreet = (name, pts, closed = false) => polys.push({ name, pts, closed });
+function wobbly(ax, az, bx, bz, amp, step = 13) {
+  const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), px = -dz / L, pz = dx / L, n = Math.max(1, Math.round(L / step)), ph = nzr() * 6, ph2 = nzr() * 6, pts = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, w = (Math.sin(t * 3.1 + ph) * 0.7 + Math.sin(t * 7.3 + ph2) * 0.3) * amp * Math.sin(Math.PI * t); pts.push({ x: ax + dx * t + px * w, z: az + dz * t + pz * w }); }
+  return pts;
+}
+// the old wall road around the edge, and the square
+addStreet('North Wall', [{ x: 0, z: 0 }, { x: CW, z: 0 }]); addStreet('East Wall', [{ x: CW, z: 0 }, { x: CW, z: CH }]);
+addStreet('Station Parade', [{ x: CW, z: CH }, { x: 0, z: CH }]); addStreet('West Wall', [{ x: 0, z: CH }, { x: 0, z: 0 }]);
+addStreet('Market Square', [{ x: PRX0, z: PRZ0 }, { x: PRX1, z: PRZ0 }, { x: PRX1, z: PRZ1 }, { x: PRX0, z: PRZ1 }], true);
+// cathedral ring: a wobbly superellipse
+{ const pts = [], ph = nzr() * 6, n = 30; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), r = 1 + Math.sin(a * 3 + ph) * 0.035; pts.push({ x: PCX + Math.sign(c) * Math.abs(c) ** (2 / 3) * 64 * r, z: PCZ + Math.sign(s) * Math.abs(s) ** (2 / 3) * 46 * r }); } addStreet('Cathedral Ring', pts, true); }
+// radials from the square: mid-sides (straight out to the three stations + west gate) and corners
+addStreet('Northgate Street', wobbly(PCX, PRZ0, PCX, 0, 3));
+addStreet('Station Street', [{ x: PCX, z: PRZ1 }, { x: PCX, z: CH }]);
+addStreet('Westgate', wobbly(PRX0, PCZ, 0, PCZ, 5));
+addStreet('Wharf Street', wobbly(PRX1, PCZ, CW, PCZ, 5));
+const diagEnd = (x, z, dx, dz) => { const t = Math.min(dz < 0 ? z / -dz : (CH - z) / dz, dx < 0 ? x / -dx : (CW - x) / dx); return [x + dx * t, z + dz * t]; };
+for (const [name, x, z, dx, dz] of [['Abbots Way', PRX0, PRZ0, -1, -0.75], ['Bridge Street', PRX1, PRZ0, 1, -0.75], ['Mill Lane', PRX0, PRZ1, -1, 0.75], ['Canal Street', PRX1, PRZ1, 1, 0.75]]) {
+  const [ex, ez] = diagEnd(x, z, dx, dz); addStreet(name, wobbly(x, z, ex, ez, 5));
+}
+// secondary radials start inside the ring (the stub is pruned) and run out to the wall
+for (const [name, sx, sz, ex, ez] of [
+  ['Chapel Street', PCX - 20, PCZ - 30, PCX - 34, 0], ['Bell Street', PCX + 20, PCZ - 30, PCX + 34, 0],
+  ['Glove Lane', PCX - 20, PCZ + 30, PCX - 34, CH], ['Tanners Row', PCX + 20, PCZ + 30, PCX + 34, CH],
+  ['Weavers Way', PCX - 56, PCZ - 14, 0, PCZ - 40], ['Salt Street', PCX - 56, PCZ + 14, 0, PCZ + 40],
+  ['Rope Walk', PCX + 56, PCZ - 14, CW, PCZ - 40], ['Coopers Lane', PCX + 56, PCZ + 14, CW, PCZ + 40]]) addStreet(name, wobbly(sx, sz, ex, ez, 4));
+// outer boulevards
+addStreet('Linden Avenue', wobbly(36, 0, 34, CH, 6));
+addStreet('Dock Road', wobbly(224, 0, 222, CH, 5));
+
+/* ---- polylines -> planar road graph */
+function segInt(a, b, c, d) {
+  const rx = b.x - a.x, rz = b.z - a.z, sx = d.x - c.x, sz = d.z - c.z, den = rx * sz - rz * sx;
+  if (Math.abs(den) < 1e-9) return null;
+  const t = ((c.x - a.x) * sz - (c.z - a.z) * sx) / den, u = ((c.x - a.x) * rz - (c.z - a.z) * rx) / den;
+  return (t >= -1e-6 && t <= 1 + 1e-6 && u >= -1e-6 && u <= 1 + 1e-6) ? { t, u } : null;
+}
+const cnodes = [], ELEN = new Map(), ENAME = new Map();
+{
+  const raw = [], rawId = p => (raw.push({ x: p.x, z: p.z }), raw.length - 1), segs = [];
+  polys.forEach((P, pi) => { P.ids = P.pts.map(rawId); const n = P.pts.length, m = P.closed ? n : n - 1; for (let i = 0; i < m; i++) segs.push({ pi, i, a: P.pts[i], b: P.pts[(i + 1) % n], cuts: [] }); });
+  for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+    const A = segs[i], B = segs[j];
+    if (A.pi === B.pi) { const n = polys[A.pi].pts.length, d = Math.abs(A.i - B.i); if (d <= 1 || (polys[A.pi].closed && d === n - 1)) continue; }
+    const r = segInt(A.a, A.b, B.a, B.b); if (!r) continue;
+    const p = { x: A.a.x + (A.b.x - A.a.x) * r.t, z: A.a.z + (A.b.z - A.a.z) * r.t }, id = rawId(p);
+    A.cuts.push({ t: r.t, id }); B.cuts.push({ t: r.u, id });
+  }
+  const rawEdges = [];
+  for (const S of segs) {
+    const P = polys[S.pi], list = [{ t: 0, id: P.ids[S.i] }, ...S.cuts, { t: 1, id: P.ids[(S.i + 1) % P.pts.length] }].sort((a, b) => a.t - b.t);
+    for (let k = 0; k + 1 < list.length; k++) rawEdges.push([list[k].id, list[k + 1].id, P.name]);
+  }
+  // merge points closer than 4.5
+  const par = raw.map((_, i) => i), find = i => par[i] === i ? i : (par[i] = find(par[i]));
+  for (let i = 0; i < raw.length; i++) for (let j = i + 1; j < raw.length; j++) if (Math.abs(raw[i].x - raw[j].x) < 4.5 && Math.hypot(raw[i].x - raw[j].x, raw[i].z - raw[j].z) < 4.5) par[find(j)] = find(i);
+  const G = new Map(); // root -> {x,z,n,adj:Map(nb->name)}
+  raw.forEach((p, i) => { const r = find(i); let g = G.get(r); if (!g) G.set(r, g = { x: 0, z: 0, n: 0, adj: new Map(), alive: true }); g.x += p.x; g.z += p.z; g.n++; });
+  for (const g of G.values()) { g.x /= g.n; g.z /= g.n; if (Math.abs(g.x) < 1) g.x = 0; if (Math.abs(g.x - CW) < 1) g.x = CW; if (Math.abs(g.z) < 1) g.z = 0; if (Math.abs(g.z - CH) < 1) g.z = CH; }
+  for (const [a, b, name] of rawEdges) { const A = find(a), B = find(b); if (A === B) continue; G.get(A).adj.set(B, name); G.get(B).adj.set(A, name); }
+  const kill = k => { const g = G.get(k); g.alive = false; for (const nb of g.adj.keys()) G.get(nb).adj.delete(k); g.adj.clear(); };
+  for (const [k, g] of G) if (g.x < -0.5 || g.x > CW + 0.5 || g.z < -0.5 || g.z > CH + 0.5 || (g.x > PRX0 + 0.5 && g.x < PRX1 - 0.5 && g.z > PRZ0 + 0.5 && g.z < PRZ1 - 0.5)) kill(k);
+  // splice out a degree-2 node, joining its neighbours
+  const splice = k => { const g = G.get(k), [[a, na], [b]] = [...g.adj]; kill(k); if (!G.get(a).adj.has(b)) { G.get(a).adj.set(b, na); G.get(b).adj.set(a, na); } };
+  for (let pass = 0, changed = true; changed && pass < 50; pass++) {
+    changed = false;
+    for (const [k, g] of G) {
+      if (!g.alive) continue;
+      const deg = g.adj.size;
+      if (deg <= 1) { kill(k); changed = true; continue; }
+      const inCanal = g.x > CANAL.x0 - 3 && g.x < CANAL.x1 + 3;
+      if (deg === 2) {
+        const [a, b] = [...g.adj.keys()].map(i => G.get(i)), la = Math.hypot(a.x - g.x, a.z - g.z), lb = Math.hypot(b.x - g.x, b.z - g.z);
+        const turn = Math.abs(Math.atan2((a.x - g.x) * (b.z - g.z) - (a.z - g.z) * (b.x - g.x), (a.x - g.x) * (b.x - g.x) + (a.z - g.z) * (b.z - g.z)));
+        if (inCanal || la < 9 || lb < 9 || turn > Math.PI - 0.09) { splice(k); changed = true; continue; }
+      } else if (inCanal) g.x = g.x < CANAL_CX ? CANAL.x0 - 3 : CANAL.x1 + 3;
+    }
+  }
+  const ids = new Map();
+  for (const [k, g] of G) if (g.alive) { ids.set(k, cnodes.length); cnodes.push({ id: cnodes.length, x: g.x, z: g.z, adj: [], signal: false, lock: null, off: 0, phase: {} }); }
+  for (const [k, g] of G) if (g.alive) for (const [nb, name] of g.adj) { const a = ids.get(k), b = ids.get(nb); cnodes[a].adj.push(b); ENAME.set(a * 1000 + b, name); ELEN.set(a * 1000 + b, Math.hypot(cnodes[a].x - cnodes[b].x, cnodes[a].z - cnodes[b].z)); }
+}
+for (const n of cnodes) {
+  n.deg = n.adj.length; n.boundary = n.x < 0.5 || n.x > CW - 0.5 || n.z < 0.5 || n.z > CH - 0.5;
+  n.signal = n.deg >= 3; n.off = ((n.id * 7) % 16) * 0.9;
+  const dirs = n.adj.map(b => Math.atan2(cnodes[b].z - n.z, cnodes[b].x - n.x));
+  let axis = dirs[0], bc = 2; for (let i = 0; i < dirs.length; i++) for (let j = i + 1; j < dirs.length; j++) { const c = Math.cos(dirs[i] - dirs[j]); if (c < bc) { bc = c; axis = dirs[i]; } }
+  n.adj.forEach((b, i) => n.phase[b] = Math.abs(Math.cos(dirs[i] - axis)) >= 0.72 ? 0 : 1);
+}
+const edgeLen = (a, b) => ELEN.get(a * 1000 + b);
+const roadExists = (a, b) => cnodes[a] && cnodes[a].adj.includes(b);
+const isBoundary = n => n.boundary;
+const carSegs = []; for (const A of cnodes) for (const b of A.adj) if (A.id < b) carSegs.push({ a: A.id, b, A, B: cnodes[b], name: ENAME.get(A.id * 1000 + b) });
+let simT = 0;
+function sig(nodeId, ph) {
+  const n = cnodes[nodeId]; if (!n || !n.signal) return 'green';
+  const t = ((simT + n.off) % 16 + 16) % 16;
+  if (ph === 0) return t < 6.5 ? 'green' : t < 8 ? 'amber' : 'red';
+  return t < 8 ? 'red' : t < 14.5 ? 'green' : 'amber';
+}
+function distSeg(x, z, A, B) { const dx = B.x - A.x, dz = B.z - A.z, t = clamp(((x - A.x) * dx + (z - A.z) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(A.x + dx * t - x, A.z + dz * t - z); }
+function nearestStreet(x, z) { let best = 'Street', bd = Infinity; for (const s of carSegs) { const d = distSeg(x, z, s.A, s.B); if (d < bd) { bd = d; best = s.name; } } return best; }
+
+/* ---- faces of the road graph -> blocks */
+const polyArea = P => { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p.x * q.z - q.x * p.z; } return a / 2; };
+const centroid = P => { let x = 0, z = 0; for (const p of P) { x += p.x; z += p.z; } return { x: x / P.length, z: z / P.length }; };
+function pip(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; }
+function inset(P, d) {   // P has positive area (interior on the left of each edge)
+  const n = P.length, out = [];
+  for (let i = 0; i < n; i++) {
+    const a = P[(i - 1 + n) % n], b = P[i], c = P[(i + 1) % n];
+    let l1 = Math.hypot(b.x - a.x, b.z - a.z), l2 = Math.hypot(c.x - b.x, c.z - b.z);
+    const n1x = -(b.z - a.z) / l1, n1z = (b.x - a.x) / l1, n2x = -(c.z - b.z) / l2, n2z = (c.x - b.x) / l2;
+    const k = d / Math.max(1 + n1x * n2x + n1z * n2z, 0.3);
+    out.push({ x: b.x + (n1x + n2x) * k, z: b.z + (n1z + n2z) * k });
+  }
+  return out;
+}
+const insetOK = (P, Q) => polyArea(Q) > 4 && P.every((p, i) => { const q = P[(i + 1) % P.length], a = Q[i], b = Q[(i + 1) % Q.length]; return (q.x - p.x) * (b.x - a.x) + (q.z - p.z) * (b.z - a.z) > 0; });
+function simplify(P, ang, minLen) {
+  const Q = P.slice();
+  for (let changed = true; changed && Q.length > 3;) {
+    changed = false;
+    for (let i = 0; i < Q.length; i++) {
+      const a = Q[(i - 1 + Q.length) % Q.length], b = Q[i], c = Q[(i + 1) % Q.length];
+      const t = Math.atan2((b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x), (b.x - a.x) * (c.x - b.x) + (b.z - a.z) * (c.z - b.z));
+      if (Math.abs(t) < ang || Math.hypot(b.x - a.x, b.z - a.z) < minLen) { Q.splice(i, 1); changed = true; break; }
+    }
+  }
+  return Q;
+}
+function clipX(P, x, keepLess) {
+  const out = [];
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length], ia = keepLess ? a.x <= x : a.x >= x, ib = keepLess ? b.x <= x : b.x >= x;
+    if (ia) out.push(a);
+    if (ia !== ib) { const t = (x - a.x) / (b.x - a.x); out.push({ x, z: a.z + (b.z - a.z) * t }); }
+  }
+  return out;
+}
+const faces = [];
+{
+  const ang = (n, b) => Math.atan2(cnodes[b].z - n.z, cnodes[b].x - n.x);
+  for (const n of cnodes) n.sorted = n.adj.slice().sort((p, q) => ang(n, p) - ang(n, q));
+  const seen = new Set();
+  for (const A of cnodes) for (const b of A.adj) {
+    if (seen.has(A.id * 1000 + b)) continue;
+    const cyc = []; let u = A.id, v = b, guard = 0;
+    do { seen.add(u * 1000 + v); cyc.push({ x: cnodes[u].x, z: cnodes[u].z }); const V = cnodes[v], i = V.sorted.indexOf(u), w = V.sorted[(i - 1 + V.sorted.length) % V.sorted.length]; u = v; v = w; }
+    while (!(u === A.id && v === b) && guard++ < 500);
+    faces.push(cyc);
+  }
+}
+const plazaFace = faces.filter(f => pip(f, PCX, PCZ)).sort((p, q) => Math.abs(polyArea(p)) - Math.abs(polyArea(q)))[0];
+const faceSign = Math.sign(polyArea(plazaFace));
+const blocks = [];
+for (let f of faces) {
+  if (f === plazaFace || Math.sign(polyArea(f)) !== faceSign || Math.abs(polyArea(f)) < 60) continue;
+  if (faceSign < 0) f = f.slice().reverse();
+  f = simplify(f, 0.03, 0.5);
+  const F = inset(f, HR); if (!insetOK(f, F)) continue;
+  const xs = F.map(p => p.x), parts = (Math.min(...xs) < CANAL.x1 && Math.max(...xs) > CANAL.x0) ? [clipX(F, CANAL.x0, true), clipX(F, CANAL.x1, false)] : [F];
+  for (let P of parts) {
+    if (P.length < 3) continue; P = simplify(P, 0.12, 1.2);
+    if (P.length < 3 || polyArea(P) < 30) continue;
+    const ring = inset(P, INSET); if (!insetOK(P, ring)) continue;
+    const c = centroid(P), canalEdges = P.map((p, i) => { const q = P[(i + 1) % P.length]; return Math.abs(p.x - q.x) < 0.01 && (Math.abs(p.x - CANAL.x0) < 0.01 || Math.abs(p.x - CANAL.x1) < 0.01); });
+    blocks.push({ foot: P, ring, cx: c.x, cz: c.z, area: polyArea(P), canalEdges, nodes: [], free: false, top: 0.18, streets: P.map((p, i) => { const q = P[(i + 1) % P.length]; return nearestStreet((p.x + q.x) / 2, (p.z + q.z) / 2); }) });
+  }
+}
+// block types: town houses inside the ring, mills/warehouses on the canal, parks, terraces outside
+{
+  const parks = [];
+  const order = blocks.map((b, i) => i).sort((a, b) => ((a * 7919) % 97) - ((b * 7919) % 97));
+  for (const i of order) {
+    const b = blocks[i], e = ((b.cx - PCX) / 64) ** 2 + ((b.cz - PCZ) / 46) ** 2;
+    if (b.canalEdges.some(Boolean)) b.type = b.cx < CANAL_CX ? 'mill' : 'warehouse';
+    else if (e < 1) b.type = 'commercial';
+    else if (b.area > 350 && b.area < 1500 && parks.length < 4 && parks.every(p => Math.hypot(p.cx - b.cx, p.cz - b.cz) > 70)) { b.type = 'park'; parks.push(b); }
+    else b.type = b.cx > CANAL.x1 ? 'wharf' : 'residential';
+    let li = 0; b.foot.forEach((p, k) => { const q = b.foot[(k + 1) % b.foot.length]; if (Math.hypot(q.x - p.x, q.z - p.z) > Math.hypot(b.foot[(li + 1) % b.foot.length].x - b.foot[li].x, b.foot[(li + 1) % b.foot.length].z - b.foot[li].z)) li = k; });
+    b.areaName = b.type === 'park' ? 'Park' : b.type === 'mill' || b.type === 'warehouse' ? 'Canal towpath' : `${b.streets[li]}`;
+  }
 }
 const plazaRect = { type: 'plaza', ...PLAZA, top: 0.22, nodes: [], free: true };
-const stationRect = { type: 'station', ...STATION, top: 0.35, nodes: [], free: true, doorOnly: true };
-rects.push(plazaRect, stationRect);
+plazaRect.foot = [{ x: PLAZA.x0, z: PLAZA.z0 }, { x: PLAZA.x1, z: PLAZA.z0 }, { x: PLAZA.x1, z: PLAZA.z1 }, { x: PLAZA.x0, z: PLAZA.z1 }];
+plazaRect.ring = inset(plazaRect.foot, INSET);
+for (const st of STATIONS) st.rect = { type: 'station', x0: st.x0, x1: st.x1, z0: st.z0, z1: st.z1, top: 0.35, nodes: [], free: true, doorOnly: true, st };
+const allBlocks = [...blocks, plazaRect];
+const rects = [...allBlocks, ...STATIONS.map(st => st.rect)];
 
+// height lookup: a coarse raster of block footprints (sidewalk level 0.18)
+const HG = { s: 0.4, x0: WORLD.x0, z0: WORLD.z0 }; HG.w = Math.ceil((WORLD.x1 - WORLD.x0) / HG.s); HG.h = Math.ceil((WORLD.z1 - WORLD.z0) / HG.s);
+const hgrid = new Uint8Array(HG.w * HG.h);
+for (const b of blocks) {
+  const xs = b.foot.map(p => p.x), zs = b.foot.map(p => p.z);
+  for (let j = Math.floor((Math.min(...zs) - HG.z0) / HG.s); j <= Math.ceil((Math.max(...zs) - HG.z0) / HG.s); j++)
+    for (let i = Math.floor((Math.min(...xs) - HG.x0) / HG.s); i <= Math.ceil((Math.max(...xs) - HG.x0) / HG.s); i++)
+      if (pip(b.foot, HG.x0 + (i + 0.5) * HG.s, HG.z0 + (j + 0.5) * HG.s)) hgrid[j * HG.w + i] = 1;
+}
 function heightAt(x, z) {
   if (x >= PLAZA.x0 && x <= PLAZA.x1 && z >= PLAZA.z0 && z <= PLAZA.z1) return 0.22;
-  if (x >= STATION.x0 && x <= STATION.x1 && z >= STATION.z0 && z <= STATION.z1) return 0.35;
-  const c = Math.floor((x - HR) / CELL), r = Math.floor((z - HR) / CELL);
-  if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return 0;
-  const lx = x - (c * CELL + HR), lz = z - (r * CELL + HR);
-  return (lx >= 0 && lz >= 0 && lx <= (c === 11 ? 8 : BLOCK) && lz <= BLOCK) ? 0.18 : 0;
-}
-function streetName(Rc, side) {
-  if (side === 'N') return H_STREETS[Rc.r]; if (side === 'S') return H_STREETS[Rc.r + 1];
-  if (side === 'W') return V_STREETS[Rc.c]; return V_STREETS[Rc.c + 1];
-}
-
-/* ------------------------------------------------ car road graph */
-const cnodes = [];
-const cid = (c, r) => r * 13 + c;
-for (let r = 0; r <= ROWS; r++) for (let c = 0; c <= COLS; c++) cnodes.push({ id: cid(c, r), c, r, x: c * CELL, z: r * CELL, adj: [], signal: false, lock: null, off: ((c * 3 + r * 5) % 16) * 0.9 });
-const hasH = (c, r) => c >= 0 && c < COLS && r >= 0 && r <= ROWS && !(r >= 3 && r <= 4 && c >= 4 && c <= 7);
-const hasV = (c, r) => r >= 0 && r < ROWS && c >= 0 && c <= COLS && !(c >= 5 && c <= 7 && r >= 2 && r <= 4);
-for (let r = 0; r <= ROWS; r++) for (let c = 0; c <= COLS; c++) {
-  if (hasH(c, r)) { cnodes[cid(c, r)].adj.push(cid(c + 1, r)); cnodes[cid(c + 1, r)].adj.push(cid(c, r)); }
-  if (hasV(c, r)) { cnodes[cid(c, r)].adj.push(cid(c, r + 1)); cnodes[cid(c, r + 1)].adj.push(cid(c, r)); }
-}
-cnodes.forEach(n => n.signal = n.adj.length >= 3);
-const roadExists = (a, b) => cnodes[a] && cnodes[a].adj.includes(b);
-const isBoundary = n => n.c === 0 || n.c === COLS || n.r === 0;
-let simT = 0;
-function sig(nodeId, axis) {
-  const n = cnodes[nodeId]; if (!n.signal) return 'green';
-  const t = ((simT + n.off) % 16 + 16) % 16;
-  if (axis === 'EW') return t < 6.5 ? 'green' : t < 8 ? 'amber' : 'red';
-  return t < 8 ? 'red' : t < 14.5 ? 'green' : 'amber';
+  for (const st of STATIONS) if (x >= st.x0 && x <= st.x1 && z >= st.z0 && z <= st.z1) return 0.35;
+  const i = Math.floor((x - HG.x0) / HG.s), j = Math.floor((z - HG.z0) / HG.s);
+  return (i >= 0 && j >= 0 && i < HG.w && j < HG.h && hgrid[j * HG.w + i]) ? 0.18 : 0;
 }
 
 /* ------------------------------------------------ pedestrian graph */
@@ -476,12 +737,13 @@ function addNode(x, z, rect) {
   for (const id of rect.nodes) { const n = pnodes[id]; if (Math.abs(n.x - x) < 0.3 && Math.abs(n.z - z) < 0.3) return id; }
   const id = pnodes.length; pnodes.push({ id, x, z, rect }); rect.nodes.push(id); padj.push([]); return id;
 }
+function roadHits(p, q) { const hits = []; for (const s of carSegs) { if (Math.max(p.x, q.x) < Math.min(s.A.x, s.B.x) - 0.1 || Math.min(p.x, q.x) > Math.max(s.A.x, s.B.x) + 0.1 || Math.max(p.z, q.z) < Math.min(s.A.z, s.B.z) - 0.1 || Math.min(p.z, q.z) > Math.max(s.A.z, s.B.z) + 0.1) continue; const r = segInt(p, q, s.A, s.B); if (r) hits.push({ s, t: r.t, u: r.u }); } return hits; }
 function crossInfo(a, b) {
-  const A = pnodes[a], B = pnodes[b], mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2;
-  let N, Mn, axis;
-  if (Math.abs(B.z - A.z) > Math.abs(B.x - A.x)) { const r = Math.round(mz / CELL), c = Math.round(mx / CELL); N = cid(c, r); Mn = mx > c * CELL ? cid(c + 1, r) : cid(c - 1, r); axis = 'EW'; if (c < 0 || c > COLS) N = -1; }
-  else { const c = Math.round(mx / CELL), r = Math.round(mz / CELL); N = cid(c, r); Mn = mz > r * CELL ? cid(c, r + 1) : cid(c, r - 1); axis = 'NS'; if (r < 0 || r > ROWS) N = -1; }
-  return { key: N + '|' + Mn, node: N, other: Mn, axis, mx, mz };
+  const A = pnodes[a], B = pnodes[b], h = roadHits(A, B)[0], mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2;
+  if (!h) return { key: '-1|-1', node: -1, other: -1, phase: 0, mx, mz };
+  const N = h.u < 0.5 ? h.s.a : h.s.b, O = h.u < 0.5 ? h.s.b : h.s.a, Nn = cnodes[N];
+  const near = Math.hypot(A.x + (B.x - A.x) * h.t - Nn.x, A.z + (B.z - A.z) * h.t - Nn.z) < 6.5;
+  return { key: N + '|' + O, node: near ? N : -1, other: O, phase: Nn.phase[O], mx, mz };
 }
 function addEdge(a, b, kind) {
   if (a === b) return; const k = a < b ? a + '-' + b : b + '-' + a; if (edgeSet.has(k)) return; edgeSet.add(k);
@@ -491,136 +753,200 @@ function addEdge(a, b, kind) {
   padj[a].push({ to: b, e }); padj[b].push({ to: a, e });
 }
 const ring = Rc => ({ x0: Rc.x0 + INSET, x1: Rc.x1 - INSET, z0: Rc.z0 + INSET, z1: Rc.z1 - INSET });
-const prects = rects.filter(r => !r.doorOnly);
-for (const Rc of prects) { const g = ring(Rc); Rc.corners = [addNode(g.x0, g.z0, Rc), addNode(g.x1, g.z0, Rc), addNode(g.x1, g.z1, Rc), addNode(g.x0, g.z1, Rc)]; }
-for (const A of prects) for (const ca of A.corners) {
-  const P = pnodes[ca];
-  for (const B of prects) {
-    if (B === A) continue; const g = ring(B);
-    if (P.x >= g.x0 - 0.01 && P.x <= g.x1 + 0.01) {
-      if (P.z < g.z0 && g.z0 - P.z <= 5.0) addEdge(ca, addNode(P.x, g.z0, B), 'cross');
-      if (P.z > g.z1 && P.z - g.z1 <= 5.0) addEdge(ca, addNode(P.x, g.z1, B), 'cross');
-    }
-    if (P.z >= g.z0 - 0.01 && P.z <= g.z1 + 0.01) {
-      if (P.x < g.x0 && g.x0 - P.x <= 5.0) addEdge(ca, addNode(g.x0, P.z, B), 'cross');
-      if (P.x > g.x1 && P.x - g.x1 <= 5.0) addEdge(ca, addNode(g.x1, P.z, B), 'cross');
-    }
-  }
+for (const b of allBlocks) {
+  b.corners = b.ring.map(p => addNode(p.x, p.z, b));
+  b.edgeNodes = b.ring.map((_, i) => [{ id: b.corners[i], t: 0 }, { id: b.corners[(i + 1) % b.ring.length], t: 1 }]);
 }
-function doorNode(Rc, side, t) {
-  const g = ring(Rc); let x, z;
-  if (side === 'N') { x = t; z = g.z0; } else if (side === 'S') { x = t; z = g.z1; } else if (side === 'W') { x = g.x0; z = t; } else { x = g.x1; z = t; }
-  return addNode(x, z, Rc);
-}
+function addRingNode(b, i, t) { const a = b.ring[i], c = b.ring[(i + 1) % b.ring.length], id = addNode(a.x + (c.x - a.x) * t, a.z + (c.z - a.z) * t, b); b.edgeNodes[i].push({ id, t }); return id; }
+function nearestRingEdge(b, x, z) { let bi = 0, bd = Infinity; b.ring.forEach((a, i) => { const d = distSeg(x, z, a, b.ring[(i + 1) % b.ring.length]); if (d < bd) { bd = d; bi = i; } }); return bi; }
+function ringT(b, i, x, z) { const a = b.ring[i], c = b.ring[(i + 1) % b.ring.length], dx = c.x - a.x, dz = c.z - a.z; return clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz), 0.04, 0.96); }
 
-/* ------------------------------------------------ block generation */
-function genCommercial(Rc) {
-  const m = 1.2, ix0 = Rc.x0 + m, ix1 = Rc.x1 - m, iz0 = Rc.z0 + m, iz1 = Rc.z1 - m;
-  slabs.push(box(Rc.x1 - Rc.x0, 0.18, Rc.z1 - Rc.z0, (Rc.x0 + Rc.x1) / 2, 0.09, (Rc.z0 + Rc.z1) / 2, '#d8d1c3'));
-  const mode = rand(); let lots;
-  if (mode < 0.28) lots = [[ix0, ix1, iz0, iz1]];
-  else if (mode < 0.55) { const s = ix0 + (ix1 - ix0) * (0.4 + rand() * 0.2); lots = [[ix0, s, iz0, iz1], [s, ix1, iz0, iz1]]; }
-  else if (mode < 0.78) { const s = iz0 + (iz1 - iz0) * (0.4 + rand() * 0.2); lots = [[ix0, ix1, iz0, s], [ix0, ix1, s, iz1]]; }
-  else { const sx = (ix0 + ix1) / 2, sz = (iz0 + iz1) / 2; lots = [[ix0, sx, iz0, sz], [sx, ix1, iz0, sz], [ix0, sx, sz, iz1], [sx, ix1, sz, iz1]]; }
-  const dpl = Math.hypot((Rc.x0 + Rc.x1) / 2 - PCX, (Rc.z0 + Rc.z1) / 2 - PCZ);
-  for (const [a, b, c, d] of lots) {
-    const x0 = a + 0.2, x1 = b - 0.2, z0 = c + 0.2, z1 = d - 0.2, w = x1 - x0, dd = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-    const hmax = Math.max(5, 17 - dpl / 9), h = 3.6 + rand() * (hmax - 3.6), col = pick(BUILDING_COLORS);
-    walls.push(bldBox(w, h, dd, cx, 0.18, cz, col, shade(col, -0.12)));
-    details.push(box(w + 0.16, 0.3, dd + 0.16, cx, 0.18 + h + 0.05, cz, shade(col, -0.2)));
-    details.push(box(w - 0.3, 0.1, dd - 0.3, cx, 0.18 + h + 0.16, cz, shade(col, -0.05)));
-    const units = 1 + Math.floor(rand() * 3);
-    for (let i = 0; i < units; i++) details.push(box(0.8 + rand() * 0.8, 0.5 + rand() * 0.4, 0.7 + rand() * 0.6, x0 + 1 + rand() * (w - 2), 0.18 + h + 0.35, z0 + 1 + rand() * (dd - 2), pick(['#b9b6ae', '#a6a39c', '#c8c4bb'])));
-    if (h > 9 && rand() < 0.5) { const tx = x0 + 1.2 + rand() * (w - 2.4), tz = z0 + 1.2 + rand() * (dd - 2.4); details.push(cyl(0.6, 0.6, 1.2, 8, tx, 0.18 + h + 1.4, tz, '#8f7a63'), prism(1.3, 1.3, 0.6, tx, 0.18 + h + 2.0, tz, '#6f5f50')); }
-    const sides = [];
-    if (Math.abs(a - ix0) < 1e-6) sides.push('W'); if (Math.abs(b - ix1) < 1e-6) sides.push('E');
-    if (Math.abs(c - iz0) < 1e-6) sides.push('N'); if (Math.abs(d - iz1) < 1e-6) sides.push('S');
-    const s = pick(sides), along = (s === 'N' || s === 'S') ? cx : cz;
-    const node = doorNode(Rc, s, along);
-    const dx = s === 'W' ? x0 - 0.03 : s === 'E' ? x1 + 0.03 : cx, dz = s === 'N' ? z0 - 0.03 : s === 'S' ? z1 + 0.03 : cz;
-    details.push(box(s === 'N' || s === 'S' ? 1.0 : 0.08, 1.3, s === 'N' || s === 'S' ? 0.08 : 1.0, dx, 0.18 + 0.65, dz, '#4a3c33'));
-    workplaces.push({ node, name: `${pick(BIZ)}, ${streetName(Rc, s)}`, h });
+/* ------------------------------------------------ block generation: perimeter buildings round courtyards */
+const TOWN_COLORS = ['#e8d5b0', '#e3c9a3', '#d9b48f', '#efe2c6', '#cfd6c4', '#e6cfc0', '#d8c3a5', '#c9b79a', '#ecdcc0', '#d4bfa0', '#e9c7a8', '#cdbfa8', '#b9c2b0', '#e2b8a0', '#d6c9b6'];
+const BRICKS = ['#9a4f3c', '#874436', '#a85a40', '#8c5a44', '#b06a4c'];
+const AWNINGS = ['#9B3434', '#2F6B4F', '#2E3552', '#E8A33D', '#6B4A2E', '#4E7C8A'];
+function flatPoly(P, y0, h, color) { const sh = new THREE.Shape(P.map(p => new THREE.Vector2(p.x, p.z))); const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, y0 + h, 0); return colorize(g, color); }
+function rotBldBox(w, h, d, x, y0, z, color, roofColor, ry) { const g = bldBox(w, h, d, 0, 0, 0, color, roofColor); g.translate(0, -h / 2, 0); g.rotateY(ry); g.translate(x, y0 + h / 2, z); return g; }
+let houseNo = 1;
+function building(b, i, style, ta, tb, fr) {
+  const { a, ux, uz, nx, nz, ry } = fr, D = style.D, w = tb - ta - 0.06, tm = (ta + tb) / 2;
+  const fx = a.x + ux * tm, fz = a.z + uz * tm, cx = fx + nx * D / 2, cz = fz + nz * D / 2;
+  const ri = nearestRingEdge(b, fx, fz), street = b.streets[ri], node = addRingNode(b, ri, ringT(b, ri, fx, fz));
+  const door = (dw, dh, col) => details.push(box(dw, dh, 0.08, fx - nx * 0.03, 0.18 + dh / 2, fz - nz * 0.03, col, ry));
+  if (style.kind === 'town') {
+    const dpl = Math.hypot(cx - PCX, cz - PCZ), h = clamp(9.5 - dpl / 14, 4.6, 8.5) + (rand() - 0.5) * 2.2, col = pick(TOWN_COLORS);
+    walls.push(rotBldBox(w, h, D, cx, 0.18, cz, col, shade(col, -0.15), ry));
+    details.push(box(w + 0.12, 0.22, D + 0.12, cx, 0.18 + h + 0.04, cz, shade(col, -0.22), ry));
+    roofs.push(prism(w + 0.1, D + 0.2, 1.4 + rand() * 0.8, cx, 0.18 + h + 0.12, cz, pick(['#5d6670', '#6f6a66', '#7d4b3a', '#8a4a35', '#a0583e']), ry));
+    if (rand() < 0.5) details.push(box(0.4, 0.8, 0.4, cx - ux * w * 0.32, 0.18 + h + 1.0, cz - uz * w * 0.32, '#8a5a46', ry));
+    details.push(box(Math.max(0.5, w - 0.7), 1.05, 0.06, fx - nx * 0.03, 0.18 + 0.7, fz - nz * 0.03, '#3c4a55', ry));
+    if (rand() < 0.35) details.push(box(Math.max(0.5, w - 0.9), 0.06, 0.9, fx - nx * 0.45, 0.18 + 1.45, fz - nz * 0.45, pick(AWNINGS), ry));
+    workplaces.push({ node, name: `${pick(BIZ)}, ${street}`, h });
+    if (rand() < 0.4) homes.push({ node, name: `Flat ${1 + Math.floor(rand() * 9)}, ${houseNo++} ${street}` });
+  } else if (style.kind === 'house') {
+    const h = (rand() < 0.2 ? 3.6 : 2.2) + rand() * 0.8, col = style.brick ? pick(BRICKS) : pick(HOUSE_COLORS);
+    walls.push(rotBldBox(w, h, D, cx, 0.18, cz, col, col, ry));
+    roofs.push(prism(w + 0.15, D + 0.35, 1.15, cx, 0.18 + h, cz, style.roof || pick(ROOF_COLORS), ry));
+    if (rand() < 0.45) details.push(box(0.35, 0.7, 0.35, cx + ux * w * 0.3, 0.18 + h + 0.85, cz + uz * w * 0.3, '#8a5a46', ry));
+    door(0.7, 1.1, pick(['#3f5d7a', '#7a2e2e', '#2f5a3f', '#2b2824']));
+    homes.push({ node, name: `${houseNo++} ${street}` });
+  } else {   // canal-side industry
+    const brick = pick(BRICKS), h = 3.8 + rand() * 2.6;
+    walls.push(rotBldBox(w, h, D, cx, 0.18, cz, brick, shade(brick, -0.15), ry));
+    if (style.mill) for (let k = 0; k < 3; k++) roofs.push(prism(w + 0.2, D / 3, 1.3, cx + nx * (-D / 3 + k * D / 3), 0.18 + h, cz + nz * (-D / 3 + k * D / 3), k % 2 ? '#5d6166' : '#666a70', ry, -D / 6 + 0.02));
+    else details.push(box(w + 0.2, 0.35, D + 0.2, cx, 0.18 + h + 0.1, cz, shade(brick, -0.1), ry));
+    for (let k = 0; k * 1.7 + 1.6 < h; k++) details.push(box(1.3, 1.0, 0.08, fx - nx * 0.03, 0.18 + 0.6 + k * 1.7, fz - nz * 0.03, '#3d342f', ry));
+    details.push(box(0.14, 0.14, 1.1, fx - nx * 0.55, 0.18 + h - 0.25, fz - nz * 0.55, '#3d342f', ry), box(0.035, 1.6, 0.035, fx - nx * 1.0, 0.18 + h - 1.1, fz - nz * 1.0, '#2b2824', ry));
+    details.push(box(0.5, 0.4, 0.5, fx - nx * 1.0, 0.18 + h - 2.1, fz - nz * 1.0, '#8c6a46', ry));
+    let name;
+    if (style.mill && !b.hasChimney) {
+      b.hasChimney = true; const chx = cx + nx * D * 0.3 + ux * (w / 2 - 0.9), chz = cz + nz * D * 0.3 + uz * (w / 2 - 0.9), chH = 9 + rand() * 2.5;
+      details.push(cyl(0.38, 0.5, chH, 8, chx, 0.18 + chH / 2, chz, shade(brick, -0.05)), cyl(0.46, 0.46, 0.35, 8, chx, 0.18 + chH, chz, '#4a3b34'));
+      const f = { x: chx, y: 0.18 + chH + 0.3, z: chz, name: ['Albion Mill', 'Victoria Works', 'Phoenix Mill', 'Sovereign Works', 'Union Mill', 'Atlas Works'][factories.length % 6], puffs: [], acc: 0 };
+      factories.push(f); name = f.name;
+    } else name = `${pick(['Wharf', 'Bonded', 'Grain', 'Tea', 'Cotton', 'Spice'])} ${style.mill ? 'Mill' : 'Warehouse'}`;
+    workplaces.push({ node, name: `${name}, ${street}`, h });
   }
-  const g = ring(Rc); for (const [lx, lz] of [[(g.x0 + g.x1) / 2, Rc.z0 + 0.28], [(g.x0 + g.x1) / 2, Rc.z1 - 0.28], [Rc.x0 + 0.28, (g.z0 + g.z1) / 2], [Rc.x1 - 0.28, (g.z0 + g.z1) / 2]]) lamps.push({ x: lx, z: lz, y: 0.18 });
 }
-function genResidential(Rc) {
-  slabs.push(box(Rc.x1 - Rc.x0, 0.18, Rc.z1 - Rc.z0, (Rc.x0 + Rc.x1) / 2, 0.09, (Rc.z0 + Rc.z1) / 2, '#d8d1c3'));
-  const m = 1.2, alongX = rand() < 0.6, n = 3, span = BLOCK - 2 * m, hw = span / n, depth = 3.4;
-  const rowRoof = pick(ROOF_COLORS);
-  const sides = alongX ? ['N', 'S'] : ['W', 'E'];
-  for (const s of sides) for (let k = 0; k < n; k++) {
-    const t0 = (alongX ? Rc.x0 : Rc.z0) + m + k * hw + 0.08, t1 = t0 + hw - 0.16, tc = (t0 + t1) / 2, wlen = t1 - t0;
-    let cx, cz, w, d;
-    if (alongX) { w = wlen; d = depth; cx = tc; cz = s === 'N' ? Rc.z0 + m + depth / 2 : Rc.z1 - m - depth / 2; }
-    else { w = depth; d = wlen; cz = tc; cx = s === 'W' ? Rc.x0 + m + depth / 2 : Rc.x1 - m - depth / 2; }
-    const h = 2.0 + rand() * 0.7, col = pick(HOUSE_COLORS);
-    walls.push(bldBox(w, h, d, cx, 0.18, cz, col, col));
-    const rc = rand() < 0.75 ? rowRoof : pick(ROOF_COLORS);
-    if (alongX) roofs.push(prism(w + 0.25, d + 0.35, 1.15, cx, 0.18 + h, cz, rc));
-    else roofs.push(prism(d + 0.25, w + 0.35, 1.15, cx, 0.18 + h, cz, rc, Math.PI / 2));
-    if (rand() < 0.5) details.push(box(0.35, 0.7, 0.35, cx + (alongX ? w * 0.3 : 0), 0.18 + h + 0.9, cz + (alongX ? 0 : d * 0.3), '#8a5a46'));
-    const node = doorNode(Rc, s, tc);
-    const fx = s === 'W' ? cx - w / 2 - 0.03 : s === 'E' ? cx + w / 2 + 0.03 : cx, fz = s === 'N' ? cz - d / 2 - 0.03 : s === 'S' ? cz + d / 2 + 0.03 : cz;
-    details.push(box(alongX ? 0.7 : 0.08, 1.1, alongX ? 0.08 : 0.7, fx, 0.18 + 0.55, fz, pick(['#3f5d7a', '#7a2e2e', '#2f5a3f', '#2b2824'])));
-    homes.push({ node, name: `${1 + Math.floor(rand() * 90)} ${streetName(Rc, s)}` });
+function genBlock(b) {
+  const F = b.foot, n = F.length;
+  slabs.push(flatPoly(F, 0, 0.18, b.canalEdges.some(Boolean) ? '#c9bfae' : '#d8d1c3'));
+  { const curb = inset(F, 0.28); for (let i = 0; i < n; i++) { const p = curb[i], q = curb[(i + 1) % n], L = Math.hypot(q.x - p.x, q.z - p.z); for (let s = 3; s < L - 2; s += 12) lamps.push({ x: p.x + (q.x - p.x) * s / L, z: p.z + (q.z - p.z) * s / L, y: 0.18 }); } }
+  if (b.type === 'park') {
+    const g = inset(F, 1.0); if (!insetOK(F, g)) return;
+    greens.push(flatPoly(g, 0.18, 0.06, '#a6c98a'));
+    const px = b.cx, pz = b.cz, pr = clamp(Math.sqrt(b.area) * 0.12, 1.6, 3.2);
+    details.push(cyl(pr, pr, 0.08, 16, px, 0.27, pz, '#5f93a8'), cyl(pr + 0.25, pr + 0.25, 0.06, 16, px, 0.25, pz, '#cfc3ad'));
+    const xs = g.map(p => p.x), zs = g.map(p => p.z);
+    for (let k = 0; k < b.area / 22; k++) { const x = Math.min(...xs) + rand() * (Math.max(...xs) - Math.min(...xs)), z = Math.min(...zs) + rand() * (Math.max(...zs) - Math.min(...zs)); if (pip(inset(g, 0.8), x, z) && Math.hypot(x - px, z - pz) > pr + 1.5) trees.push({ x, z, y: 0.24, s: 0.7 + rand() * 0.6 }); }
+    benches.push({ x: px - pr - 1.2, z: pz, ry: Math.PI / 2 }, { x: px + pr + 1.2, z: pz, ry: -Math.PI / 2 }, { x: px, z: pz + pr + 1.2, ry: Math.PI });
+    lamps.push({ x: px - pr - 2, z: pz - pr - 2, y: 0.24 }, { x: px + pr + 2, z: pz + pr + 2, y: 0.24 });
+    return;
   }
-  // back gardens
-  if (alongX) greens.push(box(span, 0.06, BLOCK - 2 * m - 2 * depth, (Rc.x0 + Rc.x1) / 2, 0.21, (Rc.z0 + Rc.z1) / 2, '#9fc283'));
-  else greens.push(box(BLOCK - 2 * m - 2 * depth, 0.06, span, (Rc.x0 + Rc.x1) / 2, 0.21, (Rc.z0 + Rc.z1) / 2, '#9fc283'));
-  for (let i = 0; i < 2; i++) trees.push({ x: (Rc.x0 + Rc.x1) / 2 + (rand() - 0.5) * 6, z: (Rc.z0 + Rc.z1) / 2 + (rand() - 0.5) * (alongX ? 1.2 : 6), y: 0.22, s: 0.55 + rand() * 0.3 });
-  if (rand() < 0.6) trees.push({ x: Rc.x0 + 0.28, z: Rc.z0 + 3 + rand() * 6, y: 0.18, s: 0.55 });
-  lamps.push({ x: (Rc.x0 + Rc.x1) / 2, z: Rc.z0 + 0.28, y: 0.18 }, { x: (Rc.x0 + Rc.x1) / 2, z: Rc.z1 - 0.28, y: 0.18 });
-}
-function genPark(Rc) {
-  const cx = (Rc.x0 + Rc.x1) / 2, cz = (Rc.z0 + Rc.z1) / 2;
-  slabs.push(box(Rc.x1 - Rc.x0, 0.18, Rc.z1 - Rc.z0, cx, 0.09, cz, '#d8d1c3'));
-  greens.push(box(BLOCK - 1.6, 0.08, BLOCK - 1.6, cx, 0.22, cz, '#a6c98a'));
-  greens.push(box(BLOCK - 1.6, 0.02, 1.0, cx, 0.27, cz, '#e8dcc4'), box(1.0, 0.02, BLOCK - 1.6, cx, 0.27, cz, '#e8dcc4'));
-  const px = cx + 2.6, pz = cz - 2.6;
-  details.push(cyl(2.0, 2.0, 0.08, 14, px, 0.27, pz, '#5f93a8'), cyl(2.2, 2.2, 0.06, 14, px, 0.24, pz, '#cfc3ad'));
-  for (let i = 0; i < 11; i++) {
-    let x, z, ok = false, tries = 0;
-    while (!ok && tries++ < 30) { x = Rc.x0 + 1.4 + rand() * (BLOCK - 2.8); z = Rc.z0 + 1.4 + rand() * (BLOCK - 2.8); ok = Math.abs(x - cx) > 1.1 && Math.abs(z - cz) > 1.1 && Math.hypot(x - px, z - pz) > 2.8; }
-    if (ok) trees.push({ x, z, y: 0.26, s: 0.7 + rand() * 0.5 });
-  }
-  benches.push({ x: cx - 2.5, z: cz + 0.9, ry: 0 }, { x: cx + 0.9, z: cz + 3, ry: Math.PI / 2 });
-  lamps.push({ x: cx - 0.8, z: cz - 0.8, y: 0.26 }, { x: cx + 0.8, z: cz + 0.8, y: 0.26 });
-}
-function genCanalBlock(Rc) {
-  const cx = (Rc.x0 + Rc.x1) / 2, cz = (Rc.z0 + Rc.z1) / 2;
-  slabs.push(box(Rc.x1 - Rc.x0, 0.18, Rc.z1 - Rc.z0, cx, 0.09, cz, '#d8d1c3'));
-  details.push(box(1.2, 0.04, BLOCK, Rc.x1 - 0.6, 0.2, cz, '#c2b08e'));               // towpath gravel
-  for (let z = Rc.z0 + 1.5; z < Rc.z1; z += 3.5) details.push(cyl(0.09, 0.11, 0.35, 6, Rc.x1 - 0.12, 0.36, z, '#3b3b3b')); // mooring bollards
-  if (Rc.r === 1 || Rc.r === 4) {
-    for (let k = 0; k < 2; k++) {
-      const z0 = Rc.z0 + 1.2 + k * 4.9, d = 4.5, w = 4.8, x = Rc.x0 + 1.2 + w / 2, h = 2.4 + rand() * 0.5, col = pick(HOUSE_COLORS);
-      walls.push(bldBox(w, h, d, x, 0.18, z0 + d / 2, col, col));
-      roofs.push(prism(d + 0.35, w + 0.25, 1.2, x, 0.18 + h, z0 + d / 2, pick(ROOF_COLORS), Math.PI / 2));
-      homes.push({ node: doorNode(Rc, 'W', z0 + d / 2), name: `${2 + k * 2} Lock Cottages` });
+  const QUAY = 2.6, onCanal = b.canalEdges.some(Boolean);
+  if (onCanal) {
+    const west = b.cx < CANAL_CX, qx = west ? CANAL.x0 - QUAY : CANAL.x1 + QUAY;
+    const Q = simplify(clipX(F, qx, west), 0.05, 0.4); if (Q.length < 3 || polyArea(Q) < 20) return;
+    for (let z = Math.min(...F.map(p => p.z)) + 2; z < Math.max(...F.map(p => p.z)) - 2; z += 7) if (pip(F, qx + (west ? 1.3 : -1.3), z)) lamps.push({ x: qx + (west ? 1.6 : -1.6), z, y: 0.18 });
+    // the wharf: jib cranes over the water, crates, barrels and sacks on the quay, bollards along the edge
+    const wx = west ? CANAL.x0 : CANAL.x1, tw = west ? 1 : -1, WOOD = ['#a07a52', '#8c6a46', '#b08a5e', '#7d5e40'], y0 = 0.18;
+    let k = Math.floor(rand() * 3);
+    for (let z = Math.min(...F.map(p => p.z)) + 3.5; z < Math.max(...F.map(p => p.z)) - 3.5; z += 4.2, k++) {
+      if (!pip(F, wx - tw * 2.6, z - 1.2) || !pip(F, wx - tw * 2.6, z + 1.2)) continue;
+      if (!west) details.push(cyl(0.09, 0.11, 0.35, 6, wx - tw * 0.15, 0.36, z, '#3b3b3b'));
+      const m = k % 4;
+      if (m === 0) {
+        const px = wx - tw * 1.6;
+        details.push(cyl(0.15, 0.2, 4.4, 6, px, y0 + 2.2, z, '#5b4636'), box(3.5, 0.17, 0.17, px + tw * 1.25, y0 + 4.25, z, '#5b4636'));
+        const dx = tw * 1.7, dy = 1.5, L = Math.hypot(dx, dy);
+        details.push(colorize(new THREE.CylinderGeometry(0.06, 0.06, L, 5).rotateZ(-Math.atan2(dx, dy)).translate(px + dx / 2, y0 + 2.7 + dy / 2, z), '#5b4636'));
+        details.push(box(0.03, 1.9, 0.03, px + tw * 2.7, y0 + 3.25, z, '#2b2824'), box(0.62, 0.5, 0.62, px + tw * 2.7, y0 + 2.05, z, pick(WOOD)));
+        details.push(cyl(0.3, 0.3, 0.35, 8, px, y0 + 0.4, z, '#4a3b30'));
+      } else if (m === 1 || m === 3) {
+        const n = 2 + Math.floor(rand() * 3);
+        for (let c = 0; c < n; c++) { const sz = 0.65 + rand() * 0.3, cx = wx - tw * (2.3 + (c % 2) * 0.85), cz = z - 0.9 + Math.floor(c / 2) * 0.9 + (rand() - 0.5) * 0.15, stack = c > 1 && rand() < 0.5;
+          details.push(box(sz, sz * 0.8, sz, cx, y0 + sz * 0.4 + (stack ? 0 : 0), cz, pick(WOOD), rand() * 0.3));
+          if (rand() < 0.4) details.push(box(sz * 0.8, sz * 0.7, sz * 0.8, cx, y0 + sz * 0.8 + sz * 0.35, cz, rand() < 0.5 ? '#4f6b5a' : pick(WOOD), rand() * 0.4)); }
+      } else {
+        for (let c = 0; c < 5; c++) { const cx = wx - tw * (2.2 + (c % 2) * 0.6), cz = z - 1 + c * 0.5; details.push(cyl(0.26, 0.26, 0.72, 8, cx, y0 + 0.36, cz, c % 3 ? '#6b4a32' : '#5d4030'), cyl(0.27, 0.27, 0.05, 8, cx, y0 + 0.5, cz, '#3a3330')); }
+        details.push(box(0.9, 0.35, 0.6, wx - tw * 3.0, y0 + 0.18, z + 1.4, '#cbb994'));
+      }
     }
-  } else {
-    const x0 = Rc.x0 + 1.0, x1 = Rc.x0 + 6.5, z0 = Rc.z0 + 1.0, z1 = Rc.z1 - 1.0, w = x1 - x0, d = z1 - z0, h = 4.2 + rand() * 1.4;
-    const brick = pick(['#9a4f3c', '#874436', '#a85a40']);
-    walls.push(bldBox(w, h, d, (x0 + x1) / 2, 0.18, (z0 + z1) / 2, brick, shade(brick, -0.15)));
-    for (let k = 0; k < 3; k++) roofs.push(prism(w + 0.2, d / 3, 1.3, (x0 + x1) / 2, 0.18 + h, z0 + d / 6 + k * d / 3, k % 2 ? '#5d6166' : '#666a70', 0, -d / 6 + 0.02));
-    const chx = x0 + 0.8, chz = z1 - 0.9, chH = 9 + rand() * 2.5;
-    details.push(cyl(0.38, 0.5, chH, 8, chx, 0.18 + chH / 2, chz, shade(brick, -0.05)), cyl(0.46, 0.46, 0.35, 8, chx, 0.18 + chH, chz, '#4a3b34'));
-    const node = doorNode(Rc, 'W', (z0 + z1) / 2);
-    details.push(box(0.08, 1.8, 1.6, x0 - 0.03, 0.18 + 0.9, (z0 + z1) / 2, '#3d342f'));
-    const names = ['Albion Mill', 'Victoria Works', 'Phoenix Mill', 'Sovereign Works'];
-    const f = { x: chx, y: 0.18 + chH + 0.3, z: chz, name: names[factories.length % 4], puffs: [], acc: 0 };
-    factories.push(f); workplaces.push({ node, name: f.name, h });
+    return genBuildings(b, Q, Q.map((p, i) => { const q = Q[(i + 1) % Q.length]; return Math.abs(p.x - qx) < 0.01 && Math.abs(q.x - qx) < 0.01; }));
   }
-  lamps.push({ x: Rc.x1 - 0.25, z: cz, y: 0.18 });
+  genBuildings(b, F, b.canalEdges);
 }
-for (const Rc of rects) {
-  if (Rc.type === 'commercial') genCommercial(Rc);
-  else if (Rc.type === 'residential') genResidential(Rc);
-  else if (Rc.type === 'park') genPark(Rc);
-  else if (Rc.type === 'canal') genCanalBlock(Rc);
+function genBuildings(b, F, canalEdges) {
+  const n = F.length;
+  const base = b.type === 'commercial' ? { kind: 'town', D: 4.4 + rand() * 0.6, lot: [3.8, 6] } : { kind: 'house', D: 3.8, lot: [3.6, 5.2], brick: b.type === 'wharf' && rand() < 0.6, roof: rand() < 0.7 ? pick(ROOF_COLORS) : null };
+  const ind = { kind: 'ind', D: 5.5, lot: [7, 11], mill: b.type === 'mill' };
+  let back = inset(F, 1.2 + base.D);
+  if (!insetOK(F, back)) { base.D *= 0.6; ind.D = base.D; back = inset(F, 1.2 + base.D); }
+  const front = inset(F, 1.2);
+  if (!insetOK(F, back) || !insetOK(F, front)) {   // too small for a courtyard: one building filling the block
+    let li = 0, best = 0; for (let i = 0; i < n; i++) { const q = front[(i + 1) % n], L = Math.hypot(q.x - front[i].x, q.z - front[i].z); if (L > best) { best = L; li = i; } }
+    const a = front[li], q = front[(li + 1) % n], ux = (q.x - a.x) / best, uz = (q.z - a.z) / best;
+    let t0 = Infinity, t1 = -Infinity, d1 = 0; for (const p of (insetOK(F, front) ? front : F)) { const t = (p.x - a.x) * ux + (p.z - a.z) * uz, d = -(p.x - a.x) * uz + (p.z - a.z) * ux; t0 = Math.min(t0, t); t1 = Math.max(t1, t); d1 = Math.max(d1, d); }
+    const D = Math.min(d1 * 0.9, base.D), rowFr = (pa, vx, vz) => ({ a: pa, ux: vx, uz: vz, nx: -vz, nz: vx, ry: Math.atan2(-vz, vx) });
+    const row = (fr, ta, tb, st) => { for (let t = ta; tb - t > 1.6;) { let w = st.lot[0] + rand() * (st.lot[1] - st.lot[0]); if (tb - t - w < st.lot[0] * 0.7) w = tb - t; building(b, li, st, t, t + w, fr); t += w; } };
+    if (t1 - t0 > 2 && d1 > 1.5) {
+      row(rowFr(a, ux, uz), t0, t1, { ...base, D });
+      if (d1 > 2 * D + 1.5) {   // a second row back-to-back, facing the far street
+        const far = { x: a.x - uz * d1 + ux * t1, z: a.z + ux * d1 + uz * t1 };
+        row(rowFr(far, -ux, -uz), 0, t1 - t0, { ...base, D });
+      }
+    }
+    return;
+  }
+  for (let i = 0; i < n; i++) {
+    const a = front[i], c = front[(i + 1) % n], len = Math.hypot(c.x - a.x, c.z - a.z); if (len < 1) continue;
+    const ux = (c.x - a.x) / len, uz = (c.z - a.z) / len, fr = { a, ux, uz, nx: -uz, nz: ux, ry: Math.atan2(-uz, ux) };
+    const st = canalEdges[i] && (b.type === 'mill' || b.type === 'warehouse') ? ind : base;
+    const bk0 = back[i], bk1 = back[(i + 1) % n];
+    const t0 = clamp((bk0.x - a.x) * ux + (bk0.z - a.z) * uz, 0, len), t1 = clamp((bk1.x - a.x) * ux + (bk1.z - a.z) * uz, 0, len);
+    if (t0 > 0.8) building(b, i, base, 0, t0, fr);                 // corner building
+    for (let t = t0; t1 - t > 1.6;) { let w = st.lot[0] + rand() * (st.lot[1] - st.lot[0]); if (t1 - t - w < st.lot[0] * 0.7) w = t1 - t; building(b, i, st, t, t + w, fr); t += w; }
+  }
+  // courtyard: gardens behind houses, paving behind town houses
+  greens.push(flatPoly(back, 0.18, 0.04, b.type === 'commercial' ? '#cfc6b6' : '#9fc283'));
+  if (b.type !== 'commercial') { const xs = back.map(p => p.x), zs = back.map(p => p.z); for (let k = 0; k < Math.min(6, polyArea(back) / 40); k++) { const x = Math.min(...xs) + rand() * (Math.max(...xs) - Math.min(...xs)), z = Math.min(...zs) + rand() * (Math.max(...zs) - Math.min(...zs)); if (pip(inset(back, 1), x, z)) trees.push({ x, z, y: 0.22, s: 0.55 + rand() * 0.35 }); } }
+  b.court = back;
 }
-// sidewalk trees on some commercial blocks
-for (const Rc of rects) if (Rc.type === 'commercial' && rand() < 0.5) for (const z of [Rc.z0 + 3.5, Rc.z1 - 3.5]) trees.push({ x: Rc.x0 + 0.28, z, y: 0.18, s: 0.5 });
+for (const b of blocks) genBlock(b);
+// a cathedral spire in the courtyard of the biggest town block: the landmark that names the ring
+let cathedral = null;
+{
+  const cand = blocks.filter(b => b.type === 'commercial' && b.court).sort((p, q) => polyArea(q.court) - polyArea(p.court))[0];
+  if (cand) {
+    const c = centroid(cand.court), x = c.x, z = c.z, y0 = 0.18, stone = '#dccdb0', dark = shade(stone, -0.16), gold = '#c9a24a';
+    cathedral = { x, z, top: y0 + 29.2 };
+    details.push(box(5.6, 1.2, 5.6, x, y0 + 0.6, z, dark));                                   // plinth
+    details.push(box(4.6, 16.5, 4.6, x, y0 + 1.2 + 8.25, z, stone));                           // shaft
+    for (const hy of [6.6, 11.2, 17.5]) details.push(box(4.95, 0.32, 4.95, x, y0 + hy, z, dark)); // string courses
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      details.push(box(0.75, 10.4, 0.75, x + sx * 2.32, y0 + 1.2 + 5.2, z + sz * 2.32, dark), box(0.55, 2.4, 0.55, x + sx * 2.32, y0 + 12.8, z + sz * 2.32, dark));
+      roofs.push(colorize(new THREE.ConeGeometry(0.42, 2.4, 4).rotateY(Math.PI / 4).translate(x + sx * 2.2, y0 + 17.7 + 1.2, z + sz * 2.2), '#6f7d74'));   // pinnacles
+      details.push(colorize(new THREE.SphereGeometry(0.12, 6, 4).translate(x + sx * 2.2, y0 + 20.0, z + sz * 2.2), gold));
+    }
+    for (let k = 0; k < 4; k++) {
+      const a = k * Math.PI / 2, nx = Math.sin(a), nz = Math.cos(a), f = 2.31, ux = nz, uz = -nx;
+      if (k === 0) { details.push(box(1.3, 2.8, 0.12, x + nx * f, y0 + 1.2 + 1.4, z + nz * f, '#5a3a28', a), box(1.7, 0.3, 0.2, x + nx * f, y0 + 1.2 + 2.95, z + nz * f, dark, a)); }
+      else details.push(box(0.6, 2.4, 0.1, x + nx * f, y0 + 4.2, z + nz * f, '#3e4a57', a));
+      details.push(box(3.0, 3.0, 0.1, x + nx * f, y0 + 8.9, z + nz * f, dark, a));            // clock surround (faces added with the station clock)
+      for (const o of [-0.85, 0.85]) {                                                           // belfry openings with louvres
+        details.push(box(0.75, 2.6, 0.1, x + nx * f + ux * o, y0 + 14.2, z + nz * f + uz * o, '#2e2925', a));
+        for (let l = 0; l < 4; l++) details.push(box(0.8, 0.07, 0.16, x + nx * (f + 0.03) + ux * o, y0 + 13.3 + l * 0.55, z + nz * (f + 0.03) + uz * o, '#a89b84', a));
+        details.push(prism(0.75, 0.16, 0.35, x + nx * f + ux * o, y0 + 15.5, z + nz * f + uz * o, dark, a + Math.PI / 2));
+      }
+    }
+    details.push(box(5.1, 0.7, 5.1, x, y0 + 17.95, z, stone));                                 // parapet
+    roofs.push(colorize(new THREE.ConeGeometry(2.45, 11, 8).rotateY(Math.PI / 8).translate(x, y0 + 18.3 + 5.5, z), '#6f7d74'));
+    details.push(colorize(new THREE.SphereGeometry(0.26, 8, 6).translate(x, y0 + 29.45, z), gold), box(0.08, 1.5, 0.08, x, y0 + 30.2, z, '#3a3a3a'));
+    details.push(box(1.3, 0.05, 0.05, x, y0 + 30.1, z, '#3a3a3a'), box(0.05, 0.05, 1.3, x, y0 + 30.1, z, '#3a3a3a'));   // compass arms
+  }
+}
+// pedestrian crossings: corner-to-corner and corner-to-edge across one road, next to a junction; bridges over the canal
+const crossesCanal = (p, q) => Math.min(p.x, q.x) < CANAL.x0 && Math.max(p.x, q.x) > CANAL.x1;
+const nearJunction = h => { const N = cnodes[h.u < 0.5 ? h.s.a : h.s.b]; return N.deg >= 3 && Math.hypot(h.s.A.x + (h.s.B.x - h.s.A.x) * h.u - N.x, h.s.A.z + (h.s.B.z - h.s.A.z) * h.u - N.z) < 6.5; };
+for (const A of allBlocks) for (const ci of A.corners) {
+  const P = pnodes[ci];
+  for (const B of allBlocks) {
+    if (B === A) continue;
+    for (const cj of B.corners) {
+      const Q = pnodes[cj]; if (Math.abs(P.x - Q.x) > 8 || Math.abs(P.z - Q.z) > 8 || Math.hypot(P.x - Q.x, P.z - Q.z) > 8) continue;
+      const h = roadHits(P, Q);
+      if (h.length === 1 && nearJunction(h[0]) && !crossesCanal(P, Q)) addEdge(ci, cj, 'cross');
+      else if (h.length === 0 && crossesCanal(P, Q)) addEdge(ci, cj, 'walk');
+    }
+    for (let j = 0; j < B.ring.length; j++) {
+      const a = B.ring[j], c = B.ring[(j + 1) % B.ring.length], dx = c.x - a.x, dz = c.z - a.z, L2 = dx * dx + dz * dz;
+      const t = ((P.x - a.x) * dx + (P.z - a.z) * dz) / L2; if (t < 0.04 || t > 0.96) continue;
+      const fx = a.x + dx * t, fz = a.z + dz * t; if (Math.hypot(fx - P.x, fz - P.z) > 6) continue;
+      const h = roadHits(P, { x: fx, z: fz });
+      if (h.length === 1 && nearJunction(h[0]) && !crossesCanal(P, { x: fx, z: fz })) addEdge(ci, addRingNode(B, j, t), 'cross');
+    }
+  }
+}
 
 /* ------------------------------------------------ plaza */
 const plazaSlab = new THREE.Mesh(new THREE.BoxGeometry(PLAZA.x1 - PLAZA.x0, 0.22, PLAZA.z1 - PLAZA.z0), M.paving);
@@ -630,14 +956,14 @@ plazaSlab.position.set(PCX, 0.11, PCZ); plazaSlab.receiveShadow = true; scene.ad
 const ringMesh = new THREE.Mesh(new THREE.RingGeometry(23, 23.6, 64), clay({ color: '#d4c8b4' })); ringMesh.rotation.x = -Math.PI / 2; ringMesh.position.set(PCX, 0.225, PCZ); ringMesh.scale.set(1, 0.68, 1); ringMesh.receiveShadow = true; scene.add(ringMesh);
 
 const VENUES = [
-  { name: 'Cafe Sol', type: 'cafe', color: '#E8A33D', side: 'N', t: 70.2, open: [7, 18] },
-  { name: 'The Local', type: 'pub', color: '#7B2D3B', side: 'N', t: 85.8, open: [11, 23] },
-  { name: 'Market', type: 'shop', color: '#2F6B4F', side: 'N', t: 101.4, open: [8, 18] },
-  { name: 'Bistro', type: 'restaurant', color: '#9B3434', side: 'N', t: 117.0, open: [11, 22] },
-  { name: 'Books & Co', type: 'shop', color: '#35624A', side: 'S', t: 70.2, open: [9, 18] },
-  { name: 'Bean There', type: 'cafe', color: '#6B4A2E', side: 'S', t: 85.8, open: [7, 17] },
-  { name: 'Night Owl', type: 'bar', color: '#2E3552', side: 'S', t: 101.4, open: [17, 24] },
-  { name: 'Flowers', type: 'shop', color: '#A0567A', side: 'S', t: 117.0, open: [8, 17] },
+  { name: 'Cafe Sol', type: 'cafe', color: '#E8A33D', side: 'N', t: PLAZA.x0 + 6, open: [7, 18] },
+  { name: 'The Local', type: 'pub', color: '#7B2D3B', side: 'N', t: PLAZA.x0 + 21.6, open: [11, 23] },
+  { name: 'Market', type: 'shop', color: '#2F6B4F', side: 'N', t: PLAZA.x0 + 37.2, open: [8, 18] },
+  { name: 'Bistro', type: 'restaurant', color: '#9B3434', side: 'N', t: PLAZA.x0 + 52.8, open: [11, 22] },
+  { name: 'Books & Co', type: 'shop', color: '#35624A', side: 'S', t: PLAZA.x0 + 6, open: [9, 18] },
+  { name: 'Bean There', type: 'cafe', color: '#6B4A2E', side: 'S', t: PLAZA.x0 + 21.6, open: [7, 17] },
+  { name: 'Night Owl', type: 'bar', color: '#2E3552', side: 'S', t: PLAZA.x0 + 37.2, open: [17, 24] },
+  { name: 'Flowers', type: 'shop', color: '#A0567A', side: 'S', t: PLAZA.x0 + 52.8, open: [8, 17] },
   { name: 'Pizzeria', type: 'restaurant', color: '#C0502F', side: 'W', t: PCZ, open: [11, 23] },
   { name: 'Tea Rooms', type: 'cafe', color: '#4E7C8A', side: 'E', t: PCZ, open: [8, 17] },
 ];
@@ -683,46 +1009,85 @@ for (const fz of [PCZ - 3, PCZ + 3]) {
   basin.userData = { kind: 'fountain' }; pickables.push(basin);
   fountains.push({ jet, x: PCX, z: fz }); obstacles.push({ cx: PCX, cz: fz, r: 1.45 });
 }
-for (const [x, z] of [[69.3, 44.2], [117.9, 44.2], [69.3, 65.0], [117.9, 65.0]]) { trees.push({ x, z, y: 0.6, s: 0.8 }); details.push(cyl(0.85, 0.9, 0.38, 10, x, 0.41, z, '#c5b9a4')); obstacles.push({ cx: x, cz: z, r: 1.0 }); }
-for (const z of [43.2, 66.0]) for (const x of [80, PCX, 107.2]) { const ry = z < PCZ ? Math.PI : 0; benches.push({ x, z, ry, plaza: true }); }
-for (const [x, z] of [[72, 41], [115.2, 41], [72, 68.2], [115.2, 68.2], [PCX, 41], [PCX, 68.2]]) lamps.push({ x, z, y: 0.22 });
+for (const [x, z] of [[PLAZA.x0 + 5.1, PLAZA.z0 + 11.2], [PLAZA.x1 - 5.1, PLAZA.z0 + 11.2], [PLAZA.x0 + 5.1, PLAZA.z1 - 11.2], [PLAZA.x1 - 5.1, PLAZA.z1 - 11.2]]) { trees.push({ x, z, y: 0.6, s: 0.8 }); details.push(cyl(0.85, 0.9, 0.38, 10, x, 0.41, z, '#c5b9a4')); obstacles.push({ cx: x, cz: z, r: 1.0 }); }
+for (const z of [PLAZA.z0 + 10.2, PLAZA.z1 - 10.2]) for (const x of [PLAZA.x0 + 15.8, PCX, PLAZA.x1 - 15.8]) { const ry = z < PCZ ? Math.PI : 0; benches.push({ x, z, ry, plaza: true }); }
+for (const [x, z] of [[PLAZA.x0 + 7.8, PLAZA.z0 + 8], [PLAZA.x1 - 7.8, PLAZA.z0 + 8], [PLAZA.x0 + 7.8, PLAZA.z1 - 8], [PLAZA.x1 - 7.8, PLAZA.z1 - 8], [PCX, PLAZA.z0 + 8], [PCX, PLAZA.z1 - 8]]) lamps.push({ x, z, y: 0.22 });
 
-/* ------------------------------------------------ station + railway */
-greens.push(box(PLAZA.x0 - WORLD.x0, 0.18, STATION.z1 - RAIL_Z0, (WORLD.x0 + PLAZA.x0) / 2, 0.09, (RAIL_Z0 + STATION.z1) / 2, '#a9c48f'));
-greens.push(box(WORLD.x1 - PLAZA.x1, 0.18, STATION.z1 - RAIL_Z0, (WORLD.x1 + PLAZA.x1) / 2, 0.09, (RAIL_Z0 + STATION.z1) / 2, '#a9c48f'));
-slabs.push(box(WORLD.x1 - WORLD.x0, 0.15, WORLD.z1 - STATION.z1, (WORLD.x0 + WORLD.x1) / 2, 0.075, (STATION.z1 + WORLD.z1) / 2, '#a59b8c'));
+/* ------------------------------------------------ railway: the City Loop */
+// grass outside the city, then a ballast ring that carries both loop tracks
+const CITY_E = { x0: -HR, x1: COLS * CELL + HR, z0: -HR, z1: RAIL_Z0 };
+greens.push(
+  box(WORLD.x1 - WORLD.x0, 0.06, CITY_E.z0 - WORLD.z0, (WORLD.x0 + WORLD.x1) / 2, 0.03, (WORLD.z0 + CITY_E.z0) / 2, '#a9c48f'),
+  box(WORLD.x1 - WORLD.x0, 0.06, WORLD.z1 - CITY_E.z1, (WORLD.x0 + WORLD.x1) / 2, 0.03, (CITY_E.z1 + WORLD.z1) / 2, '#a9c48f'),
+  box(CITY_E.x0 - WORLD.x0, 0.06, CITY_E.z1 - CITY_E.z0, (WORLD.x0 + CITY_E.x0) / 2, 0.03, (CITY_E.z0 + CITY_E.z1) / 2, '#a9c48f'),
+  box(WORLD.x1 - CITY_E.x1, 0.06, CITY_E.z1 - CITY_E.z0, (CITY_E.x1 + WORLD.x1) / 2, 0.03, (CITY_E.z0 + CITY_E.z1) / 2, '#a9c48f'));
+function rrPath(off, r, P) {
+  const x0 = -HR - off, x1 = COLS * CELL + HR + off, z0 = -HR - off, z1 = RAIL_Z0 + off;
+  P.moveTo(x0 + r, z0); P.lineTo(x1 - r, z0); P.absarc(x1 - r, z0 + r, r, -Math.PI / 2, 0, false);
+  P.lineTo(x1, z1 - r); P.absarc(x1 - r, z1 - r, r, 0, Math.PI / 2, false);
+  P.lineTo(x0 + r, z1); P.absarc(x0 + r, z1 - r, r, Math.PI / 2, Math.PI, false);
+  P.lineTo(x0, z0 + r); P.absarc(x0 + r, z0 + r, r, Math.PI, Math.PI * 1.5, false);
+  return P;
+}
+{
+  const sh = rrPath(LOOP_B_OFF + 2.6, LOOP_R + (LOOP_B_OFF - LOOP_A_OFF) + 2.6, new THREE.Shape());
+  sh.holes.push(rrPath(LOOP_A_OFF - 2.6, LOOP_R - 2.6, new THREE.Path()));
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.15, bevelEnabled: false, curveSegments: 12 });
+  g.rotateX(Math.PI / 2); g.translate(0, 0.15, 0);
+  const m = new THREE.Mesh(g, clay({ color: '#a59b8c' })); m.receiveShadow = true; scene.add(m);
+}
+const sleepers = [];
+function layTrack(P) {
+  for (const g of P.segs) {
+    const n = g.line ? 1 : 14;
+    for (let k = 0; k < n; k++) {
+      const a = P.at(g.s0 + g.len * k / n), b = P.at(g.s0 + g.len * (k + 1) / n - 1e-4);
+      const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz), nx = -dz / l, nz = dx / l, ry = Math.atan2(-dz, dx);
+      for (const o of [-0.72, 0.72]) details.push(box(l + 0.12, 0.14, 0.12, (a.x + b.x) / 2 + nx * o, 0.27, (a.z + b.z) / 2 + nz * o, '#8d9399', ry));
+    }
+  }
+  for (let s = 0; s < P.L; s += 1.25) { const p = P.at(s); sleepers.push({ x: p.x, z: p.z, y: 0.17, ry: Math.atan2(-p.dz, p.dx), color: '#6e6258' }); }
+}
+layTrack(pathA); layTrack(pathB);
+const nearStation = (s, pad) => STATIONS.some(st => Math.abs(mod(s - st.s + pathA.L / 2, pathA.L) - pathA.L / 2) < st.half + pad);
+// lineside fence on the city side of the loop (gaps at the platforms)
+for (let s = 0; s < pathA.L; s += 2.4) {
+  if (nearStation(s, 1.5)) continue;
+  const p = pathA.at(s), q = pathA.at(s + 2.4);
+  const x = p.x + p.dz * 3.4, z = p.z - p.dx * 3.4, qx = q.x + q.dz * 3.4, qz = q.z - q.dx * 3.4;
+  details.push(box(0.12, 0.9, 0.12, x, 0.51, z, '#6b5e52'));
+  details.push(box(Math.hypot(qx - x, qz - z), 0.06, 0.06, (x + qx) / 2, 0.86, (z + qz) / 2, '#6b5e52', Math.atan2(-(qz - z), qx - x)));
+}
+// trees: outside the loop, and a few in the strip between the city and the line
+for (let s = 0; s < pathB.L; s += 5 + rand() * 6) {
+  const p = pathB.at(s), o = 3.6 + rand() * 3.0, x = p.x - p.dz * o, z = p.z + p.dx * o;
+  if (x > WORLD.x0 + 1 && x < WORLD.x1 - 1 && z > WORLD.z0 + 1 && z < WORLD.z1 - 1) trees.push({ x, z, y: 0.06, s: 0.7 + rand() * 0.6 });
+}
+for (let s = 0; s < pathA.L; s += 7 + rand() * 7) {
+  if (nearStation(s, 4) || rand() < 0.35) continue;
+  const p = pathA.at(s), o = 6.0 + rand() * 1.2;
+  trees.push({ x: p.x + p.dz * o, z: p.z - p.dx * o, y: 0.06, s: 0.6 + rand() * 0.4 });
+}
+
+/* ------------------------------------------------ Central Station */
 slabs.push(box(STATION.x1 - STATION.x0, 0.35, STATION.z1 - STATION.z0, PCX, 0.175, (STATION.z0 + STATION.z1) / 2, '#d9d1c3'));
 details.push(box(STATION.x1 - STATION.x0 - 2, 0.02, 0.25, PCX, 0.36, STATION.z1 - 0.35, '#f2c94c'));
-const sleepers = [];
-for (const tz of [TRACK_A, TRACK_B]) {
-  details.push(box(WORLD.x1 - WORLD.x0, 0.14, 0.12, (WORLD.x0 + WORLD.x1) / 2, 0.27, tz - 0.72, '#8d9399'), box(WORLD.x1 - WORLD.x0, 0.14, 0.12, (WORLD.x0 + WORLD.x1) / 2, 0.27, tz + 0.72, '#8d9399'));
-  for (let x = WORLD.x0 + 0.6; x < WORLD.x1; x += 1.25) sleepers.push({ x, z: tz, y: 0.17, color: '#6e6258' });
-}
-for (let x = WORLD.x0 + 1; x < WORLD.x1; x += 2.2) if (x < STATION.x0 - 0.5 || x > STATION.x1 + 0.5) details.push(box(0.12, 0.9, 0.12, x, 0.6, RAIL_Z0 + 0.4, '#6b5e52'));
-details.push(box(STATION.x0 - WORLD.x0, 0.06, 0.06, (WORLD.x0 + STATION.x0) / 2, 0.95, RAIL_Z0 + 0.4, '#6b5e52'), box(WORLD.x1 - STATION.x1, 0.06, 0.06, (WORLD.x1 + STATION.x1) / 2, 0.95, RAIL_Z0 + 0.4, '#6b5e52'));
-// tunnel portals at both ends
-for (const px of [WORLD.x0 + 0.5, WORLD.x1 - 0.5]) {
-  const zs = [STATION.z1, TRACK_A - 1.3, TRACK_A + 1.3, TRACK_B - 1.3, TRACK_B + 1.3, WORLD.z1];
-  for (let i = 0; i < zs.length; i += 2) { const z0 = zs[i], z1 = zs[i + 1]; if (z1 > z0) details.push(box(1, 4.2, z1 - z0, px, 2.1, (z0 + z1) / 2, '#9c8a73')); }
-  for (const tz of [TRACK_A, TRACK_B]) details.push(box(1, 1.3, 2.6, px, 3.55, tz, '#9c8a73'), box(0.2, 2.9, 2.6, px + (px < 50 ? -0.45 : 0.45), 1.45, tz, '#2a2623'));
-  details.push(box(1.3, 0.35, WORLD.z1 - STATION.z1, px, 4.3, (STATION.z1 + WORLD.z1) / 2, '#8a7964'));
-}
 // canopy
-for (let x = STATION.x0 + 3.5; x <= STATION.x1 - 3; x += 7.3) for (const z of [99.4, 102.1]) details.push(cyl(0.16, 0.16, 4.3, 8, x, 0.35 + 2.15, z, '#5a636b'));
-details.push(box(STATION.x1 - STATION.x0 - 3, 0.22, 0.22, PCX, 4.6, 99.4, '#5a636b'), box(STATION.x1 - STATION.x0 - 3, 0.22, 0.22, PCX, 4.6, 102.1, '#5a636b'));
-const canopy = new THREE.Mesh(new THREE.BoxGeometry(STATION.x1 - STATION.x0 - 2, 0.12, 6.4), M.glass); canopy.position.set(PCX, 4.78, 100.9); scene.add(canopy);
+for (let x = STATION.x0 + 3.5; x <= STATION.x1 - 3; x += 7.3) for (const z of [RAIL_Z0 + 4.0, RAIL_Z0 + 6.7]) details.push(cyl(0.16, 0.16, 4.3, 8, x, 0.35 + 2.15, z, '#5a636b'));
+details.push(box(STATION.x1 - STATION.x0 - 3, 0.22, 0.22, PCX, 4.6, RAIL_Z0 + 4.0, '#5a636b'), box(STATION.x1 - STATION.x0 - 3, 0.22, 0.22, PCX, 4.6, RAIL_Z0 + 6.7, '#5a636b'));
+const canopy = new THREE.Mesh(new THREE.BoxGeometry(STATION.x1 - STATION.x0 - 2, 0.12, 6.4), M.glass); canopy.position.set(PCX, 4.78, RAIL_Z0 + 5.5); scene.add(canopy);
 // frontage + clock tower
 const frontMat = clay({ color: '#c9b391' });
 const front = new THREE.Group(); scene.add(front);
 const fbox = (w, h, d, x, y, z, mat = frontMat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; front.add(m); return m; };
 const FZ = RAIL_Z0 + 1.6;
-fbox(PCX - 2 - 84, 3.8, 2.6, (84 + PCX - 2) / 2, 0.35 + 1.9, FZ); fbox(103 - (PCX + 2), 3.8, 2.6, (PCX + 2 + 103) / 2, 0.35 + 1.9, FZ);
+fbox(7.6, 3.8, 2.6, PCX - 5.8, 0.35 + 1.9, FZ); fbox(7.4, 3.8, 2.6, PCX + 5.7, 0.35 + 1.9, FZ);
 fbox(4, 1.2, 2.6, PCX, 0.35 + 3.2, FZ);
 const tower = fbox(4.2, 5, 3, PCX, 0.35 + 3.8 + 2.5, FZ);
 fbox(4.6, 0.3, 3.4, PCX, 9.3, FZ, clay({ color: '#8f7a5d' }));
 const tr = new THREE.Mesh(new THREE.ConeGeometry(3.1, 2.4, 4), clay({ color: '#6f6a66' })); tr.position.set(PCX, 10.65, FZ); tr.rotation.y = Math.PI / 4; tr.castShadow = true; front.add(tr);
-fbox(19.4, 0.3, 3.0, (84 + 103) / 2, 4.3, FZ, clay({ color: '#8f7a5d' }));
-for (const s of front.children) { s.userData = { kind: 'station' }; pickables.push(s); }
+fbox(19.4, 0.3, 3.0, PCX - 0.1, 4.3, FZ, clay({ color: '#8f7a5d' }));
+for (const s of front.children) { s.userData = { kind: 'station', ref: STATIONS[0] }; pickables.push(s); }
 const clockCanvas = document.createElement('canvas'); clockCanvas.width = clockCanvas.height = 256;
 const clockTex = new THREE.CanvasTexture(clockCanvas); clockTex.colorSpace = THREE.SRGBColorSpace;
 function drawStationClock(d) {
@@ -735,62 +1100,102 @@ function drawStationClock(d) {
   g.fillStyle = ACCENT; g.beginPath(); g.arc(128, 128, 10, 0, 7); g.fill();
   clockTex.needsUpdate = true;
 }
-drawStationClock(new Date());
+const HOUR_SHIFT = (() => { const h = parseFloat(new URLSearchParams(location.search).get('hour')); if (isNaN(h)) return 0; const d = new Date(); return (h - d.getHours() - d.getMinutes() / 60 - d.getSeconds() / 3600) * 3600e3; })();   // same calendar day
+const simNow = () => new Date(Date.now() + HOUR_SHIFT);
+drawStationClock(simNow());
 for (const side of [-1, 1]) { const cf = new THREE.Mesh(new THREE.CircleGeometry(1.4, 32), new THREE.MeshBasicMaterial({ map: clockTex })); cf.position.set(PCX, 6.9, FZ + side * 1.52); cf.rotation.y = side < 0 ? Math.PI : 0; front.add(cf); }
-const stLab = textSprite('Central Station', { h: 1.3, accent: ACCENT }); stLab.position.set(PCX, 13.2, FZ); scene.add(stLab);
-obstacles.push({ x0: 84, x1: PCX - 2, z0: RAIL_Z0, z1: FZ + 1.4 }, { x0: PCX + 2, x1: 103, z0: RAIL_Z0, z1: FZ + 1.4 });
-for (let x = STATION.x0 + 5; x < STATION.x1 - 3; x += 9) lamps.push({ x, z: 101.9, y: 0.35, short: true });
-benches.push({ x: 72, z: 100.6, ry: Math.PI }, { x: 115, z: 100.6, ry: Math.PI });
-
-/* ------------------------------------------------ canal bridges */
-for (let r = 0; r < ROWS; r++) {
-  const z = r * CELL;
-  details.push(box(CANAL.x1 - CANAL.x0 + 0.4, 0.5, 3.6, CANAL_CX, -0.25, z, '#8e9296'));
-  details.push(box(CANAL.x1 - CANAL.x0 + 0.6, 0.55, 0.25, CANAL_CX, 0.27, z - 1.92, '#a0644a'), box(CANAL.x1 - CANAL.x0 + 0.6, 0.55, 0.25, CANAL_CX, 0.27, z + 1.92, '#a0644a'));
-  details.push(box(CANAL.x1 - CANAL.x0, 0.3, 0.1, CANAL_CX, -0.6, z - 1.82, '#7d5a48'), box(CANAL.x1 - CANAL.x0, 0.3, 0.1, CANAL_CX, -0.6, z + 1.82, '#7d5a48'));
+let vane = null;
+if (cathedral) {
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, cf = new THREE.Mesh(new THREE.CircleGeometry(1.25, 32), new THREE.MeshBasicMaterial({ map: clockTex })); cf.position.set(cathedral.x + Math.sin(a) * 2.37, 0.18 + 8.9, cathedral.z + Math.cos(a) * 2.37); cf.rotation.y = a; scene.add(cf); }
+  const vm = clay({ color: '#c9a24a', metalness: 0.4, roughness: 0.4 });
+  vane = new THREE.Group(); vane.position.set(cathedral.x, 0.18 + 30.75, cathedral.z);
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.07, 0.07), vm), head = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.5, 6).rotateZ(-Math.PI / 2), vm), tail = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.5, 0.03), vm);
+  head.position.x = 1.2; tail.position.set(-0.85, 0.08, 0);
+  const cock = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.42, 0.04), vm); cock.position.set(0.1, 0.3, 0); cock.rotation.z = 0.25;
+  for (const m of [shaft, head, tail, cock]) { m.castShadow = true; vane.add(m); }
+  scene.add(vane);
 }
-// lock gates at the basin
+const stLab = textSprite('Central Station', { h: 1.3, accent: ACCENT }); stLab.position.set(PCX, 13.2, FZ); scene.add(stLab);
+obstacles.push({ x0: PCX - 9.6, x1: PCX - 2, z0: RAIL_Z0, z1: FZ + 1.4 }, { x0: PCX + 2, x1: PCX + 9.4, z0: RAIL_Z0, z1: FZ + 1.4 });
+for (let x = STATION.x0 + 5; x < STATION.x1 - 3; x += 9) lamps.push({ x, z: RAIL_Z0 + 6.5, y: 0.35, short: true });
+benches.push({ x: PCX - 21.6, z: RAIL_Z0 + 5.2, ry: Math.PI }, { x: PCX + 21.4, z: RAIL_Z0 + 5.2, ry: Math.PI });
+
+/* ------------------------------------------------ Northgate + Wharf Road: brick halts with canopies */
+for (const st of STATIONS.slice(1)) {
+  const P = st.P, alongX = st.axis === 'x';
+  // geometry in platform coords: u along the track, w inward from the track edge
+  const B = (lu, h, lw, u, y, w, color) => { const p = P(u, w); return alongX ? box(lu, h, lw, p.x, y, p.z, color) : box(lw, h, lu, p.x, y, p.z, color); };
+  slabs.push(B(st.half * 2, 0.35, 7.2, st.uc, 0.175, 3.6, '#d9d1c3'));
+  details.push(B(st.half * 2 - 2, 0.02, 0.25, st.uc, 0.36, 0.35, '#f2c94c'));
+  // canopy over the track side of the platform
+  const cl = st.half * 1.2;
+  for (let u = st.uc - cl / 2 + 1; u <= st.uc + cl / 2 - 1; u += 6.5) details.push((() => { const p = P(u, 3.4); return cyl(0.15, 0.15, 4.0, 8, p.x, 0.35 + 2.0, p.z, '#4f6b5a'); })());
+  details.push(B(cl, 0.2, 0.2, st.uc, 4.35, 3.4, '#4f6b5a'));
+  { const p = P(st.uc, 2.2), cm = new THREE.Mesh(alongX ? new THREE.BoxGeometry(cl, 0.12, 4.6) : new THREE.BoxGeometry(4.6, 0.12, cl), M.glass); cm.position.set(p.x, 4.5, p.z); scene.add(cm); }
+  // booking hall on the city side, beside the entrance
+  const grp = new THREE.Group(); scene.add(grp);
+  const brick = clay({ color: st.key === 'north' ? '#a85a40' : '#9a4f3c' });
+  const mk = (lu, h, lw, u, y, w, mat) => { const p = P(u, w), m = new THREE.Mesh(alongX ? new THREE.BoxGeometry(lu, h, lw) : new THREE.BoxGeometry(lw, h, lu), mat); m.position.set(p.x, y, p.z); m.castShadow = m.receiveShadow = true; m.userData = { kind: 'station', ref: st }; pickables.push(m); grp.add(m); return m; };
+  const bu = st.uc + 9.5;
+  mk(11, 3.0, 2.6, bu, 0.35 + 1.5, 5.8, brick);
+  mk(11.6, 0.25, 3.1, bu, 0.35 + 3.1, 5.8, clay({ color: '#d9cbb0' }));
+  { const p = P(bu, 5.8); roofs.push(prism(11.4, 3.2, 1.3, p.x, 0.35 + 3.2, p.z, '#5e5a58', alongX ? 0 : Math.PI / 2)); const c = P(bu + 3.5, 6.4); details.push(box(0.5, 1.2, 0.5, c.x, 0.35 + 4.3, c.z, '#7d4b3a')); }
+  for (let k = -2; k <= 2; k++) details.push(B(1.1, 1.2, 0.08, bu + k * 2, 0.35 + 1.7, 4.47, '#3c4a55'));
+  const d = P(bu - 4.6, 4.47); details.push(alongX ? box(1.1, 2.0, 0.1, d.x, 0.35 + 1.0, d.z, '#5a3a2c') : box(0.1, 2.0, 1.1, d.x, 0.35 + 1.0, d.z, '#5a3a2c'));
+  const o0 = P(bu - 5.7, 4.3), o1 = P(bu + 5.7, 7.2);
+  obstacles.push({ x0: Math.min(o0.x, o1.x), x1: Math.max(o0.x, o1.x), z0: Math.min(o0.z, o1.z), z1: Math.max(o0.z, o1.z) });
+  const lab = textSprite(st.name, { h: 1.15, accent: ACCENT }); { const p = P(bu, 5.8); lab.position.set(p.x, 6.6, p.z); } scene.add(lab);
+  // station clock on a post, benches facing the track, platform lamps
+  { const p = P(st.uc - 6, 3.4); details.push(cyl(0.08, 0.08, 3.2, 6, p.x, 0.35 + 1.6, p.z, '#4f6b5a')); const cf = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.12, 24), new THREE.MeshBasicMaterial({ map: clockTex })); cf.rotation.x = Math.PI / 2; if (!alongX) cf.rotation.z = Math.PI / 2; cf.position.set(p.x, 3.7, p.z); scene.add(cf); }
+  for (const du of [-12, -3, 4, 13]) { const p = P(st.uc + du, 3.9); benches.push({ x: p.x, z: p.z, ry: Math.atan2(-st.inward.x, -st.inward.z) }); }
+  for (let u = st.uc - st.half + 4; u < st.uc + st.half - 2; u += 9) { const p = P(u, 0.75); lamps.push({ x: p.x, z: p.z, y: 0.35, short: true }); }
+}
+
+/* ------------------------------------------------ canal bridges: wherever a street crosses the water */
+for (const s of carSegs) {
+  const A = s.A, B = s.B; if ((A.x - CANAL_CX) * (B.x - CANAL_CX) >= 0) continue;
+  const t = (CANAL_CX - A.x) / (B.x - A.x), z = A.z + (B.z - A.z) * t; if (z < CANAL.z0 - 2 || z > CANAL.z1) continue;
+  const l = Math.hypot(B.x - A.x, B.z - A.z), ux = (B.x - A.x) / l, uz = (B.z - A.z) / l, nx = -uz, nz = ux, ry = Math.atan2(-uz, ux);
+  const span = (CANAL.x1 - CANAL.x0 + 1.4) / Math.abs(ux);
+  details.push(box(span, 0.5, 6.2, CANAL_CX, -0.25, z, '#8e9296', ry));
+  for (const o of [-3.1, 3.1]) details.push(box(span + 0.3, 0.55, 0.25, CANAL_CX + nx * o, 0.27, z + nz * o, '#a0644a', ry), box(span, 0.3, 0.1, CANAL_CX + nx * o * 0.97, -0.6, z + nz * o * 0.97, '#7d5a48', ry));
+}
+// lock gates at the basin, mooring bollards along both banks
 details.push(box(CANAL.x1 - CANAL.x0, 0.6, 0.25, CANAL_CX, WATER_Y + 0.3, CANAL.z1 - 6, '#4e3b2c'));
 details.push(box(0.12, 0.12, 2.2, CANAL.x0 + 0.3, 0.3, CANAL.z1 - 6.9, '#e8e2d6'), box(0.12, 0.12, 2.2, CANAL.x1 - 0.3, 0.3, CANAL.z1 - 6.9, '#e8e2d6'));
+for (let z = CANAL.z0 + 4; z < CANAL.z1 - 3; z += 3.5) if (heightAt(CANAL.x0 - 0.3, z) > 0) details.push(cyl(0.09, 0.11, 0.35, 6, CANAL.x0 - 0.15, 0.36, z, '#3b3b3b'));
 
 /* ------------------------------------------------ road markings, crossings, signals */
 const marks = [], signalPoles = [], signalLamps = [];
 const dirOf = (A, B) => { const dx = B.x - A.x, dz = B.z - A.z, l = Math.hypot(dx, dz); return { x: dx / l, z: dz / l }; };
 const leftOf = d => ({ x: d.z, z: -d.x });
 for (const A of cnodes) for (const bId of A.adj) {
-  const B = cnodes[bId]; const d = dirOf(A, B);
-  if (A.id < bId) for (let s = 3.6; s < CELL - 3.6; s += 2.0) marks.push({ x: A.x + d.x * (s + 0.5), z: A.z + d.z * (s + 0.5), y: 0.005, sx: d.x ? 1.0 : 0.12, sy: 0.01, sz: d.x ? 0.12 : 1.0, color: '#f2efe8' });
-  // zebra stripes 2.4 from node A on road toward B
+  const B = cnodes[bId], d = dirOf(A, B), ry = Math.atan2(-d.z, d.x), len = edgeLen(A.id, bId);
+  if (A.id < bId) for (let s = 3.6; s < len - 3.6; s += 2.0) marks.push({ x: A.x + d.x * (s + 0.5), z: A.z + d.z * (s + 0.5), y: 0.005, sx: 1.0, sy: 0.01, sz: 0.12, ry, color: '#f2efe8' });
+  if (A.deg < 3) continue;
+  // zebra stripes 2.4 from the junction, stop line for traffic arriving at A, and a signal head
   const zc = { x: A.x + d.x * 2.4, z: A.z + d.z * 2.4 }, L = leftOf(d);
-  for (let k = -1.5; k <= 1.51; k += 0.6) marks.push({ x: zc.x + L.x * k, z: zc.z + L.z * k, y: 0.006, sx: d.x ? 0.9 : 0.3, sy: 0.01, sz: d.x ? 0.3 : 0.9, color: '#f6f3ec' });
-  // stop line on approach to A (lane on left of the arriving car)
+  for (let k = -1.5; k <= 1.51; k += 0.6) marks.push({ x: zc.x + L.x * k, z: zc.z + L.z * k, y: 0.006, sx: 0.9, sy: 0.01, sz: 0.3, ry, color: '#f6f3ec' });
   const da = dirOf(B, A), la = leftOf(da), sp = { x: A.x - da.x * 3.15 + la.x * 0.9, z: A.z - da.z * 3.15 + la.z * 0.9 };
-  marks.push({ x: sp.x, z: sp.z, y: 0.006, sx: da.x ? 0.15 : 1.6, sy: 0.01, sz: da.x ? 1.6 : 0.15, color: '#f6f3ec' });
+  marks.push({ x: sp.x, z: sp.z, y: 0.006, sx: 0.15, sy: 0.01, sz: 1.6, ry: Math.atan2(-da.z, da.x), color: '#f6f3ec' });
   if (A.signal) {
     const p = { x: A.x - da.x * 2.9 + la.x * 2.25, z: A.z - da.z * 2.9 + la.z * 2.25 };
     signalPoles.push({ x: p.x, z: p.z, y: 0.18 + 1.1 });
-    signalLamps.push({ x: p.x, z: p.z, y: 0.18 + 2.25, node: A.id, axis: Math.abs(da.x) > 0.5 ? 'EW' : 'NS' });
+    signalLamps.push({ x: p.x, z: p.z, y: 0.18 + 2.25, node: A.id, phase: A.phase[bId] });
   }
 }
 instanced(new THREE.BoxGeometry(1, 1, 1), clay({ color: '#ffffff', roughness: .7 }), marks, false, true);
 instanced(new THREE.CylinderGeometry(0.06, 0.07, 2.2, 6), clay({ color: '#3d4045' }), signalPoles);
 const sigIM = instanced(new THREE.BoxGeometry(0.28, 0.55, 0.28), M.signal, signalLamps, false, false);
 
-/* ------------------------------------------------ station door node + plaza interior edges */
-const stDoor = addNode(ST_DOOR.x, ST_DOOR.z, stationRect);
-{
-  const near = rects.filter(r => r.r === ROWS - 1 && (r.c === 5 || r.c === 6));
-  for (const Rc of near) { const g = ring(Rc); addEdge(stDoor, addNode(Rc.c === 5 ? g.x1 : g.x0, g.z1, Rc), 'cross'); }
+/* ------------------------------------------------ station doors, sidewalk links, plaza interior edges */
+for (const st of STATIONS) {
+  st.doorNode = addNode(st.door.x, st.door.z, st.rect);
+  for (const Rc of allBlocks) for (const cn of Rc.corners) { const n = pnodes[cn]; if (Math.hypot(n.x - st.door.x, n.z - st.door.z) < 6.5) addEdge(st.doorNode, cn, 'cross'); }
 }
-// connect perimeter nodes along each side
+const stDoor = STATIONS[0].doorNode;
+for (const b of allBlocks) for (const list of b.edgeNodes) { list.sort((p, q) => p.t - q.t); for (let k = 0; k + 1 < list.length; k++) addEdge(list[k].id, list[k + 1].id, 'walk'); }
 const sidesOf = id => { const n = pnodes[id], g = ring(n.rect), s = []; if (Math.abs(n.z - g.z0) < 0.01) s.push('N'); if (Math.abs(n.z - g.z1) < 0.01) s.push('S'); if (Math.abs(n.x - g.x0) < 0.01) s.push('W'); if (Math.abs(n.x - g.x1) < 0.01) s.push('E'); return s; };
-for (const Rc of prects) {
-  for (const side of ['N', 'S', 'W', 'E']) {
-    const list = Rc.nodes.filter(id => sidesOf(id).includes(side));
-    list.sort((a, b) => side === 'N' || side === 'S' ? pnodes[a].x - pnodes[b].x : pnodes[a].z - pnodes[b].z);
-    for (let i = 0; i + 1 < list.length; i++) addEdge(list[i], list[i + 1], 'walk');
-  }
-}
 const plazaNodes = plazaRect.nodes.slice();
 for (let i = 0; i < plazaNodes.length; i++) for (let j = i + 1; j < plazaNodes.length; j++) {
   const a = plazaNodes[i], b = plazaNodes[j], sa = sidesOf(a), sb = sidesOf(b);
@@ -798,7 +1203,7 @@ for (let i = 0; i < plazaNodes.length; i++) for (let j = i + 1; j < plazaNodes.l
 }
 function innerPoint(id) {
   const n = pnodes[id];
-  if (n.rect === stationRect) return ST_INNER;
+  if (n.rect.st) return n.rect.st.inner;
   if (n.rect !== plazaRect) return { x: n.x, z: n.z };
   let nx = 0, nz = 0; for (const s of sidesOf(id)) { if (s === 'N') nz += 1; if (s === 'S') nz -= 1; if (s === 'W') nx += 1; if (s === 'E') nx -= 1; }
   const l = Math.hypot(nx, nz) || 1, k = l > 1.1 ? 6.6 : 4.8;
@@ -853,7 +1258,7 @@ mergeMesh(details, M.vc, true, true);
 }
 
 /* ===================================================================== PEOPLE */
-const NCLOCK = 140, NCIT = isMobile ? 150 : 210;
+const NCLOCK = 140, NCIT = isMobile ? 220 : 340;
 const DIGITS = [[1,1,1,1,1,1,0],[0,1,1,0,0,0,0],[1,1,0,1,1,0,1],[1,1,1,1,0,0,1],[0,1,1,0,0,1,1],[1,0,1,1,0,1,1],[1,0,1,1,1,1,1],[1,1,1,0,0,0,0],[1,1,1,1,1,1,1],[1,1,1,1,0,1,1]];
 const DW = 7.2, DH = 12, DSP = 3.2, DGAP = 6;
 const DX0 = PCX - (4 * DW + 2 * DSP + DGAP) / 2;
@@ -882,6 +1287,7 @@ for (let i = 0; i < NCLOCK + NCIT; i++) {
   if (p.kind === 'clock') { p.slot = slotPos(i); p.role = 'Plaza regular'; }
   else {
     p.home = R() < 0.38 ? 'station' : pick(homes, R); p.work = pick(workplaces, R);
+    if (p.home === 'station') { const w = pnodes[p.work.node]; p.station = STATIONS.reduce((b, st) => Math.hypot(st.door.x - w.x, st.door.z - w.z) < Math.hypot(b.door.x - w.x, b.door.z - w.z) ? st : b); }
     p.venue = pick(VENUES.filter(v => v.type !== 'shop'), R);
     p.role = p.home === 'station' ? 'Rail commuter' : 'Resident';
   }
@@ -903,9 +1309,9 @@ const clockDiscs = new THREE.InstancedMesh(discGeo, new THREE.MeshBasicMaterial(
 clockDiscs.frustumCulled = false; clockDiscs.renderOrder = 2; scene.add(clockDiscs);
 
 /* ------------------------------------------------ time helpers */
-let nowD = new Date(), nowHour = 0, isWeekend = false, dayKey = '';
+let nowD = simNow(), nowHour = 0, isWeekend = false, dayKey = '';
 function updateTime() {
-  nowD = new Date(); nowHour = nowD.getHours() + nowD.getMinutes() / 60 + nowD.getSeconds() / 3600;
+  nowD = simNow(); nowHour = nowD.getHours() + nowD.getMinutes() / 60 + nowD.getSeconds() / 3600;
   isWeekend = nowD.getDay() === 0 || nowD.getDay() === 6;
   const k = nowD.toDateString();
   if (k !== dayKey) { if (dayKey) newDay(); dayKey = k; }
@@ -979,7 +1385,7 @@ function wanderPoint(avoidDigits) {
   }
   return { x: PLAZA.x0 + 8, z: PLAZA.z0 + 8 };
 }
-const platformSpot = () => ({ x: STATION.x0 + 6 + R() * (STATION.x1 - STATION.x0 - 12), z: 100.7 + R() * 1.3 });
+const platformSpot = st => st.P(st.uc + (R() * 2 - 1) * (st.half - 6), 0.7 + R() * 1.4);
 function sitDown(p, seat) {
   seat.occ = p.id; p.seat = seat; p.state = 'sit'; p.x = seat.x; p.z = seat.z; p.heading = seat.heading; p.free = plazaRect; p.node = null;
   p.sitT = 25 + R() * 70;
@@ -1020,7 +1426,7 @@ function act(p, want) {
   let ok = false;
   switch (want) {
     case 'home':
-      if (p.home === 'station') ok = routeTo(p, stDoor, platformSpot(), 'platform');
+      if (p.home === 'station') ok = routeTo(p, p.station.doorNode, platformSpot(p.station), 'platform');
       else ok = routeTo(p, p.home.node, null, 'home');
       break;
     case 'work': ok = routeTo(p, p.work.node, null, 'work'); break;
@@ -1036,7 +1442,7 @@ function act(p, want) {
       const w = wanderPoint(clockOn); ok = routeTo(p, nearestPlazaNode(w), w, 'plaza'); break;
     }
     case 'stroll': {
-      const cand = rects.filter(r => r.type === 'park' || r.type === 'canal' || r.type === 'commercial');
+      const cand = blocks.filter(r => r.type === 'park' || r.type === 'mill' || r.type === 'warehouse' || r.type === 'commercial');
       const Rc = pick(cand, R); ok = routeTo(p, pick(Rc.nodes, R), null, R() < 0.5 ? 'stroll' : 'plazaNext'); break;
     }
   }
@@ -1051,8 +1457,15 @@ function arrive(p) {
     case 'plaza': p.idleT = 4 + R() * 10; break;
     case 'stroll': p.idleT = 2 + R() * 6; break;
     case 'plazaNext': p.idleT = 1; p.outPick = R() < 0.5 ? 'plaza' : 'stroll'; break;
-    case 'platform': p.state = 'platform'; p.heading = -Math.PI / 2; if (train.state === 'dwell' && train.doors) boardTrain(p); break;
-    case 'board': if (train.state !== 'dwell') { p.state = 'platform'; break; } p.state = 'away'; p.hidden = true; p.due = false; stats.riders++; train.load++; break;
+    case 'platform': {
+      const st = p.plat = p.station; p.state = 'platform'; p.heading = Math.atan2(st.inward.z, -st.inward.x);
+      const T = trains.find(t => t.state === 'dwell' && t.at === st && t.doors); if (T) boardTrain(p, T); break;
+    }
+    case 'board': {
+      const T = p.boardT; p.boardT = null;
+      if (!T || T.state !== 'dwell' || !T.doors) { p.state = 'platform'; p.plat = p.station; break; }
+      p.state = 'away'; p.hidden = true; p.due = false; stats.riders++; T.load++; break;
+    }
     case 'slot': p.state = 'stand'; p.cst = 'stand'; p.heading = -Math.PI / 2; break;
     case 'wander': case 'wanderOut': p.idleT = 2 + R() * 7; break;
   }
@@ -1060,11 +1473,11 @@ function arrive(p) {
 
 /* ------------------------------------------------ crossings */
 function canCross(cr) {
-  if (cr.node < 0) return true;
-  const node = cnodes[cr.node];
-  if (!node || !roadExists(cr.node, cr.other)) return true;
-  if (node.lock) return false;
-  if (node.signal && sig(cr.node, cr.axis) !== 'red') return false;
+  const node = cr.node >= 0 ? cnodes[cr.node] : null;
+  if (node && roadExists(cr.node, cr.other)) {
+    if (node.lock) return false;
+    if (node.signal && sig(cr.node, cr.phase) !== 'red') return false;
+  }
   for (const c of cars) if (c.active && c.v > 0.3 && Math.abs(c.x - cr.mx) < 4 && Math.abs(c.z - cr.mz) < 4) return false;
   return true;
 }
@@ -1116,10 +1529,11 @@ function pushOut(p) {
     }
   }
   if (p.free === plazaRect) { p.x = clamp(p.x, PLAZA.x0 + 0.3, PLAZA.x1 - 0.3); p.z = clamp(p.z, PLAZA.z0 + 0.3, PLAZA.z1 - 0.3); }
-  if (p.free === stationRect) { p.x = clamp(p.x, STATION.x0 + 0.3, STATION.x1 - 0.3); p.z = clamp(p.z, STATION.z0 + 0.3, STATION.z1 - 0.3); }
+  if (p.free && p.free.type === 'station') { const F = p.free; p.x = clamp(p.x, F.x0 + 0.3, F.x1 - 0.3); p.z = clamp(p.z, F.z0 + 0.3, F.z1 - 0.3); }
 }
 function followPath(p, dt) {
-  const wp = p.path[p.pi];
+  const wp = p.path && p.path[p.pi];
+  if (!wp) { p.moving = false; arrive(p); return; }   // zero-length trip (already at the destination node)
   if (wp.cross && !p.crossing) {
     if (!canCross(wp.cross) && p.waitT < 30) { p.waitT += dt; p.moving = false; return; }
     p.crossing = wp.cross.key; crossOcc[p.crossing] = (crossOcc[p.crossing] || 0) + 1; p.waitT = 0;
@@ -1165,7 +1579,7 @@ function updateCitizen(p, dt) {
 }
 
 /* ===================================================================== CARS */
-const MAX_CARS = 90;
+const MAX_CARS = 150;
 const CAR_TYPES = {
   car: { len: 1.7, w: 0.86, h: 0.42, cab: [0.9, 0.34, -0.1, 0.92] },
   taxi: { len: 1.75, w: 0.86, h: 0.42, cab: [0.92, 0.34, -0.08, 0.92], color: '#F2C230' },
@@ -1197,14 +1611,14 @@ function makeCar(i) {
 for (let i = 0; i < MAX_CARS; i++) cars.push(makeCar(i));
 function carTarget() {
   const h = nowHour; let n;
-  if (h < 5) n = 18; else if (h < 7) n = 34; else if (h < 9.5) n = 76; else if (h < 16) n = 58; else if (h < 19) n = 74; else if (h < 22) n = 46; else n = 26;
+  if (h < 5) n = 30; else if (h < 7) n = 55; else if (h < 9.5) n = 125; else if (h < 16) n = 95; else if (h < 19) n = 120; else if (h < 22) n = 75; else n = 42;
   if (isWeekend) n = Math.round(n * 0.8); if (isMobile) n = Math.round(n * 0.75);
   return Math.min(MAX_CARS, n);
 }
 function spawnCar(car, atBoundary) {
   for (let tries = 0; tries < 30; tries++) {
     const A = atBoundary ? pick(cnodes.filter(n => isBoundary(n) && n.adj.length), R) : pick(cnodes.filter(n => n.adj.length), R);
-    const b = pick(A.adj, R), s = atBoundary ? HR + car.len / 2 + 0.4 : HR + 1 + R() * (CELL - 2 * HR - 4);
+    const b = pick(A.adj, R), L = edgeLen(A.id, b); if (L < 2 * HR + 6) continue; const s = atBoundary ? HR + car.len / 2 + 0.4 : HR + 1 + R() * (L - 2 * HR - 4);
     const others = edgeList(A.id, b).concat(cars.filter(c => c.active && c.a === A.id && c.b === b));
     if (others.some(o => Math.abs(o.s - s) < (o.len + car.len) / 2 + 1.5)) continue;
     Object.assign(car, { active: true, a: A.id, b, s, v: atBoundary ? 2 : car.vmax * 0.6, cleared: false, turn: null, lock: null, leaving: false, scale: atBoundary ? 0.01 : 1 });
@@ -1215,8 +1629,8 @@ function spawnCar(car, atBoundary) {
 }
 function canEnter(car) {
   const A = car.a, B = car.b, C = car.next, node = cnodes[B];
-  if (node.lock && node.lock !== car) return 'junction busy';
-  if (node.signal) { const axis = cnodes[A].r === node.r ? 'EW' : 'NS'; if (sig(B, axis) !== 'green') return 'red light'; }
+  if (node.deg >= 3 && node.lock && node.lock !== car) return 'junction busy';
+  if (node.signal && sig(B, node.phase[A]) !== 'green') return 'red light';
   for (const o of edgeList(B, C)) if (o !== car && o._s - o.len / 2 < HR + car.len + 1.4) return 'queueing';
   if (crossOcc[B + '|' + A] > 0 || crossOcc[B + '|' + C] > 0) return 'giving way to pedestrians';
   return null;
@@ -1245,12 +1659,12 @@ function updateCars(dt) {
     vt = Math.min(vt, Math.sqrt(2 * 5 * Math.max(0, c.gap - 0.9)));
     if (c.gap < 1.2) c.status = 'Queueing';
     if (!c.turn) {
-      const stopS = CELL - 3.2 - c.len / 2, toStop = stopS - c.s;
+      const Lab = edgeLen(c.a, c.b), Bn = cnodes[c.b], stopS = Lab - (Bn.deg >= 3 ? 3.2 : HR + 0.2) - c.len / 2, toStop = stopS - c.s;
       if (!c.cleared) {
         if (c.leaving && isBoundary(cnodes[c.b]) && toStop < 0.3) { c.active = false; c.scale = 0; continue; }
-        if (toStop < 1.2) {
+        if (toStop < (Bn.deg >= 3 ? 1.2 : 6)) {
           const why = canEnter(c);
-          if (!why) { c.cleared = true; cnodes[c.b].lock = c; c.lock = c.b; c.status = 'Moving'; }
+          if (!why) { c.cleared = true; if (Bn.deg >= 3) { Bn.lock = c; c.lock = c.b; } c.status = 'Moving'; }
           else { c.status = why[0].toUpperCase() + why.slice(1); }
         }
         if (!c.cleared) vt = Math.min(vt, Math.sqrt(2 * 5 * Math.max(0, toStop)));
@@ -1259,9 +1673,9 @@ function updateCars(dt) {
       c.s += c.v * dt; c.dist += c.v * dt;
       if (!c.cleared && c.s > stopS) { c.s = stopS; c.v = 0; }
       if (c.v > 0.3 && c.gap > 1.5 && (c.cleared || toStop > 1.3)) c.status = 'Moving';
-      if (c.cleared && c.s >= CELL - HR) {
+      if (c.cleared && c.s >= Lab - HR) {
         const A = cnodes[c.a], B = cnodes[c.b], Cn = cnodes[c.next];
-        const d1 = dirOf(A, B), d2 = dirOf(B, Cn), p0 = lanePos(c.a, c.b, CELL - HR), p2 = lanePos(c.b, c.next, HR);
+        const d1 = dirOf(A, B), d2 = dirOf(B, Cn), p0 = lanePos(c.a, c.b, Lab - HR), p2 = lanePos(c.b, c.next, HR);
         let p1; if (Math.abs(d1.x * d2.z - d1.z * d2.x) < 1e-3) p1 = { x: (p0.x + p2.x) / 2, z: (p0.z + p2.z) / 2 };
         else { const t = (p2.x - p0.x) * d1.x + (p2.z - p0.z) * d1.z; p1 = { x: p0.x + d1.x * t, z: p0.z + d1.z * t }; }
         c.turn = { p0, p1, p2, t: 0, len: Math.max(1, Math.hypot(p2.x - p0.x, p2.z - p0.z) * 1.12) };
@@ -1297,89 +1711,211 @@ function updateCars(dt) {
   for (const m of [carBody, carCab, carBase, carHead, carTail]) { m.instanceMatrix.needsUpdate = true; }
   if (carBody.instanceColor) carBody.instanceColor.needsUpdate = true;
 }
-for (const c of cars.slice(0, 40)) spawnCar(c, false);
+for (const c of cars.slice(0, 66)) spawnCar(c, false);
 
-/* ===================================================================== TRAINS */
-const clipPlanes = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -WORLD.x0 - 0.2), new THREE.Plane(new THREE.Vector3(-1, 0, 0), WORLD.x1 - 0.2)];
-const tm = (o) => new THREE.MeshStandardMaterial({ roughness: 0.6, flatShading: true, clippingPlanes: clipPlanes, clipShadows: true, ...o });
-const TM = { body: tm({ color: '#f3f0ea' }), stripe: tm({ color: ACCENT }), win: tm({ color: '#2f3a45', emissive: '#ffe0a0', emissiveIntensity: 0 }), roof: tm({ color: '#a9adb3' }), under: tm({ color: '#2a2b2e' }), door: tm({ color: ACCENT, emissive: ACCENT, emissiveIntensity: 0.6 }), nose: tm({ color: '#2b2824' }) };
-function makeTrain(kind) {
-  const g = new THREE.Group(); scene.add(g);
-  const n = kind === 'pass' ? 5 : 11, len = kind === 'pass' ? 7.0 : 5.4, gap = 0.3, carts = [];
-  for (let k = 0; k < n; k++) {
-    const cg = new THREE.Group(); cg.position.x = (k - (n - 1) / 2) * (len + gap); g.add(cg);
-    const add = (w, h, d, x, y, z, mat, cast = true) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; cg.add(m); return m; };
-    add(len * 0.9, 0.3, 1.2, 0, 0.42, 0, TM.under);
-    const doors = [];
-    if (kind === 'pass') {
-      add(len, 1.45, 1.62, 0, 1.3, 0, TM.body);
-      add(len * 0.94, 0.42, 1.66, 0, 1.55, 0, TM.win, false);
-      add(len, 0.16, 1.66, 0, 0.82, 0, TM.stripe, false);
-      add(len * 0.96, 0.16, 1.4, 0, 2.08, 0, TM.roof);
-      for (const dx of [-1.9, 1.9]) { const dm = add(0.7, 1.05, 1.68, dx, 1.15, 0, TM.door, false); dm.visible = false; doors.push(dm); }
-      if (k === 0 || k === n - 1) add(0.3, 1.1, 1.64, (k === 0 ? -1 : 1) * (len / 2 - 0.1), 1.35, 0, TM.nose, false);
-    } else {
-      add(len, 0.3, 1.5, 0, 0.7, 0, TM.under);
-      const col = ['#c94c4c', '#3f6fb5', ACCENT, '#2f6b4f', '#7a8b99', '#e8e4dc'][Math.floor(R() * 6)];
-      if (k === 0) add(len * 0.9, 1.6, 1.5, 0, 1.6, 0, tm({ color: '#d9483b' }));
-      else if (R() < 0.85) add(len * 0.92, 1.35, 1.45, 0, 1.53, 0, tm({ color: col }));
-    }
-    carts.push({ g: cg, doors });
+/* ===================================================================== TRAINS — steam on the City Loop */
+const BRASS = '#c9a24a', IRON = '#262626';
+const TM = {
+  win: new THREE.MeshStandardMaterial({ color: '#33404a', emissive: '#ffd58a', emissiveIntensity: 0, roughness: 0.3, flatShading: true }),
+  door: clay({ color: ACCENT, emissive: ACCENT, emissiveIntensity: 0.6 }),
+  lamp: new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffe2a0', emissiveIntensity: 0.3 }),
+  rod: new THREE.MeshStandardMaterial({ color: '#b9bec4', roughness: 0.35, metalness: 0.6 }),
+};
+function cylX(r, len, seg, x, y, z, color) { const g = new THREE.CylinderGeometry(r, r, len, seg); g.rotateZ(Math.PI / 2); g.translate(x, y, z); return colorize(g, color); }
+function wheel(r, w, x, y, z, color) { const g = new THREE.CylinderGeometry(r, r, w, 16); g.rotateX(Math.PI / 2); g.translate(x, y, z); return colorize(g, color); }
+function carMesh(g, parts) { const m = new THREE.Mesh(mergeGeometries(parts.map(ni)), M.vc); m.castShadow = m.receiveShadow = true; g.add(m); return m; }
+function buildLoco(L) {
+  const g = new THREE.Group(), p = [], O = -0.45;   // O recentres the engine on its bogies
+  p.push(box(5.3, 0.12, 1.56, O, 0.86, 0, IRON), box(4.6, 0.36, 0.9, O, 0.62, 0, IRON));
+  p.push(cylX(0.6, 3.0, 16, O + 0.85, 1.52, 0, L.body));
+  for (const x of [-0.55, 0.45, 1.45, 2.28]) p.push(cylX(0.615, 0.07, 16, O + x, 1.52, 0, BRASS));
+  p.push(cylX(0.64, 0.6, 16, O + 2.6, 1.52, 0, '#2b2b2b'), cylX(0.5, 0.05, 16, O + 2.92, 1.52, 0, '#3a3a3a'));
+  p.push(cyl(0.15, 0.19, 0.55, 10, O + 2.55, 2.33, 0, '#2b2b2b'), cyl(0.23, 0.2, 0.1, 10, O + 2.55, 2.62, 0, L.cap));
+  p.push(cyl(0.24, 0.28, 0.3, 10, O + 1.15, 2.2, 0, BRASS));
+  const dome = new THREE.SphereGeometry(0.24, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2); dome.translate(O + 1.15, 2.35, 0); p.push(colorize(dome, BRASS));
+  p.push(cyl(0.08, 0.1, 0.25, 8, O - 0.35, 2.2, 0, BRASS));
+  p.push(box(1.45, 1.6, 1.64, O - 1.45, 1.66, 0, L.body), box(1.0, 0.48, 1.66, O - 1.45, 2.03, 0, '#1d2226'), box(1.75, 0.1, 1.84, O - 1.5, 2.5, 0, IRON));
+  p.push(box(0.14, 0.34, 1.62, O + 2.72, 0.78, 0, '#b8322b'));
+  for (const z of [-0.56, 0.56]) p.push(cylX(0.08, 0.3, 8, O + 2.92, 0.78, z, IRON), cylX(0.13, 0.04, 10, O + 3.07, 0.78, z, IRON));
+  for (const z of [-0.74, 0.74]) {
+    p.push(cylX(0.25, 0.85, 12, O + 2.05, 0.72, z, IRON));
+    for (const x of [1.0, 0.0, -1.0]) p.push(wheel(0.46, 0.1, O + x, 0.46, z, L.wheel), wheel(0.12, 0.14, O + x, 0.46, z, IRON));
+    p.push(wheel(0.26, 0.08, O + 2.2, 0.26, z * 0.95, IRON));
   }
-  return { group: g, n, len, gap, carts, total: n * (len + gap) - gap };
+  carMesh(g, p);
+  const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.16), TM.lamp); lamp.position.set(O + 2.8, 1.04, 0); g.add(lamp);
+  const rods = [-0.82, 0.82].map(z => { const r = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.07, 0.05), TM.rod); r.position.set(O, 0.46, z); g.add(r); return r; });
+  return { g, len: 5.4, rods, O, chimney: new THREE.Vector3(O + 2.55, 2.75, 0), loco: true };
 }
-const train = { kind: 'pass', ...makeTrain('pass'), dir: 1, x: -60, v: 0, state: 'away', t: 4, doors: false, load: 60, code: '1C' + (10 + Math.floor(R() * 89)), z: TRACK_A, delay: 0, speedHist: [] };
-const freight = { kind: 'freight', ...makeTrain('freight'), dir: -1, x: 300, v: 0, state: 'away', t: 30, code: '6M' + (10 + Math.floor(R() * 89)), z: TRACK_B };
-train.group.position.set(-80, 0, TRACK_A); freight.group.position.set(300, 0, TRACK_B);
-const VMAX_T = 11, STOP_X = PCX;
-function doorPoints() { const pts = []; train.carts.forEach(c => { for (const dx of [-1.9, 1.9]) pts.push({ x: train.x + c.g.position.x + dx, z: STATION.z1 - 0.35 }); }); return pts; }
-function boardTrain(p) {
-  const pts = doorPoints(); let best = pts[0], bd = Infinity; for (const q of pts) { const d = Math.abs(q.x - p.x); if (d < bd) { bd = d; best = q; } }
-  setPath(p, [{ x: best.x + (R() - 0.5) * 0.4, z: best.z, free: stationRect }], 'board', p.speed * 1.2);
+function buildTender(L) {
+  const g = new THREE.Group(), p = [];
+  p.push(box(3.0, 0.3, 1.0, 0, 0.6, 0, IRON), box(3.1, 1.15, 1.56, 0, 1.38, 0, L.body), box(3.12, 0.05, 1.58, 0, 1.62, 0, BRASS), box(2.6, 0.3, 1.36, 0.2, 2.06, 0, '#1b1b1b'));
+  for (const z of [-0.7, 0.7]) for (const x of [-1.0, 0, 1.0]) p.push(wheel(0.3, 0.08, x, 0.3, z, IRON));
+  carMesh(g, p); return { g, len: 3.2 };
 }
+function buildCoach(L) {
+  const g = new THREE.Group(), p = [];
+  p.push(box(5.8, 0.3, 1.0, 0, 0.62, 0, IRON));
+  for (const bx of [-2.1, 2.1]) { p.push(box(1.5, 0.3, 1.25, bx, 0.42, 0, '#2b2b2b')); for (const z of [-0.66, 0.66]) for (const dx of [-0.45, 0.45]) p.push(wheel(0.24, 0.06, bx + dx, 0.26, z, '#1e1e1e')); }
+  p.push(box(6.4, 0.72, 1.62, 0, 1.17, 0, L.low), box(6.4, 0.6, 1.62, 0, 1.83, 0, L.high), box(6.42, 0.04, 1.64, 0, 1.53, 0, BRASS));
+  p.push(box(6.5, 0.14, 1.66, 0, 2.2, 0, '#7d7f84'), box(6.3, 0.12, 1.2, 0, 2.32, 0, '#7d7f84'));
+  for (const x of [-3.25, 3.25]) p.push(box(0.12, 1.1, 0.8, x, 1.45, 0, '#2b2b2b'));
+  carMesh(g, p);
+  const wg = mergeGeometries([-2.0, -1.0, 0, 1.0, 2.0].map(x => ni(new THREE.BoxGeometry(0.66, 0.36, 1.64).translate(x, 1.84, 0))));
+  g.add(new THREE.Mesh(wg, TM.win));
+  const doors = [-2.75, 2.75].map(x => { const d = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.0, 1.66), TM.door); d.position.set(x, 1.42, 0); d.visible = false; g.add(d); return d; });
+  return { g, len: 6.4, doors, coach: true };
+}
+function buildWagon(kind) {
+  const g = new THREE.Group(), p = [];
+  p.push(box(3.3, 0.28, 1.0, 0, 0.58, 0, IRON));
+  for (const z of [-0.66, 0.66]) for (const x of [-1.0, 1.0]) p.push(wheel(0.3, 0.07, x, 0.3, z, IRON));
+  if (kind === 'coal') p.push(box(3.5, 0.95, 1.5, 0, 1.2, 0, pick(['#6b4a36', '#7a6a58', '#5d4b3d'], R)), box(3.3, 0.14, 1.3, 0, 1.64, 0, '#1b1b1b'));
+  else if (kind === 'van') p.push(box(3.5, 1.3, 1.5, 0, 1.38, 0, pick(['#8a5a3c', '#6e3b2c', '#7b6a4d'], R)), box(3.6, 0.12, 1.62, 0, 2.08, 0, '#d9d4cb'));
+  else if (kind === 'tank') p.push(box(3.4, 0.14, 1.3, 0, 0.78, 0, IRON), cylX(0.6, 3.2, 14, 0, 1.42, 0, pick(['#33363a', '#c9c3b6', '#2f4f6f'], R)), cyl(0.2, 0.2, 0.25, 10, 0, 2.08, 0, '#33363a'));
+  else p.push(box(3.0, 1.35, 1.5, 0, 1.42, 0, '#8e3b2c'), box(3.4, 0.12, 1.62, 0, 2.15, 0, '#d9d4cb'), box(0.3, 1.0, 1.4, 1.55, 1.3, 0, '#5a3a2c'));
+  carMesh(g, p); return { g, len: 3.6 };
+}
+const LIVERIES = [
+  { name: 'Eastgate Belle', body: '#2f5d3a', cap: '#b87333', wheel: '#2f5d3a', low: '#6b3f2a', high: '#ead9b8' },
+  { name: 'City of Westbridge', body: '#7b2230', cap: '#2b2b2b', wheel: '#7b2230', low: '#7b2230', high: '#e9dcc0' },
+  { name: 'Iron Duchess', body: '#2b2b2d', cap: '#2b2b2b', wheel: '#9b2f2a' },
+];
+let headN = 10 + Math.floor(R() * 60);
+const _pa = {}, _pb = {};
+function placeTrain(T) {
+  const P = T.path;
+  for (const c of T.cars) {
+    const sc = T.s - T.dir * c.off, h = c.len * 0.36;
+    P.at(sc + T.dir * h, _pa); P.at(sc - T.dir * h, _pb);
+    c.x = (_pa.x + _pb.x) / 2; c.z = (_pa.z + _pb.z) / 2;
+    c.g.position.set(c.x, 0.3, c.z); c.g.rotation.y = Math.atan2(-(_pa.z - _pb.z), _pa.x - _pb.x);
+  }
+}
+function makeTrain(kind, L, path, dir, s) {
+  const cars = [buildLoco(L), buildTender(L)];
+  if (kind === 'pass') for (let i = 0; i < 4; i++) cars.push(buildCoach(L));
+  else { for (let i = 0; i < 11; i++) cars.push(buildWagon(pick(['coal', 'coal', 'van', 'tank'], R))); cars.push(buildWagon('brake')); }
+  let off = 0;
+  for (const c of cars) { c.off = off + c.len / 2; off += c.len + 0.35; scene.add(c.g); }
+  const T = { kind, name: L.name, path, dir, s: mod(s, path.L), v: kind === 'pass' ? 5 : 4, cars, total: off - 0.35, state: 'run', t: 0, doors: false, at: null, last: null, next: null, nextD: Infinity, depT: 0,
+    load: kind === 'pass' ? 40 + Math.floor(R() * 60) : 0, code: (kind === 'pass' ? '2L' : '6F') + (headN++), dist: 0, speedHist: [], puffAcc: 0, vmax: kind === 'pass' ? 7.5 : 5.2 };
+  placeTrain(T); return T;
+}
+const trains = [
+  makeTrain('pass', LIVERIES[0], pathA, 1, STATIONS[0].s - 60),
+  makeTrain('pass', LIVERIES[1], pathA, 1, STATIONS[0].s - 60 + pathA.L / 2),
+  makeTrain('freight', LIVERIES[2], pathB, -1, pathB.L * 0.62),
+];
+const DWELL = 18, T_ACC = 0.8, T_BRAKE = 1.1;
+const stopAhead = (T, st) => mod(st.s + T.total / 2 - T.s - 0.01, T.path.L) + 0.01;
+function nextStation(T) { let st = null, d = Infinity; for (const o of STATIONS) { const dd = stopAhead(T, o); if (dd < d) { d = dd; st = o; } } return { st, d }; }
+function doorPoints(T, st) {
+  const pts = [];
+  for (const c of T.cars) if (c.coach) for (const dx of [-2.75, 2.75]) { const p = T.path.at(T.s - T.dir * c.off + dx); pts.push({ x: p.x + st.inward.x * 1.95, z: p.z + st.inward.z * 1.95 }); }
+  return pts;
+}
+function boardTrain(p, T) {
+  const st = T.at, pts = doorPoints(T, st); let best = pts[0], bd = Infinity;
+  for (const q of pts) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; best = q; } }
+  p.boardT = T; setPath(p, [{ x: best.x + (R() - 0.5) * 0.4, z: best.z, free: st.rect }], 'board', p.speed * 1.2);
+}
+function arriveStation(T, st) {
+  T.state = 'dwell'; T.at = st; T.t = st === STATIONS[0] ? DWELL + 4 : DWELL; T.doors = false; T.v = 0;
+  if (st === STATIONS[0]) { stats.trainsToday++; pushAlert('🚂', `${T.name} (${T.code}) arrived at Central`); }
+}
+function openDoors(T) {
+  const st = T.at; T.doors = true; T.cars.forEach(c => c.doors && c.doors.forEach(d => d.visible = true));
+  const pts = doorPoints(T, st); let k = 0;
+  const due = peds.filter(p => p.state === 'away' && p.due && p.station === st).slice(0, st === STATIONS[0] ? 22 : 14);
+  for (const p of due) {
+    const q = pts[k++ % pts.length]; p.hidden = false; p.x = q.x + (R() - 0.5) * 0.5; p.z = q.z; p.free = st.rect; p.node = null; p.due = false; p.state = 'idle'; p.idleT = 0; p.thinkT = 0;
+    T.load = Math.max(0, T.load - 1); stats.riders++;
+    act(p, desire(p));
+  }
+  for (const p of peds) if (p.state === 'platform' && p.plat === st) boardTrain(p, T);
+}
+function closeDoors(T) { T.doors = false; T.cars.forEach(c => c.doors && c.doors.forEach(d => d.visible = false)); }
 function updateTrains(dt) {
-  const T = train;
-  if (T.state === 'away') {
-    T.t -= dt; T.group.visible = false;
-    if (T.t <= 0) { T.dir = -T.dir; T.x = T.dir > 0 ? WORLD.x0 - T.total / 2 - 30 : WORLD.x1 + T.total / 2 + 30; T.v = VMAX_T; T.state = 'approach'; T.code = (T.dir > 0 ? '1C' : '1W') + (10 + Math.floor(R() * 89)); T.load = 40 + Math.floor(R() * 120); T.group.visible = true; }
-  } else if (T.state === 'approach' || T.state === 'braking') {
-    const dist = (STOP_X - T.x) * T.dir;
-    if (T.state === 'approach' && dist <= T.v * T.v / (2 * 1.3)) T.state = 'braking';
-    if (T.state === 'braking') { const a = T.v * T.v / (2 * Math.max(dist, 0.02)); T.v = Math.max(0, T.v - a * dt); }
-    T.x += T.v * T.dir * dt;
-    if (T.state === 'braking' && (dist < 0.05 || T.v < 0.05)) { T.x = STOP_X; T.v = 0; T.state = 'dwell'; T.t = 16; T.doors = false; stats.trainsToday++; pushAlert('🚆', `${T.code} to ${T.dir > 0 ? 'Eastgate' : 'Westbridge'} arrived at Central`); }
-  } else if (T.state === 'dwell') {
-    T.t -= dt;
-    if (!T.doors && T.t < 15) {
-      T.doors = true; T.carts.forEach(c => c.doors.forEach(d => d.visible = true));
-      const pts = doorPoints(); let k = 0;
-      const due = peds.filter(p => p.state === 'away' && p.due).slice(0, 22);
-      for (const p of due) {
-        const q = pts[k++ % pts.length]; p.hidden = false; p.x = q.x + (R() - 0.5) * 0.5; p.z = q.z; p.free = stationRect; p.node = null; p.due = false; p.state = 'idle'; p.idleT = 0; p.thinkT = 0;
-        T.load = Math.max(0, T.load - 1); stats.riders++;
-        act(p, desire(p));
+  for (const T of trains) {
+    if (T.kind === 'pass') {
+      if (T.state === 'dwell') {
+        T.t -= dt; T.v = 0;
+        if (!T.doors && T.t < (T.at === STATIONS[0] ? DWELL + 4 : DWELL) - 1.5 && T.t > 2.5) openDoors(T);
+        if (T.doors && T.t < 2) closeDoors(T);
+        if (T.t <= 0) {
+          T.state = 'run'; T.last = T.at; T.at = null; T.depT = 8; T.puffAcc = 1.5;
+          for (const p of peds) if (p.state === 'walk' && p.onArrive === 'board' && p.boardT === T) { p.state = 'platform'; p.path = null; p.plat = T.last; p.boardT = null; }
+        }
+      } else {
+        const ns = nextStation(T); T.next = ns.st; T.nextD = ns.d;
+        let vt = Math.min(T.vmax, Math.max(0.35, Math.sqrt(2 * T_BRAKE * ns.d)));
+        for (const O of trains) if (O !== T && O.path === T.path) { const gap = mod(O.s - O.total - T.s, T.path.L); vt = Math.min(vt, Math.sqrt(2 * T_BRAKE * Math.max(0, gap - 10))); }
+        T.held = vt < 0.3 && ns.d > 2;
+        T.v += clamp(vt - T.v, -T_BRAKE * 2.2 * dt, T_ACC * dt); if (T.v < 0.01) T.v = 0;
+        const step = T.v * dt;
+        if (ns.d < 1 && ns.d <= step + 0.02) { T.s += ns.d; arriveStation(T, ns.st); }
+        else T.s += step;
+        T.depT = Math.max(0, T.depT - dt);
       }
-      for (const p of peds) if (p.state === 'platform') boardTrain(p);
-    }
-    if (T.t < 2 && T.doors) { T.doors = false; T.carts.forEach(c => c.doors.forEach(d => d.visible = false)); }
-    if (T.t <= 0) { T.state = 'depart'; for (const p of peds) if (p.state === 'walk' && p.onArrive === 'board') { p.state = 'platform'; p.path = null; } }
-  } else if (T.state === 'depart') {
-    T.v = Math.min(VMAX_T, T.v + 1.1 * dt); T.x += T.v * T.dir * dt;
-    if (T.x > WORLD.x1 + T.total / 2 + 30 || T.x < WORLD.x0 - T.total / 2 - 30) { T.state = 'away'; T.t = 35 + R() * 35; }
+    } else { T.v += clamp(T.vmax - T.v, -2 * dt, 0.6 * dt); T.s += T.v * T.dir * dt; }
+    T.s = mod(T.s, T.path.L); T.dist += T.v * dt;
+    placeTrain(T); animateLoco(T, dt);
   }
-  T.group.position.set(T.x, 0, TRACK_A);
-  const F = freight;
-  if (F.state === 'away') { F.t -= dt; F.group.visible = false; if (F.t <= 0) { F.dir = -F.dir; F.x = F.dir > 0 ? WORLD.x0 - F.total / 2 - 20 : WORLD.x1 + F.total / 2 + 20; F.v = 7; F.state = 'run'; F.group.visible = true; F.code = '6M' + (10 + Math.floor(R() * 89)); } }
-  else { F.x += F.v * F.dir * dt; if (F.x > WORLD.x1 + F.total / 2 + 25 || F.x < WORLD.x0 - F.total / 2 - 25) { F.state = 'away'; F.t = 70 + R() * 80; } }
-  F.group.position.set(F.x, 0, TRACK_B);
+}
+// steam: every engine chuffs puffs from its chimney — harder when pulling away
+const NSTEAM = 160;
+const steam = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshStandardMaterial({ color: '#f4f2ee', roughness: 1, transparent: true, opacity: 0.86, depthWrite: false }), NSTEAM);
+steam.frustumCulled = false; scene.add(steam);
+const steamData = Array.from({ length: NSTEAM }, () => ({ age: 99, life: 1 })); let steamI = 0;
+for (let i = 0; i < NSTEAM; i++) steam.setMatrixAt(i, HIDE);
+function emitPuff(x, y, z, k) { const q = steamData[steamI++ % NSTEAM]; Object.assign(q, { x, y, z, age: 0, life: 2.4 + R() * 1.3, k, vx: (R() - 0.5) * 0.5, vz: (R() - 0.5) * 0.5 }); }
+function animateLoco(T, dt) {
+  const E = T.cars[0], th = T.dist / 0.46;
+  E.rods.forEach((r, i) => { const a = th + i * Math.PI / 2; r.position.x = E.O + 0.2 * Math.cos(a); r.position.y = 0.46 + 0.2 * Math.sin(a); });
+  const pulling = T.state !== 'dwell' && T.v > 0.05 && T.v < T.vmax * 0.7;
+  T.puffAcc += T.v * dt * (pulling ? 2 : 1) + (T.v < 0.1 ? dt * 0.8 : 0);
+  if (T.puffAcc > 1.5) {
+    T.puffAcc = 0; E.g.updateMatrixWorld(); _v.copy(E.chimney); E.g.localToWorld(_v);
+    emitPuff(_v.x, _v.y, _v.z, pulling ? 1.2 : T.v < 0.1 ? 0.55 : 0.85);
+  }
+}
+function updateSteam(dt) {
+  for (let i = 0; i < NSTEAM; i++) {
+    const q = steamData[i]; if (q.age > q.life) continue;
+    q.age += dt; if (q.age > q.life) { steam.setMatrixAt(i, HIDE); continue; }
+    const t = q.age / q.life; q.y += (1.7 * (1 - t) + 0.3) * dt;
+    q.x += (q.vx + weather.windX * 0.9 * t) * dt; q.z += (q.vz + weather.windZ * 0.9 * t) * dt;
+    const s = q.k * (0.35 + t * 1.9) * (t > 0.7 ? (1 - t) / 0.3 : 1) * (t < 0.06 ? t / 0.06 : 1);
+    _v.set(q.x, q.y, q.z); _s.set(s, s * 0.85, s); _q.identity(); _m4.compose(_v, _q, _s); steam.setMatrixAt(i, _m4);
+  }
+  steam.instanceMatrix.needsUpdate = true;
+}
+function trainStatus(T) {
+  if (T.kind !== 'pass') return 'Goods · round the City Loop';
+  if (T.state === 'dwell') return T.doors ? `Doors open at ${T.at.name}` : T.t < 2.5 ? `Doors closing at ${T.at.name}` : `Arrived at ${T.at.name}`;
+  if (T.held) return 'Held at signal';
+  if (T.depT > 0 && T.last) return `Departing ${T.last.name}`;
+  if (T.next && T.nextD < 40) return `Arriving at ${T.next.name}`;
+  return T.next ? `Running to ${T.next.name}` : 'Running';
+}
+function stationEta(st) {
+  let best = Infinity;
+  for (const T of trains) {
+    if (T.kind !== 'pass') continue;
+    const d = stopAhead(T, st); let n = 0;
+    for (const o of STATIONS) if (o !== st && stopAhead(T, o) < d) n++;
+    best = Math.min(best, d / 6 + n * (DWELL + 7) + (T.state === 'dwell' ? T.t : 0));
+  }
+  return Math.ceil(best);
 }
 
 /* ===================================================================== CANAL BOATS */
 const BOAT_CFG = [
-  { name: 'Kestrel', z: 14, dir: 1, len: 6.2, hull: '#3d2e1e', cabin: '#7a5c3a', stripe: '#c0392b' },
-  { name: 'Willow', z: 38, dir: -1, len: 5.5, hull: '#1c3d2c', cabin: '#3d6e50', stripe: '#e67e22' },
-  { name: 'Maid Marian', z: 63, dir: 1, len: 6.8, hull: '#2a2a3f', cabin: '#4a4a6a', stripe: '#2980b9' },
-  { name: 'Rosie', z: 82, dir: -1, len: 5.8, hull: '#4a1f1f', cabin: '#c9b27c', stripe: '#2f6b4f' },
+  { name: 'Kestrel', z: 20, dir: 1, len: 6.2, hull: '#3d2e1e', cabin: '#7a5c3a', stripe: '#c0392b' },
+  { name: 'Willow', z: 60, dir: -1, len: 5.5, hull: '#1c3d2c', cabin: '#3d6e50', stripe: '#e67e22' },
+  { name: 'Maid Marian', z: 100, dir: 1, len: 6.8, hull: '#2a2a3f', cabin: '#4a4a6a', stripe: '#2980b9' },
+  { name: 'Rosie', z: 135, dir: -1, len: 5.8, hull: '#4a1f1f', cabin: '#c9b27c', stripe: '#2f6b4f' },
 ];
 const BW = 1.4;
 const laneX = dir => dir > 0 ? CANAL_CX + 0.95 : CANAL_CX - 0.95;
@@ -1428,7 +1964,7 @@ const birdData = Array.from({ length: NB }, (_, i) => ({ f: i < 13 ? 0 : 1, a: R
 const flocks = [{ cx: PCX, cz: PCZ, R: 22, h: 15, w: 0.18 }, { cx: 40, cz: 30, R: 18, h: 18, w: -0.14 }];
 function updateBirds(dt, time) {
   const roost = nightF > 0.7;
-  flocks[1].cx = 60 + Math.sin(time * 0.03) * 50; flocks[1].cz = 45 + Math.cos(time * 0.025) * 30;
+  flocks[1].cx = 70 + Math.sin(time * 0.03) * 55; flocks[1].cz = PCZ + Math.cos(time * 0.025) * 45;
   birdData.forEach((b, i) => {
     if (roost) { birds.setMatrixAt(i, HIDE); return; }
     const F = flocks[b.f], ang = time * F.w + b.a * 0.25;
@@ -1455,14 +1991,15 @@ function updateSmoke(dt) {
   });
   puffs.instanceMatrix.needsUpdate = true;
 }
-// shadow-only clouds: drift across the city casting soft moving shadows
-const cloudMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+// fluffy clouds drifting over the city: visible from above and casting soft moving shadows
+const cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35, transparent: true, opacity: 0.88, flatShading: true, depthWrite: false });
 const clouds = [];
-for (let i = 0; i < 4; i++) {
-  const parts = []; const n = 4 + Math.floor(R() * 3);
-  for (let k = 0; k < n; k++) { const g = new THREE.IcosahedronGeometry(2.6 + R() * 2.4, 2); g.translate((k - n / 2) * 4 + R() * 2, R() * 1.5, (R() - 0.5) * 5); parts.push(g); }
-  const m = new THREE.Mesh(mergeGeometries(parts), cloudMat); m.castShadow = true; m.frustumCulled = false; scene.add(m);
-  clouds.push({ m, gx: R() * 260 - 40, gz: R() * 130 - 10, sp: 1.2 + R() * 0.8 });
+for (let i = 0; i < 16; i++) {
+  const parts = []; const n = 4 + Math.floor(R() * 4);
+  for (let k = 0; k < n; k++) { const r = 2.8 + R() * 2.8, g = new THREE.IcosahedronGeometry(r, 1); g.scale(1, 0.62, 1); g.translate((k - n / 2) * 4.2 + R() * 2, R() * 1.4 + (k > 0 && k < n - 1 ? 1.2 : 0), (R() - 0.5) * 5); parts.push(g); }
+  const m = new THREE.Mesh(mergeGeometries(parts), cloudMat); m.castShadow = true; m.renderOrder = 5; scene.add(m);
+  const sc = 0.8 + R() * 0.7; m.scale.set(sc, sc, sc);
+  clouds.push({ m, gx: R() * 380 - 60, gz: R() * 240 - 40, y: 48 + R() * 16, sp: 1.2 + R() * 0.8, rank: i });
 }
 // rain + snow particles
 const NRAIN = isMobile ? 1400 : 2600;
@@ -1505,8 +2042,10 @@ function sunPos(d) {
 }
 const C = (h) => new THREE.Color(h);
 const PAL = { dayBg: C('#ece7df'), goldBg: C('#f0d6bc'), nightBg: C('#1b2131'), rainBg: C('#a9adb2'), fogBg: C('#d9dadb'), snowBg: C('#e3e7ec'),
-  daySky: C('#fff6ea'), nightSky: C('#4a5784'), dayGnd: C('#c9bfae'), nightGnd: C('#191c26'), sunDay: C('#fff1dc'), sunGold: C('#ffb36b'), moon: C('#a9bcff') };
-const _c1 = new THREE.Color(), _c2 = new THREE.Color();
+  skyTop: C('#3a78cc'), skyHor: C('#a9c9ea'), goldTop: C('#5a6fae'), goldHor: C('#f6a96a'), nightTop: C('#050916'), nightHor: C('#1c2540'),
+  rainTop: C('#69717b'), rainHor: C('#aab0b6'), cloudTop: C('#8ea6c2'), cloudHor: C('#dfe4e9'), fogSky: C('#d4d6d8'), snowTop: C('#a9b4c2'), snowHor: C('#e2e6eb'),
+  daySky: C('#e2ebf8'), nightSky: C('#4a5784'), dayGnd: C('#cdb99a'), nightGnd: C('#191c26'), sunDay: C('#fff1dc'), sunGold: C('#ffb36b'), moon: C('#a9bcff') };
+const _c1 = new THREE.Color(), _c2 = new THREE.Color(), _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _st = new THREE.Vector3();
 function updateEnvironment(dt) {
   let { el, az } = sunPos(nowD);
   if (lightMode === 'day') { el = 0.62; az = 3.6; } else if (lightMode === 'night') { el = -0.5; az = 3.6; }
@@ -1518,32 +2057,50 @@ function updateEnvironment(dt) {
   // light direction: sun by day, moon by night
   const ldEl = n > 0.5 ? 0.75 : Math.max(el, 0.08), ldAz = n > 0.5 ? az + Math.PI : az;
   const ld = new THREE.Vector3(Math.sin(ldAz) * Math.cos(ldEl), Math.sin(ldEl), -Math.cos(ldAz) * Math.cos(ldEl)).normalize();
-  sun.position.copy(sun.target.position).addScaledVector(ld, 220);
+  const camD = camera.position.distanceTo(controls.target), half = clamp(Math.ceil(camD * 0.8 / 20) * 20, 60, 180);
+  if (half !== sun.shadow.camera.right) { Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half, far: 300 + half }); sun.shadow.camera.updateProjectionMatrix(); }
+  // snap the shadow frustum to whole shadow-map texels so shadow edges don't shimmer as the camera moves
+  const tx = 2 * half / sun.shadow.mapSize.x;
+  _sa.set(0, 1, 0).cross(ld); if (_sa.lengthSq() < 1e-6) _sa.set(1, 0, 0); _sa.normalize(); _sb.copy(ld).cross(_sa).normalize();
+  _st.set(controls.target.x, 0, controls.target.z);
+  const pa = _st.dot(_sa), pb = _st.dot(_sb);
+  _st.addScaledVector(_sa, Math.round(pa / tx) * tx - pa).addScaledVector(_sb, Math.round(pb / tx) * tx - pb);
+  sun.target.position.copy(_st); sun.position.copy(_st).addScaledVector(ld, 260);
   const wxDim = weather.mode === 'rain' ? 0.35 : weather.mode === 'fog' ? 0.45 : weather.mode === 'snow' ? 0.55 : weather.mode === 'cloudy' ? 0.7 : 1;
   _c1.copy(PAL.sunDay).lerp(PAL.sunGold, gold * 0.8); sun.color.copy(_c1).lerp(PAL.moon, n);
-  sun.intensity = lerp(2.5 * wxDim * (0.55 + 0.45 * Math.min(1, Math.max(0, elDeg) / 25)), 0.45, n);
+  sun.intensity = lerp(3.0 * wxDim * (0.55 + 0.45 * Math.min(1, Math.max(0, elDeg) / 25)), 0.45, n);
   hemi.color.copy(PAL.daySky).lerp(PAL.nightSky, n); hemi.groundColor.copy(PAL.dayGnd).lerp(PAL.nightGnd, n);
-  hemi.intensity = lerp(1.25 + (1 - wxDim) * 0.35, 0.55, n);
-  _c2.copy(PAL.dayBg).lerp(PAL.goldBg, gold * 0.7);
-  if (weather.mode === 'rain') _c2.lerp(PAL.rainBg, 0.55); if (weather.mode === 'fog') _c2.lerp(PAL.fogBg, 0.7); if (weather.mode === 'snow') _c2.lerp(PAL.snowBg, 0.6);
-  _c2.lerp(PAL.nightBg, n);
-  scene.background.copy(_c2); scene.fog.color.copy(_c2);
+  hemi.intensity = lerp(1.05 + (1 - wxDim) * 0.45, 0.55, n);
+  const U = sky.material.uniforms, wm = weather.mode;
+  U.top.value.copy(PAL.skyTop).lerp(PAL.goldTop, gold * 0.8); _c2.copy(PAL.skyHor).lerp(PAL.goldHor, Math.min(1, gold * 1.25));
+  const wk = { rain: [PAL.rainTop, PAL.rainHor, 0.85], cloudy: [PAL.cloudTop, PAL.cloudHor, 0.6], fog: [PAL.fogSky, PAL.fogSky, 0.92], snow: [PAL.snowTop, PAL.snowHor, 0.8] }[wm];
+  if (wk) { U.top.value.lerp(wk[0], wk[2]); _c2.lerp(wk[1], wk[2]); }
+  U.top.value.lerp(PAL.nightTop, n); _c2.lerp(PAL.nightHor, n * n * (3 - 2 * n) * (1 - gold * 0.45)); U.horizon.value.copy(_c2);
+  U.sunDir.value.copy(ld); U.sunCol.value.copy(n > 0.5 ? PAL.moon : sun.color);
+  U.sunAmt.value = (n > 0.5 ? 0.35 : 1 - n) * (wm === 'clear' ? 1 : wm === 'cloudy' ? 0.45 : 0.12);
+  U.stars.value = n * (wm === 'clear' || wm === 'cloudy' ? 1 : 0);
+  sky.position.copy(camera.position);
+  scene.fog.color.copy(_c2);
   const dist = camera.position.distanceTo(controls.target);
-  if (weather.mode === 'fog') { scene.fog.near = dist * 0.35; scene.fog.far = dist * 1.45; } else if (weather.mode === 'rain') { scene.fog.near = dist * 0.9; scene.fog.far = dist * 3; } else { scene.fog.near = dist * 1.6; scene.fog.far = dist * 4.5; }
+  if (weather.mode === 'fog') { scene.fog.near = dist * 0.35; scene.fog.far = dist * 1.45; } else if (weather.mode === 'rain') { scene.fog.near = dist * 0.9; scene.fog.far = Math.min(dist * 3, 1400); } else { scene.fog.near = Math.min(dist * 1.25, 420); scene.fog.far = clamp(dist * 3, 650, 1150); }
   M.bld.emissiveIntensity = n * 1.25 + (weather.mode === 'rain' || weather.mode === 'fog' ? 0.15 : 0);
   M.lampHead.emissiveIntensity = n * 2.2; M.glow.opacity = n * 0.6;
-  TM.win.emissiveIntensity = n * 0.9; boats.forEach(b => b.win.material.emissiveIntensity = n * 0.9);
+  TM.win.emissiveIntensity = n * 0.9; TM.lamp.emissiveIntensity = 0.3 + n * 2.6; boats.forEach(b => b.win.material.emissiveIntensity = n * 0.9);
   M.headL.color.setRGB(lerp(0.85, 1.6, n), lerp(0.85, 1.5, n), lerp(0.85, 1.2, n)); M.tailL.color.setRGB(lerp(0.48, 1.4, n), lerp(0.16, 0.12, n), lerp(0.16, 0.1, n));
   M.asphalt.roughness = weather.mode === 'rain' ? 0.45 : 0.95; M.asphalt.color.set(weather.mode === 'rain' ? '#73777c' : '#8e9296');
   for (const k of kioskShopGlass) { const o = nowHour >= k.v.open[0] && nowHour < k.v.open[1]; k.mesh.material.emissiveIntensity = o ? 0.15 + n * 1.1 : 0; }
   document.body.classList.toggle('night', n > 0.5);
   // cloud shadows
-  const showClouds = weather.mode === 'clear' || weather.mode === 'cloudy';
-  const k = Math.min(160, 40 / Math.max(0.15, ld.y));
+  const nClouds = { clear: 5, cloudy: 16, rain: 16, snow: 14, fog: 0 }[weather.mode] ?? 5;
+  const camY = camera.position.y;
+  cloudMat.color.set(weather.mode === 'rain' ? '#8d949c' : weather.mode === 'snow' ? '#d7dde4' : weather.mode === 'cloudy' ? '#eef0f3' : '#ffffff');
+  cloudMat.emissive.copy(cloudMat.color); cloudMat.emissiveIntensity = lerp(0.35, 0.05, n);
+  cloudMat.opacity = 0.88 * clamp((camY - 60) / 40, 0, 1) * (1 - n * 0.6);        // fade out as the camera drops below cloud level
   for (const c of clouds) {
-    c.gx += c.sp * dt * weather.windX * (weather.mode === 'cloudy' ? 1.5 : 1); if (c.gx > 240) c.gx = -60; if (c.gx < -60) c.gx = 240;
-    c.m.visible = showClouds && n < 0.6; c.m.position.set(c.gx + ld.x * k, ld.y * k, c.gz + ld.z * k);
+    c.gx += c.sp * dt * weather.windX * (weather.mode === 'cloudy' || weather.mode === 'rain' ? 1.6 : 1); if (c.gx > 340) c.gx = -80; if (c.gx < -80) c.gx = 340;
+    c.m.visible = c.rank < nClouds; c.m.castShadow = n < 0.6 && !window.__noCloudShadow; c.m.position.set(c.gx, c.y, c.gz);
   }
+  if (vane) vane.rotation.y = Math.atan2(weather.windZ, -weather.windX) + Math.sin(simT * 1.3) * 0.08 + Math.sin(simT * 0.37) * 0.05;
   for (const f of fountains) f.jet.scale.y = 0.85 + Math.sin(simT * 4 + f.z) * 0.15;
 }
 
@@ -1558,7 +2115,7 @@ function renderPeds() {
     _q.setFromAxisAngle(_Y, p.heading); _v.set(p.x + p.ox, y, p.z + p.oz); _s.set(1, p.state === 'sit' ? 0.82 : 1, 1); _m4.compose(_v, _q, _s);
     p.y = y;
     pedBody.setMatrixAt(i, _m4); pedHead.setMatrixAt(i, _m4);
-    pedUmb.setMatrixAt(i, umb && p.state !== 'sit' && p.free !== stationRect ? _m4 : HIDE);
+    pedUmb.setMatrixAt(i, umb && p.state !== 'sit' && !(p.free && p.free.type === 'station') ? _m4 : HIDE);
   }
   for (let i = 0; i < NCLOCK; i++) {
     const p = peds[i];
@@ -1569,18 +2126,19 @@ function renderPeds() {
   pedBody.instanceMatrix.needsUpdate = pedHead.instanceMatrix.needsUpdate = pedUmb.instanceMatrix.needsUpdate = true;
 }
 function renderSignals() {
-  signalLamps.forEach((l, i) => { const s = sig(l.node, l.axis); sigIM.setColorAt(i, _col.set(s === 'green' ? '#35d07f' : s === 'amber' ? '#ffb020' : '#ff4b3e')); });
+  signalLamps.forEach((l, i) => { const s = sig(l.node, l.phase); sigIM.setColorAt(i, _col.set(s === 'green' ? '#35d07f' : s === 'amber' ? '#ffb020' : '#ff4b3e')); });
   sigIM.instanceColor.needsUpdate = true;
 }
 
 /* ===================================================================== CAMERA, SELECTION */
 const AREAS = {
   plaza: { label: 'Plaza', x: PCX, z: PCZ + 2, d: 92, az: 0.42, po: 0.92 },
-  station: { label: 'Station', x: PCX, z: 101, d: 62, az: -0.35, po: 0.98 },
-  canal: { label: 'Canal', x: 181, z: 50, d: 66, az: 0.95, po: 0.9 },
-  park: { label: 'Park', x: 9 * CELL + HR + 6, z: 4 * CELL + HR + 6, d: 52, az: 0.55, po: 0.9 },
-  oldtown: { label: 'Old Town', x: 26, z: 42, d: 78, az: 0.5, po: 0.95 },
-  city: { label: 'Overview', x: 94, z: 58, d: 215, az: 0.45, po: 0.82 },
+  station: { label: 'Central', x: PCX, z: RAIL_Z0 + 5.6, d: 62, az: -0.35, po: 0.98 },
+  canal: { label: 'Canal', x: CANAL_CX, z: PCZ - 25, d: 72, az: 0.95, po: 0.9 },
+  wharf: { label: 'Wharfside', x: 228, z: PCZ, d: 96, az: 0.38, po: 0.9 },
+  park: { label: 'Park', x: (blocks.find(b => b.type === 'park') || plazaRect).cx ?? PCX, z: (blocks.find(b => b.type === 'park') || plazaRect).cz ?? PCZ, d: 58, az: 0.55, po: 0.9 },
+  oldtown: { label: 'West End', x: 46, z: PCZ, d: 92, az: 0.5, po: 0.92 },
+  city: { label: 'Overview', x: PCX, z: PCZ - 30, d: 300, az: 0.38, po: 1.33 },
 };
 function camPosFor(a) { return new THREE.Vector3(a.x + a.d * Math.sin(a.po) * Math.sin(a.az), a.d * Math.cos(a.po), a.z + a.d * Math.sin(a.po) * Math.cos(a.az)); }
 let fly = null, sel = null, following = false, curArea = 'plaza';
@@ -1595,29 +2153,30 @@ function selPos(s) {
   if (!s) return null;
   const r = s.ref;
   switch (s.kind) {
-    case 'ped': if (r.hidden) { if (r.state === 'away') return new THREE.Vector3(PCX, 0.4, 100); const n = pnodes[r.node ?? 0]; return new THREE.Vector3(n.x, 0.2, n.z); } return new THREE.Vector3(r.x + r.ox, r.y, r.z + r.oz);
+    case 'ped': if (r.hidden) { if (r.state === 'away') { const st = r.station || STATIONS[0]; return new THREE.Vector3(st.cx, 0.4, st.cz); } const n = pnodes[r.node ?? 0]; return new THREE.Vector3(n.x, 0.2, n.z); } return new THREE.Vector3(r.x + r.ox, r.y, r.z + r.oz);
     case 'car': return new THREE.Vector3(r.x, 0.1, r.z);
-    case 'train': return new THREE.Vector3(r.state === 'away' ? PCX : clamp(r.x, WORLD.x0 + 4, WORLD.x1 - 4), 0.3, r.z);
+    case 'train': return new THREE.Vector3(r.cars[0].x, 0.3, r.cars[0].z);
     case 'boat': return new THREE.Vector3(r.x, WATER_Y + 0.3, r.z);
     case 'venue': return new THREE.Vector3(r.x, 0.25, r.z);
-    case 'station': return new THREE.Vector3(PCX, 0.4, 99);
+    case 'station': return new THREE.Vector3(r.cx, 0.4, r.cz);
     case 'fountain': return new THREE.Vector3(PCX, 0.25, PCZ);
   }
 }
 const ringSel = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide }));
 ringSel.rotation.x = -Math.PI / 2; ringSel.visible = false; ringSel.renderOrder = 5; scene.add(ringSel);
-const SEL_SIZE = { ped: 0.7, car: 1.6, train: 20, boat: 4.2, venue: 5.2, station: 14, fountain: 4 };
+const SEL_SIZE = { ped: 0.7, car: 1.6, train: 4.5, boat: 4.2, venue: 5.2, station: 14, fountain: 4 };
 function select(s, flyIn = true) {
   sel = s; following = !!s && ['ped', 'car', 'train', 'boat'].includes(s.kind);
   ringSel.visible = !!s;
   if (s && flyIn) {
-    const p = selPos(s), d = { ped: 26, car: 34, train: 70, boat: 34, venue: 34, station: 60, fountain: 40 }[s.kind];
+    const p = selPos(s), d = { ped: 26, car: 34, train: 46, boat: 34, venue: 34, station: 60, fountain: 40 }[s.kind];
     const dir = camera.position.clone().sub(controls.target).normalize();
     flyTo(p.clone().setY(0), p.clone().setY(0).addScaledVector(dir, d), 1.1);
   }
   renderDetail(true); renderTracker(); renderTable(true);
 }
 function updateCamera(dt) {
+  if (window.__cine) { window.__cine(dt); return; }   // optional scripted camera (used to film the showcase)
   if (fly) {
     fly.t += dt / fly.dur; const e = smooth(Math.min(1, fly.t));
     controls.target.lerpVectors(fly.ft, fly.tt, e); camera.position.lerpVectors(fly.fp, fly.tp, e);
@@ -1641,7 +2200,7 @@ function updateSelectionFx(time) {
 }
 function selName(s) {
   const r = s.ref;
-  return { ped: () => r.name, car: () => r.type === 'bus' ? r.plate.replace('Route', 'Bus') : r.plate, train: () => `${r.code} ${r.kind === 'pass' ? '· ' + (r.dir > 0 ? 'Eastgate' : 'Westbridge') : 'freight'}`, boat: () => `NB ${r.name}`, venue: () => r.name, station: () => 'Central Station', fountain: () => 'Clock fountains' }[s.kind]();
+  return { ped: () => r.name, car: () => r.type === 'bus' ? r.plate.replace('Route', 'Bus') : r.plate, train: () => `${r.name} · ${r.code}`, boat: () => `NB ${r.name}`, venue: () => r.name, station: () => r.name, fountain: () => 'Clock fountains' }[s.kind]();
 }
 // picking
 const raycaster = new THREE.Raycaster();
@@ -1656,7 +2215,7 @@ function pickAt(cx, cy) {
   for (const p of peds) if (!p.hidden) test(p.x + p.ox, p.y + 0.45, p.z + p.oz, { kind: 'ped', ref: p });
   for (const c of cars) if (c.active) test(c.x, 0.4, c.z, { kind: 'car', ref: c });
   for (const b of boats) test(b.x, WATER_Y + 0.4, b.z, { kind: 'boat', ref: b });
-  for (const T of [train, freight]) if (T.group.visible) T.carts.forEach(c => test(T.x + c.g.position.x, 1.2, T.z, { kind: 'train', ref: T }));
+  for (const T of trains) T.cars.forEach(c => test(c.x, 1.3, c.z, { kind: 'train', ref: T }));
   if (best) return select(best);
   raycaster.setFromCamera(new THREE.Vector2(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1), camera);
   const hit = raycaster.intersectObjects(pickables, false)[0];
@@ -1670,7 +2229,7 @@ const stats = { coffees: 0, riders: 0, trainsToday: 0, clocks: 0, coffeeLog: [] 
 (function seedStats() {
   const rate = h => h < 6.5 ? 3 : h < 9.5 ? 70 : h < 12 ? 42 : h < 14 ? 55 : h < 17 ? 34 : h < 20 ? 16 : 5;
   const rrate = h => h < 6 ? 10 : h < 7 ? 120 : h < 9.5 ? 640 : h < 16 ? 210 : h < 19 ? 580 : h < 23 ? 160 : 20;
-  const d = new Date(), H = d.getHours() + d.getMinutes() / 60; let c = 0, r = 0;
+  const d = simNow(), H = d.getHours() + d.getMinutes() / 60; let c = 0, r = 0;
   for (let h = 0; h < H; h += 0.25) { c += rate(h) * 0.25; r += rrate(h) * 0.25; }
   stats.coffees = Math.round(c * (d.getDay() % 6 === 0 ? 0.7 : 1)); stats.riders = Math.round(r); stats.trainsToday = Math.floor(H * 60 / 2.2);
   VENUES.forEach(v => v.served = Math.round(c / 10 * (0.6 + Math.random() * 0.8) * (v.type === 'cafe' ? 1.4 : v.type === 'shop' ? 0.6 : 1)));
@@ -1718,7 +2277,7 @@ function updateHoldBtn() { $('holdBtn').textContent = clockHold ? 'Release' : 'S
 $('holdBtn').onclick = () => { clockHold = !clockHold; updateHoldBtn(); if (clockHold && curArea !== 'plaza') flyArea('plaza'); };
 // search
 function searchItems() {
-  return [...VENUES.map(v => [v.name, { kind: 'venue', ref: v }]), ['Central Station', { kind: 'station' }], [`Train ${train.code}`, { kind: 'train', ref: train }], ...boats.map(b => [`NB ${b.name}`, { kind: 'boat', ref: b }]), ...peds.map(p => [p.name, { kind: 'ped', ref: p }])];
+  return [...VENUES.map(v => [v.name, { kind: 'venue', ref: v }]), ...STATIONS.map(st => [st.name, { kind: 'station', ref: st }]), ...trains.map(t => [t.name, { kind: 'train', ref: t }]), ...boats.map(b => [`NB ${b.name}`, { kind: 'boat', ref: b }]), ...peds.map(p => [p.name, { kind: 'ped', ref: p }])];
 }
 $('searchList').innerHTML = searchItems().map(([n]) => `<option value="${n}">`).join('');
 $('search').addEventListener('change', e => { const q = e.target.value.trim().toLowerCase(); const it = searchItems().find(([n]) => n.toLowerCase() === q) || searchItems().find(([n]) => n.toLowerCase().includes(q)); if (it) { select(it[1]); e.target.value = ''; e.target.blur(); } });
@@ -1728,7 +2287,7 @@ function pedStatus(p) {
   if (p.kind === 'clock') { if (p.state === 'stand') return `Standing in the clock (digit ${p.slot.d + 1}, ${SEG_NAMES[p.slot.s]})`; if (p.cst === 'go') return 'Hurrying to form the clock'; }
   if (p.state === 'inside') return p.at === 'home' ? (phaseOf(p) === 'sleeping' ? 'Asleep at home' : 'At home') : `At work · ${p.work.name}`;
   if (p.state === 'away') return p.due ? 'On a train into town' : 'Out of town (lives by rail)';
-  if (p.state === 'platform') return 'Waiting on the platform';
+  if (p.state === 'platform') return `Waiting at ${p.plat ? p.plat.name : 'the station'}`;
   if (p.state === 'sit') return p.seat && p.seat.venue ? `Sitting at ${p.seat.venue.name}` : 'Resting on a bench';
   if (p.state === 'walk') {
     if (p.waitT > 0.3 && p.path && p.path[p.pi] && p.path[p.pi].cross) return 'Waiting to cross';
@@ -1736,7 +2295,7 @@ function pedStatus(p) {
   }
   return p.free === plazaRect ? 'Hanging out in the plaza' : 'Standing';
 }
-function pedWhere(p) { if (p.hidden) return p.state === 'away' ? 'Out of town' : p.at === 'home' ? p.home.name : p.work.name; if (p.free === plazaRect) return 'Plaza'; if (p.free === stationRect) return 'Central Station'; const n = p.node != null ? pnodes[p.node] : null; if (n && n.rect.c != null) { const r = n.rect; return r.type === 'canal' ? 'Canal towpath' : r.type === 'park' ? 'Park' : `${H_STREETS[r.r]} area`; } return 'Streets'; }
+function pedWhere(p) { if (p.hidden) return p.state === 'away' ? 'Out of town' : p.at === 'home' ? p.home.name : p.work.name; if (p.free === plazaRect) return 'Plaza'; if (p.free && p.free.type === 'station') return p.free.st.name; const n = p.node != null ? pnodes[p.node] : null; if (n && n.rect.areaName) return n.rect.areaName; return 'Streets'; }
 const kmh = v => Math.round(v * UNIT_M * 3.6);
 function sparkSVG(arr, max) {
   if (arr.length < 2) return '';
@@ -1753,21 +2312,23 @@ function renderDetail(force) {
   if (sel.kind === 'ped') {
     ic = '🧍'; sub = r.role; status = pedStatus(r);
     const o = { 'Location': pedWhere(r) };
-    if (r.kind === 'citizen') { o['Home'] = r.home === 'station' ? 'Out of town (rail)' : r.home.name; o['Work'] = r.work.name; o['Favourite'] = r.venue.name; o['Today'] = PHASE_LABEL[phaseOf(r)]; }
+    if (r.kind === 'citizen') { o['Home'] = r.home === 'station' ? `Out of town · via ${r.station.name}` : r.home.name; o['Work'] = r.work.name; o['Favourite'] = r.venue.name; o['Today'] = PHASE_LABEL[phaseOf(r)]; }
     else { o['Clock duty'] = `Digit ${r.slot.d + 1} · ${SEG_NAMES[r.slot.s]}`; o['In use this minute'] = r.slotLit ? 'Yes' : 'No — free to roam'; }
     o['Steps today'] = Math.floor(r.steps).toLocaleString(); o['Coffees today'] = r.coffees; o['Speed'] = r.moving ? `${(r.curSpeed * 1.15 * 3.6).toFixed(1)} km/h` : '—';
     body = rows(o);
   } else if (sel.kind === 'car') {
     ic = r.type === 'bus' ? '🚌' : r.type === 'van' ? '🚐' : r.type === 'taxi' ? '🚕' : '🚗'; sub = { car: 'Private car', taxi: 'Black-cab-style taxi', van: 'Delivery van', bus: 'City bus' }[r.type]; status = r.status;
-    const A = cnodes[r.turn ? r.b : r.a], B = cnodes[r.turn ? r.next : r.b], d = dirOf(A, B), road = A.r === B.r ? H_STREETS[A.r] : V_STREETS[A.c];
-    body = rows({ 'Road': road, 'Heading': Math.abs(d.x) > 0.5 ? (d.x > 0 ? 'East' : 'West') : (d.z > 0 ? 'South' : 'North'), 'Speed': `${kmh(r.v)} km/h`, 'Next junction': r.turn ? 'Turning now' : (cnodes[r.b].signal ? `Signals (${sig(r.b, A.r === B.r ? 'EW' : 'NS')})` : 'Give way'), 'Driven today': `${(r.dist * UNIT_M / 1000).toFixed(1)} km` });
+    const A = cnodes[r.turn ? r.b : r.a], B = cnodes[r.turn ? r.next : r.b], d = dirOf(A, B), road = ENAME.get(A.id * 1000 + B.id) || 'Street';
+    body = rows({ 'Road': road, 'Heading': Math.abs(d.x) > 0.5 ? (d.x > 0 ? 'East' : 'West') : (d.z > 0 ? 'South' : 'North'), 'Speed': `${kmh(r.v)} km/h`, 'Next junction': r.turn ? 'Turning now' : (cnodes[r.b].signal ? `Signals (${sig(r.b, cnodes[r.b].phase[r.a])})` : 'Give way'), 'Driven today': `${(r.dist * UNIT_M / 1000).toFixed(1)} km` });
     r.speedHist = r.speedHist || []; spark = sparkSVG(r.speedHist, Math.max(...r.speedHist, 4));
   } else if (sel.kind === 'train') {
-    ic = r.kind === 'pass' ? '🚆' : '🚂'; sub = r.kind === 'pass' ? `Passenger service · ${r.n} carriages` : `Container freight · ${r.n} wagons`;
-    status = r.kind === 'pass' ? { away: 'Out on the line', approach: 'Approaching Central', braking: 'Braking for Platform 1', dwell: r.doors ? 'Doors open · boarding' : 'Doors closing', depart: 'Departing' }[r.state] : (r.state === 'away' ? 'Out on the line' : 'Passing through');
-    const o = { 'Headcode': r.code, 'Speed': `${kmh(r.v)} km/h` };
-    if (r.kind === 'pass') { o['Destination'] = r.dir > 0 ? 'Eastgate' : 'Westbridge'; o['On board'] = r.load; o['Waiting on platform'] = peds.filter(p => p.state === 'platform').length; o['Trains today'] = stats.trainsToday; o['Next arrival'] = r.state === 'away' ? `${Math.ceil(r.t + 12)} s` : '—'; }
-    body = rows(o); r.speedHist = r.speedHist || []; spark = sparkSVG(r.speedHist, 12);
+    const pass = r.kind === 'pass'; ic = '🚂';
+    sub = pass ? `Steam passenger · ${r.cars.length - 2} coaches` : `Steam goods · ${r.cars.length - 2} wagons`; status = trainStatus(r);
+    const o = { 'Engine': r.name, 'Headcode': r.code, 'Speed': `${kmh(r.v)} km/h` };
+    if (pass) { const st = r.state === 'dwell' ? r.at : r.next; o['Next stop'] = st ? st.name : '—'; o['On board'] = r.load; o['Waiting there'] = st ? peds.filter(p => p.state === 'platform' && p.plat === st).length : 0; }
+    else o['Route'] = 'Outer track, clockwise';
+    o['Miles today'] = (r.dist * UNIT_M / 1609).toFixed(1);
+    body = rows(o); r.speedHist = r.speedHist || []; spark = sparkSVG(r.speedHist, 9);
   } else if (sel.kind === 'boat') {
     ic = '🛶'; sub = `Narrowboat · ${(r.len * UNIT_M * 3.28).toFixed(0)} ft`; status = r.status || 'Cruising';
     body = rows({ 'Heading': r.dir > 0 ? 'South to the lock' : 'North to the winding hole', 'Speed': `${(r.v * UNIT_M * 2.237).toFixed(1)} mph`, 'Speed limit': '4 mph', 'Lane': r.dir > 0 ? 'East (keep right)' : 'West (keep right)' });
@@ -1776,8 +2337,9 @@ function renderDetail(force) {
     ic = { cafe: '☕', pub: '🍺', bar: '🍸', restaurant: '🍽️', shop: '🛍️' }[r.type]; sub = r.type[0].toUpperCase() + r.type.slice(1) + ' on the plaza'; status = open ? `Open until ${pad(r.open[1] % 24)}:00` : `Closed · opens ${pad(r.open[0])}:00`;
     body = rows({ 'Seated now': `${occ} / ${r.seats.length}`, 'Served today': r.served, 'Hours': `${pad(r.open[0])}:00–${pad(r.open[1] % 24)}:00`, 'Regulars': peds.filter(p => p.venue === r).length });
   } else if (sel.kind === 'station') {
-    ic = '🚉'; sub = 'Platform 1 · Westbridge ⇄ Eastgate'; status = train.state === 'dwell' ? `${train.code} at the platform` : train.state === 'away' ? `Next train in ~${Math.ceil(train.t + 12)} s` : `${train.code} ${train.state === 'depart' ? 'departing' : 'approaching'}`;
-    body = rows({ 'Waiting': peds.filter(p => p.state === 'platform').length, 'Riders today': stats.riders.toLocaleString(), 'Trains today': stats.trainsToday, 'Commuters out of town': peds.filter(p => p.state === 'away').length });
+    const here = trains.find(t => t.state === 'dwell' && t.at === r);
+    ic = '🚉'; sub = r === STATIONS[0] ? 'Main station · City Loop' : 'City Loop station'; status = here ? `${here.name} at the platform` : `Next train in ~${stationEta(r)} s`;
+    body = rows({ 'Waiting': peds.filter(p => p.state === 'platform' && p.plat === r).length, 'Regular commuters': peds.filter(p => p.station === r).length, 'Riders today (all)': stats.riders.toLocaleString(), 'Trains at Central today': stats.trainsToday });
   } else if (sel.kind === 'fountain') {
     ic = '⛲'; sub = 'The colon between hours and minutes'; status = clockOn ? `Clock showing ${clockStr.slice(0, 2)}:${clockStr.slice(2)}` : `Next clock in ${60 - nowD.getSeconds()} s`;
     body = rows({ 'Clock regulars': NCLOCK, 'Per segment': 5, 'Clocks formed today': stats.clocks, 'Display time': '25 s each minute' });
@@ -1796,7 +2358,7 @@ const TRACKS = {
 function phaseStep(ph) { return { sleeping: 0, commuting_to_work: 1, working: 2, commuting_back: 2, working_afternoon: 2, lunch_break: 3, commuting_evening: 4, evening_out: 4, leisure: 4, going_home: 5 }[ph]; }
 function renderTracker() {
   let title, steps, cur;
-  if (sel && sel.kind === 'train' && sel.ref.kind === 'pass') { const T = sel.ref; title = `Journey · <b>${T.code}</b>`; steps = TRACKS.train; cur = { approach: 0, braking: 1, dwell: T.doors ? (T.t > 9 ? 2 : 3) : 3, depart: 4, away: 5 }[T.state]; }
+  if (sel && sel.kind === 'train' && sel.ref.kind === 'pass') { const T = sel.ref; title = `Journey · <b>${T.name}</b>`; steps = TRACKS.train; cur = T.state === 'dwell' ? (T.doors && T.t > DWELL - 7 ? 2 : 3) : T.depT > 0 ? 4 : T.nextD < 18 ? 1 : T.nextD < 50 ? 0 : 5; }
   else if (sel && sel.kind === 'ped' && sel.ref.kind === 'clock') { const p = sel.ref, s = nowD.getSeconds(); title = `Clock cycle · <b>${p.name}</b>`; steps = TRACKS.clock; cur = clockOn ? (p.state === 'stand' ? (s < 15 ? 2 : 3) : 1) : (s < 32 ? 4 : 0); }
   else if (sel && sel.kind === 'ped') { const p = sel.ref; title = `Daily cycle · <b>${p.name}</b>`; steps = TRACKS.city; cur = phaseStep(phaseOf(p)); }
   else { title = `City day · <b>${isWeekend ? 'Weekend' : PHASE_LABEL[phaseOf({ jitter: 0 })]}</b>`; steps = TRACKS.city; cur = phaseStep(phaseOf({ jitter: 0 })); }
@@ -1821,10 +2383,10 @@ function renderTable(force) {
     html = `<table><tr><th>Venue</th><th>Seated</th><th>Served</th><th>Status</th></tr>${VENUES.map((v, i) => { const o = nowHour >= v.open[0] && nowHour < v.open[1]; return `<tr class="r ${sel && sel.ref === v ? 'sel' : ''}" data-i="${i}"><td><span class="sw" style="background:${v.color}"></span>${v.name}</td><td>${v.seats.filter(s => s.occ >= 0).length}/${v.seats.length}</td><td>${v.served}</td><td><span class="pill ${o ? 'a' : ''}">${o ? 'Open' : 'Closed'}</span></td></tr>`; }).join('')}</table>`;
   } else {
     const buses = cars.filter(c => c.active && c.type === 'bus');
-    tableItems = [{ kind: 'train', ref: train }, { kind: 'train', ref: freight }, ...boats.map(b => ({ kind: 'boat', ref: b })), ...buses.map(b => ({ kind: 'car', ref: b }))];
+    tableItems = [...trains.map(t => ({ kind: 'train', ref: t })), ...boats.map(b => ({ kind: 'boat', ref: b })), ...buses.map(b => ({ kind: 'car', ref: b }))];
     const active = cars.filter(c => c.active);
     $('tcnt').textContent = `${active.length} road vehicles · ${active.filter(c => c.v < 0.2).length} stopped`;
-    const row = (it, i) => { const r = it.ref; let n, s, v; if (it.kind === 'train') { n = `${r.kind === 'pass' ? '🚆' : '🚂'} ${r.code}`; s = r.state === 'away' ? 'On the line' : r.kind === 'pass' ? { approach: 'Approaching', braking: 'Braking', dwell: 'At platform', depart: 'Departing' }[r.state] : 'Passing through'; v = `${kmh(r.v)} km/h`; } else if (it.kind === 'boat') { n = `🛶 ${r.name}`; s = r.status || 'Cruising'; v = `${(r.v * UNIT_M * 2.237).toFixed(1)} mph`; } else { n = `🚌 ${r.plate}`; s = r.status; v = `${kmh(r.v)} km/h`; } return `<tr class="r ${sel && sel.ref === r ? 'sel' : ''}" data-i="${i}"><td>${n}</td><td>${s}</td><td>${v}</td></tr>`; };
+    const row = (it, i) => { const r = it.ref; let n, s, v; if (it.kind === 'train') { n = `🚂 ${r.name}`; s = trainStatus(r); v = `${kmh(r.v)} km/h`; } else if (it.kind === 'boat') { n = `🛶 ${r.name}`; s = r.status || 'Cruising'; v = `${(r.v * UNIT_M * 2.237).toFixed(1)} mph`; } else { n = `🚌 ${r.plate}`; s = r.status; v = `${kmh(r.v)} km/h`; } return `<tr class="r ${sel && sel.ref === r ? 'sel' : ''}" data-i="${i}"><td>${n}</td><td>${s}</td><td>${v}</td></tr>`; };
     html = `<table><tr><th>Vehicle</th><th>Status</th><th>Speed</th></tr>${tableItems.map(row).join('')}</table>`;
   }
   const tb = $('tbody'), st = tb.scrollTop; tb.innerHTML = html; tb.scrollTop = st;
@@ -1833,7 +2395,7 @@ $('tbody').onclick = e => { const tr = e.target.closest('tr.r'); if (tr) select(
 function renderKPIs() {
   const out = peds.filter(p => !p.hidden), inPlaza = out.filter(p => p.free === plazaRect).length;
   $('k1').textContent = out.length; $('k1s').textContent = `${inPlaza} in the plaza · ${peds.filter(p => p.state === 'sit').length} seated`; $('k1b').style.width = (out.length / peds.length * 100) + '%';
-  const act = cars.filter(c => c.active), mov = act.filter(c => c.v > 0.3).length + (train.v > 0.1 ? 1 : 0) + (freight.state === 'run' ? 1 : 0) + boats.filter(b => b.v > 0.1).length;
+  const act = cars.filter(c => c.active), mov = act.filter(c => c.v > 0.3).length + trains.filter(t => t.v > 0.1).length + boats.filter(b => b.v > 0.1).length;
   const atLights = act.filter(c => c.status === 'Red light').length;
   $('k2').textContent = mov; $('k2s').textContent = `${act.length} on the road · ${atLights} at red lights`; $('k2b').style.width = (mov / (act.length + 6) * 100) + '%';
   const hourAgo = Date.now() - 3600e3; stats.coffeeLog = stats.coffeeLog.filter(t => t > hourAgo);
@@ -1857,7 +2419,7 @@ function frame() {
   const now = performance.now(); let dt = Math.min(0.05, (now - last) / 1000); last = now; simT += dt;
   updateTime();
   updateEnvironment(dt);
-  updatePeds(dt); updateCars(dt); updateTrains(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateSmoke(dt); updateWeatherFx(dt);
+  updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateSmoke(dt); updateWeatherFx(dt);
   updateCamera(dt); controls.update();
   renderPeds(); renderSignals(); updateSelectionFx(simT);
   uiT += dt; slowT += dt;
@@ -1873,7 +2435,7 @@ function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.asp
 addEventListener('resize', resize);
 $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 700);
 frame();
-window.cityClock = { peds, cars, train, freight, boats, stats, select }; // handy for poking around in devtools
+window.cityClock = { peds, cars, trains, boats, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>

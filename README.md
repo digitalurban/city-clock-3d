@@ -8,6 +8,12 @@ This is the 3D sibling of [City Clock](https://github.com/digitalurban/city-cloc
 - **Built entirely in code**, with no external models. It uses a toy-like clay look, soft shadows and one accent colour (`#E8A33D`) on warm grey.
 - **Strategy-game dashboard**: frosted-glass panels, KPI cards, a detail panel, a process tracker and a tabbed table.
 
+## Showcase film
+
+![City Clock 3D showcase](media/showcase-poster.jpg)
+
+An 80-second showcase film (1080p) is rendered straight from the app; see [Making the film](#making-the-film).
+
 ## Run it
 
 Open `index.html` through any static server:
@@ -20,28 +26,32 @@ Then visit http://localhost:8000.
 
 ## The world
 
+The city is laid out as an **organic European old town** rather than a grid. The Market Square sits at the exact centre. Streets radiate out from it: some straight to the stations and gates, some with a gentle wander. They are crossed by the curving **Cathedral Ring**, two outer boulevards and the old wall road. Every crossing becomes a junction, and every space between streets becomes an irregular **perimeter block**: a continuous street frontage of houses, with gardens or paved yards in a courtyard behind. Inside the ring the blocks are tall stuccoed town houses with shopfronts and awnings. Outside it there are brick and painted terraces. A cathedral tower rises from the largest courtyard. It has buttresses, louvred belfry openings, pinnacles, a spire, four live clock faces and a gilded weather vane that swings with the wind.
+
 | Area | What's there |
 |---|---|
-| **Plaza** | 10 kiosks (Cafe Sol, The Local, Market, Bistro, Books & Co, Bean There, Night Owl, Flowers, Pizzeria, Tea Rooms) with striped awnings, outdoor tables and umbrellas, plus benches, planters and the two clock fountains |
-| **Central Station** | Platform, glass canopy, clock tower with a live analog face, and tunnel portals at both ends of the line |
-| **Canal** | A recessed channel with towpath, bollards, a lock and a bridge at every street. Narrowboats keep to their own lane, turn at the winding hole and slip under the bridges |
-| **Mills** | Red-brick Victorian works with sawtooth roofs and chimneys that smoke during working hours |
-| **Old Town** | Terraced streets with gable roofs, back gardens and chimneys |
+| **Market Square** | At the centre of the town: 10 kiosks (Cafe Sol, The Local, Market, Bistro, Books & Co, Bean There, Night Owl, Flowers, Pizzeria, Tea Rooms) with striped awnings, outdoor tables and umbrellas, plus benches, planters and the two clock fountains |
+| **The City Loop** | A double-track steam railway runs right round the town walls on a ballasted embankment with fences and trees, and stations at three of the four sides |
+| **Central Station** | South of the square at the end of Station Street. It has a platform, glass canopy, and a clock tower with a live analog face |
+| **Northgate and Wharf Road** | Halts with canopies, benches and name boards, at the north and east ends of the radial streets |
+| **Canal** | A recessed channel through the east side of the town, with a cobbled quay, lamps, bollards and a lock. There is a bridge wherever a street crosses, at whatever angle. Narrowboats keep to their own lane, turn at the winding hole and slip under the bridges |
+| **Mills and Wharfside** | Red-brick Victorian works with sawtooth roofs and chimneys that smoke during working hours line the west bank. Bonded warehouses line the east bank, with taking-in doors and hoists. Both quays are working wharves, with timber jib cranes reaching over the water and stacks of crates, barrels and sacks. A brick-terraced Wharfside lies beyond them |
 | **Parks** | Ponds, paths, trees and benches |
 
 ## Life
 
 - **The people clock**: 140 plaza regulars each own a fixed slot (5 per segment × 7 segments × 4 digits). For the first 25 seconds of each minute the lit segments' people hurry to their marks, which are highlighted with accent discs. People in unlit segments and other visitors step out of the way. Then everyone disperses.
-- **Daily cycles**: 210 residents follow the real clock: sleep, commute, work, a coffee break, lunch at their favourite venue, an evening out or home. Weekends follow a different rhythm. About 4 in 10 live out of town and commute by rail.
-- **Trains**: passenger services alternate east and west, brake into Platform 1, open their doors, let due commuters off and take waiting ones aboard. A container freight passes through on the far track.
-- **Traffic**: cars, taxis, vans and buses drive on the left, with signalled junctions and green-wave offsets. They queue, don't block the box, and give way to pedestrians on the zebra crossings. Density follows rush hour.
+- **Daily cycles**: 340 residents follow the real clock: sleep, commute, work, a coffee break, lunch at their favourite venue, an evening out or home. Weekends follow a different rhythm. About 4 in 10 live out of town and commute by rail, using whichever of the three stations is nearest their work.
+- **Steam trains**: two passenger engines, the green *Eastgate Belle* and the crimson *City of Westbridge*, haul chocolate-and-cream coaches round the inner track. The black *Iron Duchess* pulls coal wagons, vans and a brake van round the outer one. The engines have animated coupling rods and puff smoke in time with their speed, harder when pulling away. Trains brake for each station, open their doors, let due commuters off and take waiting ones aboard, and keep a safe distance from the train ahead.
+- **Traffic**: cars, taxis, vans and buses drive on the left, through junctions of any shape (three-, four- and five-way). Signals give each pair of opposite approaches its own phase, with offsets between junctions. Cars queue, don't block the box, and give way to pedestrians on the zebra crossings. Density follows rush hour.
 - **Nothing overlaps**: junction locks, exit-space checks, crossing occupancy, crowd separation and obstacle push-out.
 
 ## Interaction
 
 - Drag to pan, right-drag to rotate, scroll or pinch to zoom.
-- Click any person, car, bus, train, boat, kiosk, the station or the fountains. The camera glides to it, follows it if it moves, and a ring, label and glass panel show live stats.
-- The **area switcher** flies between Plaza, Station, Canal, Park, Old Town and an Overview.
+- Click any person, car, bus, train, boat, kiosk, any station or the fountains. The camera glides to it, follows it if it moves, and a ring, label and glass panel show live stats.
+- The **area switcher** flies between Plaza, Central, Canal, Wharfside, Park, West End and an Overview.
+- Add `?hour=13` to the URL to preview the city at another time of day.
 - **Search** finds people by name, venues, trains and boats.
 - **Show now** (or double-click) holds the people clock on screen.
 
@@ -57,8 +67,20 @@ Then visit http://localhost:8000.
 - **Live** pulls current conditions for London from [Open-Meteo](https://open-meteo.com) every 30 minutes, including temperature and wind direction (smoke and snow drift with the wind).
 - Manual modes: **Clear**, **Rain** (wet dark roads, umbrellas, slower traffic), **Fog** (visibility closes in) and **Snow**.
 - The sun position is computed for London's latitude and the real date and time. You get long low winter shadows, a golden hour, then night with lit windows, glowing street lamps, headlights and lit carriages. The ◐ button forces day or night.
-- Drifting clouds cast soft shadows across the city on clear days.
+- A gradient **sky dome** follows the sun: blue at midday, peach and gold at sunrise and sunset, deep navy with stars at night, and grey under rain. The city sits in **open countryside** with a patchwork of fields and hedgerows, copses and rolling hills. They fade into the distance in a haze tinted to match the sky.
+- Fluffy low-poly clouds drift with the wind and cast soft moving shadows. There are a few on clear days, a full sky when cloudy, and dark grey ones in rain. They fade away as you zoom down below them.
 
 ## Performance
 
 Static geometry is merged into a handful of meshes (one for all building walls, with a tiled window texture and a lit-window emissive map). People, cars, trees, lamps, signals and sleepers are instanced. All movement is time-based (units per second), so the simulation runs at the same speed on 60 Hz and 120 Hz displays. Mobile gets fewer people and cars and a smaller shadow map.
+
+## Making the film
+
+The showcase is rendered from the live app, frame by frame. `tools/record.mjs` drives headless Google Chrome over the DevTools protocol with a virtual clock, so every frame is perfectly smooth whatever the machine. `tools/director.js` scripts the camera moves, captions and cuts. It needs no npm packages, just Chrome and ffmpeg:
+
+```bash
+python3 -m http.server 5180          # in one terminal
+node tools/record.mjs --preview      # contact sheet of stills, for checking shots
+node tools/record.mjs                # renders media/showcase.mp4 (2x supersampled 1080p)
+```
+
