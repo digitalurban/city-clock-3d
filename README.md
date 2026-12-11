@@ -2,6 +2,8 @@
 
 A living low-poly city whose plaza regulars walk into formation at the top of every minute to **spell out the time**: hours and minutes in 7-segment digits made of people, with two fountains as the colon.
 
+**[Live Demo](https://digitalurban.github.io/city-clock-3d/)**: runs in the browser, nothing to install.
+
 This is the 3D sibling of [City Clock](https://github.com/digitalurban/city-clock) (the original 2D canvas version, which is unchanged). It is rebuilt using the techniques from [Build your own World](https://github.com/bjorkgard/world):
 
 - **One file**: `index.html`, with HTML, CSS and JS in a single file. Three.js loads from a CDN, and there is no build step.
