@@ -40,6 +40,7 @@ body.night .seg button.on{background:rgba(255,255,255,.14)}
 #gear.on{transform:rotate(60deg)}
 #opts{position:fixed;right:16px;bottom:70px;width:300px;max-height:calc(100% - 140px);overflow:auto;padding:14px;z-index:24}
 .oh{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:760;margin-bottom:10px}
+.credit{font-size:11px;color:var(--mute);margin:5px 2px 0}.credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .ol{font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
 .orow{display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:600;margin-top:10px}
 .tg{min-width:70px;height:28px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-size:12px;font-weight:700;cursor:pointer;padding:0 10px;display:inline-flex;align-items:center;justify-content:center}
@@ -220,8 +221,9 @@ tr.sel td{background:var(--accent-soft)}
   <div class="orow"><span>City sounds</span><button class="tg" id="soundBtn">🔇 Off</button></div>
   <div class="orow col"><span>Traffic <b id="trafficV">100%</b></span><input type="range" id="trafficR" min="25" max="200" step="5" value="100"></div>
   <div class="orow col"><span>People <b id="peopleV">100%</b></span><input type="range" id="peopleR" min="30" max="100" step="5" value="100"></div>
-  <div class="ol" style="margin-top:12px">Location (Open-Meteo)</div>
+  <div class="ol" style="margin-top:12px">Location</div>
   <div class="frow"><input id="locIn" placeholder="e.g. Manchester" autocomplete="off"><button class="tg on" id="locBtn">Set</button></div>
+  <div class="credit"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
   <div class="ol" style="margin-top:12px">Alarm <span id="alarmState">Off</span></div>
   <div class="frow"><input id="alarmIn" type="time"><button class="tg on" id="alarmBtn">Set</button></div>
   <div class="orow"><span>Alerts</span><div class="menuWrap"><button class="tg" id="alertBtn">🔔 Show<span id="badge"></span></button></div></div>
