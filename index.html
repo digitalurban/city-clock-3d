@@ -1701,14 +1701,24 @@ function updateCitizen(p, dt) {
 /* ===================================================================== CARS */
 const MAX_CARS = 240;
 let trafficK = 1, peopleK = 1;   // City Options sliders
+const unitBox = new THREE.BoxGeometry(1, 1, 1); unitBox.translate(0, 0.5, 0);
 const CAR_TYPES = {
   car: { len: 1.7, w: 0.86, h: 0.42, cab: [0.9, 0.34, -0.1, 0.92] },
   taxi: { len: 1.75, w: 0.86, h: 0.42, cab: [0.92, 0.34, -0.08, 0.92], color: '#F2C230' },
   van: { len: 2.15, w: 0.96, h: 0.86, cab: [0.34, 0.36, 0.87, 0.98], color: '#ece9e2' },
   bus: { len: 3.7, w: 1.08, h: 1.12, cab: [3.5, 0.36, 0, 1.1], color: '#D9483B' },
+  police: { len: 1.8, w: 0.88, h: 0.44, cab: [0.92, 0.34, -0.08, 0.92], color: '#f4f6f8' },
+  ambulance: { len: 2.3, w: 1.0, h: 1.0, cab: [0.36, 0.34, 0.86, 0.98], color: '#f2d33a' },
+  fire: { len: 3.3, w: 1.08, h: 0.95, cab: [0.7, 0.4, 0.78, 1.0], color: '#c8221c' },
+  bin: { len: 3.0, w: 1.06, h: 1.1, cab: [0.55, 0.3, 0.8, 1.0], color: '#2f6b4f' },
 };
+const VAN_COLS = ['#ece9e2', '#ece9e2', '#e8a33d', '#d9483b', '#3f7fd0', '#5b3a29', '#2f6b4f'];
+// roof beacons (emergency blue, amber for working vehicles) and a livery piece (stripes, ladder, hopper)
+const beaconMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+const carBeaconA = new THREE.InstancedMesh(unitBox, beaconMat, MAX_CARS), carBeaconB = new THREE.InstancedMesh(unitBox, beaconMat, MAX_CARS);
+const carExtra = new THREE.InstancedMesh(unitBox, clay({ color: '#ffffff', flatShading: false, roughness: 0.6 }), MAX_CARS);
+for (const m of [carBeaconA, carBeaconB, carExtra]) { m.frustumCulled = false; m.castShadow = m === carExtra; for (let i = 0; i < MAX_CARS; i++) { m.setMatrixAt(i, HIDE); m.setColorAt(i, _col.set('#ffffff')); } scene.add(m); }
 const cars = [];
-const unitBox = new THREE.BoxGeometry(1, 1, 1); unitBox.translate(0, 0.5, 0);
 const carBody = new THREE.InstancedMesh(unitBox, clay({ color: '#ffffff', flatShading: false, roughness: 0.6 }), MAX_CARS);
 const carCab = new THREE.InstancedMesh(unitBox, new THREE.MeshStandardMaterial({ color: '#34414d', roughness: 0.25, metalness: 0.2 }), MAX_CARS);
 const carBase = new THREE.InstancedMesh(unitBox, clay({ color: '#26272a' }), MAX_CARS);
@@ -1727,7 +1737,7 @@ function chooseNext(a, b) {
 }
 function makeCar(i) {
   const tr = R(), type = tr < 0.08 ? 'bus' : tr < 0.2 ? 'van' : tr < 0.3 ? 'taxi' : 'car', T = CAR_TYPES[type];
-  return { id: i, type, ...T, color: T.color || pick(CAR_COLORS, R), active: false, a: 0, b: 0, s: 0, v: 0, vmax: type === 'bus' ? 3.0 : 3.6 + R() * 1.2, next: 0, cleared: false, turn: null, lock: null, x: 0, z: 0, rot: 0, scale: 1, leaving: false, plate: type === 'bus' ? 'Route ' + pick(['12', '38', '73', '159', 'N5'], R) : plate(), dist: R() * 40, status: 'Moving', waitT: 0 };
+  return { id: i, type, ...T, color: type === 'van' ? pick(VAN_COLS, R) : T.color || pick(CAR_COLORS, R), active: false, a: 0, b: 0, s: 0, v: 0, vmax: type === 'bus' ? 3.0 : 3.6 + R() * 1.2, next: 0, cleared: false, turn: null, lock: null, x: 0, z: 0, rot: 0, scale: 1, leaving: false, plate: type === 'bus' ? 'Route ' + pick(['12', '38', '73', '159', 'N5'], R) : plate(), dist: R() * 40, status: 'Moving', waitT: 0 };
 }
 for (let i = 0; i < MAX_CARS; i++) cars.push(makeCar(i));
 function carTarget() {
@@ -1748,16 +1758,42 @@ function spawnCar(car, atBoundary) {
   }
   return false;
 }
+// service vehicles: police, ambulances and fire engines on blue lights now and then, bin lorries on
+// weekday mornings. They borrow an idle car from the pool and give it back when they leave town.
+const SERVICE = { emT: 30 + R() * 60 };
+const SVC_NAME = { police: () => 'Police · Unit ' + (10 + Math.floor(R() * 80)), ambulance: () => 'Ambulance · ' + pick(['Alpha', 'Bravo', 'Delta'], R) + ' ' + (1 + Math.floor(R() * 9)), fire: () => 'Fire engine · ' + pick(['Red', 'Blue', 'White'], R) + ' Watch', bin: () => 'Bin lorry · Round ' + (1 + Math.floor(R() * 12)) };
+function asType(c, type, color) { const T = CAR_TYPES[type]; Object.assign(c, { type, len: T.len, w: T.w, h: T.h, cab: T.cab, color: color || T.color || pick(CAR_COLORS, R) }); }
+function restoreCar(c) { if (c.orig) { asType(c, c.orig.type, c.orig.color); c.vmax = c.orig.vmax; c.plate = c.orig.plate; } c.svc = null; c.siren = false; c.dropT = 0; }
+function sendService(type, anywhere) {
+  const c = cars.find(c => !c.active && !c.svc); if (!c) return null;
+  c.orig = c.orig || { type: c.type, color: c.color, vmax: c.vmax, plate: c.plate };
+  asType(c, type); c.svc = type; c.siren = type !== 'bin'; c.vmax = c.siren ? 5.4 : 2.4; c.plate = SVC_NAME[type]();
+  c.svcT = c.siren ? 70 + R() * 50 : 300; c.sirenPlayed = false; c.dropT = 0;
+  if (!spawnCar(c, !anywhere)) { restoreCar(c); return null; }
+  if (c.siren) pushAlert(type === 'fire' ? '🚒' : type === 'police' ? '🚓' : '🚑', `${type === 'fire' ? 'A fire engine' : type === 'police' ? 'A police car' : 'An ambulance'} is on a call`);
+  return c;
+}
+window.cityService = (t) => sendService(t || 'police', true);
+function serviceTick(dt) {
+  SERVICE.emT -= dt;
+  if (SERVICE.emT <= 0) { SERVICE.emT = 100 + R() * 160; sendService(pick(['police', 'police', 'ambulance', 'ambulance', 'fire'], R)); }
+  if (!isWeekend && nowHour >= 6 && nowHour < 10 && R() < dt * 0.04 && cars.filter(c => c.active && c.svc === 'bin').length < 2) sendService('bin');
+  for (const c of cars) if (c.active && c.svc) {
+    c.svcT -= dt; if (c.svcT <= 0) c.leaving = true;
+    if (c.siren && !c.sirenPlayed && window.playSfx) { const d = Math.hypot(c.x - controls.target.x, c.z - controls.target.z); if (d < 55) { c.sirenPlayed = true; playSfx('siren', 0.45 * (1 - d / 55)); } }
+  }
+}
 function canEnter(car) {
   const A = car.a, B = car.b, C = car.next, node = cnodes[B];
   if (node.deg >= 3 && node.lock && node.lock !== car) return 'junction busy';
-  if (node.signal && sig(B, node.phase[A]) !== 'green') return 'red light';
+  if (node.signal && !car.siren && sig(B, node.phase[A]) !== 'green') return 'red light';
   for (const o of edgeList(B, C)) if (o !== car && o._s - o.len / 2 < HR + car.len + 1.4) return 'queueing';
   if (crossOcc[B + '|' + A] > 0 || crossOcc[B + '|' + C] > 0) return 'giving way to pedestrians';
   return null;
 }
 function updateCars(dt) {
   // despawn/spawn to match time-of-day density
+  serviceTick(dt);
   const target = carTarget(); let active = 0; for (const c of cars) if (c.active) active++;
   if (active < target && R() < dt * 3) { const c = cars.find(c => !c.active); if (c) spawnCar(c, true); }
   if (active > target && R() < dt * 0.6) { const c = cars.find(c => c.active && !c.leaving && R() < 0.1); if (c) c.leaving = true; }
@@ -1778,11 +1814,16 @@ function updateCars(dt) {
     if (c.scale < 1) c.scale = Math.min(1, c.scale + dt * 2.5);
     let vt = c.vmax * (WB === 'rain' || WB === 'snow' ? 0.78 : 1);
     vt = Math.min(vt, Math.sqrt(2 * 5 * Math.max(0, c.gap - 0.9)));
+    // delivery vans and bin lorries pull up now and then mid-street
+    if ((c.type === 'van' || c.type === 'bin') && !c.turn) {
+      if (c.dropT > 0) { c.dropT -= dt; vt = 0; c.status = c.type === 'bin' ? 'Collecting bins' : 'Making a delivery'; if (c.dropT <= 0) c.status = 'Moving'; }
+      else if (!c.cleared && c.s > HR + 3 && edgeLen(c.a, c.b) - c.s > 6 && R() < dt / (c.type === 'bin' ? 12 : 70)) c.dropT = c.type === 'bin' ? 4 + R() * 4 : 5 + R() * 7;
+    }
     if (c.gap < 1.2) c.status = 'Queueing';
     if (!c.turn) {
       const Lab = edgeLen(c.a, c.b), Bn = cnodes[c.b], stopS = Lab - (Bn.deg >= 3 ? 3.2 : HR + 0.2) - c.len / 2, toStop = stopS - c.s;
       if (!c.cleared) {
-        if (c.leaving && isBoundary(cnodes[c.b]) && toStop < 0.3) { c.active = false; c.scale = 0; continue; }
+        if (c.leaving && isBoundary(cnodes[c.b]) && toStop < 0.3) { c.active = false; c.scale = 0; if (c.svc) restoreCar(c); continue; }
         if (toStop < (Bn.deg >= 3 ? 1.2 : 6)) {
           const why = canEnter(c);
           if (!why) { c.cleared = true; if (Bn.deg >= 3) { Bn.lock = c; c.lock = c.b; } c.status = 'Moving'; }
@@ -1817,7 +1858,7 @@ function updateCars(dt) {
   }
   // render
   for (const c of cars) {
-    if (!c.active) { for (const m of [carBody, carCab, carBase, carHead, carTail]) m.setMatrixAt(c.id, HIDE); continue; }
+    if (!c.active) { for (const m of [carBody, carCab, carBase, carHead, carTail, carBeaconA, carBeaconB, carExtra]) m.setMatrixAt(c.id, HIDE); continue; }
     const sc = c.scale, y = 0.0;
     _q.setFromAxisAngle(_Y, c.rot);
     const cos = Math.cos(c.rot), sin = -Math.sin(c.rot);
@@ -1828,7 +1869,22 @@ function updateCars(dt) {
     put(carHead, c.len / 2, 0.1, 0.06, c.w * 0.8, 0.3);
     put(carTail, -c.len / 2, 0.1, 0.06, c.w * 0.8, 0.32);
     carBody.setColorAt(c.id, _col.set(c.color));
+    // beacons and livery
+    const roofY = 0.14 + c.h + c.cab[1], flashOn = (simT * (c.siren ? 3 : 1.6) + c.id * 0.37) % 1 < 0.5;
+    const lit = c.siren || (c.type === 'bin') || c.dropT > 0;
+    if (lit) {
+      const bo = c.cab[2] * c.len / 2, bw = c.w * 0.32, A = c.siren ? '#3a7bff' : '#ffb020', D = c.siren ? '#0b1a3a' : '#5a3a08';
+      for (const [m, side, on] of [[carBeaconA, 1, flashOn], [carBeaconB, -1, !flashOn]]) {
+        _v.set(c.x + cos * bo * sc + Math.sin(c.rot) * side * c.w * 0.22 * sc, y + roofY * sc, c.z + sin * bo * sc + Math.cos(c.rot) * side * c.w * 0.22 * sc);
+        _s.set(0.16 * sc, 0.09 * sc, bw * sc); _m4.compose(_v, _q, _s); m.setMatrixAt(c.id, _m4); m.setColorAt(c.id, _col.set(on ? A : D));
+      }
+    } else { carBeaconA.setMatrixAt(c.id, HIDE); carBeaconB.setMatrixAt(c.id, HIDE); }
+    if (c.type === 'fire') { put(carExtra, -0.2, 0.1, c.len * 0.7, 0.32, 0.16 + c.h + 0.02); carExtra.setColorAt(c.id, _col.set('#c0c4c8')); }
+    else if (c.type === 'bin') { put(carExtra, -c.len / 2 + 0.25, c.h * 0.9, 0.5, c.w * 0.96, 0.2); carExtra.setColorAt(c.id, _col.set('#2b2d30')); }
+    else if (c.type === 'ambulance' || c.type === 'police') { put(carExtra, 0, 0.14, c.len * 1.01, c.w * 1.02, 0.16 + c.h * 0.42); carExtra.setColorAt(c.id, _col.set(c.type === 'police' ? '#2a56c6' : '#2e8b57')); }
+    else carExtra.setMatrixAt(c.id, HIDE);
   }
+  for (const m of [carBeaconA, carBeaconB, carExtra]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
   for (const m of [carBody, carCab, carBase, carHead, carTail]) { m.instanceMatrix.needsUpdate = true; }
   if (carBody.instanceColor) carBody.instanceColor.needsUpdate = true;
 }
@@ -2924,7 +2980,7 @@ function select(s, flyIn = true) {
 let driving = null;   // { kind, ref, yaw }
 const _dv = new THREE.Vector3();
 function driverPose(d) {
-  if (d.kind === 'car') { const c = d.ref; if (!c.active) return null; return { x: c.x, z: c.z, rot: c.rot, h: c.type === 'bus' ? 1.55 : 0.82, fwd: c.type === 'bus' ? 0.9 : 0.05 }; }
+  if (d.kind === 'car') { const c = d.ref; if (!c.active) return null; return { x: c.x, z: c.z, rot: c.rot, h: c.type === 'bus' ? 1.55 : c.h > 0.8 ? c.h + 0.45 : 0.82, fwd: c.type === 'bus' ? 0.9 : 0.05 }; }
   const E = d.ref.cars[0]; return { x: E.x, z: E.z, rot: E.g.rotation.y, h: 2.35, fwd: -1.3, side: 0.95 };
 }
 function startDriving(s) {
@@ -3260,7 +3316,7 @@ function renderDetail(force) {
     o['Steps today'] = Math.floor(r.steps).toLocaleString(); o['Coffees today'] = r.coffees; o['Speed'] = r.moving ? `${(r.curSpeed * 1.15 * 3.6).toFixed(1)} km/h` : '—';
     body = rows(o);
   } else if (sel.kind === 'car') {
-    ic = r.type === 'bus' ? '🚌' : r.type === 'van' ? '🚐' : r.type === 'taxi' ? '🚕' : '🚗'; sub = { car: 'Private car', taxi: 'Black-cab-style taxi', van: 'Delivery van', bus: 'City bus' }[r.type]; status = r.status;
+    ic = { bus: '🚌', van: '🚐', taxi: '🚕', car: '🚗', police: '🚓', ambulance: '🚑', fire: '🚒', bin: '🚛' }[r.type]; sub = { car: 'Private car', taxi: 'Black-cab-style taxi', van: 'Delivery van', bus: 'City bus', police: 'Police car · on a call', ambulance: 'Ambulance · on blue lights', fire: 'Fire engine · on a shout', bin: 'Bin lorry · collection round' }[r.type]; status = r.status;
     const A = cnodes[r.turn ? r.b : r.a], B = cnodes[r.turn ? r.next : r.b], d = dirOf(A, B), road = ENAME.get(A.id * 1000 + B.id) || 'Street';
     body = rows({ 'Road': road, 'Heading': Math.abs(d.x) > 0.5 ? (d.x > 0 ? 'East' : 'West') : (d.z > 0 ? 'South' : 'North'), 'Speed': `${kmh(r.v)} km/h`, 'Next junction': r.turn ? 'Turning now' : (cnodes[r.b].signal ? `Signals (${sig(r.b, cnodes[r.b].phase[r.a])})` : 'Give way'), 'Driven today': `${(r.dist * UNIT_M / 1000).toFixed(1)} km` });
     r.speedHist = r.speedHist || []; spark = sparkSVG(r.speedHist, Math.max(...r.speedHist, 4));
