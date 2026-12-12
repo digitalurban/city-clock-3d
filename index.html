@@ -18,42 +18,46 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-famil
 button{font:inherit;color:inherit}
 .hidden{display:none!important}
 
-#top{position:fixed;top:12px;left:12px;right:12px;height:54px;display:flex;align-items:center;gap:10px;padding:0 10px 0 14px;z-index:20}
-.logo{display:flex;align-items:center;gap:8px;font-weight:750;font-size:15px;white-space:nowrap;letter-spacing:-.2px}
-.logo svg{width:24px;height:24px}
+#mini{position:fixed;top:12px;left:12px;height:46px;display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;z-index:20;border-radius:14px}
+#mini svg{width:20px;height:20px;flex:none}
 .tag{font-size:10px;font-weight:800;background:var(--accent);color:#fff;border-radius:6px;padding:2px 5px;letter-spacing:.3px}
-.search{position:relative}
-#search{width:210px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--chip);padding:0 10px 0 30px;font:inherit;font-size:13px;color:var(--ink);outline:none}
+.search{position:relative;margin-top:10px}
+#search{width:100%;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--chip);padding:0 10px 0 30px;font:inherit;font-size:13px;color:var(--ink);outline:none}
 #search:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .search:before{content:"⌕";position:absolute;left:10px;top:6px;font-size:16px;color:var(--mute)}
-.seg{display:flex;background:var(--chip);border-radius:10px;padding:3px;gap:2px;overflow-x:auto;scrollbar-width:none}
-.seg::-webkit-scrollbar{display:none}
-.seg button{border:0;background:transparent;font-size:12px;font-weight:650;color:var(--mute);padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.seg{display:flex;flex-wrap:wrap;background:var(--chip);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;font-size:12px;font-weight:650;color:var(--mute);padding:6px 9px;border-radius:8px;cursor:pointer;white-space:nowrap}
 .seg button:hover{color:var(--ink)}
 .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 body.night .seg button.on{background:rgba(255,255,255,.14)}
-.spacer{flex:1}
-.btn{height:34px;border-radius:10px;border:1px solid var(--line);background:var(--chip);display:flex;align-items:center;gap:6px;padding:0 10px;font-size:12.5px;font-weight:650;cursor:pointer;white-space:nowrap}
-.btn:hover{border-color:var(--accent)}
-.btn.icon{width:34px;justify-content:center;padding:0;font-size:15px;position:relative}
-#clock{font-variant-numeric:tabular-nums;font-weight:750;font-size:15px;padding:0 4px;white-space:nowrap}
+.btn{height:34px;border-radius:10px;border:1px solid transparent;background:transparent;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:12.5px;font-weight:650;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--chip)}
+#clock{font-variant-numeric:tabular-nums;font-weight:750;font-size:15px;white-space:nowrap;border-right:1px solid var(--line);padding-right:8px}
 #clock small{font-size:11px;color:var(--mute);font-weight:600;margin-left:4px}
-#badge{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;border-radius:8px;background:var(--accent);color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px}
+#badge{display:inline-flex;margin-left:6px;min-width:16px;height:16px;border-radius:8px;background:var(--accent);color:#fff;font-size:10px;font-weight:800;align-items:center;justify-content:center;padding:0 4px}
 #badge:empty{display:none}
-.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#c9742a);color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}
+#gear{position:fixed;right:16px;bottom:16px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(30,28,26,.82);color:#fff;font-size:21px;line-height:44px;text-align:center;cursor:pointer;z-index:25;box-shadow:0 6px 18px rgba(0,0,0,.25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .3s}
+#gear.on{transform:rotate(60deg)}
+#opts{position:fixed;right:16px;bottom:70px;width:300px;max-height:calc(100% - 140px);overflow:auto;padding:14px;z-index:24}
+.oh{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:760;margin-bottom:10px}
+.ol{font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
+.orow{display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:600;margin-top:10px}
+.tg{min-width:70px;height:28px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-size:12px;font-weight:700;cursor:pointer;padding:0 10px;display:inline-flex;align-items:center;justify-content:center}
+.tg.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#opts .menu{position:static;min-width:0;padding:0;margin-top:6px;box-shadow:none}
 .menuWrap{position:relative}
-.menu{position:absolute;top:44px;right:0;min-width:220px;padding:6px;display:none;z-index:30}
+.menu{position:absolute;top:42px;left:0;min-width:220px;padding:6px;display:none;z-index:30}
 .menu.open{display:block}
 .menu .mi{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;font-size:13px;cursor:pointer}
 .menu .mi:hover{background:var(--chip)}
 .menu .mi.on{background:var(--accent-soft);font-weight:700}
 .menu .mi small{margin-left:auto;color:var(--mute);font-size:11px}
-#alertMenu{width:320px;max-height:360px;overflow:auto}
+#alertMenu{max-height:220px;overflow:auto}
 .al{display:flex;gap:8px;padding:8px 10px;border-radius:9px;font-size:12.5px;line-height:1.35}
 .al .t{color:var(--mute);font-size:11px;font-variant-numeric:tabular-nums;margin-left:auto;white-space:nowrap}
 .al.new{background:var(--accent-soft)}
 
-#kpis{position:fixed;top:78px;left:12px;display:flex;gap:10px;z-index:10}
+#kpis{position:fixed;top:70px;left:12px;display:flex;gap:10px;z-index:10}
 .kpi{width:176px;padding:12px 14px}
 .kpi .k{font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.6px}
 .kpi .v{font-size:26px;font-weight:780;letter-spacing:-.6px;margin-top:2px;font-variant-numeric:tabular-nums}
@@ -61,14 +65,15 @@ body.night .seg button.on{background:rgba(255,255,255,.14)}
 .kpi .bar{height:4px;border-radius:2px;background:var(--chip);margin-top:8px;overflow:hidden}
 .kpi .bar i{display:block;height:100%;background:var(--accent);border-radius:2px;transition:width .6s}
 
-#pill{position:fixed;top:78px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13px;font-weight:650;z-index:10;white-space:nowrap}
+#pill{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13px;font-weight:650;z-index:10;white-space:nowrap}
+#pill:not(.live){display:none}
 #pill .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
 #pill.live .dot{animation:pulse 1s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(232,163,61,0)}}
 #holdBtn{border:0;background:var(--accent);color:#fff;font-weight:700;font-size:12px;border-radius:999px;padding:5px 11px;cursor:pointer}
 #holdBtn.on{background:#2b2824}
 
-#detail{position:fixed;top:78px;right:12px;width:300px;padding:14px;z-index:10;max-height:calc(100% - 340px);overflow:auto}
+#detail{position:fixed;top:12px;right:12px;width:300px;padding:14px;z-index:10;max-height:calc(100% - 100px);overflow:auto}
 .dh{display:flex;align-items:flex-start;gap:10px}
 .dh .ic{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:19px;flex:none;background:var(--chip)}
 .dh .tt{font-size:15.5px;font-weight:760;line-height:1.2}
@@ -84,7 +89,7 @@ body.night .seg button.on{background:rgba(255,255,255,.14)}
 .dact button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .spark{margin-top:10px;width:100%;height:46px;display:block}
 
-#tracker{position:fixed;left:12px;bottom:12px;width:460px;padding:12px 14px 14px;z-index:10}
+#tracker{position:fixed;left:12px;bottom:16px;width:460px;padding:12px 14px 14px;z-index:10}
 .trh{display:flex;align-items:baseline;gap:8px;font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.6px}
 .trh b{color:var(--ink);text-transform:none;letter-spacing:0;font-size:13px}
 .steps{display:flex;margin-top:12px;position:relative}
@@ -97,7 +102,8 @@ body.night .seg button.on{background:rgba(255,255,255,.14)}
 .step.cur{color:var(--ink)}
 .step.cur i{background:#fff;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
 
-#table{position:fixed;right:12px;bottom:12px;width:440px;height:236px;padding:10px 0 0;z-index:10;display:flex;flex-direction:column}
+#table{position:fixed;right:72px;bottom:16px;width:440px;height:236px;padding:10px 0 0;z-index:10;display:none;flex-direction:column}
+#table.show{display:flex}
 .tabs{display:flex;gap:4px;padding:0 10px 8px;border-bottom:1px solid var(--line)}
 .tabs button{border:0;background:transparent;font-size:12.5px;font-weight:700;color:var(--mute);padding:6px 10px;border-radius:8px;cursor:pointer}
 .tabs button.on{background:var(--accent-soft);color:var(--ink)}
@@ -115,24 +121,20 @@ tr.sel td{background:var(--accent-soft)}
 
 #label{position:fixed;left:0;top:0;pointer-events:none;z-index:9;transform:translate(-50%,-100%);background:var(--accent);color:#fff;font-size:12px;font-weight:750;padding:4px 9px;border-radius:8px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.2);display:none}
 #label:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--accent)}
-#hint{position:fixed;left:50%;bottom:268px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;font-size:12.5px;font-weight:600;z-index:9;transition:opacity 1s;pointer-events:none;white-space:nowrap}
+#hint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;font-size:12.5px;font-weight:600;z-index:9;transition:opacity 1s;pointer-events:none;white-space:nowrap}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:100;font-weight:700;font-size:14px;color:var(--mute);transition:opacity .6s}
 
 @media (max-width: 1180px){ #table{width:380px} #tracker{width:400px} .kpi{width:150px} .kpi .v{font-size:22px} }
-@media (max-width: 980px){ #search{width:150px} #table{display:none} #table.show{display:flex;left:12px;right:12px;width:auto;bottom:12px;z-index:15} }
+@media (max-width: 980px){ #table.show{left:12px;right:12px;width:auto;bottom:72px;z-index:15} #detail:not(.hidden) ~ #table{display:none} }
 @media (max-width: 760px){
-  #top{height:auto;flex-wrap:wrap;padding:8px 10px;gap:8px}
-  .search,.avatar,#wxLabel{display:none}
-  .seg{order:9;width:100%}
-  #kpis{top:110px;left:8px;right:8px;gap:6px}
+  #kpis{top:112px;left:8px;right:8px;gap:6px}
   .kpi{flex:1;width:auto;padding:8px 10px}
   .kpi .v{font-size:18px}.kpi .s,.kpi .bar{display:none}
-  #pill{top:176px;font-size:12px}
-  #detail{top:auto;bottom:12px;left:8px;right:8px;width:auto;max-height:44%}
-  #tracker{left:8px;right:8px;width:auto;bottom:8px}
-  #detail:not(.hidden) ~ #tracker{display:none}
-  #hint{bottom:110px;font-size:11px}
-  #alertMenu{width:290px}
+  #pill{top:66px;font-size:12px}
+  #detail{top:auto;bottom:72px;left:8px;right:8px;width:auto;max-height:44%}
+  #tracker{left:8px;right:72px;width:auto;bottom:8px}
+  #opts{left:8px;right:8px;width:auto;bottom:70px}
+  #hint{bottom:76px;font-size:11px}
 }
 </style>
 <script type="importmap">
@@ -146,36 +148,40 @@ tr.sel td{background:var(--accent-soft)}
 <canvas id="c" tabindex="0"></canvas>
 <div id="loading">Building the city…</div>
 
-<header id="top" class="glass">
-  <div class="logo">
-    <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E8A33D"/><path d="M12 6.5V12l3.6 2.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
-    <span>City Clock</span><span class="tag">3D</span>
-  </div>
-  <div class="search"><input id="search" list="searchList" placeholder="Search people, venues, trains…" autocomplete="off"><datalist id="searchList"></datalist></div>
-  <div class="seg" id="areas"></div>
-  <div class="spacer"></div>
-  <div class="menuWrap"><button class="btn" id="wxBtn"><span id="wxIcon">☀️</span><span id="wxLabel">Live</span></button><div class="menu glass" id="wxMenu"></div></div>
+<div id="mini" class="glass">
+  <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E8A33D"/><path d="M12 6.5V12l3.6 2.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
   <div id="clock">--:--:--</div>
-  <div class="menuWrap"><button class="btn icon" id="alertBtn" title="Alerts">🔔<span id="badge"></span></button><div class="menu glass" id="alertMenu"></div></div>
-  <button class="btn icon" id="dnBtn" title="Lighting: auto / day / night">◐</button>
-  <button class="btn icon" id="tableBtn" title="Show table">☰</button>
-  <div class="avatar" title="You">YOU</div>
-</header>
+  <div class="menuWrap"><button class="btn" id="wxBtn" title="Weather"><span id="wxIcon">☀️</span><span id="wxLabel">Live</span></button><div class="menu glass" id="wxMenu"></div></div>
+</div>
 
-<div id="kpis">
+<div id="pill" class="glass"><span class="dot"></span><span id="pillText">People clock</span><button id="holdBtn">Show now</button></div>
+
+<div id="kpis" class="hidden">
   <div class="kpi glass"><div class="k">People out</div><div class="v" id="k1">0</div><div class="s" id="k1s">—</div><div class="bar"><i id="k1b"></i></div></div>
   <div class="kpi glass"><div class="k">Vehicles moving</div><div class="v" id="k2">0</div><div class="s" id="k2s">—</div><div class="bar"><i id="k2b"></i></div></div>
   <div class="kpi glass"><div class="k">Coffees today</div><div class="v" id="k3">0</div><div class="s" id="k3s">—</div><div class="bar"><i id="k3b"></i></div></div>
 </div>
 
-<div id="pill" class="glass"><span class="dot"></span><span id="pillText">People clock</span><button id="holdBtn">Show now</button></div>
-
 <aside id="detail" class="glass hidden"></aside>
-<div id="tracker" class="glass"></div>
+<div id="tracker" class="glass hidden"></div>
 
 <div id="table" class="glass">
   <div class="tabs"><button data-t="people" class="on">People</button><button data-t="venues">Venues</button><button data-t="transport">Transport</button><span class="cnt" id="tcnt"></span></div>
   <div id="tbody"></div>
+</div>
+
+<button id="gear" title="City options">⚙</button>
+<div id="opts" class="glass hidden">
+  <div class="oh"><span>City Options</span><span class="tag">3D</span></div>
+  <div class="ol">Go to</div>
+  <div class="seg" id="areas"></div>
+  <div class="search"><input id="search" list="searchList" placeholder="Find a person, venue or train…" autocomplete="off"><datalist id="searchList"></datalist></div>
+  <div class="orow"><span>People clock</span><button class="tg" id="gatherBtn">Gather now</button></div>
+  <div class="orow"><span>Lighting</span><button class="tg" id="dnBtn">◐ Auto</button></div>
+  <div class="orow"><span>Stats panel</span><button class="tg" id="statsBtn">Off</button></div>
+  <div class="orow"><span>City table</span><button class="tg" id="tableBtn">Off</button></div>
+  <div class="orow"><span>Alerts</span><div class="menuWrap"><button class="tg" id="alertBtn">🔔 Show<span id="badge"></span></button></div></div>
+  <div class="menu" id="alertMenu"></div>
 </div>
 
 <div id="label"></div>
@@ -2270,10 +2276,24 @@ async function fetchWeather() {
 fetchWeather(); setInterval(() => { if (weather.live) fetchWeather(); }, 30 * 60 * 1000);
 // lighting toggle
 const DN = { auto: '◐', day: '☀︎', night: '☾' };
-$('dnBtn').onclick = () => { lightMode = lightMode === 'auto' ? 'day' : lightMode === 'day' ? 'night' : 'auto'; $('dnBtn').textContent = DN[lightMode]; $('dnBtn').title = `Lighting: ${lightMode}`; };
-$('tableBtn').onclick = () => $('table').classList.toggle('show');
+$('dnBtn').onclick = () => { lightMode = lightMode === 'auto' ? 'day' : lightMode === 'day' ? 'night' : 'auto'; $('dnBtn').textContent = `${DN[lightMode]} ${lightMode[0].toUpperCase() + lightMode.slice(1)}`; };
+// City Options panel (gear, bottom right) — like the 2D version, the scene stays clear unless you ask for more
+const prefs = (() => { try { return JSON.parse(localStorage.getItem('cc3d-ui')) || {}; } catch (e) { return {}; } })();
+function setPanel(key, on) {
+  prefs[key] = on; try { localStorage.setItem('cc3d-ui', JSON.stringify(prefs)); } catch (e) {}
+  if (key === 'stats') { $('kpis').classList.toggle('hidden', !on); $('tracker').classList.toggle('hidden', !on); }
+  if (key === 'table') $('table').classList.toggle('show', on);
+  const b = $(key === 'stats' ? 'statsBtn' : 'tableBtn'); b.textContent = on ? 'On' : 'Off'; b.classList.toggle('on', on);
+}
+setPanel('stats', !!prefs.stats); setPanel('table', !!prefs.table);
+$('statsBtn').onclick = () => setPanel('stats', !prefs.stats);
+$('tableBtn').onclick = () => setPanel('table', !prefs.table);
+$('gear').onclick = e => { e.stopPropagation(); const o = $('opts').classList.toggle('hidden'); $('gear').classList.toggle('on', !o); };
+$('opts').addEventListener('click', e => { if (!e.target.closest('#alertBtn')) closeMenus(); e.stopPropagation(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { $('opts').classList.add('hidden'); $('gear').classList.remove('on'); } });
 // hold clock
-function updateHoldBtn() { $('holdBtn').textContent = clockHold ? 'Release' : 'Show now'; $('holdBtn').classList.toggle('on', clockHold); }
+function updateHoldBtn() { $('holdBtn').textContent = clockHold ? 'Release' : 'Show now'; $('holdBtn').classList.toggle('on', clockHold); $('gatherBtn').textContent = clockHold ? 'Release' : 'Gather now'; $('gatherBtn').classList.toggle('on', clockHold); }
+$('gatherBtn').onclick = () => $('holdBtn').click();
 $('holdBtn').onclick = () => { clockHold = !clockHold; updateHoldBtn(); if (clockHold && curArea !== 'plaza') flyArea('plaza'); };
 // search
 function searchItems() {
@@ -2403,7 +2423,7 @@ function renderKPIs() {
 }
 function renderPill() {
   const s = nowD.getSeconds();
-  $('pill').classList.toggle('live', clockOn);
+  $('pill').classList.toggle('live', clockOn || clockHold);
   $('pillText').textContent = clockOn ? `People clock showing ${clockStr.slice(0, 2)}:${clockStr.slice(2)}` : `People gather for the clock in ${60 - s}s`;
 }
 setTimeout(() => $('hint').style.opacity = 0, 9000);
