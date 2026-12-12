@@ -1962,23 +1962,119 @@ function updateBoats(dt, time) {
 }
 
 /* ===================================================================== BIRDS, SMOKE, CLOUDS, WEATHER */
-const birdGeo = new THREE.BufferGeometry();
-birdGeo.setAttribute('position', new THREE.Float32BufferAttribute([0.12, 0, 0, -0.12, 0, 0, 0, 0.12, -0.45, 0.12, 0, 0, -0.12, 0, 0, 0, 0.12, 0.45], 3)); birdGeo.computeVertexNormals();
-const NB = 26, birds = new THREE.InstancedMesh(birdGeo, new THREE.MeshStandardMaterial({ color: '#5a5650', side: THREE.DoubleSide, roughness: 1 }), NB);
-birds.castShadow = true; birds.frustumCulled = false; scene.add(birds);
-const birdData = Array.from({ length: NB }, (_, i) => ({ f: i < 13 ? 0 : 1, a: R() * 6.28, r: 2 + R() * 4, h: R() * 2, ph: R() * 6 }));
+// Cute little songbirds: chubby round body, big head, coloured breast, beady eyes, orange beak and
+// hinged wings that really flap. Some circle the town in flap-and-glide flocks; others hop and peck
+// around the plaza and flutter off when someone walks too close.
+const BIRD_SPECIES = [
+  { body: '#8a6a4f', breast: '#ec7a3c', wing: '#6b513b' },   // robin
+  { body: '#5b8fd1', breast: '#f4d44e', wing: '#3d6aa8' },   // blue tit
+  { body: '#a07d5a', breast: '#efe3cc', wing: '#6c5038' },   // sparrow
+  { body: '#9a8f86', breast: '#eba48a', wing: '#55555f' },   // chaffinch
+  { body: '#6f7d4f', breast: '#e6dc7a', wing: '#4c5a36' },   // greenfinch
+];
+const bMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const bGeo = {
+  body: mergeGeometries([
+    new THREE.IcosahedronGeometry(0.2, 1).scale(1, 0.92, 1.2),
+    new THREE.IcosahedronGeometry(0.15, 1).translate(0, 0.15, 0.17),
+    new THREE.BoxGeometry(0.15, 0.035, 0.22).rotateX(-0.3).translate(0, 0.07, -0.28),
+  ].map(g => colorize(ni(g), '#ffffff'))),
+  breast: colorize(ni(new THREE.IcosahedronGeometry(0.165, 1).scale(0.92, 0.85, 0.85).translate(0, -0.035, 0.1)), '#ffffff'),
+  face: mergeGeometries([
+    colorize(ni(new THREE.ConeGeometry(0.038, 0.1, 5).rotateX(Math.PI / 2).translate(0, 0.13, 0.355)), '#f2a23a'),
+    colorize(ni(new THREE.IcosahedronGeometry(0.032, 1).translate(0.105, 0.19, 0.25)), '#1a1612'),
+    colorize(ni(new THREE.IcosahedronGeometry(0.032, 1).translate(-0.105, 0.19, 0.25)), '#1a1612'),
+    colorize(ni(new THREE.IcosahedronGeometry(0.011, 0).translate(0.125, 0.2, 0.27)), '#ffffff'),
+    colorize(ni(new THREE.IcosahedronGeometry(0.011, 0).translate(-0.125, 0.2, 0.27)), '#ffffff'),
+  ]),
+  // wings are hinged at the origin so they can rotate about the body's side
+  wingR: colorize(ni(new THREE.IcosahedronGeometry(0.2, 1).scale(0.85, 0.16, 0.62).translate(0.15, 0, -0.03)), '#ffffff'),
+  wingL: colorize(ni(new THREE.IcosahedronGeometry(0.2, 1).scale(0.85, 0.16, 0.62).translate(-0.15, 0, -0.03)), '#ffffff'),
+};
+const NFLY = 22, NGROUND = 12, NB = NFLY + NGROUND;
+const bMesh = {};
+for (const k of Object.keys(bGeo)) {
+  const m = new THREE.InstancedMesh(bGeo[k], bMat, NB); m.castShadow = true; m.frustumCulled = false; scene.add(m); bMesh[k] = m;
+}
+const birdData = Array.from({ length: NB }, (_, i) => {
+  const sp = BIRD_SPECIES[Math.floor(R() * BIRD_SPECIES.length)];
+  bMesh.body.setColorAt(i, _col.set(sp.body)); bMesh.breast.setColorAt(i, _col.set(sp.breast));
+  bMesh.wingR.setColorAt(i, _col.set(sp.wing)); bMesh.wingL.setColorAt(i, _col.set(sp.wing));
+  const b = { f: i % 2, a: (i * 2.399) % 6.28, r: 2.5 + R() * 4.5, h: R() * 4, ph: R() * 6, gp: R() * 6, ground: i >= NFLY };
+  if (b.ground) Object.assign(b, plazaSpot(), { st: 'ground', hd: R() * 6.28, hopT: R(), hop: null, peck: 0, fly: null });
+  return b;
+});
+for (const k of ['body', 'breast', 'wingR', 'wingL']) bMesh[k].instanceColor.needsUpdate = true;
 const flocks = [{ cx: PCX, cz: PCZ, R: 22, h: 15, w: 0.18 }, { cx: 40, cz: 30, R: 18, h: 18, w: -0.14 }];
+function plazaSpot() {
+  for (let t = 0; t < 20; t++) {
+    const x = PLAZA.x0 + 3 + R() * (PLAZA.x1 - PLAZA.x0 - 6), z = PLAZA.z0 + 3 + R() * (PLAZA.z1 - PLAZA.z0 - 6);
+    if (!blocked(x, z, 0.6)) return { x, z };
+  }
+  return { x: PCX + 6, z: PCZ };
+}
+const _bq2 = new THREE.Quaternion(), _bm = new THREE.Matrix4(), _bw = new THREE.Matrix4(), _bX = new THREE.Vector3(1, 0, 0), _bZ = new THREE.Vector3(0, 0, 1);
+const _bE = new THREE.Euler();
+function placeBird(i, x, y, z, hd, pitch, roll, sc, flap) {
+  _bE.set(pitch, hd, roll, 'YXZ'); _q.setFromEuler(_bE); _v.set(x, y, z); _s.set(sc, sc, sc); _bm.compose(_v, _q, _s);
+  bMesh.body.setMatrixAt(i, _bm); bMesh.breast.setMatrixAt(i, _bm); bMesh.face.setMatrixAt(i, _bm);
+  _bw.makeRotationZ(-flap); _bw.setPosition(0.09, 0.06, 0); _m4.multiplyMatrices(_bm, _bw); bMesh.wingR.setMatrixAt(i, _m4);
+  _bw.makeRotationZ(flap); _bw.setPosition(-0.09, 0.06, 0); _m4.multiplyMatrices(_bm, _bw); bMesh.wingL.setMatrixAt(i, _m4);
+}
+function hideBird(i) { for (const k in bMesh) bMesh[k].setMatrixAt(i, HIDE); }
+let birdScanT = 0;
 function updateBirds(dt, time) {
   const roost = nightF > 0.7;
   flocks[1].cx = 70 + Math.sin(time * 0.03) * 55; flocks[1].cz = PCZ + Math.cos(time * 0.025) * 45;
+  birdScanT -= dt; const scan = birdScanT <= 0; if (scan) birdScanT = 0.15;
   birdData.forEach((b, i) => {
-    if (roost) { birds.setMatrixAt(i, HIDE); return; }
-    const F = flocks[b.f], ang = time * F.w + b.a * 0.25;
-    const x = F.cx + Math.cos(ang) * F.R + Math.cos(b.a + time * 0.7) * b.r, z = F.cz + Math.sin(ang) * F.R + Math.sin(b.a + time * 0.7) * b.r;
-    const y = F.h + b.h + Math.sin(time + b.ph) * 0.6, hd = ang + (F.w > 0 ? Math.PI / 2 : -Math.PI / 2);
-    _q.setFromAxisAngle(_Y, -hd); _v.set(x, y, z); const fl = Math.sin(time * 12 + b.ph); _s.set(1.4, fl * 1.4, 1.4); _m4.compose(_v, _q, _s); birds.setMatrixAt(i, _m4);
+    if (roost) { hideBird(i); return; }
+    if (!b.ground) {
+      const F = flocks[b.f], ang = time * F.w + b.a * 0.45;
+      const x = F.cx + Math.cos(ang) * F.R + Math.cos(b.a + time * 0.7) * b.r, z = F.cz + Math.sin(ang) * F.R + Math.sin(b.a + time * 0.7) * b.r;
+      // little birds flap in bursts, then glide with wings held out
+      const flapping = Math.sin(time * 0.8 + b.gp) > -0.25;
+      const flap = flapping ? 0.15 + Math.sin(time * 24 + b.ph) * 0.85 : -0.12 + Math.sin(time * 2 + b.ph) * 0.05;
+      const y = F.h + b.h + Math.sin(time + b.ph) * 0.6 + (flapping ? Math.sin(time * 24 + b.ph) * 0.05 : 0);
+      const hd = -ang + (F.w > 0 ? 0 : Math.PI);
+      placeBird(i, x, y, z, hd, flapping ? -0.12 : 0.04, F.w > 0 ? 0.28 : -0.28, 1.35, flap);
+      return;
+    }
+    // ---- plaza birds: hop, peck, look about, flutter off from passers-by
+    if (b.st === 'ground') {
+      if (scan) for (const p of peds) { if (p.hidden) continue; const dx = b.x - p.x, dz = b.z - p.z; if (dx * dx + dz * dz < 2.6) { const to = plazaSpot(); b.st = 'fly'; b.fly = { x0: b.x, z0: b.z, x1: to.x, z1: to.z, t: 0, T: 2.2 + R() * 1.6 }; break; } }
+    }
+    if (b.st === 'fly') {
+      const f = b.fly; f.t += dt; const u = Math.min(1, f.t / f.T), e = u * u * (3 - 2 * u);
+      const x = f.x0 + (f.x1 - f.x0) * e, z = f.z0 + (f.z1 - f.z0) * e, y = heightAt(x, z) + Math.sin(u * Math.PI) * (2.5 + (f.T - 2.2) * 1.5);
+      b.hd = Math.atan2(f.x1 - f.x0, f.z1 - f.z0);
+      placeBird(i, x, y, z, b.hd, u < 0.5 ? -0.35 : 0.15, 0, 0.6, 0.2 + Math.sin(time * 30 + b.ph) * 0.9);
+      if (u >= 1) { b.x = f.x1; b.z = f.z1; b.st = 'ground'; b.hopT = 0.6; }
+      return;
+    }
+    let y = heightAt(b.x, b.z), pitch = 0, flap = -0.05;
+    if (b.hop) {
+      const h = b.hop; h.t += dt; const u = Math.min(1, h.t / 0.2);
+      b.x = h.x0 + (h.x1 - h.x0) * u; b.z = h.z0 + (h.z1 - h.z0) * u; y += Math.sin(u * Math.PI) * 0.12; flap = 0.25;
+      if (u >= 1) b.hop = null;
+    } else {
+      b.hopT -= dt; b.peck = Math.max(0, b.peck - dt);
+      if (b.peck > 0) pitch = 0.55 * Math.abs(Math.sin(b.peck * 18));
+      if (b.hopT <= 0) {
+        const r = R(); b.hopT = 0.35 + R() * 1.4;
+        if (r < 0.3) b.peck = 0.5;
+        else if (r < 0.45) b.hd += (R() - 0.5) * 2.4;                       // look about
+        else {
+          b.hd += (R() - 0.5) * 1.2; const d = 0.18 + R() * 0.25;
+          const nx = b.x + Math.sin(b.hd) * d, nz = b.z + Math.cos(b.hd) * d;
+          if (nx > PLAZA.x0 + 2 && nx < PLAZA.x1 - 2 && nz > PLAZA.z0 + 2 && nz < PLAZA.z1 - 2 && !blocked(nx, nz, 0.4)) b.hop = { x0: b.x, z0: b.z, x1: nx, z1: nz, t: 0 };
+          else b.hd += Math.PI;
+        }
+      }
+    }
+    placeBird(i, b.x, y + 0.1, b.z, b.hd, pitch, 0, 0.6, flap);
   });
-  birds.instanceMatrix.needsUpdate = true;
+  for (const k in bMesh) bMesh[k].instanceMatrix.needsUpdate = true;
 }
 const NPUFF = factories.length * 14;
 const puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshStandardMaterial({ color: '#d7d3cc', roughness: 1, transparent: true, opacity: 0.8, depthWrite: false }), Math.max(1, NPUFF));
