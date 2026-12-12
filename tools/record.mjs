@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2), PREVIEW = args.includes('--preview');
-const FPS = 30, SECONDS = Number(process.env.SECONDS || 79), W = 1920, H = 1080, DSF = PREVIEW || process.env.ONLY ? 1 : Number(process.env.DSF || 2);
+const FPS = 30, SECONDS = Number(process.env.SECONDS || 79), W = 1920, H = 1080, DSF = Number(process.env.DSF || (PREVIEW || process.env.ONLY ? 1 : 2));
 const URL = process.env.URL || 'http://localhost:5180/';
 const START = new Date(2026, 11, 19, 11, 59, 30).getTime();  // a December Saturday: Christmas decorations, the market, and the clock strikes 12:00 at ~14 s
 const WARMUP = 16;                                             // seconds of simulation before filming starts

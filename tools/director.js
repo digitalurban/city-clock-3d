@@ -27,6 +27,7 @@
   #cine .cap { position: absolute; left: 96px; bottom: 92px; max-width: 1150px; }
   #cine .kick { font-size: 22px; font-weight: 700; letter-spacing: .32em; color: #E8A33D; text-shadow: 0 2px 12px rgba(0,0,0,.35); }
   #cine .title { font-size: 58px; font-weight: 800; letter-spacing: -.01em; line-height: 1.08; margin-top: 14px; text-shadow: 0 4px 24px rgba(0,0,0,.45); }
+  #cine .title:empty { display: none; }
   #cine .sub { font-size: 26px; font-weight: 500; opacity: .92; margin-top: 14px; text-shadow: 0 2px 14px rgba(0,0,0,.45); }
   #cine .bar { width: 72px; height: 5px; background: #E8A33D; border-radius: 3px; margin-bottom: 22px; }
   #cine .card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
@@ -65,6 +66,14 @@
     const fx = Math.cos(cabYaw), fz = -Math.sin(cabYaw), sd = P.side, y = FX.heightAt(P.x, P.z) + P.h;
     return { p: [P.x + fx * P.fwd - fz * sd, y, P.z + fz * P.fwd + fx * sd], t: [P.x + fx * 30 - fz * sd, y - 1.2, P.z + fz * 30 + fx * sd], near: true };
   }
+  let trk = null, trkSide = 0;
+  function trackCam(dt, u) {   // travel alongside a steam train, the town behind it
+    if (!trk) { trk = C.trains.filter(t => t.kind !== 'goods').sort((a, b) => (b.state === 'run') - (a.state === 'run') || b.v - a.v)[0] || C.trains[0]; trkSide = 0; }
+    const P = FX.driverPose({ kind: 'train', ref: trk }), fx = Math.cos(P.rot), fz = -Math.sin(P.rot), rx = -fz, rz = fx;
+    if (!trkSide) trkSide = Math.sign(rx * (P.x - PCX) + rz * (P.z - PCZ)) || 1;   // stand on the side away from the town
+    const D = lerp(30, 22, easeIO(u)), H = lerp(15, 10, easeIO(u)), y = FX.heightAt(P.x, P.z);
+    return { p: [P.x + rx * trkSide * D - fx * 6, y + H, P.z + rz * trkSide * D - fz * 6], t: [P.x + fx * 7 - rx * trkSide * 9, y + 1.5, P.z + fz * 7 - rz * trkSide * 9], k: 1 - Math.exp(-dt * 2.5) };
+  }
   function walkCam(u) {   // a stroll north between the market stalls towards the people clock
     const z = lerp(PCZ + 20, PCZ + 6.5, easeIO(u) * 0.85 + u * 0.15), x = PCX - 1.6, bob = Math.sin(u * 7 * 2 * Math.PI) * 0.025;
     const look = Math.sin(u * Math.PI * 1.3) * 0.35;
@@ -82,9 +91,9 @@
     { t0: 0, t1: 9, mood: 'open', cam(u) { const e = easeIO(u); return { p: L3([PCX - 150, 118, PCZ + 390], [PCX - 96, 96, PCZ + 196], e), t: L3([PCX, 26, PCZ - 60], [PCX, 0, PCZ], e) }; } },
     { t0: 9, t1: 14, mood: 'city', cap: ['A LIVING CITY', 'A whole town on its daily rounds', 'Trains, buses, shops and cafés, all keeping time'], cam(u) { const e = easeIO(u); return { p: L3([PCX + 150, 34, PCZ + 92], [PCX + 64, 40, PCZ + 50], e), t: L3([PCX + 40, 4, PCZ + 10], [PCX, 0, PCZ], e) }; } },
     { t0: 14, t1: 28, mood: 'plaza', clock: true, cap: ['THE PEOPLE CLOCK', 'At every minute, the people spell the time', 'Hours and minutes in giant digits, made of 140 citizens'], cam(u) { const e = easeIO(u); return { p: L3([PCX + 16, 84, PCZ + 88], [PCX + 4, 46, PCZ + 46], e), t: L3([PCX, 0, PCZ + 9], [PCX, 0, PCZ + 6.5], e) }; } },
-    { t0: 28, t1: 34, mood: 'plaza', clock: true, cap: ['TWELVE O’CLOCK', 'Every one of them knows their place', 'They walk out, stand in line, then drift back to their day'], cam(u) { const e = easeIO(u); return { p: L3([PCX - 30, 3.4, PCZ + 13], [PCX - 12, 3.0, PCZ + 12], e), t: L3([PCX - 8, 0.6, PCZ + 1], [PCX + 10, 0.6, PCZ], e) }; } },
-    { t0: 34, t1: 42, mood: 'city', clock: true, cap: ['ALWAYS RUNNING', 'Leave it on and watch the town live', 'Commuters, deliveries, school runs and busy cafés'], cam(u) { const e = easeIO(u); return orbit(PCX, PCZ, lerp(175, 140, e), lerp(92, 70, e), lerp(0.55, 1.45, e), 0); } },
-    { t0: 42, t1: 48, mood: 'snow', snow: true, clock: true, cap: ['LIVE WEATHER', 'Snow on the clock', 'Your local weather, from drizzle and thunder to heavy snow'], cam(u) { const e = easeIO(u); return orbit(PCX, PCZ + 3, lerp(66, 56, e), lerp(42, 34, e), lerp(0.62, 0.12, e), 0); } },
+    { t0: 28, t1: 34, mood: 'plaza', clock: true, cap: ['TWELVE O’CLOCK', '', 'They walk out, stand in line, then drift back to their day'], cam(u) { const e = easeIO(u); return { p: L3([PCX - 30, 3.4, PCZ + 13], [PCX - 12, 3.0, PCZ + 12], e), t: L3([PCX - 8, 0.6, PCZ + 1], [PCX + 10, 0.6, PCZ], e) }; } },
+    { t0: 34, t1: 42, mood: 'train', track: true, clock: true, cap: ['STEAM TRAINS, COMMUTERS, DELIVERIES AND BUSY CAFÉS', 'Leave it on and watch the town live', ''], cam(u) { const e = easeIO(u); return orbit(PCX, PCZ, lerp(175, 140, e), lerp(92, 70, e), lerp(0.55, 1.45, e), 0); } },
+    { t0: 42, t1: 48, mood: 'snow', snow: true, clock: true, cap: ['LIVE WEATHER', '', 'Your local weather, from drizzle and thunder to heavy snow'], cam(u) { const e = easeIO(u); return orbit(PCX, PCZ + 3, lerp(66, 56, e), lerp(42, 34, e), lerp(0.62, 0.12, e), 0); } },
     { t0: 48, t1: 54, mood: 'plaza', clock: true, cap: ['SEASONAL EVENTS', 'Christmas, May Day, Halloween and more', 'Festivals through the year, and bunting every weekend'], cam(u) { const e = easeIO(u); return orbit(TREE.x, TREE.z, lerp(15, 11, e), lerp(7.5, 5.5, e), lerp(0.2, 1.15, e), 2.4); } },
     { t0: 54, t1: 60, mood: 'party', ui: true, party: true, cap: ['SET AN ALARM', 'Wake up to a street party', 'The bandstand rises and the whole plaza dances'], cam(u) { const e = easeIO(u); return { p: L3([PCX + 7, 8.5, PCZ + 6], [PCX + 2, 6.2, PCZ + 1], e), t: L3([PCX, 1.6, PCZ - 9], [PCX, 1.8, PCZ - 10], e) }; } },
     { t0: 60, t1: 71, mood: 'night', night: true, clock: true, cap: ['DAY AND NIGHT', 'Real sunlight for the real time', 'Lamplit evenings, and the clock never stops'], cam(u) { const e = easeIO(u); return orbit(PCX, PCZ + 4, lerp(185, 58, e), lerp(96, 38, e), lerp(-1.45, -0.18, e), 0); } },
@@ -107,6 +116,7 @@
     if (S.party) { window.cityParty(true); const at = document.getElementById('alarmText'); if (at) at.textContent = '⏰ Alarm · 12:00'; sfx('alarm', 0.5, 1); }
     if (S.chase) { ref = null; sfx('siren', 0.7); }
     if (S.cab) { train = null; cabYaw = null; sfx('train', 0.8); }
+    if (S.track) { trk = null; sfx('train', 0.6); }
     if (S.night && window.__jumpTime) window.__jumpTime(6.5 * 3600e3);
     FX.holdClock(!!S.clock);
   }
@@ -119,7 +129,7 @@
     if (S.mood === 'plaza' && T >= 48 && T > S.t1 - 2.5 && !S._party) { S._party = 1; FX.holdClock(false); window.cityParty(true); }
     if (S.night && T - S.t0 > 4.5 && !S._snap) { S._snap = 1; snapClock(); }
     if (S.snow) FX.snowU.value = Math.min(0.9, 0.15 + u * 0.95);
-    const target = S.chase ? chaseCam(dt) : S.cab ? cabCam(dt) : S.walk ? walkCam(u) : S.cam(u);
+    const target = S.track ? trackCam(dt, u) : S.chase ? chaseCam(dt) : S.cab ? cabCam(dt) : S.walk ? walkCam(u) : S.cam(u);
     if (target.k !== undefined && smoothP) { smoothP.lerp(v(target.p), target.k); smoothT.lerp(v(target.t), target.k); }
     else { smoothP = v(target.p); smoothT = v(target.t); }
     const near = target.near ? 0.05 : 1.5, fov = target.fov || (target.near ? 62 : 35);
@@ -129,7 +139,7 @@
     // overlay
     document.body.style.setProperty('--ui', S.ui ? String(ease((T - S.t0 - 0.3) / 0.8) * ease((S.t1 - T - 0.2) / 0.6)) : '0');
     const ci = ease((T - S.t0 - 0.7) / 0.7) * ease((S.t1 - T - 0.45) / 0.45);
-    if (S.cap) { const [k, t, sub] = S.cap; if ($('.title').textContent !== t) { $('.kick').textContent = k; $('.title').textContent = t; $('.sub').textContent = sub; } }
+    if (S.cap) { const [k, t, sub] = S.cap; if ($('.kick').textContent !== k) { $('.kick').textContent = k; $('.title').textContent = t; $('.sub').textContent = sub; } }
     capEl.style.opacity = S.cap ? ci : 0; capEl.style.transform = `translateY(${(1 - ci) * 18}px)`;
     scrim.style.opacity = S.cap ? Math.min(1, ci * 1.4) : 0;
     let cardA = 0;
