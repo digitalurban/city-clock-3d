@@ -10,7 +10,7 @@ A native wrapper for the 3D city. It's a SwiftUI app with a full-screen `WKWebVi
 ## First run (about 5 minutes)
 
 1. Clone the repo on your Mac and open `apple/CityClock.xcodeproj` in Xcode 15 or later.
-2. Select the **CityClock** target, open **Signing & Capabilities**, and choose your **Team**.
+2. The team is preset to NAHN2KD3Q8 (digitalurban). Anyone else building it picks their own **Team** under **Signing & Capabilities**.
 3. Change the **Bundle Identifier** if you like. The default is `org.digitalurban.cityclock3d`.
 4. Pick a destination and press **Run** (⌘R). The destination can be an iPhone or iPad simulator, your own device, or **My Mac (Mac Catalyst)**.
 

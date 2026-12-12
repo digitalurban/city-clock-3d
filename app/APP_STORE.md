@@ -49,9 +49,9 @@ Copy for App Store Connect, ready to paste. The character limits are Apple's.
 
 | Device | Size (landscape) | Files |
 |---|---|---|
-| iPhone 6.9" | 2868 × 1320 | `iphone-1…7.png` |
-| iPad 13" | 2752 × 2064 | `ipad-1…7.png` |
-| Mac | 2880 × 1800 | `mac-1…7.png` |
+| iPhone 6.9" | 2868 × 1320 | `iphone-1…7.jpg` |
+| iPad 13" | 2752 × 2064 | `ipad-1…7.jpg` |
+| Mac | 2880 × 1800 | `mac-1…7.jpg` |
 
 **App preview video:** Apple requires previews to be recorded at device resolution. `media/showcase.mp4` is a good source to trim to 15–30 seconds in iMovie or Final Cut, then export with the App Preview preset.
 

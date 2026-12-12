@@ -227,7 +227,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "CityClock/CityClock-Mac.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = NAHN2KD3Q8;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = CityClock/Info.plist;
@@ -263,7 +263,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "CityClock/CityClock-Mac.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = NAHN2KD3Q8;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = CityClock/Info.plist;
