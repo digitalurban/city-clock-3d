@@ -1661,7 +1661,7 @@ function updateCars(dt) {
   for (const c of cars) {
     if (!c.active) continue;
     if (c.scale < 1) c.scale = Math.min(1, c.scale + dt * 2.5);
-    let vt = c.vmax * (weather.mode === 'rain' || weather.mode === 'snow' ? 0.78 : 1);
+    let vt = c.vmax * (WB === 'rain' || WB === 'snow' ? 0.78 : 1);
     vt = Math.min(vt, Math.sqrt(2 * 5 * Math.max(0, c.gap - 0.9)));
     if (c.gap < 1.2) c.status = 'Queueing';
     if (!c.turn) {
@@ -2103,32 +2103,121 @@ for (let i = 0; i < 16; i++) {
   const sc = 0.8 + R() * 0.7; m.scale.set(sc, sc, sc);
   clouds.push({ m, gx: R() * 380 - 60, gz: R() * 240 - 40, y: 48 + R() * 16, sp: 1.2 + R() * 0.8, rank: i });
 }
-// rain + snow particles
-const NRAIN = isMobile ? 1400 : 2600;
+// rain, snow and hail particles — each fades in and out on its own so weather changes cross-fade
+const NRAIN = isMobile ? 1600 : 3200;
 const rainGeo = new THREE.BufferGeometry(), rainPos = new Float32Array(NRAIN * 6);
 rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
 const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: '#b9cbd8', transparent: true, opacity: 0.55 })); rain.frustumCulled = false; scene.add(rain);
 const snowGeo = new THREE.BufferGeometry(), snowPos = new Float32Array(NRAIN * 3);
 snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
-const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: '#ffffff', size: 0.32, map: dotTex, transparent: true, depthWrite: false })); snow.frustumCulled = false; scene.add(snow);
-const drops = Array.from({ length: NRAIN }, () => ({ x: (R() - 0.5) * 120, y: R() * 40, z: (R() - 0.5) * 120, s: 0.8 + R() * 0.4 }));
+const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: '#ffffff', size: 0.5, map: dotTex, transparent: true, depthWrite: false, fog: false })); snow.frustumCulled = false; scene.add(snow);
+const hailGeo = new THREE.BufferGeometry(), hailPos = new Float32Array(NRAIN * 3);
+hailGeo.setAttribute('position', new THREE.BufferAttribute(hailPos, 3));
+const hail = new THREE.Points(hailGeo, new THREE.PointsMaterial({ color: '#eef6ff', size: 0.3, map: dotTex, transparent: true, depthWrite: false })); hail.frustumCulled = false; scene.add(hail);
+const drops = Array.from({ length: NRAIN }, () => ({ x: (R() - 0.5) * 120, y: R() * 40, z: (R() - 0.5) * 120, s: 0.8 + R() * 0.4, b: 0 }));
 const weather = { mode: 'clear', live: true, code: null, temp: null, wind: null, windX: 1, windZ: -0.3, label: 'Live' };
-const WX = { clear: { icon: '☀️', label: 'Clear' }, cloudy: { icon: '⛅', label: 'Cloudy' }, rain: { icon: '🌧️', label: 'Rain' }, fog: { icon: '🌫️', label: 'Fog' }, snow: { icon: '❄️', label: 'Snow' } };
+// all ten weather types of the 2D City Clock. base = the family used for sky, light and umbrellas
+const WX = {
+  clear:     { icon: '☀️', label: 'Clear',         base: 'clear' },
+  cloudy:    { icon: '⛅', label: 'Cloudy',        base: 'cloudy' },
+  drizzle:   { icon: '🌦️', label: 'Drizzle',       base: 'rain', rain: 0.28, wet: 0.5 },
+  rain:      { icon: '🌧️', label: 'Rain',          base: 'rain', rain: 0.65, wet: 1 },
+  heavyrain: { icon: '🌧️', label: 'Heavy rain',    base: 'rain', rain: 1, wet: 1, dark: 1 },
+  thunder:   { icon: '⛈️', label: 'Thunderstorm',  base: 'rain', rain: 0.9, wet: 1, dark: 1, storm: true },
+  hail:      { icon: '🧊', label: 'Hail',          base: 'rain', rain: 0.25, hail: 0.8, wet: 0.8, dark: 1, storm: true },
+  fog:       { icon: '🌫️', label: 'Fog',           base: 'fog' },
+  snow:      { icon: '❄️', label: 'Snow',          base: 'snow', snow: 0.5, settle: 1 / 45 },
+  heavysnow: { icon: '🌨️', label: 'Heavy snow',    base: 'snow', snow: 1, settle: 1 / 20 },
+};
+let WB = 'clear';                                  // current weather family
+const wxAmt = { rain: 0, snow: 0, hail: 0 };       // smoothed particle amounts (0..1)
+let wetAmt = 0, flash = 0, flashT = 6, boltT = 0;
+const snowU = { value: 0 };                        // settled snow cover, shared by every patched material
+// lightning bolt: a jagged bright line that flickers across the sky for a moment
+const boltGeo = new THREE.BufferGeometry(); boltGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(40 * 3), 3));
+const bolt = new THREE.Line(boltGeo, new THREE.LineBasicMaterial({ color: '#f4f2ff', fog: false })); bolt.visible = false; bolt.frustumCulled = false; scene.add(bolt);
+function strikeBolt() {
+  const a = boltGeo.attributes.position.array, c = controls.target, ang = R() * 6.28, r = 30 + R() * 60;
+  let x = c.x + Math.cos(ang) * r, z = c.z + Math.sin(ang) * r, y = 70;
+  for (let i = 0; i < 40; i++) { a.set([x, y, z], i * 3); y -= 70 / 39; x += (R() - 0.5) * 4; z += (R() - 0.5) * 4; }
+  boltGeo.attributes.position.needsUpdate = true; bolt.visible = true; boltT = 0.18;
+}
 function updateWeatherFx(dt) {
-  const c = controls.target, isR = weather.mode === 'rain', isS = weather.mode === 'snow';
-  rain.visible = isR; snow.visible = isS;
-  if (isR || isS) {
-    const span = Math.min(160, Math.max(60, camera.position.distanceTo(c) * 1.1));
-    for (let i = 0; i < NRAIN; i++) {
-      const d = drops[i];
-      if (isR) { d.y -= 30 * d.s * dt; d.x += weather.windX * 3 * dt; } else { d.y -= 2.2 * d.s * dt; d.x += Math.sin(simT + i) * 0.6 * dt + weather.windX * 0.6 * dt; d.z += Math.cos(simT * 0.7 + i) * 0.4 * dt; }
+  const W = WX[weather.mode] || WX.clear; WB = W.base;
+  const ease = (k, tgt, rate) => { wxAmt[k] += clamp(tgt - wxAmt[k], -rate * dt, rate * dt); };
+  ease('rain', W.rain || 0, 0.15); ease('snow', W.snow || 0, 0.12); ease('hail', W.hail || 0, 0.25);
+  wetAmt += clamp((W.wet || 0) - wetAmt, -dt / 90, dt / 8);                          // roads dry slowly after rain
+  snowU.value = clamp(snowU.value + (W.settle ? W.settle * dt : -dt / 120), 0, 1);   // snow settles, then melts away
+  // thunder and lightning
+  flash = Math.max(0, flash - dt * 5); boltT -= dt; if (boltT <= 0) bolt.visible = false;
+  if (W.storm) { flashT -= dt; if (flashT <= 0) { flashT = 5 + R() * 12; flash = 1; strikeBolt(); setTimeout(() => { flash = Math.max(flash, 0.7); }, 160); if (window.playSfx) setTimeout(() => playSfx('thunder', 0.8), 700 + R() * 1800); } }
+  const c = controls.target, camD = camera.position.distanceTo(c);
+  const span = Math.min(170, Math.max(60, camD * 1.1));
+  const nR = Math.floor(NRAIN * wxAmt.rain), nS = Math.floor(NRAIN * wxAmt.snow), nH = Math.floor(NRAIN * 0.5 * wxAmt.hail);
+  rain.visible = nR > 0; snow.visible = nS > 0; hail.visible = nH > 0;
+  rain.material.opacity = W.rain && W.rain < 0.4 ? 0.35 : 0.55;
+  snow.material.size = 0.4 + camD * 0.009;   // keep flakes readable from the overview as well as close up
+  hail.material.size = 0.3 + camD * 0.0065;
+  const wrap = (v) => (((v + span / 2) % span + span) % span) - span / 2;
+  const n = Math.max(nR, nS, nH);
+  for (let i = 0; i < n; i++) {
+    const d = drops[i];
+    if (i < nR) {
+      d.y -= 30 * d.s * dt; d.x += weather.windX * 3 * dt;
       if (d.y < 0) { d.y += 40; d.x = (R() - 0.5) * span; d.z = (R() - 0.5) * span; }
-      const wx = c.x + (((d.x + span / 2) % span + span) % span) - span / 2, wz = c.z + (((d.z + span / 2) % span + span) % span) - span / 2;
-      if (isR) { rainPos.set([wx, d.y, wz, wx - weather.windX * 0.12, d.y + 0.9, wz], i * 6); }
-      else snowPos.set([wx, d.y, wz], i * 3);
+      const wx = c.x + wrap(d.x), wz = c.z + wrap(d.z), len = W.rain < 0.4 ? 0.5 : 0.9;
+      rainPos.set([wx, d.y, wz, wx - weather.windX * 0.12, d.y + len, wz], i * 6);
     }
-    if (isR) rainGeo.attributes.position.needsUpdate = true; else snowGeo.attributes.position.needsUpdate = true;
+    if (i < nS) {
+      const sy = (d.y + i * 0.37) % 40;  // offset from the rain so the two don't line up
+      const fy = 40 - ((40 - sy + simT * 2.2 * d.s) % 40);
+      const fx = d.x + Math.sin(simT * 0.9 + i) * 0.8 + weather.windX * simT * 0.5, fz = d.z + Math.cos(simT * 0.7 + i) * 0.6;
+      snowPos.set([c.x + wrap(fx), fy, c.z + wrap(fz)], i * 3);
+    }
+    if (i < nH) {
+      if (d.b > 0) { d.b -= dt; d.hy += d.hv * dt; d.hv -= 30 * dt; if (d.hy < 0) { d.hy = 0; d.hv *= -0.35; } if (d.b <= 0) { d.hy = 35 + R() * 10; d.hx = (R() - 0.5) * span; d.hz = (R() - 0.5) * span; } }
+      else { if (d.hy == null) { d.hy = R() * 40; d.hx = d.x; d.hz = d.z; } d.hy -= 24 * dt; if (d.hy <= 0) { d.hy = 0; d.hv = 4 + R() * 3; d.b = 0.8; } }
+      hailPos.set([c.x + wrap(d.hx), d.hy + 0.1, c.z + wrap(d.hz)], i * 3);
+    }
   }
+  rainGeo.setDrawRange(0, nR * 2); snowGeo.setDrawRange(0, nS); hailGeo.setDrawRange(0, nH);
+  if (nR) rainGeo.attributes.position.needsUpdate = true; if (nS) snowGeo.attributes.position.needsUpdate = true; if (nH) hailGeo.attributes.position.needsUpdate = true;
+}
+// settled snow: a small shader patch whitens upward-facing surfaces (roofs, pavements, grass) in
+// irregular patches that grow as snowU rises from 0 to 1, and melt back the same way
+function addSnow(mat, k = 1) {
+  if (!mat || mat.userData.snow || mat.transparent || !(mat.isMeshStandardMaterial || mat.isMeshLambertMaterial)) return;
+  mat.userData.snow = true; const kU = { value: k };
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uSnow = snowU; sh.uniforms.uSnowK = kU;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSnowN;\nvarying vec3 vSnowP;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        vSnowN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal);
+        vSnowP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+      #else
+        vSnowN = normalize(mat3(modelMatrix) * objectNormal);
+        vSnowP = (modelMatrix * vec4(transformed, 1.0)).xyz;
+      #endif`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vSnowN; varying vec3 vSnowP; uniform float uSnow; uniform float uSnowK;
+      float snwH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float snwN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(snwH(i), snwH(i + vec2(1.0, 0.0)), f.x), mix(snwH(i + vec2(0.0, 1.0)), snwH(i + 1.0), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      if (uSnow > 0.001) {
+        float up = smoothstep(0.42, 0.8, normalize(vSnowN).y);
+        float h = snwN(vSnowP.xz * 0.35) * 0.6 + snwN(vSnowP.xz * 1.7) * 0.4;
+        float cover = smoothstep(h * 0.8 - 0.05, h * 0.8 + 0.12, uSnow * uSnowK);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.965, 1.0), up * cover);
+      }`);
+  };
+  mat.needsUpdate = true;
+}
+function patchSnowMaterials() {
+  const skip = new Set([M.inst, M.instSmooth, M.water, M.glass, M.shopGlass, M.lampHead, M.signal, bMat, cloudMat]);
+  addSnow(M.asphalt, 0.55); addSnow(M.paving, 0.9);
+  scene.traverse(o => { if (!o.isMesh) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (!skip.has(m)) addSnow(m); }); });
 }
 
 /* ===================================================================== DAY / NIGHT */
@@ -2146,7 +2235,7 @@ const C = (h) => new THREE.Color(h);
 const PAL = { dayBg: C('#ece7df'), goldBg: C('#f0d6bc'), nightBg: C('#1b2131'), rainBg: C('#a9adb2'), fogBg: C('#d9dadb'), snowBg: C('#e3e7ec'),
   skyTop: C('#3a78cc'), skyHor: C('#a9c9ea'), goldTop: C('#5a6fae'), goldHor: C('#f6a96a'), nightTop: C('#050916'), nightHor: C('#1c2540'),
   rainTop: C('#69717b'), rainHor: C('#aab0b6'), cloudTop: C('#8ea6c2'), cloudHor: C('#dfe4e9'), fogSky: C('#d4d6d8'), snowTop: C('#a9b4c2'), snowHor: C('#e2e6eb'),
-  daySky: C('#e2ebf8'), nightSky: C('#4a5784'), dayGnd: C('#cdb99a'), nightGnd: C('#191c26'), sunDay: C('#fff1dc'), sunGold: C('#ffb36b'), moon: C('#a9bcff') };
+  daySky: C('#e2ebf8'), nightSky: C('#4a5784'), dayGnd: C('#cdb99a'), nightGnd: C('#191c26'), sunDay: C('#fff1dc'), sunGold: C('#ffb36b'), moon: C('#a9bcff'), flash: C('#e8e6ff'), road: C('#8e9296'), wetRoad: C('#6c7075') };
 const _c1 = new THREE.Color(), _c2 = new THREE.Color(), _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _st = new THREE.Vector3();
 function updateEnvironment(dt) {
   let { el, az } = sunPos(nowD);
@@ -2168,38 +2257,38 @@ function updateEnvironment(dt) {
   const pa = _st.dot(_sa), pb = _st.dot(_sb);
   _st.addScaledVector(_sa, Math.round(pa / tx) * tx - pa).addScaledVector(_sb, Math.round(pb / tx) * tx - pb);
   sun.target.position.copy(_st); sun.position.copy(_st).addScaledVector(ld, 260);
-  const wxDim = weather.mode === 'rain' ? 0.35 : weather.mode === 'fog' ? 0.45 : weather.mode === 'snow' ? 0.55 : weather.mode === 'cloudy' ? 0.7 : 1;
+  const WXc = WX[weather.mode] || WX.clear, wxDim = WB === 'rain' ? (WXc.dark ? 0.24 : WXc.rain < 0.4 ? 0.5 : 0.35) : WB === 'fog' ? 0.45 : WB === 'snow' ? 0.55 : WB === 'cloudy' ? 0.7 : 1;
   _c1.copy(PAL.sunDay).lerp(PAL.sunGold, gold * 0.8); sun.color.copy(_c1).lerp(PAL.moon, n);
   sun.intensity = lerp(3.0 * wxDim * (0.55 + 0.45 * Math.min(1, Math.max(0, elDeg) / 25)), 0.45, n);
   hemi.color.copy(PAL.daySky).lerp(PAL.nightSky, n); hemi.groundColor.copy(PAL.dayGnd).lerp(PAL.nightGnd, n);
-  hemi.intensity = lerp(1.05 + (1 - wxDim) * 0.45, 0.55, n);
-  const U = sky.material.uniforms, wm = weather.mode;
+  hemi.intensity = lerp(1.05 + (1 - wxDim) * 0.45, 0.55, n) + flash * 2.2;
+  const U = sky.material.uniforms, wm = WB;
   U.top.value.copy(PAL.skyTop).lerp(PAL.goldTop, gold * 0.8); _c2.copy(PAL.skyHor).lerp(PAL.goldHor, Math.min(1, gold * 1.25));
   const wk = { rain: [PAL.rainTop, PAL.rainHor, 0.85], cloudy: [PAL.cloudTop, PAL.cloudHor, 0.6], fog: [PAL.fogSky, PAL.fogSky, 0.92], snow: [PAL.snowTop, PAL.snowHor, 0.8] }[wm];
   if (wk) { U.top.value.lerp(wk[0], wk[2]); _c2.lerp(wk[1], wk[2]); }
-  U.top.value.lerp(PAL.nightTop, n); _c2.lerp(PAL.nightHor, n * n * (3 - 2 * n) * (1 - gold * 0.45)); U.horizon.value.copy(_c2);
+  U.top.value.lerp(PAL.nightTop, n); _c2.lerp(PAL.nightHor, n * n * (3 - 2 * n) * (1 - gold * 0.45)); if (flash > 0) { U.top.value.lerp(PAL.flash, flash * 0.6); _c2.lerp(PAL.flash, flash * 0.5); } U.horizon.value.copy(_c2);
   U.sunDir.value.copy(ld); U.sunCol.value.copy(n > 0.5 ? PAL.moon : sun.color);
   U.sunAmt.value = (n > 0.5 ? 0.35 : 1 - n) * (wm === 'clear' ? 1 : wm === 'cloudy' ? 0.45 : 0.12);
   U.stars.value = n * (wm === 'clear' || wm === 'cloudy' ? 1 : 0);
   sky.position.copy(camera.position);
   scene.fog.color.copy(_c2);
   const dist = camera.position.distanceTo(controls.target);
-  if (weather.mode === 'fog') { scene.fog.near = dist * 0.35; scene.fog.far = dist * 1.45; } else if (weather.mode === 'rain') { scene.fog.near = dist * 0.9; scene.fog.far = Math.min(dist * 3, 1400); } else { scene.fog.near = Math.min(dist * 1.25, 420); scene.fog.far = clamp(dist * 3, 650, 1150); }
-  M.bld.emissiveIntensity = n * 1.25 + (weather.mode === 'rain' || weather.mode === 'fog' ? 0.15 : 0);
+  if (WB === 'fog') { scene.fog.near = dist * 0.35; scene.fog.far = dist * 1.45; } else if (WB === 'rain') { scene.fog.near = dist * 0.9; scene.fog.far = Math.min(dist * 3, 1400); } else { scene.fog.near = Math.min(dist * 1.25, 420); scene.fog.far = clamp(dist * 3, 650, 1150); }
+  M.bld.emissiveIntensity = n * 1.25 + (WB === 'rain' || WB === 'fog' ? 0.15 : 0);
   M.lampHead.emissiveIntensity = n * 2.2; M.glow.opacity = n * 0.6;
   TM.win.emissiveIntensity = n * 0.9; TM.lamp.emissiveIntensity = 0.3 + n * 2.6; boats.forEach(b => b.win.material.emissiveIntensity = n * 0.9);
   M.headL.color.setRGB(lerp(0.85, 1.6, n), lerp(0.85, 1.5, n), lerp(0.85, 1.2, n)); M.tailL.color.setRGB(lerp(0.48, 1.4, n), lerp(0.16, 0.12, n), lerp(0.16, 0.1, n));
-  M.asphalt.roughness = weather.mode === 'rain' ? 0.45 : 0.95; M.asphalt.color.set(weather.mode === 'rain' ? '#73777c' : '#8e9296');
+  M.asphalt.roughness = lerp(0.95, 0.4, wetAmt); M.asphalt.color.copy(PAL.road).lerp(PAL.wetRoad, wetAmt);
   for (const k of kioskShopGlass) { const o = nowHour >= k.v.open[0] && nowHour < k.v.open[1]; k.mesh.material.emissiveIntensity = o ? 0.15 + n * 1.1 : 0; }
   document.body.classList.toggle('night', n > 0.5);
   // cloud shadows
-  const nClouds = { clear: 5, cloudy: 16, rain: 16, snow: 14, fog: 0 }[weather.mode] ?? 5;
+  const nClouds = { clear: 5, cloudy: 16, rain: 16, snow: 14, fog: 0 }[WB] ?? 5;
   const camY = camera.position.y;
-  cloudMat.color.set(weather.mode === 'rain' ? '#8d949c' : weather.mode === 'snow' ? '#d7dde4' : weather.mode === 'cloudy' ? '#eef0f3' : '#ffffff');
+  cloudMat.color.set(WB === 'rain' ? (WXc.dark ? '#6f767e' : '#8d949c') : WB === 'snow' ? '#d7dde4' : WB === 'cloudy' ? '#eef0f3' : '#ffffff');
   cloudMat.emissive.copy(cloudMat.color); cloudMat.emissiveIntensity = lerp(0.35, 0.05, n);
   cloudMat.opacity = 0.88 * clamp((camY - 60) / 40, 0, 1) * (1 - n * 0.6);        // fade out as the camera drops below cloud level
   for (const c of clouds) {
-    c.gx += c.sp * dt * weather.windX * (weather.mode === 'cloudy' || weather.mode === 'rain' ? 1.6 : 1); if (c.gx > 340) c.gx = -80; if (c.gx < -80) c.gx = 340;
+    c.gx += c.sp * dt * weather.windX * (WB === 'cloudy' || WB === 'rain' ? 1.6 : 1); if (c.gx > 340) c.gx = -80; if (c.gx < -80) c.gx = 340;
     c.m.visible = c.rank < nClouds; c.m.castShadow = n < 0.6 && !window.__noCloudShadow; c.m.position.set(c.gx, c.y, c.gz);
   }
   if (vane) vane.rotation.y = Math.atan2(weather.windZ, -weather.windX) + Math.sin(simT * 1.3) * 0.08 + Math.sin(simT * 0.37) * 0.05;
@@ -2208,7 +2297,7 @@ function updateEnvironment(dt) {
 
 /* ===================================================================== RENDER PEOPLE */
 function renderPeds() {
-  const umb = weather.mode === 'rain';
+  const umb = WB === 'rain' || WB === 'snow';
   for (let i = 0; i < peds.length; i++) {
     const p = peds[i];
     if (p.hidden) { pedBody.setMatrixAt(i, HIDE); pedHead.setMatrixAt(i, HIDE); pedUmb.setMatrixAt(i, HIDE); continue; }
@@ -2354,18 +2443,26 @@ $('areas').innerHTML = Object.entries(AREAS).map(([k, a]) => `<button data-a="${
 $('areas').onclick = e => { const b = e.target.closest('button'); if (b) flyArea(b.dataset.a); };
 // weather menu
 function renderWxMenu() {
-  const items = [['live', '📡', 'Live · London', weather.temp != null ? `${Math.round(weather.temp)}°C` : ''], ['clear', '☀️', 'Clear', ''], ['rain', '🌧️', 'Rain', 'wet roads, umbrellas'], ['fog', '🌫️', 'Fog', 'low visibility'], ['snow', '❄️', 'Snow', '']];
+  const items = [['live', '📡', `Live · ${placeName}`, weather.temp != null ? `${Math.round(weather.temp)}°C` : ''], ...Object.entries(WX).map(([k, w]) => [k, w.icon, w.label, ''])];
   $('wxMenu').innerHTML = items.map(([k, i, l, s]) => `<div class="mi ${(weather.live ? 'live' : weather.mode) === k ? 'on' : ''}" data-w="${k}"><span>${i}</span>${l}<small>${s}</small></div>`).join('');
   const W = WX[weather.mode]; $('wxIcon').textContent = W.icon; $('wxLabel').textContent = weather.live ? `${W.label}${weather.temp != null ? ' · ' + Math.round(weather.temp) + '°' : ''}` : W.label;
 }
 $('wxBtn').onclick = e => { e.stopPropagation(); const m = $('wxMenu'); const o = !m.classList.contains('open'); closeMenus(); if (o) m.classList.add('open'); };
 $('wxMenu').onclick = e => { e.stopPropagation(); const it = e.target.closest('.mi'); if (!it) return; const w = it.dataset.w; const prev = weather.mode; if (w === 'live') { weather.live = true; fetchWeather(); } else { weather.live = false; weather.mode = w; } if (weather.mode !== prev) pushAlert(WX[weather.mode].icon, `Weather: ${WX[weather.mode].label}`); renderWxMenu(); closeMenus(); };
+// WMO weather codes (Open-Meteo) → our ten types
+function wmoToMode(k) {
+  if (k <= 1) return 'clear'; if (k <= 3) return 'cloudy'; if (k <= 48) return 'fog';
+  if (k <= 57) return 'drizzle'; if (k === 65 || k === 82 || k === 67) return 'heavyrain'; if (k <= 67 || k === 80 || k === 81) return 'rain';
+  if (k === 75 || k === 86) return 'heavysnow'; if (k <= 77 || k === 85) return 'snow';
+  if (k === 95) return 'thunder'; return 'hail';
+}
+let placeName = 'London';
 async function fetchWeather() {
   try {
     const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=weather_code,temperature_2m,wind_speed_10m,wind_direction_10m`);
     const j = await r.json(), c = j.current; weather.code = c.weather_code; weather.temp = c.temperature_2m; weather.wind = c.wind_speed_10m;
     const wd = (c.wind_direction_10m || 240) * Math.PI / 180; weather.windX = -Math.sin(wd); weather.windZ = Math.cos(wd);
-    if (weather.live) { const k = c.weather_code; const prev = weather.mode; weather.mode = k <= 1 ? 'clear' : k <= 3 ? 'cloudy' : k <= 48 ? 'fog' : (k >= 71 && k <= 77) || k === 85 || k === 86 ? 'snow' : 'rain'; if (prev !== weather.mode) pushAlert(WX[weather.mode].icon, `Live weather: ${WX[weather.mode].label}, ${Math.round(weather.temp)}°C`); }
+    if (weather.live) { const k = c.weather_code; const prev = weather.mode; weather.mode = wmoToMode(k); if (prev !== weather.mode) pushAlert(WX[weather.mode].icon, `Live weather: ${WX[weather.mode].label}, ${Math.round(weather.temp)}°C`); }
   } catch (e) { /* offline: keep current */ }
   renderWxMenu();
 }
@@ -2526,6 +2623,7 @@ setTimeout(() => $('hint').style.opacity = 0, 9000);
 
 /* ===================================================================== LOOP */
 for (const p of peds) placeInitial(p);
+patchSnowMaterials();
 updateTime();
 renderAlerts(); renderWxMenu(); renderTracker(); renderTable();
 pushAlert('🏙️', 'Welcome to City Clock 3D — the plaza regulars spell out the time each minute');
