@@ -135,7 +135,28 @@ for c in cues:
 music = sys.argv[1] if len(sys.argv) > 1 else next(iter(sorted(glob.glob(os.path.join(MEDIA, 'music.*')))), None)
 mix = out * 0.9
 if music and os.path.exists(music):
-    m = decode(music)[:N]
+    m = decode(music)
+    if len(m) < N:
+        # Too short: replay a stretch from the middle so the track's own ending lands on the end card.
+        # Splice where the film still has (track length - src) seconds to run; nudge src to the best
+        # beat match by correlating the loudness envelopes either side of the join.
+        X = int(2.5 * SR); M = len(m); cut = M - int(7 * SR)          # leave before the outro fade
+        src0 = M - (N - cut)
+        if src0 < X + 6 * SR:                                         # far too short: just loop it
+            m = np.tile(m, (int(np.ceil(N / M)), 1))[:N]
+        else:
+            e = np.abs(m.mean(1)); h = SR // 100; e = np.add.reduceat(e, np.arange(0, M - h, h))
+            a = e[(cut - 4 * SR) // h: cut // h]; best, src = -1e9, src0
+            for d in range(-SR // h, SR // h + 1):
+                s = src0 // h + d; b = e[s - len(a): s]
+                if len(b) == len(a):
+                    c = float(np.dot(a - a.mean(), b - b.mean()))
+                    if c > best: best, src = c, (s * h)
+            fo = np.sqrt(np.linspace(1, 0, X))[:, None]; fi = np.sqrt(np.linspace(0, 1, X))[:, None]
+            tail = m[src - X: src - X + (N - cut) + X]
+            m = np.vstack([m[:cut - X], m[cut - X: cut] * fo + tail[:X] * fi, tail[X:]])
+            print(f'music: {M / SR:.1f}s track extended; splices at {cut / SR:.1f}s back to {(src) / SR:.1f}s')
+    m = m[:N]
     if len(m) < N: m = np.vstack([m, np.zeros((N - len(m), 2))])
     m /= (np.sqrt(np.mean(m ** 2)) + 1e-9); m *= 0.12                  # about -18 dBFS RMS
     m *= env(N, 0.8, 3.0)[:, None]
@@ -147,7 +168,9 @@ if music and os.path.exists(music):
 else:
     print('no music file: ambience and effects only (drop one in media/music.mp3 and run again)')
 mix *= env(N, 0.5, 1.5)[:, None]
-peak = np.abs(mix).max(); mix *= min(1.0, 0.89 / (peak + 1e-9))
+# loudness: bring the average up to about -18 dBFS RMS, with a soft limiter so peaks never clip
+rms = np.sqrt(np.mean(mix ** 2)); mix *= 0.125 / (rms + 1e-9)
+mix = np.tanh(mix * 1.1) / np.tanh(1.1) * 0.89
 wav = os.path.join(MEDIA, 'showcase-sound.wav')
 with wave.open(wav, 'wb') as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(mix, -1, 1) * 32767).astype('<i2').tobytes())

@@ -14,7 +14,7 @@ This is the 3D sibling of [City Clock](https://github.com/digitalurban/city-cloc
 
 ![City Clock 3D showcase](media/showcase-poster.jpg)
 
-An 80-second showcase film (1080p) is rendered straight from the app; see [Making the film](#making-the-film).
+**[Watch the showcase film](media/showcase.mp4)** (1 min 46, 1080p, with sound). It is rendered straight from the app and tours the people clock striking noon, the Christmas tree and May Day maypole, the Saturday market and ice-cream van, an alarm party in the plaza, heavy snow, a fire engine chase, the train driver's cab, walk mode and the city at night. Music: *Model City*. See [Making the film](#making-the-film). The App Store page is at [app/](app/).
 
 ## Run it
 
@@ -90,6 +90,7 @@ The showcase is rendered from the live app, frame by frame. `tools/record.mjs` d
 ```bash
 python3 -m http.server 5180          # in one terminal
 node tools/record.mjs --preview      # contact sheet of stills, for checking shots
-node tools/record.mjs                # renders media/showcase.mp4 (2x supersampled 1080p)
+node tools/record.mjs                # renders media/showcase-video.mp4 (silent, 2x supersampled 1080p)
+python3 tools/soundtrack.py music.mp3  # adds ambience, the app's sound effects and music -> media/showcase.mp4
 ```
 

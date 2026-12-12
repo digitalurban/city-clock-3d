@@ -55,7 +55,7 @@
     if (!ref || !ref.active) ref = window.cityService('fire') || window.cityService('police');
     if (!ref) return { p: [PCX, 60, PCZ + 60], t: [PCX, 0, PCZ] };
     const fx = Math.cos(ref.rot), fz = -Math.sin(ref.rot);
-    return { p: [ref.x - fx * 7.5 + fz * 2.2, 3.6, ref.z - fz * 7.5 - fx * 2.2], t: [ref.x + fx * 5, 0.8, ref.z + fz * 5], k: 1 - Math.exp(-dt * 3.5) };
+    return { p: [ref.x - fx * 9.5 + fz * 1.6, 5.2, ref.z - fz * 9.5 - fx * 1.6], t: [ref.x + fx * 6, 0.6, ref.z + fz * 6], k: 1 - Math.exp(-dt * 3.5) };
   }
   let train = null, cabYaw = null;
   function cabCam(dt) {
@@ -74,8 +74,8 @@
   // ---- shots
   const shots = [
     { t0: 0, t1: 10, mood: 'open', cam(u) { const e = easeIO(u); return { p: L3([PCX - 150, 118, PCZ + 390], [PCX - 92, 92, PCZ + 186], e), t: L3([PCX, 26, PCZ - 60], [PCX, 0, PCZ], e) }; } },
-    { t0: 10, t1: 23, mood: 'plaza', cap: ['THE PEOPLE CLOCK', 'Every minute, 140 citizens spell the time', 'Hours and minutes in seven-segment digits made of people'], cam(u) { const e = easeIO(u); return { p: L3([PCX + 16, 80, PCZ + 90], [PCX + 5, 47, PCZ + 50], e), t: L3([PCX, 0, PCZ + 6], [PCX, 0, PCZ + 2], e) }; } },
-    { t0: 23, t1: 30, mood: 'plaza', cap: ['SEASONAL EVENTS', 'Christmas comes to the square', 'A lit tree, fairy lights and bunting, straight from the calendar'], cam(u) { const e = easeIO(u); return orbit(TREE.x, TREE.z, lerp(15, 11, e), lerp(7.5, 5.5, e), lerp(0.2, 1.25, e), 2.4); } },
+    { t0: 17, t1: 30, mood: 'plaza', cap: ['THE PEOPLE CLOCK', 'Every minute, 140 citizens spell the time', 'Hours and minutes in seven-segment digits made of people'], cam(u) { const e = easeIO(u); return { p: L3([PCX + 14, 74, PCZ + 82], [PCX + 4, 44, PCZ + 46], e), t: L3([PCX, 0, PCZ + 5], [PCX, 0, PCZ + 1.5], e) }; } },
+    { t0: 10, t1: 17, mood: 'plaza', cap: ['SEASONAL EVENTS', 'Christmas comes to the square', 'A lit tree, fairy lights and bunting, straight from the calendar'], cam(u) { const e = easeIO(u); return orbit(TREE.x, TREE.z, lerp(15, 11, e), lerp(7.5, 5.5, e), lerp(0.2, 1.25, e), 2.4); } },
     { t0: 30, t1: 36, mood: 'plaza', deco: 'mayday', cap: ['SEASONAL EVENTS', 'May Day, Halloween, Bonfire Night and more', 'Ten festivals through the year, and bunting every weekend'], cam(u) { const e = easeIO(u); return orbit(MAYPOLE.x, MAYPOLE.z, lerp(16, 12, e), lerp(6.5, 5, e), lerp(2.6, 1.7, e), 2.6); } },
     { t0: 36, t1: 46, mood: 'market', deco: 'christmas', cap: ['PLAZA LIFE', 'Market day in the square', 'Stalls, a busker, the paper stand, dog walkers and an ice-cream van'], cam(u) { const e = easeIO(u); return { p: L3([PCX - 16, 4.8, PCZ + 1.5], [PCX + 9, 4.4, PCZ + 4], e), t: L3([PCX - 9, 0.9, PCZ + 10], [PCX + 16, 0.9, PCZ + 13], e) }; } },
     { t0: 46, t1: 57, mood: 'party', ui: true, party: true, cap: ['SET AN ALARM', 'Wake up to a street party', 'The bandstand rises and the whole plaza dances'], cam(u) { const e = easeIO(u); return { p: L3([PCX + 7, 8.5, PCZ + 6], [PCX + 2, 6.2, PCZ + 1], e), t: L3([PCX, 1.6, PCZ - 9], [PCX, 1.8, PCZ - 10], e) }; } },
@@ -86,6 +86,7 @@
     { t0: 92, t1: 99, mood: 'night', night: true, cap: ['DAY AND NIGHT', 'Real sunlight for the real time', 'Long winter shadows, golden hours and lamplit evenings'], cam(u) { const e = easeIO(u); return orbit(PCX, PCZ, lerp(52, 44, e), lerp(30, 24, e), lerp(5.2, 5.9, e), 0); } },
     { t0: 99, t1: 106, mood: 'end', card: true, cam(u) { const e = easeIO(u); return { p: L3([PCX + 30, 40, PCZ + 50], [PCX + 230, 140, PCZ + 400], e), t: L3([PCX, 0, PCZ], [PCX, 30, PCZ - 60], e) }; } },
   ];
+  shots.sort((a, b) => a.t0 - b.t0);
   const END = shots[shots.length - 1].t1;
   window.__cineLength = END;
   const cuts = shots.slice(1).map(s => s.t0);
@@ -111,6 +112,7 @@
     const S = shots[si], u = Math.min(1, (T - S.t0) / (S.t1 - S.t0));
     if (si !== lastShot) { enter(S, shots[lastShot]); lastShot = si; smoothP = null; }
     if (S.mood === 'market' && u > 0.55 && !S._ice) { S._ice = 1; sfx('icecream', 0.5); }
+    if (S.mood === 'market' && T > S.t1 - 2.5 && !S._party) { S._party = 1; window.cityParty(true); }
     if (S.snow) FX.snowU.value = Math.min(0.9, 0.15 + u * 0.95);
     const target = S.chase ? chaseCam(dt) : S.cab ? cabCam(dt) : S.walk ? walkCam(u) : S.cam(u);
     if (target.k !== undefined && smoothP) { smoothP.lerp(v(target.p), target.k); smoothT.lerp(v(target.t), target.k); }

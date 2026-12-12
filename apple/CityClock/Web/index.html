@@ -3274,7 +3274,7 @@ function checkAlarm() {
 setInterval(checkAlarm, 1000);
 renderAlarm();
 window.cityParty = (on = true) => on ? startParty('Party') : stopParty();   // handy for testing
-window.cityFx = { setWeather: m => { weather.live = false; weather.mode = m; renderWxMenu(); }, snowU, driverPose, heightAt, walkBlocked };   // hooks for the film director
+window.cityFx = { holdClock: (on = true) => { clockHold = on; updateHoldBtn(); }, setWeather: m => { weather.live = false; weather.mode = m; renderWxMenu(); }, snowU, driverPose, heightAt, walkBlocked };   // hooks for the film director
 $('tableBtn').onclick = () => setPanel('table', !prefs.table);
 $('gear').onclick = e => { e.stopPropagation(); const o = $('opts').classList.toggle('hidden'); $('gear').classList.toggle('on', !o); };
 $('opts').addEventListener('click', e => { if (!e.target.closest('#alertBtn')) closeMenus(); e.stopPropagation(); });
