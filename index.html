@@ -152,11 +152,25 @@ tr.sel td{background:var(--accent-soft)}
   #opts{left:8px;right:8px;width:auto;bottom:70px}
   #hint{bottom:76px;font-size:11px}
 }
+
+/* keep controls clear of the notch, the Dynamic Island and the home indicator (iPhone/iPad app and Safari) */
+:root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+#mini{top:calc(12px + var(--st));left:calc(12px + var(--sl))}
+#gear{right:calc(16px + var(--sr));bottom:calc(16px + var(--sb))}
+#opts{right:calc(16px + var(--sr));bottom:calc(70px + var(--sb));max-height:calc(100% - 140px - var(--st) - var(--sb))}
+#alarmPill,#pill{top:calc(12px + var(--st))}
+#walkPill,#drivePill{bottom:calc(16px + var(--sb))}
+#joy{left:calc(24px + var(--sl));bottom:calc(70px + var(--sb))}
+#kpis{top:calc(70px + var(--st));left:calc(12px + var(--sl))}
+#detail{top:calc(12px + var(--st));right:calc(12px + var(--sr))}
+#tracker{left:calc(12px + var(--sl));bottom:calc(16px + var(--sb))}
+#table{right:calc(72px + var(--sr));bottom:calc(16px + var(--sb))}
+#hint{bottom:calc(24px + var(--sb))}
 </style>
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  "three": "./vendor/three/build/three.module.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
 } }
 </script>
 </head>
@@ -3260,6 +3274,7 @@ function checkAlarm() {
 setInterval(checkAlarm, 1000);
 renderAlarm();
 window.cityParty = (on = true) => on ? startParty('Party') : stopParty();   // handy for testing
+window.cityFx = { holdClock: (on = true) => { clockHold = on; updateHoldBtn(); }, setWeather: m => { weather.live = false; weather.mode = m; renderWxMenu(); }, snowU, driverPose, heightAt, walkBlocked };   // hooks for the film director
 $('tableBtn').onclick = () => setPanel('table', !prefs.table);
 $('gear').onclick = e => { e.stopPropagation(); const o = $('opts').classList.toggle('hidden'); $('gear').classList.toggle('on', !o); };
 $('opts').addEventListener('click', e => { if (!e.target.closest('#alertBtn')) closeMenus(); e.stopPropagation(); });
@@ -3426,7 +3441,7 @@ function frame() {
   updateTime();
   updateEnvironment(dt);
   updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateStage(dt); updateDecor(dt); updateLife(dt); updateSmoke(dt); updateWeatherFx(dt);
-  updateCamera(dt); if (!driving && !walking) controls.update();
+  updateCamera(dt); if (!driving && !walking && !window.__cine) controls.update();
   renderPeds(); renderSignals(); updateSelectionFx(simT);
   uiT += dt; slowT += dt;
   if (uiT > 0.25) {

@@ -12,9 +12,9 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2), PREVIEW = args.includes('--preview');
-const FPS = 30, SECONDS = 80, W = 1920, H = 1080, DSF = PREVIEW ? 1 : Number(process.env.DSF || 2);
+const FPS = 30, SECONDS = Number(process.env.SECONDS || 102), W = 1920, H = 1080, DSF = PREVIEW || process.env.ONLY ? 1 : Number(process.env.DSF || 2);
 const URL = process.env.URL || 'http://localhost:5180/';
-const START = new Date(2026, 5, 17, 16, 59, 30).getTime();   // a June evening rush hour; the clock strikes 17:00 at ~14 s
+const START = new Date(2026, 11, 19, 11, 59, 30).getTime();  // a December Saturday: Christmas decorations, the market, and the clock strikes 12:00 at ~14 s
 const WARMUP = 16;                                             // seconds of simulation before filming starts
 const OUT = join(ROOT, 'media'), FRAMES = join(process.env.TMPDIR || '/tmp', 'cityclock-frames');
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -24,13 +24,16 @@ const timeShim = `(() => {
   class VDate extends RD { constructor(...a) { a.length ? super(...a) : super(vt); } static now() { return vt; } }
   window.Date = VDate; performance.now = () => vp;
   window.requestAnimationFrame = cb => (q.push(cb), q.length); window.cancelAnimationFrame = () => {};
+  window.__jumpTime = ms => { vt += ms; };   // jump the wall clock (day to night) without disturbing animation time
   window.__step = ms => { vt += ms; vp += ms; const l = q.splice(0); for (const cb of l) cb(vp); };
 })();`;
 
 const port = 9333, profile = join(process.env.TMPDIR || '/tmp', 'cityclock-chrome');
 rmSync(profile, { recursive: true, force: true });
+// GPU flags for a Mac by default; on a Linux box without a GPU set GL=swiftshader (slower, same result)
+const GL = process.env.GL === 'swiftshader' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] : ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'];
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${W},${H}`,
-  '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars', '--mute-audio', '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' });
+  ...GL, '--hide-scrollbars', '--mute-audio', '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let wsUrl;
 for (let i = 0; i < 50 && !wsUrl; i++) { await sleep(200); try { const l = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); wsUrl = l.find(t => t.type === 'page')?.webSocketDebuggerUrl; } catch {} }
@@ -54,21 +57,25 @@ try {
 
   rmSync(FRAMES, { recursive: true, force: true }); mkdirSync(FRAMES, { recursive: true }); mkdirSync(OUT, { recursive: true });
   const total = FPS * SECONDS, t0 = Date.now(); let saved = 0;
+  const ONLY = process.env.ONLY ? process.env.ONLY.split(',').map(Number) : null;   // ONLY=20,47 renders stills at those seconds
   for (let f = 0; f < total; f++) {
     await evaluate(`__step(${1000 / FPS})`);
-    const keep = PREVIEW ? f % (FPS * 2.5) === Math.round(FPS * 1.25) : true;
+    if (f % 150 === 0) console.log(`frame ${f}/${total}  ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+    const keep = ONLY ? ONLY.some(t => Math.round(t * FPS) === f) : PREVIEW ? f % (FPS * 2.5) === Math.round(FPS * 1.25) : true;
     if (!keep) continue;
     const shot = await send('Page.captureScreenshot', { format: 'jpeg', quality: 94, optimizeForSpeed: false });
     writeFileSync(join(FRAMES, `${String(PREVIEW ? saved : f).padStart(5, '0')}.jpg`), Buffer.from(shot.data, 'base64')); saved++;
-    if (f % 150 === 0) console.log(`frame ${f}/${total}  ${((Date.now() - t0) / 1000).toFixed(0)}s`);
   }
-  if (PREVIEW) {
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(FRAMES, '%05d.jpg'), '-vf', 'scale=480:-1,tile=4x8', '-frames:v', '1', join(OUT, 'preview-sheet.jpg')]);
+  writeFileSync(join(OUT, 'showcase-sfx.json'), JSON.stringify(await evaluate('window.__sfxLog || []')));
+  writeFileSync(join(OUT, 'showcase-shots.json'), JSON.stringify(await evaluate('window.__shotLog || []')));
+  if (ONLY) { console.log('stills in', FRAMES); }
+  else if (PREVIEW) {
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(FRAMES, '%05d.jpg'), '-vf', 'scale=480:-1,tile=4x11', '-frames:v', '1', join(OUT, 'preview-sheet.jpg')]);
     console.log('wrote media/preview-sheet.jpg');
   } else {
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(FRAMES, '%05d.jpg'),
-      '-vf', `scale=${W}:${H}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(OUT, 'showcase.mp4')]);
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', '24', '-i', join(OUT, 'showcase.mp4'), '-frames:v', '1', '-q:v', '3', join(OUT, 'showcase-poster.jpg')]);
-    console.log('wrote media/showcase.mp4');
+      '-vf', `scale=${W}:${H}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(OUT, 'showcase-video.mp4')]);
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', '20', '-i', join(OUT, 'showcase-video.mp4'), '-frames:v', '1', '-q:v', '3', join(OUT, 'showcase-poster.jpg')]);
+    console.log('wrote media/showcase-video.mp4 (silent); run python3 tools/soundtrack.py to add the sound');
   }
 } finally { ws.close(); chrome.kill(); }
