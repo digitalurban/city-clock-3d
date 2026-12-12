@@ -1399,6 +1399,7 @@ const inBox = (x, z, b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;
 const peds = [];
 const crossOcc = Object.create(null);
 let clockOn = false, clockHold = false, clockStr = '0000', party = false;
+let introShow = 20, introSnap = true;   // on launch: show the time at once, with people already in place
 for (let i = 0; i < NCLOCK + NCIT; i++) {
   const p = {
     id: i, name: `${pick(FIRST, R)} ${pick(LAST, R)}`, kind: i < NCLOCK ? 'clock' : 'citizen',
@@ -1614,11 +1615,18 @@ function updatePeds(dt) {
   const secs = nowD.getSeconds();
   const newStr = pad(nowD.getHours()) + pad(nowD.getMinutes());
   const wasOn = clockOn;
-  clockOn = !party && (clockHold || secs < 25);
+  if (introShow > 0) introShow -= dt;
+  clockOn = !party && (clockHold || secs < 25 || introShow > 0);
   if (newStr !== clockStr || clockOn !== wasOn) {
     clockStr = newStr;
     for (let i = 0; i < NCLOCK; i++) { const p = peds[i]; p.slotLit = !!DIGITS[+clockStr[p.slot.d]][p.slot.s]; }
     if (clockOn && !wasOn) { stats.clocks++; if (nowD.getMinutes() % 15 === 0 || stats.clocks === 1) pushAlert('🕐', `The people clock shows ${clockStr.slice(0, 2)}:${clockStr.slice(2)}`); }
+    if (introSnap && clockOn) {
+      introSnap = false;
+      for (let k = 0; k < NCLOCK; k++) { const p = peds[k]; if (!p.slotLit) continue;
+        if (p.seat) { p.seat.occ = -1; p.seat = null; }
+        p.x = p.slot.x; p.z = p.slot.z; p.path = null; p.state = 'stand'; p.cst = 'stand'; p.heading = -Math.PI / 2; }
+    }
   }
   for (const p of peds) {
     if (p.off) continue;
