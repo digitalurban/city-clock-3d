@@ -58,6 +58,7 @@ body.night .seg button.on{background:rgba(255,255,255,.14)}
 #joy{position:fixed;left:24px;bottom:70px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.6);z-index:23;touch-action:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #joy i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(232,163,61,.9);box-shadow:0 4px 12px rgba(0,0,0,.25)}
 #drivePill{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;z-index:22;white-space:nowrap}
+#decoSel{appearance:none;-webkit-appearance:none;max-width:150px;text-align:center}
 #opts .menu{position:static;min-width:0;padding:0;margin-top:6px;box-shadow:none}
 .menuWrap{position:relative}
 .menu{position:absolute;top:42px;left:0;min-width:220px;padding:6px;display:none;z-index:30}
@@ -198,6 +199,7 @@ tr.sel td{background:var(--accent-soft)}
   <div class="orow"><span>Walk the town</span><button class="tg on" id="walkBtn">🚶 Start</button></div>
   <div class="orow"><span>People clock</span><button class="tg" id="gatherBtn">Gather now</button></div>
   <div class="orow"><span>Lighting</span><button class="tg" id="dnBtn">◐ Auto</button></div>
+  <div class="orow"><span>Decorations</span><select id="decoSel" class="tg"></select></div>
   <div class="orow"><span>Clock banner</span><button class="tg" id="bannerBtn">Off</button></div>
   <div class="orow"><span>Stats panel</span><button class="tg" id="statsBtn">Off</button></div>
   <div class="orow"><span>City table</span><button class="tg" id="tableBtn">Off</button></div>
@@ -2258,6 +2260,162 @@ function updateStage(dt) {
   }
 }
 
+// ---- seasonal decorations (ported from the 2D City Clock): chosen from today's date, or previewed
+// from City Options. Bunting is strung between the six plaza lamps; each event adds its own pieces.
+function easterDate(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31); return { m: mo, d: ((h + l - 7 * m + 114) % 31) + 1 }; }
+function holidayFor(dt) {
+  const m = dt.getMonth() + 1, day = dt.getDate(), y = dt.getFullYear();
+  if ((m === 12 && day === 31) || (m === 1 && day === 1)) return 'newyear';
+  if (m === 12 || (m === 1 && day <= 6)) return 'christmas';
+  if (m === 10 && day >= 25) return 'halloween';
+  if (m === 11 && day >= 4 && day <= 6) return 'bonfire';
+  if (m === 2 && day >= 13 && day <= 15) return 'valentine';
+  if (m === 3 && day >= 16 && day <= 18) return 'stpatrick';
+  const e = easterDate(y), diff = (Date.UTC(y, m - 1, day) - Date.UTC(y, e.m - 1, e.d)) / 864e5; if (diff >= -7 && diff <= 1) return 'easter';
+  if (m === 5) { const fm = 1 + ((1 - new Date(y, 4, 1).getDay() + 7) % 7); if (Math.abs(day - fm) <= 1) return 'mayday'; }
+  if (m === 6 && day >= 20 && day <= 22) return 'solstice';
+  if (dt.getDay() === 0 || dt.getDay() === 6) return 'weekend';
+  return null;
+}
+const RAINBOW = ['#e74c3c', '#f39c12', '#f1c40f', '#2ecc71', '#3498db', '#9b59b6', '#ff69b4', '#1abc9c'];
+const HOLIDAYS = {
+  newyear: { label: '🎆 New Year', flags: ['#d4af37', '#c0c0c0'] },
+  christmas: { label: '🎄 Christmas', flags: ['#c0392b', '#2e8b57'] },
+  halloween: { label: '🎃 Halloween', flags: ['#ff7f00', '#222222'] },
+  bonfire: { label: '🔥 Bonfire Night', flags: ['#ff7f00', '#ffd34d'] },
+  valentine: { label: '💝 Valentine\'s Day', flags: ['#ff69b4', '#dc143c'] },
+  stpatrick: { label: '☘️ St Patrick\'s Day', flags: ['#169b62', '#ffffff', '#ff883e'] },
+  easter: { label: '🥚 Easter', flags: ['#ffb6c1', '#fffacd', '#87ceeb', '#98fb98', '#fa8072', '#dda0dd'] },
+  mayday: { label: '🎀 May Day', flags: RAINBOW },
+  solstice: { label: '☀️ Summer Solstice', flags: ['#ffd700', '#ffbf00'] },
+  weekend: { label: '🎊 Weekend', flags: RAINBOW },
+};
+const PLAZA_LAMPS = [[PLAZA.x0 + 7.8, PLAZA.z0 + 8], [PCX, PLAZA.z0 + 8], [PLAZA.x1 - 7.8, PLAZA.z0 + 8], [PLAZA.x1 - 7.8, PLAZA.z1 - 8], [PCX, PLAZA.z1 - 8], [PLAZA.x0 + 7.8, PLAZA.z1 - 8]].map(([x, z]) => ({ x, z }));
+const DECO_SPOTS = { nw: { x: PLAZA.x0 + 9.5, z: PLAZA.z0 + 12.8 }, ne: { x: PLAZA.x1 - 9.5, z: PLAZA.z0 + 12.8 }, sw: { x: PLAZA.x0 + 9.5, z: PLAZA.z1 - 12.8 }, se: { x: PLAZA.x1 - 9.5, z: PLAZA.z1 - 12.8 } };
+let decoGrp = null, decoKey = undefined, decoFx = null;
+const glowMat = (color) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.4, roughness: 0.5 });
+function buildDecor(key) {
+  if (decoGrp) { scene.remove(decoGrp); decoGrp.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  decoGrp = new THREE.Group(); decoGrp.position.y = 0.22; scene.add(decoGrp); decoFx = { key, glows: [], spin: [], pulse: [], flick: [] };
+  decoKey = key; if (!key) return;
+  const H = HOLIDAYS[key], G = decoGrp, add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; G.add(m); return m; };
+  // bunting: triangular flags on a drooping string between neighbouring lamps
+  const flagGeos = [], strPts = [], lightPos = [];
+  PLAZA_LAMPS.forEach((A, i) => {
+    const B = PLAZA_LAMPS[(i + 1) % PLAZA_LAMPS.length], L = Math.hypot(B.x - A.x, B.z - A.z), ry = Math.atan2(-(B.z - A.z), B.x - A.x);
+    const at = t => ({ x: A.x + (B.x - A.x) * t, y: 2.62 - Math.sin(Math.PI * t) * 0.65, z: A.z + (B.z - A.z) * t });
+    for (let k = 0; k <= 24; k++) { const p = at(k / 24); strPts.push(new THREE.Vector3(p.x, p.y, p.z)); if (k < 24) { const q = at((k + 1) / 24); strPts.push(new THREE.Vector3(q.x, q.y, q.z)); } }
+    const nF = Math.floor(L / 0.62);
+    for (let k = 1; k < nF; k++) {
+      const p = at(k / nF), g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([-0.2, 0, 0, 0.2, 0, 0, 0, -0.42, 0], 3)); g.computeVertexNormals();
+      g.rotateY(ry); g.translate(p.x, p.y, p.z); flagGeos.push(colorize(g, H.flags[(k + i) % H.flags.length]));
+      lightPos.push(at((k + 0.5) / nF));
+    }
+  });
+  if (flagGeos.length) { const fm = new THREE.Mesh(mergeGeometries(flagGeos), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); G.add(fm); }
+  G.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(strPts), new THREE.LineBasicMaterial({ color: '#4a443d' })));
+  const twinkle = (pts, cols, size = 0.07) => {   // little bulbs that blink independently
+    const im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(size, 0), new THREE.MeshBasicMaterial({ color: '#ffffff' }), pts.length);
+    pts.forEach((p, i) => { _m4.makeTranslation(p.x, p.y, p.z); im.setMatrixAt(i, _m4); im.setColorAt(i, _col.set(cols[i % cols.length])); });
+    im.userData.base = pts.map((_, i) => new THREE.Color(cols[i % cols.length])); im.userData.ph = pts.map(() => R() * 6); G.add(im); decoFx.twinkle = (decoFx.twinkle || []).concat([im]); return im;
+  };
+  if (key === 'christmas' || key === 'newyear') twinkle(lightPos.map(p => ({ x: p.x, y: p.y - 0.06, z: p.z })), ['#ff4d4d', '#ffd84d', '#4dd2ff', '#7dff6a', '#ff8ae0', '#ffffff']);
+  const S = DECO_SPOTS;
+  if (key === 'christmas') {
+    const { x, z } = S.nw, green = clay({ color: '#1f5e3a' });
+    add(new THREE.CylinderGeometry(0.22, 0.28, 1, 8), clay({ color: '#6b4a32' }), x, 0.5, z);
+    add(new THREE.CylinderGeometry(0.9, 1.05, 0.45, 10), clay({ color: '#a33a2e' }), x, 0.22, z);
+    [[2.3, 2.2, 1.9], [1.8, 1.9, 3.3], [1.25, 1.6, 4.5], [0.7, 1.2, 5.5]].forEach(([r, h, y]) => add(new THREE.ConeGeometry(r, h, 9), green, x, y, z));
+    const star = add(new THREE.OctahedronGeometry(0.38, 0), glowMat('#ffd84d'), x, 6.35, z); decoFx.spin.push(star); decoFx.glows.push(star);
+    const bp = []; for (let k = 0; k < 16; k++) { const t = k / 16, y = 1.5 + t * 3.8, r = (1 - t) * 2.0 + 0.35, a = k * 2.4; bp.push({ x: x + Math.cos(a) * r, y, z: z + Math.sin(a) * r }); }
+    bp.forEach((p, k) => add(new THREE.IcosahedronGeometry(0.16, 1), glowMat(['#c0392b', '#2e6bd8', '#f1c40f', '#ff69b4', '#e67e22', '#9b59b6'][k % 6]), p.x, p.y, p.z));
+    const lp = []; for (let k = 0; k < 60; k++) { const t = k / 60, y = 1.3 + t * 4.4, r = (1 - t) * 2.15 + 0.25, a = k * 0.9; lp.push({ x: x + Math.cos(a) * r, y, z: z + Math.sin(a) * r }); }
+    twinkle(lp, ['#fff3c4', '#ffd84d', '#ff6b6b', '#6bd3ff'], 0.06);
+    obstacles.push({ cx: x, cz: z, r: 2.4 });
+  }
+  if (key === 'newyear') {
+    const N = 140, im = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.16, 0.1), new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide }), N);
+    const cols = ['#d4af37', '#c0c0c0', '#e74c3c', '#1abc9c', '#ff69b4'];
+    decoFx.confetti = Array.from({ length: N }, (_, i) => { im.setColorAt(i, _col.set(cols[i % 5])); return { x: PLAZA.x0 + 4 + R() * (PLAZA.x1 - PLAZA.x0 - 8), y: R() * 7, z: PLAZA.z0 + 4 + R() * (PLAZA.z1 - PLAZA.z0 - 8), r: R() * 6, s: 0.5 + R() * 2 }; });
+    decoFx.confettiMesh = im; G.add(im);
+  }
+  if (key === 'halloween') {
+    const spots = [S.nw, S.ne, S.sw, S.se, { x: PLAZA.x0 + 9.5, z: PCZ }, { x: PLAZA.x1 - 9.5, z: PCZ + 6 }];
+    for (const p of spots) {
+      const g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = Math.atan2(PCX - p.x, PCZ - p.z); G.add(g);
+      const body = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 1).scale(1.15, 0.85, 1.15), clay({ color: '#e8771c' })); body.position.y = 0.47; body.castShadow = true; g.add(body);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.22, 6), clay({ color: '#4f6b2a' })); stem.position.y = 0.98; g.add(stem);
+      const face = glowMat('#ffb43a'); decoFx.flick.push(face);
+      for (const [fx, fy, w, h] of [[-0.2, 0.6, 0.16, 0.13], [0.2, 0.6, 0.16, 0.13], [0, 0.34, 0.42, 0.1]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), face); m.position.set(fx, fy, 0.6); g.add(m); }
+    }
+  }
+  if (key === 'bonfire') {
+    const { x, z } = S.ne;
+    for (let k = 0; k < 6; k++) { const m = add(new THREE.CylinderGeometry(0.11, 0.13, 1.8, 6), clay({ color: '#5a3d26' }), x, 0.35, z); m.rotation.z = Math.PI / 2 - 0.5; m.rotation.y = k * Math.PI / 3; }
+    [['#d6361b', 1.0, 1.9], ['#ff8c1a', 0.72, 1.5], ['#ffd84d', 0.42, 1.1]].forEach(([c, r, h]) => { const f = add(new THREE.ConeGeometry(r, h, 7), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.92 }), x, 0.45 + h / 2, z); f.castShadow = false; decoFx.pulse.push({ m: f, base: h, ph: R() * 6, flame: true }); });
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.3 })); glow.position.set(x, 0.05, z); G.add(glow); decoFx.ground = glow;
+    const N = 16, im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.05, 0), new THREE.MeshBasicMaterial({ color: '#ffcf6b' }), N); G.add(im);
+    decoFx.sparks = { im, x, z, d: Array.from({ length: N }, () => ({ t: R() * 2.5, a: R() * 6.28, r: 0.2 + R() * 0.4 })) };
+    obstacles.push({ cx: x, cz: z, r: 1.6 });
+  }
+  if (key === 'valentine' || key === 'stpatrick' || key === 'solstice') {
+    for (const l of PLAZA_LAMPS) {
+      const g = new THREE.Group(); g.position.set(l.x, 3.2, l.z); G.add(g);
+      if (key === 'valentine') { const h = new THREE.Mesh(heartGeo(0.28), glowMat('#e0245e')); h.rotation.y = Math.atan2(PCX - l.x, PCZ - l.z); g.add(h); decoFx.pulse.push({ m: g, base: 1, ph: R() * 6 }); }
+      if (key === 'stpatrick') { for (let k = 0; k < 3; k++) { const a = k / 3 * 6.28 + 1.57, m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15, 1), clay({ color: '#169b62' })); m.position.set(Math.cos(a) * 0.15, 0.1 + Math.sin(a) * 0.15, 0); g.add(m); } const st = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.3, 4), clay({ color: '#0e6b42' })); st.position.y = -0.12; g.add(st); g.rotation.y = Math.atan2(PCX - l.x, PCZ - l.z); }
+      if (key === 'solstice') { const cols = ['#ff8ab8', '#ffd84d', '#ff7f6b', '#b48cff', '#7dffb0']; for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 1), glowMat(cols[k])); const a = k / 5 * 6.28; m.position.set(Math.cos(a) * 0.45, -0.25, Math.sin(a) * 0.45); g.add(m); } decoFx.spin.push(g); }
+    }
+    if (key === 'valentine') for (const p of [S.nw, S.ne, S.sw, S.se]) { const g = new THREE.Group(); g.position.set(p.x, 2.2, p.z); const h = new THREE.Mesh(heartGeo(0.7), glowMat('#ff8ab8')); g.add(h); G.add(g); decoFx.pulse.push({ m: g, base: 1, ph: R() * 6, drift: true, x: p.x }); }
+  }
+  if (key === 'easter') {
+    const cols = ['#ffb6c1', '#fffacd', '#87ceeb', '#98fb98', '#ffdab9', '#dda0dd', '#afeeee', '#ffe4c4', '#ffc0cb', '#b0e0e6'];
+    const ring = [S.nw, S.ne, S.se, S.sw]; let k = 0;
+    for (const p of ring) for (let j = 0; j < 3 && k < 10; j++, k++) {
+      const x = p.x + (j - 1) * 1.1, z = p.z + (j % 2) * 0.6;
+      const egg = add(new THREE.IcosahedronGeometry(0.3, 2).scale(0.82, 1.1, 0.82), clay({ color: cols[k], flatShading: false }), x, 0.33, z);
+      const band = add(new THREE.TorusGeometry(0.255, 0.035, 6, 16), clay({ color: shade(cols[k], -0.25) }), x, 0.36, z); band.rotation.x = Math.PI / 2;
+    }
+  }
+  if (key === 'mayday') {
+    const { x, z } = S.sw;
+    add(new THREE.CylinderGeometry(0.1, 0.13, 5.2, 8), clay({ color: '#c9a26a' }), x, 2.6, z);
+    const crown = add(new THREE.TorusGeometry(0.35, 0.08, 6, 12), clay({ color: '#4f9a5a' }), x, 5.1, z); crown.rotation.x = Math.PI / 2;
+    const rg = new THREE.Group(); rg.position.set(x, 0, z); G.add(rg); decoFx.spin.push(rg);
+    RAINBOW.forEach((c, k) => { const a = k / 8 * 6.28, pts = []; for (let t = 0; t <= 12; t++) { const u = t / 12, r = 0.12 + u * 2.6; pts.push(new THREE.Vector3(Math.cos(a + u * 0.6) * r, 5.0 - u * 4.6 - Math.sin(Math.PI * u) * 0.5, Math.sin(a + u * 0.6) * r)); } rg.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: c }))); });
+    obstacles.push({ cx: x, cz: z, r: 0.6 });
+  }
+}
+function heartGeo(s) {
+  const sh = new THREE.Shape(); sh.moveTo(0, -s); sh.bezierCurveTo(-s * 1.4, -s * 0.2, -s * 0.9, s * 1.1, 0, s * 0.45); sh.bezierCurveTo(s * 0.9, s * 1.1, s * 1.4, -s * 0.2, 0, -s);
+  return new THREE.ExtrudeGeometry(sh, { depth: s * 0.35, bevelEnabled: false }).translate(0, 0, -s * 0.17);
+}
+function updateDecor(dt) {
+  const want = (window.decoPref || 'auto') === 'auto' ? holidayFor(nowD) : window.decoPref === 'off' ? null : window.decoPref;
+  if (want !== decoKey) buildDecor(want);
+  if (!decoFx || !decoKey) return;
+  const n = nightF;
+  for (const im of decoFx.twinkle || []) {
+    const B = im.userData.base, P = im.userData.ph;
+    for (let i = 0; i < B.length; i++) { const k = (0.35 + 0.65 * (Math.sin(simT * 2.2 + P[i]) > -0.3 ? 1 : 0.15)) * (0.75 + n * 0.9); im.setColorAt(i, _col.copy(B[i]).multiplyScalar(k)); }
+    im.instanceColor.needsUpdate = true;
+  }
+  for (const m of decoFx.glows) m.material.emissiveIntensity = 0.5 + n * 1.6;
+  for (const m of decoFx.flick) m.emissiveIntensity = 0.3 + n * (1.6 + Math.sin(simT * 17) * 0.3 + Math.sin(simT * 31) * 0.2);
+  for (const g of decoFx.spin) g.rotation.y += dt * 0.6;
+  for (const p of decoFx.pulse) {
+    if (p.flame) { const k = 1 + Math.sin(simT * 9 + p.ph) * 0.12 + Math.sin(simT * 23 + p.ph) * 0.06; p.m.scale.set(1 + Math.sin(simT * 7 + p.ph) * 0.06, k, 1 + Math.cos(simT * 8 + p.ph) * 0.06); }
+    else { const k = 1 + Math.max(0, Math.sin(simT * 3.2 + p.ph)) ** 6 * 0.25; p.m.scale.set(k, k, k); if (p.drift) p.m.position.x = p.x + Math.sin(simT * 0.5 + p.ph) * 0.8; }
+  }
+  if (decoFx.ground) decoFx.ground.material.opacity = 0.2 + n * 0.55 + Math.sin(simT * 11) * 0.05;
+  if (decoFx.sparks) { const S = decoFx.sparks; S.d.forEach((q, i) => { q.t += dt; if (q.t > 2.5) { q.t = 0; q.a = R() * 6.28; } _m4.makeTranslation(S.x + Math.cos(q.a + q.t) * q.r * (1 + q.t), 1 + q.t * 1.6, S.z + Math.sin(q.a + q.t) * q.r * (1 + q.t)); S.im.setMatrixAt(i, _m4); }); S.im.instanceMatrix.needsUpdate = true; }
+  if (decoFx.confetti) {
+    const im = decoFx.confettiMesh;
+    decoFx.confetti.forEach((c, i) => { c.y -= dt * 0.7; c.r += dt * c.s; if (c.y < 0) c.y = 6 + R() * 2; _bE.set(c.r, c.r * 0.7, c.r * 0.3); _q.setFromEuler(_bE); _v.set(c.x + Math.sin(simT + i) * 0.4, c.y, c.z); _s.set(1, 1, 1); _m4.compose(_v, _q, _s); im.setMatrixAt(i, _m4); });
+    im.instanceMatrix.needsUpdate = true;
+  }
+}
+
 // rain, snow and hail particles — each fades in and out on its own so weather changes cross-fade
 const NRAIN = isMobile ? 1600 : 3200;
 const rainGeo = new THREE.BufferGeometry(), rainPos = new Float32Array(NRAIN * 6);
@@ -2724,6 +2882,14 @@ function setPanel(key, on) {
 }
 setPanel('stats', !!prefs.stats); setPanel('table', !!prefs.table); setPanel('banner', !!prefs.banner);
 $('bannerBtn').onclick = () => setPanel('banner', !prefs.banner);
+window.decoPref = prefs.deco || 'auto';
+function renderDecoSel() {
+  const today = holidayFor(nowD);
+  $('decoSel').innerHTML = `<option value="auto">Auto${today ? ' · ' + HOLIDAYS[today].label : ''}</option><option value="off">Off</option>` + Object.entries(HOLIDAYS).map(([k, h]) => `<option value="${k}">${h.label}</option>`).join('');
+  $('decoSel').value = window.decoPref;
+}
+$('decoSel').onchange = e => { window.decoPref = e.target.value; prefs.deco = e.target.value; savePrefs(); };
+renderDecoSel();
 $('statsBtn').onclick = () => setPanel('stats', !prefs.stats);
 function savePrefs() { try { localStorage.setItem('cc3d-ui', JSON.stringify(prefs)); } catch (e) {} }
 
@@ -2965,7 +3131,7 @@ function frame() {
   const now = performance.now(); let dt = Math.min(0.05, (now - last) / 1000); last = now; simT += dt;
   updateTime();
   updateEnvironment(dt);
-  updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateStage(dt); updateSmoke(dt); updateWeatherFx(dt);
+  updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateStage(dt); updateDecor(dt); updateSmoke(dt); updateWeatherFx(dt);
   updateCamera(dt); if (!driving && !walking) controls.update();
   renderPeds(); renderSignals(); updateSelectionFx(simT);
   uiT += dt; slowT += dt;
