@@ -14,7 +14,7 @@ This is the 3D sibling of [City Clock](https://github.com/digitalurban/city-cloc
 
 ![City Clock 3D showcase](media/showcase-poster.jpg)
 
-**[Watch the showcase film](media/showcase.mp4)** (1 min 46, 1080p, with sound). It is rendered straight from the app and tours the people clock striking noon, the Christmas tree and May Day maypole, the Saturday market and ice-cream van, an alarm party in the plaza, heavy snow, a fire engine chase, the train driver's cab, walk mode and the city at night. Music: *Model City*. See [Making the film](#making-the-film). The App Store page is at [app/](app/).
+**[Watch the showcase film](media/showcase.mp4)** (1 min 19, 1080p, with sound). It is rendered straight from the app and is mostly about the city and the time: a sweep over the town, the people walking out to spell 12:00 as the bells chime, the clock up close at street level, a wide orbit of the whole town, snow falling on the digits, and a lamplit night where the clock shows 18:30. Christmas decorations and an alarm street party make brief appearances. Music: *Model City*. See [Making the film](#making-the-film). The App Store page is at [app/](app/).
 
 ## Run it
 

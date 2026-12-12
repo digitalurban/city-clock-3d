@@ -1,4 +1,4 @@
-// Showcase director: camera moves, captions, cuts and scripted events for the ~106-second film.
+// Showcase director: camera moves, captions, cuts and scripted events for the ~80-second film.
 // Injected into the page by tools/record.mjs once the city has loaded. `T` is film time in seconds.
 // It also logs sound cues (window.__sfxLog) and shot moods (window.__shotLog) for tools/soundtrack.py.
 (() => {
@@ -71,20 +71,24 @@
     return { p: [x, 0.22 + 0.8 + bob, z], t: [x - Math.sin(look) * 20, 0.6, z - Math.cos(look) * 20], near: true, fov: 66 };
   }
 
-  // ---- shots
+  // ---- shots: the city and the time first, the events as a short interlude
+  function snapClock() {   // anyone still on their way to a lit slot steps straight into it (used while the camera is far away)
+    for (const p of C.peds.slice(0, 140)) if (p.slotLit && p.cst !== 'stand') {
+      if (p.seat) { p.seat.occ = -1; p.seat = null; }
+      p.x = p.slot.x; p.z = p.slot.z; p.path = null; p.state = 'stand'; p.cst = 'stand'; p.heading = -Math.PI / 2;
+    }
+  }
   const shots = [
-    { t0: 0, t1: 10, mood: 'open', cam(u) { const e = easeIO(u); return { p: L3([PCX - 150, 118, PCZ + 390], [PCX - 92, 92, PCZ + 186], e), t: L3([PCX, 26, PCZ - 60], [PCX, 0, PCZ], e) }; } },
-    { t0: 17, t1: 30, mood: 'plaza', cap: ['THE PEOPLE CLOCK', 'Every minute, 140 citizens spell the time', 'Hours and minutes in seven-segment digits made of people'], cam(u) { const e = easeIO(u); return { p: L3([PCX + 14, 74, PCZ + 82], [PCX + 4, 44, PCZ + 46], e), t: L3([PCX, 0, PCZ + 5], [PCX, 0, PCZ + 1.5], e) }; } },
-    { t0: 10, t1: 17, mood: 'plaza', cap: ['SEASONAL EVENTS', 'Christmas comes to the square', 'A lit tree, fairy lights and bunting, straight from the calendar'], cam(u) { const e = easeIO(u); return orbit(TREE.x, TREE.z, lerp(15, 11, e), lerp(7.5, 5.5, e), lerp(0.2, 1.25, e), 2.4); } },
-    { t0: 30, t1: 36, mood: 'plaza', deco: 'mayday', cap: ['SEASONAL EVENTS', 'May Day, Halloween, Bonfire Night and more', 'Ten festivals through the year, and bunting every weekend'], cam(u) { const e = easeIO(u); return orbit(MAYPOLE.x, MAYPOLE.z, lerp(16, 12, e), lerp(6.5, 5, e), lerp(2.6, 1.7, e), 2.6); } },
-    { t0: 36, t1: 46, mood: 'market', deco: 'christmas', cap: ['PLAZA LIFE', 'Market day in the square', 'Stalls, a busker, the paper stand, dog walkers and an ice-cream van'], cam(u) { const e = easeIO(u); return { p: L3([PCX - 16, 4.8, PCZ + 1.5], [PCX + 9, 4.4, PCZ + 4], e), t: L3([PCX - 9, 0.9, PCZ + 10], [PCX + 16, 0.9, PCZ + 13], e) }; } },
-    { t0: 46, t1: 57, mood: 'party', ui: true, party: true, cap: ['SET AN ALARM', 'Wake up to a street party', 'The bandstand rises and the whole plaza dances'], cam(u) { const e = easeIO(u); return { p: L3([PCX + 7, 8.5, PCZ + 6], [PCX + 2, 6.2, PCZ + 1], e), t: L3([PCX, 1.6, PCZ - 9], [PCX, 1.8, PCZ - 10], e) }; } },
-    { t0: 57, t1: 67, mood: 'snow', snow: true, cap: ['LIVE WEATHER', 'Snow that settles, then melts', 'Ten weather types, from drizzle and thunder to heavy snow'], cam(u) { const e = easeIO(u); return orbit(PCX, PCZ, lerp(70, 58, e), lerp(34, 26, e), lerp(3.6, 4.3, e), 0); } },
-    { t0: 67, t1: 76, mood: 'street', chase: true, cap: ['ON BLUE LIGHTS', 'Fire engines, police and ambulances', 'Plus bin lorries on their rounds and vans making deliveries'] },
-    { t0: 76, t1: 84, mood: 'train', cab: true, cap: ['TAKE THE CONTROLS', 'Ride in the cab of a steam train', 'Or take the wheel of any car or bus'] },
-    { t0: 84, t1: 92, mood: 'walk', walk: true, cap: ['WALK THE TOWN', 'Explore on foot', 'Stroll through the market as the clock forms around you'] },
-    { t0: 92, t1: 99, mood: 'night', night: true, cap: ['DAY AND NIGHT', 'Real sunlight for the real time', 'Long winter shadows, golden hours and lamplit evenings'], cam(u) { const e = easeIO(u); return orbit(PCX, PCZ, lerp(52, 44, e), lerp(30, 24, e), lerp(5.2, 5.9, e), 0); } },
-    { t0: 99, t1: 106, mood: 'end', card: true, cam(u) { const e = easeIO(u); return { p: L3([PCX + 30, 40, PCZ + 50], [PCX + 230, 140, PCZ + 400], e), t: L3([PCX, 0, PCZ], [PCX, 30, PCZ - 60], e) }; } },
+    { t0: 0, t1: 9, mood: 'open', cam(u) { const e = easeIO(u); return { p: L3([PCX - 150, 118, PCZ + 390], [PCX - 96, 96, PCZ + 196], e), t: L3([PCX, 26, PCZ - 60], [PCX, 0, PCZ], e) }; } },
+    { t0: 9, t1: 14, mood: 'city', cap: ['A LIVING CITY', 'A whole town on its daily rounds', 'Trains, buses, shops and cafés, all keeping time'], cam(u) { const e = easeIO(u); return { p: L3([PCX + 150, 34, PCZ + 92], [PCX + 64, 40, PCZ + 50], e), t: L3([PCX + 40, 4, PCZ + 10], [PCX, 0, PCZ], e) }; } },
+    { t0: 14, t1: 28, mood: 'plaza', clock: true, cap: ['THE PEOPLE CLOCK', 'At every minute, the people spell the time', 'Hours and minutes in giant digits, made of 140 citizens'], cam(u) { const e = easeIO(u); return { p: L3([PCX + 16, 84, PCZ + 88], [PCX + 4, 46, PCZ + 46], e), t: L3([PCX, 0, PCZ + 9], [PCX, 0, PCZ + 6.5], e) }; } },
+    { t0: 28, t1: 34, mood: 'plaza', clock: true, cap: ['TWELVE O’CLOCK', 'Every one of them knows their place', 'They walk out, stand in line, then drift back to their day'], cam(u) { const e = easeIO(u); return { p: L3([PCX - 30, 3.4, PCZ + 13], [PCX - 12, 3.0, PCZ + 12], e), t: L3([PCX - 8, 0.6, PCZ + 1], [PCX + 10, 0.6, PCZ], e) }; } },
+    { t0: 34, t1: 42, mood: 'city', clock: true, cap: ['ALWAYS RUNNING', 'Leave it on and watch the town live', 'Commuters, deliveries, school runs and busy cafés'], cam(u) { const e = easeIO(u); return orbit(PCX, PCZ, lerp(175, 140, e), lerp(92, 70, e), lerp(0.55, 1.45, e), 0); } },
+    { t0: 42, t1: 48, mood: 'snow', snow: true, clock: true, cap: ['LIVE WEATHER', 'Snow on the clock', 'Your local weather, from drizzle and thunder to heavy snow'], cam(u) { const e = easeIO(u); return orbit(PCX, PCZ + 3, lerp(66, 56, e), lerp(42, 34, e), lerp(0.62, 0.12, e), 0); } },
+    { t0: 48, t1: 54, mood: 'plaza', clock: true, cap: ['SEASONAL EVENTS', 'Christmas, May Day, Halloween and more', 'Festivals through the year, and bunting every weekend'], cam(u) { const e = easeIO(u); return orbit(TREE.x, TREE.z, lerp(15, 11, e), lerp(7.5, 5.5, e), lerp(0.2, 1.15, e), 2.4); } },
+    { t0: 54, t1: 60, mood: 'party', ui: true, party: true, cap: ['SET AN ALARM', 'Wake up to a street party', 'The bandstand rises and the whole plaza dances'], cam(u) { const e = easeIO(u); return { p: L3([PCX + 7, 8.5, PCZ + 6], [PCX + 2, 6.2, PCZ + 1], e), t: L3([PCX, 1.6, PCZ - 9], [PCX, 1.8, PCZ - 10], e) }; } },
+    { t0: 60, t1: 71, mood: 'night', night: true, clock: true, cap: ['DAY AND NIGHT', 'Real sunlight for the real time', 'Lamplit evenings, and the clock never stops'], cam(u) { const e = easeIO(u); return orbit(PCX, PCZ + 4, lerp(185, 58, e), lerp(96, 38, e), lerp(-1.45, -0.18, e), 0); } },
+    { t0: 71, t1: 79, mood: 'end', card: true, clock: true, cam(u) { const e = easeIO(u); return { p: L3([PCX + 26, 44, PCZ + 46], [PCX + 230, 140, PCZ + 400], e), t: L3([PCX, 0, PCZ], [PCX, 30, PCZ - 60], e) }; } },
   ];
   shots.sort((a, b) => a.t0 - b.t0);
   const END = shots[shots.length - 1].t1;
@@ -104,6 +108,7 @@
     if (S.chase) { ref = null; sfx('siren', 0.7); }
     if (S.cab) { train = null; cabYaw = null; sfx('train', 0.8); }
     if (S.night && window.__jumpTime) window.__jumpTime(6.5 * 3600e3);
+    FX.holdClock(!!S.clock);
   }
 
   window.__cine = (dt) => {
@@ -111,8 +116,8 @@
     let si = shots.findIndex(s => T >= s.t0 && T < s.t1); if (si < 0) si = shots.length - 1;
     const S = shots[si], u = Math.min(1, (T - S.t0) / (S.t1 - S.t0));
     if (si !== lastShot) { enter(S, shots[lastShot]); lastShot = si; smoothP = null; }
-    if (S.mood === 'market' && u > 0.55 && !S._ice) { S._ice = 1; sfx('icecream', 0.5); }
-    if (S.mood === 'market' && T > S.t1 - 2.5 && !S._party) { S._party = 1; window.cityParty(true); }
+    if (S.mood === 'plaza' && T >= 48 && T > S.t1 - 2.5 && !S._party) { S._party = 1; FX.holdClock(false); window.cityParty(true); }
+    if (S.night && T - S.t0 > 4.5 && !S._snap) { S._snap = 1; snapClock(); }
     if (S.snow) FX.snowU.value = Math.min(0.9, 0.15 + u * 0.95);
     const target = S.chase ? chaseCam(dt) : S.cab ? cabCam(dt) : S.walk ? walkCam(u) : S.cam(u);
     if (target.k !== undefined && smoothP) { smoothP.lerp(v(target.p), target.k); smoothT.lerp(v(target.t), target.k); }

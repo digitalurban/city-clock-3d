@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2), PREVIEW = args.includes('--preview');
-const FPS = 30, SECONDS = Number(process.env.SECONDS || 106), W = 1920, H = 1080, DSF = PREVIEW || process.env.ONLY ? 1 : Number(process.env.DSF || 2);
+const FPS = 30, SECONDS = Number(process.env.SECONDS || 79), W = 1920, H = 1080, DSF = PREVIEW || process.env.ONLY ? 1 : Number(process.env.DSF || 2);
 const URL = process.env.URL || 'http://localhost:5180/';
 const START = new Date(2026, 11, 19, 11, 59, 30).getTime();  // a December Saturday: Christmas decorations, the market, and the clock strikes 12:00 at ~14 s
 const WARMUP = 16;                                             // seconds of simulation before filming starts
@@ -75,7 +75,7 @@ try {
   } else {
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(FRAMES, '%05d.jpg'),
       '-vf', `scale=${W}:${H}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(OUT, 'showcase-video.mp4')]);
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', '20', '-i', join(OUT, 'showcase-video.mp4'), '-frames:v', '1', '-q:v', '3', join(OUT, 'showcase-poster.jpg')]);
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', '26', '-i', join(OUT, 'showcase-video.mp4'), '-frames:v', '1', '-q:v', '3', join(OUT, 'showcase-poster.jpg')]);
     console.log('wrote media/showcase-video.mp4 (silent); run python3 tools/soundtrack.py to add the sound');
   }
 } finally { ws.close(); chrome.kill(); }

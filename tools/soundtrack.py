@@ -98,6 +98,7 @@ for s in shots:
     elif mood == 'party': bed = crowd(n, 1.3)
     elif mood == 'snow': bed = wind(n, 1.0) + crowd(n, 0.25)
     elif mood == 'street': bed = rumble(n, 1.0) + crowd(n, 0.35)
+    elif mood == 'city': bed = rumble(n, 0.55) + wind(n, 0.4) + birds(n, 0.45)
     elif mood == 'train': bed = chuffs(n) + rumble(n, 0.7)
     elif mood == 'walk': bed = crowd(n, 1.1) + steps(n) + birds(n, 0.6)
     elif mood == 'night': bed = crowd(n, 0.35) + quiet(n)
@@ -136,7 +137,7 @@ music = sys.argv[1] if len(sys.argv) > 1 else next(iter(sorted(glob.glob(os.path
 mix = out * 0.9
 if music and os.path.exists(music):
     m = decode(music)
-    if len(m) < N:
+    if N - len(m) > 2 * SR:   # more than a couple of seconds short: extend it (a shorter gap just ends under the fade)
         # Too short: replay a stretch from the middle so the track's own ending lands on the end card.
         # Splice where the film still has (track length - src) seconds to run; nudge src to the best
         # beat match by correlating the loudness envelopes either side of the join.
