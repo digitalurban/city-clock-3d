@@ -54,6 +54,9 @@ body.night .seg button.on{background:rgba(255,255,255,.14)}
 #alarmState{float:right;text-transform:none;letter-spacing:0;font-weight:650}
 #alarmPill{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;z-index:22;white-space:nowrap}
 #alarmPill:not(.hidden) ~ #pill{display:none}
+#walkPill{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;z-index:22;white-space:nowrap}
+#joy{position:fixed;left:24px;bottom:70px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.6);z-index:23;touch-action:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#joy i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(232,163,61,.9);box-shadow:0 4px 12px rgba(0,0,0,.25)}
 #drivePill{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;z-index:22;white-space:nowrap}
 #opts .menu{position:static;min-width:0;padding:0;margin-top:6px;box-shadow:none}
 .menuWrap{position:relative}
@@ -182,6 +185,8 @@ tr.sel td{background:var(--accent-soft)}
 </div>
 
 <div id="alarmPill" class="glass hidden"><span>⏰</span><span id="alarmText">Alarm</span><button class="tg" id="snoozeBtn">Snooze 9 min</button><button class="tg on" id="dismissBtn">Dismiss</button></div>
+<div id="walkPill" class="glass hidden"><span>🚶 Walking · drag to look</span><button class="tg on" id="walkExit">Exit</button></div>
+<div id="joy" class="hidden"><i></i></div>
 <div id="drivePill" class="glass hidden"><span id="driveText">Driver's view</span><button class="tg on" id="driveExit">Exit</button></div>
 <button id="gear" title="City options">⚙</button>
 <div id="opts" class="glass hidden">
@@ -189,6 +194,7 @@ tr.sel td{background:var(--accent-soft)}
   <div class="ol">Go to</div>
   <div class="seg" id="areas"></div>
   <div class="search"><input id="search" list="searchList" placeholder="Find a person, venue or train…" autocomplete="off"><datalist id="searchList"></datalist></div>
+  <div class="orow"><span>Walk the town</span><button class="tg on" id="walkBtn">🚶 Start</button></div>
   <div class="orow"><span>People clock</span><button class="tg" id="gatherBtn">Gather now</button></div>
   <div class="orow"><span>Lighting</span><button class="tg" id="dnBtn">◐ Auto</button></div>
   <div class="orow"><span>Stats panel</span><button class="tg" id="statsBtn">Off</button></div>
@@ -2403,7 +2409,7 @@ function updateEnvironment(dt) {
   scene.fog.color.copy(_c2);
   const dist = camera.position.distanceTo(controls.target);
   if (WB === 'fog') { scene.fog.near = dist * 0.35; scene.fog.far = dist * 1.45; } else if (WB === 'rain') { scene.fog.near = dist * 0.9; scene.fog.far = Math.min(dist * 3, 1400); } else { scene.fog.near = Math.min(dist * 1.25, 420); scene.fog.far = clamp(dist * 3, 650, 1150); }
-  if (driving && WB !== 'fog') { scene.fog.near = Math.max(scene.fog.near, 60); scene.fog.far = Math.max(scene.fog.far, 420); }
+  if ((driving || walking) && WB !== 'fog') { scene.fog.near = Math.max(scene.fog.near, 60); scene.fog.far = Math.max(scene.fog.far, 420); }
   M.bld.emissiveIntensity = n * 1.25 + (WB === 'rain' || WB === 'fog' ? 0.15 : 0);
   M.lampHead.emissiveIntensity = n * 2.2; M.glow.opacity = n * 0.6;
   TM.win.emissiveIntensity = n * 0.9; TM.lamp.emissiveIntensity = 0.3 + n * 2.6; boats.forEach(b => b.win.material.emissiveIntensity = n * 0.9);
@@ -2529,8 +2535,59 @@ function updateDriving(dt) {
   _dv.set(pose.x + fx * 30 - fz * sd, heightAt(pose.x, pose.z) + pose.h - 1.2, pose.z + fz * 30 + fx * sd); camera.lookAt(_dv);
   controls.target.set(pose.x + fx * 30, 0, pose.z + fz * 30);
 }
+// ---- walk mode: explore on foot at pedestrian eye height, starting in the plaza
+let walking = null;   // { x, z, yaw, pitch, bob }
+const walkKeys = {}, joy = { on: false, id: null, x0: 0, y0: 0, dx: 0, dy: 0 }, look = { id: null, x: 0, y: 0 };
+function walkBlocked(x, z) {
+  if (x < WORLD.x0 + 2 || x > WORLD.x1 - 2 || z < WORLD.z0 + 2 || z > WORLD.z1 - 2) return true;
+  if (blocked(x, z, 0.25)) return true;
+  for (const b of blocks) if (b.type !== 'park' && b.type !== 'wharf' && pip(b.ring, x, z)) return true;
+  return false;
+}
+function startWalking() {
+  if (driving) stopDriving(); fly = null; following = false; select(null, false);
+  walking = { x: PCX + 1.5, z: PCZ + 9.2, yaw: 0, pitch: -0.04, bob: 0 };
+  controls.enabled = false; camera.near = 0.05; camera.fov = 68; camera.updateProjectionMatrix();
+  $('walkPill').classList.remove('hidden'); $('opts').classList.add('hidden'); $('gear').classList.remove('on');
+  $('joy').classList.toggle('hidden', !matchMedia('(pointer: coarse)').matches);
+  pushAlert('🚶', 'Walk mode: WASD or arrow keys to walk, drag to look around, Shift to hurry');
+}
+function stopWalking() {
+  if (!walking) return; const w = walking; walking = null;
+  camera.near = 1.5; camera.fov = 35; camera.updateProjectionMatrix(); controls.enabled = true;
+  controls.target.set(w.x, 0, w.z); camera.position.set(w.x + 16, 28, w.z + 32);
+  $('walkPill').classList.add('hidden'); $('joy').classList.add('hidden');
+}
+function updateWalking(dt) {
+  const w = walking;
+  let f = (walkKeys.KeyW || walkKeys.ArrowUp ? 1 : 0) - (walkKeys.KeyS || walkKeys.ArrowDown ? 1 : 0);
+  let r = (walkKeys.KeyD ? 1 : 0) - (walkKeys.KeyA ? 1 : 0);
+  w.yaw += ((walkKeys.ArrowLeft ? 1 : 0) - (walkKeys.ArrowRight ? 1 : 0)) * 1.8 * dt;
+  if (joy.on) { f -= joy.dy / 50; r += joy.dx / 50; }
+  const mag = Math.hypot(f, r); if (mag > 1) { f /= mag; r /= mag; }
+  const sp = (walkKeys.ShiftLeft || walkKeys.ShiftRight ? 4.6 : 2.2) * dt;
+  const fx = -Math.sin(w.yaw), fz = -Math.cos(w.yaw), rx = Math.cos(w.yaw), rz = -Math.sin(w.yaw);
+  const mx = (fx * f + rx * r) * sp, mz = (fz * f + rz * r) * sp;
+  if (!walkBlocked(w.x + mx, w.z + mz)) { w.x += mx; w.z += mz; }        // slide along walls
+  else if (!walkBlocked(w.x + mx, w.z)) w.x += mx; else if (!walkBlocked(w.x, w.z + mz)) w.z += mz;
+  const moving = Math.hypot(mx, mz) > 1e-4; if (moving) w.bob += sp * 7;
+  camera.position.set(w.x, heightAt(w.x, w.z) + 0.78 + (moving ? Math.sin(w.bob) * 0.025 : 0), w.z);
+  camera.rotation.set(w.pitch, w.yaw, 0, 'YXZ');
+  controls.target.set(w.x + fx * 20, 0, w.z + fz * 20);
+}
+addEventListener('keydown', e => { if (walking && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { walkKeys[e.code] = true; if (e.code.startsWith('Arrow')) e.preventDefault(); } });
+addEventListener('keyup', e => { walkKeys[e.code] = false; });
+addEventListener('blur', () => { for (const k in walkKeys) walkKeys[k] = false; });
+canvas.addEventListener('pointerdown', e => { if (!walking || look.id != null) return; look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; });
+addEventListener('pointermove', e => {
+  if (!walking || e.pointerId !== look.id) return;
+  walking.yaw -= (e.clientX - look.x) * 0.005; walking.pitch = clamp(walking.pitch - (e.clientY - look.y) * 0.004, -1.1, 0.9);
+  look.x = e.clientX; look.y = e.clientY;
+});
+addEventListener('pointerup', e => { if (e.pointerId === look.id) look.id = null; });
 function updateCamera(dt) {
   if (window.__cine) { window.__cine(dt); return; }   // optional scripted camera (used to film the showcase)
+  if (walking) { updateWalking(dt); return; }
   if (driving) { updateDriving(dt); return; }
   if (fly) {
     fly.t += dt / fly.dur; const e = smooth(Math.min(1, fly.t));
@@ -2725,7 +2782,12 @@ $('tableBtn').onclick = () => setPanel('table', !prefs.table);
 $('gear').onclick = e => { e.stopPropagation(); const o = $('opts').classList.toggle('hidden'); $('gear').classList.toggle('on', !o); };
 $('opts').addEventListener('click', e => { if (!e.target.closest('#alertBtn')) closeMenus(); e.stopPropagation(); });
 $('driveExit').onclick = stopDriving;
-addEventListener('keydown', e => { if (e.key === 'Escape' && driving) { stopDriving(); return; } if (e.key === 'Escape') { $('opts').classList.add('hidden'); $('gear').classList.remove('on'); } });
+$('walkBtn').onclick = startWalking; $('walkExit').onclick = stopWalking;
+$('joy').addEventListener('pointerdown', e => { e.stopPropagation(); joy.on = true; joy.id = e.pointerId; const r = $('joy').getBoundingClientRect(); joy.x0 = r.left + r.width / 2; joy.y0 = r.top + r.height / 2; $('joy').setPointerCapture(e.pointerId); });
+$('joy').addEventListener('pointermove', e => { if (!joy.on || e.pointerId !== joy.id) return; let dx = e.clientX - joy.x0, dy = e.clientY - joy.y0; const m = Math.hypot(dx, dy); if (m > 50) { dx *= 50 / m; dy *= 50 / m; } joy.dx = dx; joy.dy = dy; $('joy').firstChild.style.transform = `translate(${dx}px,${dy}px)`; });
+const joyEnd = e => { if (e.pointerId !== joy.id) return; joy.on = false; joy.dx = joy.dy = 0; $('joy').firstChild.style.transform = ''; };
+$('joy').addEventListener('pointerup', joyEnd); $('joy').addEventListener('pointercancel', joyEnd);
+addEventListener('keydown', e => { if (e.key === 'Escape' && walking) { stopWalking(); return; } if (e.key === 'Escape' && driving) { stopDriving(); return; } if (e.key === 'Escape') { $('opts').classList.add('hidden'); $('gear').classList.remove('on'); } });
 // hold clock
 function updateHoldBtn() { $('holdBtn').textContent = clockHold ? 'Release' : 'Show now'; $('holdBtn').classList.toggle('on', clockHold); $('gatherBtn').textContent = clockHold ? 'Release' : 'Gather now'; $('gatherBtn').classList.toggle('on', clockHold); }
 $('gatherBtn').onclick = () => $('holdBtn').click();
@@ -2882,7 +2944,7 @@ function frame() {
   updateTime();
   updateEnvironment(dt);
   updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateStage(dt); updateSmoke(dt); updateWeatherFx(dt);
-  updateCamera(dt); if (!driving) controls.update();
+  updateCamera(dt); if (!driving && !walking) controls.update();
   renderPeds(); renderSignals(); updateSelectionFx(simT);
   uiT += dt; slowT += dt;
   if (uiT > 0.25) {
