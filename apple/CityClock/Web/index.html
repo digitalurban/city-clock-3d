@@ -217,7 +217,7 @@ tr.sel td{background:var(--accent-soft)}
   <div class="orow"><span>Clock banner</span><button class="tg" id="bannerBtn">Off</button></div>
   <div class="orow"><span>Stats panel</span><button class="tg" id="statsBtn">Off</button></div>
   <div class="orow"><span>City table</span><button class="tg" id="tableBtn">Off</button></div>
-  <div class="orow"><span>Sound</span><button class="tg" id="soundBtn">🔇 Off</button></div>
+  <div class="orow"><span>City sounds</span><button class="tg" id="soundBtn">🔇 Off</button></div>
   <div class="orow col"><span>Traffic <b id="trafficV">100%</b></span><input type="range" id="trafficR" min="25" max="200" step="5" value="100"></div>
   <div class="orow col"><span>People <b id="peopleV">100%</b></span><input type="range" id="peopleR" min="30" max="100" step="5" value="100"></div>
   <div class="ol" style="margin-top:12px">Location (Open-Meteo)</div>
@@ -3218,6 +3218,7 @@ function audioInit() {
   for (const [k, url] of Object.entries(SFX)) fetch(url).then(r => r.arrayBuffer()).then(b => AUD.ctx.decodeAudioData(b)).then(d => { AUD.bufs[k] = d; }).catch(() => {});
 }
 addEventListener('pointerdown', audioInit, { capture: true });
+if (prefs.alarm) audioInit();
 function playBuf(k, vol, loop) {
   if (!AUD.ctx || !AUD.bufs[k]) return null;
   const src = AUD.ctx.createBufferSource(), g = AUD.ctx.createGain(); src.buffer = AUD.bufs[k]; src.loop = !!loop; g.gain.value = vol;
@@ -3258,15 +3259,23 @@ $('locBtn').onclick = setLocation; $('locIn').addEventListener('keydown', e => {
 
 // ---- alarm: the whole plaza dances to a live band until you snooze or dismiss
 let alarmFiredKey = '', snoozeUntil = 0;
-function renderAlarm() { $('alarmState').textContent = prefs.alarm ? `Set for ${prefs.alarm}` : 'Off'; $('alarmBtn').textContent = prefs.alarm ? 'Clear' : 'Set'; if (prefs.alarm) $('alarmIn').value = prefs.alarm; }
+function renderAlarm() { $('alarmState').textContent = prefs.alarm ? `🔔 ${prefs.alarm}` : 'Off'; $('alarmBtn').textContent = prefs.alarm ? 'Clear' : 'Set'; if (prefs.alarm) $('alarmIn').value = prefs.alarm; }
 $('alarmBtn').onclick = () => {
-  if (prefs.alarm) { prefs.alarm = null; snoozeUntil = 0; } else { if (!$('alarmIn').value) return; prefs.alarm = $('alarmIn').value; pushAlert('⏰', `Alarm set for ${prefs.alarm}`); }
+  if (prefs.alarm) { prefs.alarm = null; snoozeUntil = 0; }
+  else {
+    if (!$('alarmIn').value) return; prefs.alarm = $('alarmIn').value;
+    // the alarm always rings; the background city sounds go quiet so the night stays peaceful
+    if (AUD.on) { AUD.on = false; prefs.sound = false; renderSound(); }
+    pushAlert('⏰', `Alarm set for ${prefs.alarm} · alarm sound on, city sounds off`);
+  }
   audioInit(); savePrefs(); renderAlarm();
 };
 function startParty(why) {
   if (party) return; party = true; clockHold = false; updateHoldBtn();
   if (curArea !== 'plaza') flyArea('plaza');
-  AUD.alarm = playBuf('alarm', 0.9, true);
+  audioInit();
+  const ring = (n = 0) => { if (!party || AUD.alarm) return; AUD.alarm = playBuf('alarm', 0.9, true); if (!AUD.alarm && n < 40) setTimeout(() => ring(n + 1), 250); };
+  ring();
   $('alarmText').textContent = why; $('alarmPill').classList.remove('hidden');
   pushAlert('🎸', `${why} — the band is on and the whole plaza is dancing`);
 }
