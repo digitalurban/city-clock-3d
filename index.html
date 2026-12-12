@@ -44,6 +44,16 @@ body.night .seg button.on{background:rgba(255,255,255,.14)}
 .orow{display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:600;margin-top:10px}
 .tg{min-width:70px;height:28px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-size:12px;font-weight:700;cursor:pointer;padding:0 10px;display:inline-flex;align-items:center;justify-content:center}
 .tg.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#opts .orow.col{flex-direction:column;align-items:stretch;gap:4px}
+#opts .orow.col span{display:flex;justify-content:space-between}
+#opts .orow.col b{font-variant-numeric:tabular-nums;color:var(--mute);font-weight:650}
+#opts input[type=range]{width:100%;accent-color:var(--accent)}
+.frow{display:flex;gap:6px}
+.frow input{flex:1;min-width:0;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--chip);padding:0 9px;font:inherit;font-size:13px;color:var(--ink);outline:none}
+.frow input:focus{border-color:var(--accent)}
+#alarmState{float:right;text-transform:none;letter-spacing:0;font-weight:650}
+#alarmPill{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;z-index:22;white-space:nowrap}
+#alarmPill:not(.hidden) ~ #pill{display:none}
 #opts .menu{position:static;min-width:0;padding:0;margin-top:6px;box-shadow:none}
 .menuWrap{position:relative}
 .menu{position:absolute;top:42px;left:0;min-width:220px;padding:6px;display:none;z-index:30}
@@ -170,6 +180,7 @@ tr.sel td{background:var(--accent-soft)}
   <div id="tbody"></div>
 </div>
 
+<div id="alarmPill" class="glass hidden"><span>⏰</span><span id="alarmText">Alarm</span><button class="tg" id="snoozeBtn">Snooze 9 min</button><button class="tg on" id="dismissBtn">Dismiss</button></div>
 <button id="gear" title="City options">⚙</button>
 <div id="opts" class="glass hidden">
   <div class="oh"><span>City Options</span><span class="tag">3D</span></div>
@@ -180,6 +191,13 @@ tr.sel td{background:var(--accent-soft)}
   <div class="orow"><span>Lighting</span><button class="tg" id="dnBtn">◐ Auto</button></div>
   <div class="orow"><span>Stats panel</span><button class="tg" id="statsBtn">Off</button></div>
   <div class="orow"><span>City table</span><button class="tg" id="tableBtn">Off</button></div>
+  <div class="orow"><span>Sound</span><button class="tg" id="soundBtn">🔇 Off</button></div>
+  <div class="orow col"><span>Traffic <b id="trafficV">100%</b></span><input type="range" id="trafficR" min="25" max="200" step="5" value="100"></div>
+  <div class="orow col"><span>People <b id="peopleV">100%</b></span><input type="range" id="peopleR" min="30" max="100" step="5" value="100"></div>
+  <div class="ol" style="margin-top:12px">Location (Open-Meteo)</div>
+  <div class="frow"><input id="locIn" placeholder="e.g. Manchester" autocomplete="off"><button class="tg on" id="locBtn">Set</button></div>
+  <div class="ol" style="margin-top:12px">Alarm <span id="alarmState">Off</span></div>
+  <div class="frow"><input id="alarmIn" type="time"><button class="tg on" id="alarmBtn">Set</button></div>
   <div class="orow"><span>Alerts</span><div class="menuWrap"><button class="tg" id="alertBtn">🔔 Show<span id="badge"></span></button></div></div>
   <div class="menu" id="alertMenu"></div>
 </div>
@@ -249,7 +267,8 @@ const STATIONS = [
   mkStation('north', 'Northgate', 'x', -HR - 7.2, 1, PCX, 22),
   mkStation('wharf', 'Wharf Road', 'z', COLS * CELL + HR + 7.2, -1, PCZ, 22),
 ];
-const LAT = 51.5072, LON = -0.1276;                         // London, for sun + weather
+const SAVED_LOC = (() => { try { return (JSON.parse(localStorage.getItem('cc3d-ui')) || {}).loc || null; } catch (e) { return null; } })();
+let LAT = SAVED_LOC ? SAVED_LOC.lat : 51.5072, LON = SAVED_LOC ? SAVED_LOC.lon : -0.1276;   // sun + weather location (London unless set in City Options)
 const ACCENT = '#E8A33D';
 const UNIT_M = 2.5;                                         // 1 world unit ≈ 2.5 m
 
@@ -1276,11 +1295,24 @@ function slotPos(i) {
   const seg = Math.floor(i / 5), k = i % 5, d = Math.floor(seg / 7), s = seg % 7, [u0, v0, u1, v1] = SEGS[s], t = (k + 0.5) / 5;
   return { x: DX[d] + (u0 + (u1 - u0) * t) * DW, z: DZ + (v0 + (v1 - v0) * t) * DH, d, s };
 }
+const STAGE_Z = PLAZA.z0 + 10.5;   // between The Local and Market, clear of their seating
+let danceSlots = null;
+function danceSlot(i) {
+  if (!danceSlots) {   // a dance floor in front of the stage, skipping the fountains
+    danceSlots = [];
+    for (let row = 0; row < 8 && danceSlots.length < NCLOCK; row++) for (let col = 0; col < 28; col++) {
+      const x = PCX + (col - 13.5) * 1.15 + (R() - 0.5) * 0.35, z = STAGE_Z + 4 + row * 1.1 + (R() - 0.5) * 0.3;
+      if (!blocked(x, z, 0.6)) danceSlots.push({ x, z });
+    }
+    danceSlots.sort((a, b) => Math.hypot(a.x - PCX, a.z - STAGE_Z) - Math.hypot(b.x - PCX, b.z - STAGE_Z));
+  }
+  return danceSlots[i % danceSlots.length];
+}
 const inBox = (x, z, b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;
 
 const peds = [];
 const crossOcc = Object.create(null);
-let clockOn = false, clockHold = false, clockStr = '0000';
+let clockOn = false, clockHold = false, clockStr = '0000', party = false;
 for (let i = 0; i < NCLOCK + NCIT; i++) {
   const p = {
     id: i, name: `${pick(FIRST, R)} ${pick(LAST, R)}`, kind: i < NCLOCK ? 'clock' : 'citizen',
@@ -1290,7 +1322,7 @@ for (let i = 0; i < NCLOCK + NCIT; i++) {
     waitT: 0, crossing: null, ox: 0, oz: 0, lane: (R() - 0.5) * 0.5, walkPh: R() * 6, moving: false, hidden: false, thinkT: R() * 2, cst: null,
     hadCoffee: false, coffeeUntil: 0, due: false, at: null, speedHist: [],
   };
-  if (p.kind === 'clock') { p.slot = slotPos(i); p.role = 'Plaza regular'; }
+  if (p.kind === 'clock') { p.slot = slotPos(i); p.dslot = danceSlot(i); p.role = 'Plaza regular'; }
   else {
     p.home = R() < 0.38 ? 'station' : pick(homes, R); p.work = pick(workplaces, R);
     if (p.home === 'station') { const w = pnodes[p.work.node]; p.station = STATIONS.reduce((b, st) => Math.hypot(st.door.x - w.x, st.door.z - w.z) < Math.hypot(b.door.x - w.x, b.door.z - w.z) ? st : b); }
@@ -1473,6 +1505,7 @@ function arrive(p) {
       p.state = 'away'; p.hidden = true; p.due = false; stats.riders++; T.load++; break;
     }
     case 'slot': p.state = 'stand'; p.cst = 'stand'; p.heading = -Math.PI / 2; break;
+    case 'dance': p.state = 'stand'; p.cst = 'dance'; p.heading = Math.PI / 2; break;
     case 'wander': case 'wanderOut': p.idleT = 2 + R() * 7; break;
   }
 }
@@ -1494,13 +1527,14 @@ function updatePeds(dt) {
   const secs = nowD.getSeconds();
   const newStr = pad(nowD.getHours()) + pad(nowD.getMinutes());
   const wasOn = clockOn;
-  clockOn = clockHold || secs < 25;
+  clockOn = !party && (clockHold || secs < 25);
   if (newStr !== clockStr || clockOn !== wasOn) {
     clockStr = newStr;
     for (let i = 0; i < NCLOCK; i++) { const p = peds[i]; p.slotLit = !!DIGITS[+clockStr[p.slot.d]][p.slot.s]; }
     if (clockOn && !wasOn) { stats.clocks++; if (nowD.getMinutes() % 15 === 0 || stats.clocks === 1) pushAlert('🕐', `The people clock shows ${clockStr.slice(0, 2)}:${clockStr.slice(2)}`); }
   }
   for (const p of peds) {
+    if (p.off) continue;
     if (p.kind === 'clock') updateClockPed(p, dt); else updateCitizen(p, dt);
     if (p.state === 'walk') followPath(p, dt); else p.moving = false;
   }
@@ -1559,6 +1593,11 @@ function followPath(p, dt) {
   p.steps += step / 0.35; p.walkPh += step * 9;
 }
 function updateClockPed(p, dt) {
+  if (party) {   // alarm: every plaza regular heads to the dance floor in front of the bandstand
+    if (p.state === 'sit') standUp(p);
+    if (p.cst !== 'dance' && p.cst !== 'dgo') { p.cst = 'dgo'; setPath(p, [{ x: p.dslot.x, z: p.dslot.z, free: plazaRect }], 'dance', 2.4 + R() * 0.8); }
+    return;
+  }
   if (clockOn && p.slotLit) {
     if (p.state === 'sit') standUp(p);
     if (p.cst !== 'stand' && p.cst !== 'go') { p.cst = 'go'; setPath(p, [{ x: p.slot.x, z: p.slot.z, free: plazaRect }], 'slot', 2.6 + R() * 0.8); }
@@ -1585,7 +1624,8 @@ function updateCitizen(p, dt) {
 }
 
 /* ===================================================================== CARS */
-const MAX_CARS = 150;
+const MAX_CARS = 240;
+let trafficK = 1, peopleK = 1;   // City Options sliders
 const CAR_TYPES = {
   car: { len: 1.7, w: 0.86, h: 0.42, cab: [0.9, 0.34, -0.1, 0.92] },
   taxi: { len: 1.75, w: 0.86, h: 0.42, cab: [0.92, 0.34, -0.08, 0.92], color: '#F2C230' },
@@ -1619,7 +1659,7 @@ function carTarget() {
   const h = nowHour; let n;
   if (h < 5) n = 30; else if (h < 7) n = 55; else if (h < 9.5) n = 125; else if (h < 16) n = 95; else if (h < 19) n = 120; else if (h < 22) n = 75; else n = 42;
   if (isWeekend) n = Math.round(n * 0.8); if (isMobile) n = Math.round(n * 0.75);
-  return Math.min(MAX_CARS, n);
+  return Math.min(MAX_CARS, Math.round(n * trafficK));
 }
 function spawnCar(car, atBoundary) {
   for (let tries = 0; tries < 30; tries++) {
@@ -1851,6 +1891,7 @@ function updateTrains(dt) {
         if (T.doors && T.t < 2) closeDoors(T);
         if (T.t <= 0) {
           T.state = 'run'; T.last = T.at; T.at = null; T.depT = 8; T.puffAcc = 1.5;
+          if (window.playSfx) { const d = Math.hypot(T.cars[0].x - controls.target.x, T.cars[0].z - controls.target.z); if (d < 120) playSfx('train', 0.7 * (1 - d / 120)); }
           for (const p of peds) if (p.state === 'walk' && p.onArrive === 'board' && p.boardT === T) { p.state = 'platform'; p.path = null; p.plat = T.last; p.boardT = null; }
         }
       } else {
@@ -2103,6 +2144,50 @@ for (let i = 0; i < 16; i++) {
   const sc = 0.8 + R() * 0.7; m.scale.set(sc, sc, sc);
   clouds.push({ m, gx: R() * 380 - 60, gz: R() * 240 - 40, y: 48 + R() * 16, sp: 1.2 + R() * 0.8, rank: i });
 }
+// ---- alarm bandstand: a little stage with a five-piece band and floating music notes
+const stage = new THREE.Group(); stage.position.set(PCX, 0.22, STAGE_Z); stage.visible = false; scene.add(stage);
+const band = [];
+{
+  const add = (geo, color, x, y, z, parent = stage) => { const m = new THREE.Mesh(geo, clay({ color })); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
+  add(new THREE.BoxGeometry(9.6, 0.5, 4.6), '#8a6446', 0, 0.25, 0);                 // deck
+  add(new THREE.BoxGeometry(9.8, 0.12, 4.8), '#E8A33D', 0, 0.52, 0);               // trim
+  for (const x of [-4.6, 4.6]) add(new THREE.CylinderGeometry(0.14, 0.14, 4, 8), '#3d3f42', x, 2.5, -2);
+  add(new THREE.BoxGeometry(10, 0.35, 2.2), '#c94f3d', 0, 4.5, -1.2);              // canopy
+  for (let i = 0; i < 5; i++) add(new THREE.BoxGeometry(0.9, 0.36, 2.21), i % 2 ? '#f4f1ea' : '#c94f3d', -4 + i * 2, 4.5, -1.2);
+  add(new THREE.BoxGeometry(9.6, 3.6, 0.15), '#2c2f36', 0, 2.3, -2.2);              // backdrop
+  for (const x of [-4.1, 4.1]) add(new THREE.BoxGeometry(0.9, 1.3, 0.8), '#222326', x, 1.2, -1.6);   // speakers
+  const players = [
+    { x: 0, z: 0.9, col: '#d64f8a', inst: 'mic' }, { x: -2.3, z: 0.3, col: '#3f7fd0', inst: 'guitar' }, { x: 2.3, z: 0.3, col: '#46a35d', inst: 'bass' },
+    { x: -1, z: -1.2, col: '#e0a23a', inst: 'drums' }, { x: 2.6, z: -1.1, col: '#8b5bc7', inst: 'keys' },
+  ];
+  for (const pl of players) {
+    const g = new THREE.Group(); g.position.set(pl.x, 0.58, pl.z); stage.add(g);
+    add(new THREE.CylinderGeometry(0.2, 0.28, 0.75, 8), pl.col, 0, 0.38, 0, g);
+    add(new THREE.IcosahedronGeometry(0.2, 1), '#e8c39e', 0, 0.97, 0, g);
+    if (pl.inst === 'mic') { add(new THREE.CylinderGeometry(0.02, 0.02, 1, 5), '#222', 0, 0.5, 0.42); add(new THREE.IcosahedronGeometry(0.06, 0), '#222', 0, 1.02, 0.42, g); }
+    if (pl.inst === 'guitar' || pl.inst === 'bass') { const b = add(new THREE.BoxGeometry(pl.inst === 'bass' ? 0.95 : 0.8, 0.28, 0.08), pl.inst === 'bass' ? '#3a2a20' : '#b5562f', 0.05, 0.45, 0.26, g); b.rotation.z = 0.45; }
+    if (pl.inst === 'drums') { add(new THREE.CylinderGeometry(0.35, 0.35, 0.4, 12), '#f4f1ea', 0, 0.2, 0.5, g); for (const dx of [-0.55, 0.55]) add(new THREE.CylinderGeometry(0.22, 0.22, 0.18, 10), '#c0392b', dx, 0.55, 0.45, g); add(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 12), '#d4b04c', 0.75, 0.95, 0.2, g); }
+    if (pl.inst === 'keys') { add(new THREE.BoxGeometry(1.1, 0.08, 0.35), '#111', 0, 0.62, 0.45, g); add(new THREE.BoxGeometry(1.05, 0.02, 0.18), '#f4f1ea', 0, 0.67, 0.52, g); for (const dx of [-0.45, 0.45]) add(new THREE.CylinderGeometry(0.03, 0.03, 0.6, 5), '#333', dx, 0.3, 0.45, g); }
+    g.rotation.y = 0; band.push({ g, ph: R() * 6, inst: pl.inst });
+  }
+}
+const noteTex = ['♪', '♫', '♬'].map(ch => canvasTex(64, 64, (g) => { g.fillStyle = '#ffffff'; g.font = 'bold 50px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 32, 34); }));
+const notes = Array.from({ length: 14 }, (_, i) => {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteTex[i % 3], color: ['#E8A33D', '#d64f8a', '#3f7fd0', '#46a35d'][i % 4], transparent: true, depthWrite: false }));
+  sp.scale.set(0.8, 0.8, 0.8); stage.add(sp); return { sp, t: i / 14 * 3, x: 0 };
+});
+let stageK = 0;
+function updateStage(dt) {
+  stageK = clamp(stageK + (party ? dt : -dt) * 1.5, 0, 1);
+  stage.visible = stageK > 0; if (!stage.visible) return;
+  const e = stageK * stageK * (3 - 2 * stageK); stage.scale.set(1, e, 1);
+  for (const b of band) { const beat = simT * 7.5 + b.ph; b.g.position.y = 0.58 + Math.abs(Math.sin(beat)) * (b.inst === 'drums' ? 0.05 : 0.12); b.g.rotation.y = Math.sin(simT * 1.7 + b.ph) * 0.35; }
+  for (const n of notes) {
+    n.t += dt; if (n.t > 3) { n.t = 0; n.x = (R() - 0.5) * 8; }
+    n.sp.position.set(n.x + Math.sin(n.t * 2 + n.x) * 0.5, 1.4 + n.t * 1.3, 0.8); n.sp.material.opacity = Math.sin(Math.min(1, n.t / 3) * Math.PI) * e;
+  }
+}
+
 // rain, snow and hail particles — each fades in and out on its own so weather changes cross-fade
 const NRAIN = isMobile ? 1600 : 3200;
 const rainGeo = new THREE.BufferGeometry(), rainPos = new Float32Array(NRAIN * 6);
@@ -2300,10 +2385,12 @@ function renderPeds() {
   const umb = WB === 'rain' || WB === 'snow';
   for (let i = 0; i < peds.length; i++) {
     const p = peds[i];
-    if (p.hidden) { pedBody.setMatrixAt(i, HIDE); pedHead.setMatrixAt(i, HIDE); pedUmb.setMatrixAt(i, HIDE); continue; }
+    if (p.hidden || p.off) { pedBody.setMatrixAt(i, HIDE); pedHead.setMatrixAt(i, HIDE); pedUmb.setMatrixAt(i, HIDE); continue; }
     let y = heightAt(p.x, p.z);
     if (p.state === 'sit') y -= 0.12; else if (p.moving) y += Math.abs(Math.sin(p.walkPh)) * 0.06;
-    _q.setFromAxisAngle(_Y, p.heading); _v.set(p.x + p.ox, y, p.z + p.oz); _s.set(1, p.state === 'sit' ? 0.82 : 1, 1); _m4.compose(_v, _q, _s);
+    let hd = p.heading;
+    if (p.cst === 'dance' && p.state === 'stand') { const b = simT * 7.5 + p.id * 1.7; y += Math.abs(Math.sin(b)) * 0.2; hd += Math.sin(simT * 2.6 + p.id) * 0.7; }
+    _q.setFromAxisAngle(_Y, hd); _v.set(p.x + p.ox, y, p.z + p.oz); _s.set(1, p.state === 'sit' ? 0.82 : 1, 1); _m4.compose(_v, _q, _s);
     p.y = y;
     pedBody.setMatrixAt(i, _m4); pedHead.setMatrixAt(i, _m4);
     pedUmb.setMatrixAt(i, umb && p.state !== 'sit' && !(p.free && p.free.type === 'station') ? _m4 : HIDE);
@@ -2399,7 +2486,9 @@ let down = null;
 canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, b: e.button, moved: false }; });
 canvas.addEventListener('pointermove', e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { if (!down.moved && following) following = false; down.moved = true; fly = null; } });
 canvas.addEventListener('pointerup', e => { if (down && !down.moved && down.b === 0) pickAt(e.clientX, e.clientY); down = null; });
-canvas.addEventListener('dblclick', () => { clockHold = true; updateHoldBtn(); setTimeout(() => { clockHold = false; updateHoldBtn(); }, 20000); });
+function showTimeNow() { clockHold = true; updateHoldBtn(); setTimeout(() => { clockHold = false; updateHoldBtn(); }, 20000); }
+canvas.addEventListener('dblclick', showTimeNow);
+{ let lastTap = 0, lx = 0, ly = 0; canvas.addEventListener('touchend', e => { if (e.touches.length || e.changedTouches.length !== 1) return; const t = e.changedTouches[0], now = performance.now(); if (now - lastTap < 320 && Math.hypot(t.clientX - lx, t.clientY - ly) < 30) { showTimeNow(); lastTap = 0; } else { lastTap = now; lx = t.clientX; ly = t.clientY; } }); }
 function pickAt(cx, cy) {
   let best = null, bd = 22 * 22;
   const test = (x, y, z, obj) => { _v.set(x, y, z).project(camera); if (_v.z > 1) return; const sx = (_v.x + 1) / 2 * innerWidth, sy = (1 - _v.y) / 2 * innerHeight, d = (sx - cx) ** 2 + (sy - cy) ** 2; if (d < bd) { bd = d; best = obj; } };
@@ -2456,7 +2545,7 @@ function wmoToMode(k) {
   if (k === 75 || k === 86) return 'heavysnow'; if (k <= 77 || k === 85) return 'snow';
   if (k === 95) return 'thunder'; return 'hail';
 }
-let placeName = 'London';
+let placeName = SAVED_LOC ? SAVED_LOC.name : 'London';
 async function fetchWeather() {
   try {
     const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=weather_code,temperature_2m,wind_speed_10m,wind_direction_10m`);
@@ -2480,6 +2569,81 @@ function setPanel(key, on) {
 }
 setPanel('stats', !!prefs.stats); setPanel('table', !!prefs.table);
 $('statsBtn').onclick = () => setPanel('stats', !prefs.stats);
+function savePrefs() { try { localStorage.setItem('cc3d-ui', JSON.stringify(prefs)); } catch (e) {} }
+
+// ---- sound (Web Audio, unlocked on the first tap so it works on iOS Safari)
+const AUD = { ctx: null, on: !!prefs.sound, bufs: {}, alarm: null };
+const SFX = { train: 'sfx/sfx-train.mp3', siren: 'sfx/sfx-siren.mp3', thunder: 'sfx/sfx-thunder.mp3', icecream: 'sfx/sfx-icecream.mp3', alarm: 'sfx/alarm.mp3' };
+function audioInit() {
+  if (AUD.ctx) { if (AUD.ctx.state === 'suspended') AUD.ctx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; AUD.ctx = new AC();
+  for (const [k, url] of Object.entries(SFX)) fetch(url).then(r => r.arrayBuffer()).then(b => AUD.ctx.decodeAudioData(b)).then(d => { AUD.bufs[k] = d; }).catch(() => {});
+}
+addEventListener('pointerdown', audioInit, { capture: true });
+function playBuf(k, vol, loop) {
+  if (!AUD.ctx || !AUD.bufs[k]) return null;
+  const src = AUD.ctx.createBufferSource(), g = AUD.ctx.createGain(); src.buffer = AUD.bufs[k]; src.loop = !!loop; g.gain.value = vol;
+  src.connect(g).connect(AUD.ctx.destination); src.start(); return src;
+}
+window.playSfx = (k, vol = 1) => AUD.on ? playBuf(k, vol, false) : null;
+function renderSound() { $('soundBtn').textContent = AUD.on ? '🔊 On' : '🔇 Off'; $('soundBtn').classList.toggle('on', AUD.on); }
+$('soundBtn').onclick = () => { AUD.on = !AUD.on; prefs.sound = AUD.on; savePrefs(); audioInit(); renderSound(); };
+renderSound();
+
+// ---- traffic and people sliders
+function applyPeople() {
+  const keep = Math.round(NCIT * peopleK);
+  for (let i = NCLOCK; i < peds.length; i++) peds[i].off = (i - NCLOCK) >= keep;
+}
+$('trafficR').oninput = e => { trafficK = e.target.value / 100; $('trafficV').textContent = e.target.value + '%'; prefs.traffic = +e.target.value; savePrefs(); };
+$('peopleR').oninput = e => { peopleK = e.target.value / 100; $('peopleV').textContent = e.target.value + '%'; prefs.people = +e.target.value; savePrefs(); applyPeople(); };
+if (prefs.traffic) { $('trafficR').value = prefs.traffic; $('trafficR').oninput({ target: $('trafficR') }); }
+if (prefs.people) { $('peopleR').value = prefs.people; $('peopleR').oninput({ target: $('peopleR') }); }
+
+// ---- location: Open-Meteo geocoding sets the live weather and the sun's path
+$('locIn').placeholder = placeName === 'London' ? 'e.g. Manchester' : placeName;
+async function setLocation() {
+  const q = $('locIn').value.trim(); if (!q) return;
+  $('locBtn').textContent = '…';
+  try {
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1`);
+    const g = (await r.json()).results?.[0];
+    if (!g) { pushAlert('📍', `Couldn't find “${q}”`); }
+    else {
+      LAT = g.latitude; LON = g.longitude; placeName = g.name; prefs.loc = { lat: LAT, lon: LON, name: placeName }; savePrefs();
+      $('locIn').value = ''; $('locIn').placeholder = placeName; weather.live = true; fetchWeather(); pushAlert('📍', `Weather and sunlight now follow ${g.name}${g.country ? ', ' + g.country : ''}`);
+    }
+  } catch (e) { pushAlert('📍', 'Location lookup failed (offline?)'); }
+  $('locBtn').textContent = 'Set';
+}
+$('locBtn').onclick = setLocation; $('locIn').addEventListener('keydown', e => { if (e.key === 'Enter') setLocation(); });
+
+// ---- alarm: the whole plaza dances to a live band until you snooze or dismiss
+let alarmFiredKey = '', snoozeUntil = 0;
+function renderAlarm() { $('alarmState').textContent = prefs.alarm ? `Set for ${prefs.alarm}` : 'Off'; $('alarmBtn').textContent = prefs.alarm ? 'Clear' : 'Set'; if (prefs.alarm) $('alarmIn').value = prefs.alarm; }
+$('alarmBtn').onclick = () => {
+  if (prefs.alarm) { prefs.alarm = null; snoozeUntil = 0; } else { if (!$('alarmIn').value) return; prefs.alarm = $('alarmIn').value; pushAlert('⏰', `Alarm set for ${prefs.alarm}`); }
+  audioInit(); savePrefs(); renderAlarm();
+};
+function startParty(why) {
+  if (party) return; party = true; clockHold = false; updateHoldBtn();
+  if (curArea !== 'plaza') flyArea('plaza');
+  AUD.alarm = playBuf('alarm', 0.9, true);
+  $('alarmText').textContent = why; $('alarmPill').classList.remove('hidden');
+  pushAlert('🎸', `${why} — the band is on and the whole plaza is dancing`);
+}
+function stopParty() { party = false; if (AUD.alarm) { try { AUD.alarm.stop(); } catch (e) {} AUD.alarm = null; } $('alarmPill').classList.add('hidden'); }
+$('snoozeBtn').onclick = () => { stopParty(); snoozeUntil = Date.now() + 9 * 60e3; pushAlert('😴', 'Snoozed for 9 minutes'); };
+$('dismissBtn').onclick = () => { stopParty(); snoozeUntil = 0; };
+function checkAlarm() {
+  if (party) return;
+  const hm = `${pad(nowD.getHours())}:${pad(nowD.getMinutes())}`, key = nowD.toDateString() + hm;
+  if (prefs.alarm && hm === prefs.alarm && alarmFiredKey !== key) { alarmFiredKey = key; startParty(`Alarm ${hm}`); }
+  else if (snoozeUntil && Date.now() >= snoozeUntil) { snoozeUntil = 0; startParty(`Alarm (snoozed) ${hm}`); }
+}
+setInterval(checkAlarm, 1000);
+renderAlarm();
+window.cityParty = (on = true) => on ? startParty('Party') : stopParty();   // handy for testing
 $('tableBtn').onclick = () => setPanel('table', !prefs.table);
 $('gear').onclick = e => { e.stopPropagation(); const o = $('opts').classList.toggle('hidden'); $('gear').classList.toggle('on', !o); };
 $('opts').addEventListener('click', e => { if (!e.target.closest('#alertBtn')) closeMenus(); e.stopPropagation(); });
@@ -2606,7 +2770,7 @@ function renderTable(force) {
 }
 $('tbody').onclick = e => { const tr = e.target.closest('tr.r'); if (tr) select(tableItems[+tr.dataset.i]); };
 function renderKPIs() {
-  const out = peds.filter(p => !p.hidden), inPlaza = out.filter(p => p.free === plazaRect).length;
+  const out = peds.filter(p => !p.hidden && !p.off), inPlaza = out.filter(p => p.free === plazaRect).length;
   $('k1').textContent = out.length; $('k1s').textContent = `${inPlaza} in the plaza · ${peds.filter(p => p.state === 'sit').length} seated`; $('k1b').style.width = (out.length / peds.length * 100) + '%';
   const act = cars.filter(c => c.active), mov = act.filter(c => c.v > 0.3).length + trains.filter(t => t.v > 0.1).length + boats.filter(b => b.v > 0.1).length;
   const atLights = act.filter(c => c.status === 'Red light').length;
@@ -2633,7 +2797,7 @@ function frame() {
   const now = performance.now(); let dt = Math.min(0.05, (now - last) / 1000); last = now; simT += dt;
   updateTime();
   updateEnvironment(dt);
-  updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateSmoke(dt); updateWeatherFx(dt);
+  updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateStage(dt); updateSmoke(dt); updateWeatherFx(dt);
   updateCamera(dt); controls.update();
   renderPeds(); renderSignals(); updateSelectionFx(simT);
   uiT += dt; slowT += dt;
