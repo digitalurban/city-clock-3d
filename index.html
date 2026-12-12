@@ -801,7 +801,29 @@ const AWNINGS = ['#9B3434', '#2F6B4F', '#2E3552', '#E8A33D', '#6B4A2E', '#4E7C8A
 function flatPoly(P, y0, h, color) { const sh = new THREE.Shape(P.map(p => new THREE.Vector2(p.x, p.z))); const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, y0 + h, 0); return colorize(g, color); }
 function rotBldBox(w, h, d, x, y0, z, color, roofColor, ry) { const g = bldBox(w, h, d, 0, 0, 0, color, roofColor); g.translate(0, -h / 2, 0); g.rotateY(ry); g.translate(x, y0 + h / 2, z); return g; }
 let houseNo = 1;
+// keep every building inside its block: on wedge-shaped blocks and sharp corners a rectangle laid
+// along one street can poke its back corners out over the next street. Trim it until it fits.
 function building(b, i, style, ta, tb, fr) {
+  const P = b.genF; if (!P) return buildingRaw(b, i, style, ta, tb, fr);
+  const { a, ux, uz, nx, nz } = fr, D = style.D;
+  const fits = (t0, t1) => {
+    for (const t of [t0, (t0 + t1) / 2, t1]) for (const d of [0.05, D * 0.5, D]) {
+      const x = a.x + ux * t + nx * d, z = a.z + uz * t + nz * d; if (!pip(P, x, z)) return false;
+    }
+    return true;
+  };
+  let t0 = ta, t1 = tb;
+  for (let k = 0; k < 40 && !fits(t0, t1); k++) {
+    // trim whichever end is outside; if both, trim both
+    const okA = pip(P, a.x + ux * t0 + nx * D, a.z + uz * t0 + nz * D) && pip(P, a.x + ux * t0, a.z + uz * t0);
+    const okB = pip(P, a.x + ux * t1 + nx * D, a.z + uz * t1 + nz * D) && pip(P, a.x + ux * t1, a.z + uz * t1);
+    if (!okA || okA === okB) t0 += 0.35; if (!okB || okA === okB) t1 -= 0.35;
+    if (t1 - t0 < 2.2) return;
+  }
+  if (!fits(t0, t1)) return;
+  return buildingRaw(b, i, style, t0, t1, fr);
+}
+function buildingRaw(b, i, style, ta, tb, fr) {
   const { a, ux, uz, nx, nz, ry } = fr, D = style.D, w = tb - ta - 0.06, tm = (ta + tb) / 2;
   const fx = a.x + ux * tm, fz = a.z + uz * tm, cx = fx + nx * D / 2, cz = fz + nz * D / 2;
   const ri = nearestRingEdge(b, fx, fz), street = b.streets[ri], node = addRingNode(b, ri, ringT(b, ri, fx, fz));
@@ -890,24 +912,20 @@ function genBlock(b) {
   genBuildings(b, F, b.canalEdges);
 }
 function genBuildings(b, F, canalEdges) {
-  const n = F.length;
+  const n = F.length; b.genF = F;
   const base = b.type === 'commercial' ? { kind: 'town', D: 4.4 + rand() * 0.6, lot: [3.8, 6] } : { kind: 'house', D: 3.8, lot: [3.6, 5.2], brick: b.type === 'wharf' && rand() < 0.6, roof: rand() < 0.7 ? pick(ROOF_COLORS) : null };
   const ind = { kind: 'ind', D: 5.5, lot: [7, 11], mill: b.type === 'mill' };
   let back = inset(F, 1.2 + base.D);
   if (!insetOK(F, back)) { base.D *= 0.6; ind.D = base.D; back = inset(F, 1.2 + base.D); }
   const front = inset(F, 1.2);
-  if (!insetOK(F, back) || !insetOK(F, front)) {   // too small for a courtyard: one building filling the block
-    let li = 0, best = 0; for (let i = 0; i < n; i++) { const q = front[(i + 1) % n], L = Math.hypot(q.x - front[i].x, q.z - front[i].z); if (L > best) { best = L; li = i; } }
-    const a = front[li], q = front[(li + 1) % n], ux = (q.x - a.x) / best, uz = (q.z - a.z) / best;
-    let t0 = Infinity, t1 = -Infinity, d1 = 0; for (const p of (insetOK(F, front) ? front : F)) { const t = (p.x - a.x) * ux + (p.z - a.z) * uz, d = -(p.x - a.x) * uz + (p.z - a.z) * ux; t0 = Math.min(t0, t); t1 = Math.max(t1, t); d1 = Math.max(d1, d); }
-    const D = Math.min(d1 * 0.9, base.D), rowFr = (pa, vx, vz) => ({ a: pa, ux: vx, uz: vz, nx: -vz, nz: vx, ry: Math.atan2(-vz, vx) });
-    const row = (fr, ta, tb, st) => { for (let t = ta; tb - t > 1.6;) { let w = st.lot[0] + rand() * (st.lot[1] - st.lot[0]); if (tb - t - w < st.lot[0] * 0.7) w = tb - t; building(b, li, st, t, t + w, fr); t += w; } };
-    if (t1 - t0 > 2 && d1 > 1.5) {
-      row(rowFr(a, ux, uz), t0, t1, { ...base, D });
-      if (d1 > 2 * D + 1.5) {   // a second row back-to-back, facing the far street
-        const far = { x: a.x - uz * d1 + ux * t1, z: a.z + ux * d1 + uz * t1 };
-        row(rowFr(far, -ux, -uz), 0, t1 - t0, { ...base, D });
-      }
+  if (!insetOK(F, back) || !insetOK(F, front)) {   // too small for a courtyard: houses along every street edge, each trimmed to fit
+    if (!insetOK(F, front)) return;
+    const D = Math.min(base.D, 3.2);
+    for (let i = 0; i < n; i++) {
+      const a = front[i], c = front[(i + 1) % n], len = Math.hypot(c.x - a.x, c.z - a.z); if (len < 3) continue;
+      const ux = (c.x - a.x) / len, uz = (c.z - a.z) / len, fr = { a, ux, uz, nx: -uz, nz: ux, ry: Math.atan2(-uz, ux) };
+      const st = { ...base, D };
+      for (let t = 0.3; len - t > 2.2;) { let w = st.lot[0] + rand() * (st.lot[1] - st.lot[0]); if (len - t - w < st.lot[0] * 0.7) w = len - t; building(b, i, st, t, t + w, fr); t += w; }
     }
     return;
   }
