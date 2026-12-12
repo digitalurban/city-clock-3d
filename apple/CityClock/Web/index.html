@@ -219,6 +219,7 @@ tr.sel td{background:var(--accent-soft)}
   <div class="orow"><span>Stats panel</span><button class="tg" id="statsBtn">Off</button></div>
   <div class="orow"><span>City table</span><button class="tg" id="tableBtn">Off</button></div>
   <div class="orow"><span>City sounds</span><button class="tg" id="soundBtn">🔇 Off</button></div>
+  <div class="orow"><span>Hourly chime</span><button class="tg" id="chimeBtn">🔔 On</button></div>
   <div class="orow col"><span>Traffic <b id="trafficV">100%</b></span><input type="range" id="trafficR" min="25" max="200" step="5" value="100"></div>
   <div class="orow col"><span>People <b id="peopleV">100%</b></span><input type="range" id="peopleR" min="30" max="100" step="5" value="100"></div>
   <div class="ol" style="margin-top:12px">Location</div>
@@ -3220,7 +3221,7 @@ function audioInit() {
   for (const [k, url] of Object.entries(SFX)) fetch(url).then(r => r.arrayBuffer()).then(b => AUD.ctx.decodeAudioData(b)).then(d => { AUD.bufs[k] = d; }).catch(() => {});
 }
 addEventListener('pointerdown', audioInit, { capture: true });
-if (prefs.alarm) audioInit();
+if (prefs.alarm || prefs.chime !== false) audioInit();
 function playBuf(k, vol, loop) {
   if (!AUD.ctx || !AUD.bufs[k]) return null;
   const src = AUD.ctx.createBufferSource(), g = AUD.ctx.createGain(); src.buffer = AUD.bufs[k]; src.loop = !!loop; g.gain.value = vol;
@@ -3230,6 +3231,35 @@ window.playSfx = (k, vol = 1) => AUD.on ? playBuf(k, vol, false) : null;
 function renderSound() { $('soundBtn').textContent = AUD.on ? '🔊 On' : '🔇 Off'; $('soundBtn').classList.toggle('on', AUD.on); }
 $('soundBtn').onclick = () => { AUD.on = !AUD.on; prefs.sound = AUD.on; savePrefs(); audioInit(); renderSound(); };
 renderSound();
+
+// ---- the clock tower: a four-note chime and one strike per hour, a single soft strike at half past (own switch, on by default)
+function bell(freq, at, vol = 0.5, dur = 4.5) {
+  const ctx = AUD.ctx; if (!ctx || ctx.state !== 'running') return;
+  const out = ctx.createGain(); out.gain.value = vol; out.connect(ctx.destination);
+  // bell partials: hum, prime, minor third, fifth, nominal and a little shimmer above
+  for (const [r, a, d] of [[0.5, 0.35, 1], [1, 1, 0.8], [1.19, 0.45, 0.6], [1.5, 0.3, 0.5], [2, 0.5, 0.45], [2.74, 0.18, 0.3], [3.76, 0.1, 0.22]]) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = freq * r;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(a * 0.22, at + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, at + dur * d);
+    o.connect(g).connect(out); o.start(at); o.stop(at + dur * d + 0.05);
+  }
+}
+function chime(strikes) {
+  if (!AUD.ctx || AUD.ctx.state !== 'running') return;
+  let t = AUD.ctx.currentTime + 0.05;
+  if (strikes >= 1) { for (const f of [659.3, 523.3, 587.3, 392.0]) { bell(f, t, 0.32, 3.5); t += 0.75; } t += 1.4; }
+  const n = strikes || 1;
+  for (let i = 0; i < n; i++) { bell(164.8, t, strikes ? 0.6 : 0.4, 5.5); t += 2.1; }
+}
+let chimeKey = '';
+setInterval(() => {
+  if (prefs.chime === false) return;
+  const m = nowD.getMinutes(), k = nowD.toDateString() + nowD.getHours() + ':' + m;
+  if ((m === 0 || m === 30) && nowD.getSeconds() < 3 && chimeKey !== k) { chimeKey = k; chime(m === 0 ? (nowD.getHours() % 12 || 12) : 0); }
+}, 1000);
+function renderChime() { const on = prefs.chime !== false; $('chimeBtn').textContent = on ? '🔔 On' : '🔕 Off'; $('chimeBtn').classList.toggle('on', on); }
+$('chimeBtn').onclick = () => { prefs.chime = prefs.chime === false; savePrefs(); audioInit(); renderChime(); if (prefs.chime) setTimeout(() => bell(164.8, AUD.ctx.currentTime + 0.05, 0.5, 4), 60); };
+renderChime();
+window.cityChime = chime;   // cityChime(3) to hear three o'clock
 
 // ---- traffic and people sliders
 function applyPeople() {
