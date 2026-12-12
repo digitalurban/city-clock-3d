@@ -1579,6 +1579,7 @@ function arrive(p) {
     case 'slot': p.state = 'stand'; p.cst = 'stand'; p.heading = -Math.PI / 2; break;
     case 'dance': p.state = 'stand'; p.cst = 'dance'; p.heading = Math.PI / 2; break;
     case 'wander': case 'wanderOut': p.idleT = 2 + R() * 7; break;
+    case 'shelter': if (p.shelter) { p.state = 'stand'; p.heading = p.shelter.hd; } break;
   }
 }
 
@@ -1665,6 +1666,7 @@ function followPath(p, dt) {
   p.steps += step / 0.35; p.walkPh += step * 9;
 }
 function updateClockPed(p, dt) {
+  if (p.shelter && (party || (clockOn && p.slotLit) || !wantShelter(p))) releaseShelter(p);
   if (party) {   // alarm: every plaza regular heads to the dance floor in front of the bandstand
     if (p.state === 'sit') standUp(p);
     if (p.cst !== 'dance' && p.cst !== 'dgo') { p.cst = 'dgo'; setPath(p, [{ x: p.dslot.x, z: p.dslot.z, free: plazaRect }], 'dance', 2.4 + R() * 0.8); }
@@ -1680,6 +1682,7 @@ function updateClockPed(p, dt) {
   if (p.state === 'idle') {
     p.idleT -= dt;
     if (p.idleT <= 0) {
+      if (!p.shelter && wantShelter(p)) { const s = findShelter(p); if (s) { s.occ = p.id; p.shelter = s; setPath(p, [{ x: s.x, z: s.z, free: plazaRect }], 'shelter', p.speed * 1.7); return; } }
       if (R() < 0.22 && !clockOn) { const s = freeSeat(null, p.x, p.z); if (s) { s.occ = p.id; p.seat = s; setPath(p, [{ x: s.x, z: s.z, free: plazaRect }], 'seat'); return; } }
       setPath(p, [{ ...wanderPoint(clockOn), free: plazaRect }], 'wander');
     }
@@ -2416,6 +2419,241 @@ function updateDecor(dt) {
   }
 }
 
+// ---- plaza life (from the 2D City Clock): weekend market, morning newspaper stand, busker, summer
+// ice-cream van, dog walkers, cyclists round the square, and people sheltering under awnings in heavy rain.
+// window.lifeTest = { market: 1, busker: 1, van: 1, news: 1, bikes: 1 } forces a piece on (or 0 off) for previews.
+const lifeWant = (k, cond) => (window.lifeTest && k in window.lifeTest) ? !!window.lifeTest[k] : cond;
+const isWet = () => WB === 'rain' || WB === 'snow';
+const _clayC = {}; const clayC = c => _clayC[c] || (_clayC[c] = clay({ color: c }));
+function lifeAdd(parent, geo, color, x, y, z, cast = true) { const m = new THREE.Mesh(geo, typeof color === 'string' ? clayC(color) : color); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; }
+function lifePerson(parent, color, x, z, ry = 0) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; lifeAdd(g, bodyGeo, color, 0, 0, 0); lifeAdd(g, headGeo, pick(SKIN, R), 0, 0, 0); parent.add(g); g.userData.ph = R() * 6; return g; }
+const stripeTex = col => canvasTex(128, 32, g => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#f6f1e7' : col; g.fillRect(i * 16, 0, 16, 32); } }, true);
+const lifePieces = [];
+function lifePiece(x, z, ry, obs) { const g = new THREE.Group(); g.position.set(x, 0.22, z); g.rotation.y = ry; g.visible = false; scene.add(g); const P = { g, k: 0, on: false, obs: obs || [], obsIn: false }; lifePieces.push(P); return P; }
+function setPieceObs(P, on) {
+  if (on === P.obsIn) return; P.obsIn = on;
+  for (const o of P.obs) { const i = obstacles.indexOf(o); if (on && i < 0) obstacles.push(o); else if (!on && i >= 0) obstacles.splice(i, 1); }
+}
+
+// weekend market: four stalls in a row on the south side of the clock, each with a vendor and browsers
+const MARKET_Z = PCZ + 9.7;
+const STALLS = [
+  { x: PCX - 10.5, canopy: '#2F6B4F', kind: 'veg', cols: ['#d64f2a', '#f4d44e', '#5aa03a', '#ec7a3c'] },
+  { x: PCX - 3.8, canopy: '#A0567A', kind: 'flowers', cols: ['#d64f8a', '#f4d44e', '#ffffff', '#8b5bc7'] },
+  { x: PCX + 3.8, canopy: '#C0502F', kind: 'bread', cols: ['#c98a4a', '#b5733a', '#e0b070'] },
+  { x: PCX + 10.5, canopy: '#E8A33D', kind: 'cheese', cols: ['#f2c94c', '#e8b030', '#fff2b0'] },
+];
+const market = STALLS.map(s => {
+  const P = lifePiece(s.x, MARKET_Z, Math.PI, [{ x0: s.x - 1.65, x1: s.x + 1.65, z0: MARKET_Z - 0.85, z1: MARKET_Z + 0.85 }]), g = P.g;
+  for (const [x, z] of [[-1.4, -0.7], [1.4, -0.7], [-1.4, 0.7], [1.4, 0.7]]) lifeAdd(g, new THREE.CylinderGeometry(0.05, 0.05, 2.3, 6), '#e8e2d6', x, 1.15, z);
+  const can = lifeAdd(g, new THREE.BoxGeometry(3.2, 0.06, 1.9), new THREE.MeshStandardMaterial({ map: stripeTex(s.canopy), roughness: 0.8 }), 0, 2.3, 0); can.rotation.x = -0.12;
+  lifeAdd(g, new THREE.BoxGeometry(3.24, 0.22, 0.04), s.canopy, 0, 2.18, 0.96);
+  lifeAdd(g, new THREE.BoxGeometry(2.9, 0.08, 0.95), '#c9a26a', 0, 0.86, 0.25);
+  lifeAdd(g, new THREE.BoxGeometry(2.9, 0.78, 0.04), shade(s.canopy, 0.15), 0, 0.43, 0.72);
+  for (let i = 0; i < 4; i++) {
+    const x = -1.05 + i * 0.7;
+    if (s.kind === 'flowers') { lifeAdd(g, new THREE.CylinderGeometry(0.2, 0.16, 0.3, 8), '#3d6b8a', x, 1.05, 0.3); for (let k = 0; k < 6; k++) lifeAdd(g, new THREE.IcosahedronGeometry(0.08, 0), s.cols[(i + k) % 4], x + (k % 3 - 1) * 0.11, 1.3 + (k > 2 ? 0.06 : 0), 0.3 + (k > 2 ? 0.08 : -0.06)); }
+    else if (s.kind === 'bread') { for (let k = 0; k < 3; k++) { const l = lifeAdd(g, new THREE.SphereGeometry(0.13, 8, 6), s.cols[(i + k) % 3], x + (k - 1) * 0.2, 0.98, 0.25 + (k % 2) * 0.12); l.scale.set(1.5, 0.7, 0.9); } }
+    else if (s.kind === 'cheese') { for (let k = 0; k < 2; k++) { const w = lifeAdd(g, new THREE.CylinderGeometry(0.2, 0.2, 0.16, 12, 1, false, 0, 4.6), s.cols[(i + k) % 3], x + (k - 0.5) * 0.25, 0.98, 0.28); w.rotation.y = i + k; } }
+    else { lifeAdd(g, new THREE.BoxGeometry(0.6, 0.18, 0.45), '#a0784e', x, 0.99, 0.28); for (let k = 0; k < 5; k++) lifeAdd(g, new THREE.IcosahedronGeometry(0.1, 0), s.cols[i], x + (k % 3 - 1) * 0.16, 1.15, 0.28 + (k < 3 ? -0.08 : 0.1)); }
+  }
+  P.vendor = lifePerson(g, pick(PED_COLORS, R), 0.3, -0.45);
+  P.people = [lifePerson(g, pick(PED_COLORS, R), -0.7, 1.4), lifePerson(g, pick(PED_COLORS, R), 0.6, 1.55)];
+  return P;
+});
+
+// newspaper stand: always there, shutter up from 6am to 1pm
+const NEWS = { x: PCX - 8.5, z: PCZ - 9.6 };
+const news = (() => {
+  const P = lifePiece(NEWS.x, NEWS.z, 0, []), g = P.g; g.visible = true; P.k = 1;
+  obstacles.push({ x0: NEWS.x - 1.2, x1: NEWS.x + 1.2, z0: NEWS.z - 0.8, z1: NEWS.z + 1.3 });
+  lifeAdd(g, new THREE.BoxGeometry(1.9, 2.1, 1.3), '#2f5d46', 0, 1.05, 0);
+  lifeAdd(g, new THREE.BoxGeometry(2.3, 0.14, 1.75), '#24493a', 0, 2.17, 0.1);
+  const sign = canvasTex(160, 40, c => { c.fillStyle = '#f4f1ea'; c.fillRect(0, 0, 160, 40); c.fillStyle = '#9b3434'; c.font = 'bold 30px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('NEWS', 80, 22); });
+  lifeAdd(g, new THREE.BoxGeometry(1.6, 0.4, 0.08), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.8 }), 0, 2.5, 0.2);
+  const rack = canvasTex(128, 80, c => { c.fillStyle = '#5a4632'; c.fillRect(0, 0, 128, 80); const cols = ['#f4f1ea', '#e8c84a', '#d64f2a', '#3f7fd0', '#f4f1ea', '#8b5bc7', '#46a35d']; for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) { c.fillStyle = cols[(r * 6 + i) % 7]; c.fillRect(4 + i * 20, 4 + r * 25, 17, 21); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(6 + i * 20, 8 + r * 25, 13, 3); } });
+  P.inMat = new THREE.MeshStandardMaterial({ map: rack, emissiveMap: rack, emissive: '#ffffff', emissiveIntensity: 0.3, roughness: 0.9 });
+  P.openG = new THREE.Group(); g.add(P.openG);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.0), P.inMat); back.position.set(0, 1.45, 0.66); P.openG.add(back);
+  lifeAdd(P.openG, new THREE.BoxGeometry(1.8, 0.08, 0.45), '#e9dcc4', 0, 0.95, 0.95);
+  for (let i = 0; i < 4; i++) lifeAdd(P.openG, new THREE.BoxGeometry(0.3, 0.05 + (i % 2) * 0.04, 0.22), i % 2 ? '#f4f1ea' : '#e8e2d0', -0.6 + i * 0.4, 1.02, 0.98);
+  const v = lifePerson(P.openG, pick(PED_COLORS, R), 0.35, 0.8); v.position.y = 0.35;
+  // an A-board with today's headline
+  for (const s of [-1, 1]) { const b = lifeAdd(P.openG, new THREE.BoxGeometry(0.55, 0.75, 0.04), '#f4f1ea', 1.4, 0.38, 0.95 + s * 0.12); b.rotation.x = s * 0.18; }
+  const shTex = canvasTex(128, 64, c => { c.fillStyle = '#8f969c'; c.fillRect(0, 0, 128, 64); for (let y = 0; y < 64; y += 5) { c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, y, 128, 2); } });
+  P.shutter = lifeAdd(g, new THREE.BoxGeometry(1.65, 1.05, 0.05), new THREE.MeshStandardMaterial({ map: shTex, roughness: 0.7, metalness: 0.2 }), 0, 1.45, 0.68, false);
+  P.buyer = lifePerson(g, pick(PED_COLORS, R), -0.3, 1.75); P.buyT = 0;
+  return P;
+})();
+
+// busker with a guitar, an open case and a little crowd
+const BUSK = { x: PCX + 8.5, z: PCZ - 9.4 };
+const busker = (() => {
+  const P = lifePiece(BUSK.x, BUSK.z, 0, [{ cx: BUSK.x, cz: BUSK.z + 1.0, r: 2.3 }]), g = P.g;
+  P.man = lifePerson(g, '#3f7fd0', 0, 0);
+  const gt = lifeAdd(P.man, new THREE.BoxGeometry(0.62, 0.26, 0.08), '#b5562f', 0.02, 0.36, 0.2); gt.rotation.z = 0.5;
+  const nk = lifeAdd(P.man, new THREE.BoxGeometry(0.42, 0.05, 0.04), '#3a2a20', 0.42, 0.56, 0.2); nk.rotation.z = 0.5;
+  lifeAdd(g, new THREE.BoxGeometry(0.8, 0.08, 0.36), '#2b2824', 0, 0.04, 0.75);
+  lifeAdd(g, new THREE.BoxGeometry(0.72, 0.02, 0.28), '#9b3434', 0, 0.085, 0.75, false);
+  for (let i = 0; i < 6; i++) lifeAdd(g, new THREE.CylinderGeometry(0.035, 0.035, 0.01, 8), '#d4b04c', (R() - 0.5) * 0.55, 0.1, 0.75 + (R() - 0.5) * 0.18, false);
+  lifeAdd(g, new THREE.BoxGeometry(0.35, 0.4, 0.28), '#222326', -0.6, 0.2, -0.1);
+  P.crowd = [-0.95, -0.4, 0.2, 0.75, 1.15].map(a => lifePerson(g, pick(PED_COLORS, R), Math.sin(a) * 2.1, Math.cos(a) * 2.1 + 0.3));
+  P.notes = Array.from({ length: 5 }, (_, i) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteTex[i % 3], color: ['#E8A33D', '#d64f8a', '#3f7fd0'][i % 3], transparent: true, depthWrite: false })); sp.scale.setScalar(0.5); g.add(sp); return { sp, t: i * 0.6 }; });
+  return P;
+})();
+
+// ice-cream van, April to September, midday to 6pm, with a queue that shuffles forward
+const VAN = { x: PCX + 16, z: PCZ + 13.5 };
+const van = (() => {
+  const P = lifePiece(VAN.x, VAN.z, 0, [{ x0: VAN.x - 1.95, x1: VAN.x + 1.95, z0: VAN.z - 0.8, z1: VAN.z + 0.8 }]), g = P.g;
+  lifeAdd(g, new THREE.BoxGeometry(2.9, 1.5, 1.4), '#f7f3ea', -0.35, 1.0, 0);
+  lifeAdd(g, new THREE.BoxGeometry(2.92, 0.22, 1.42), '#f28db2', -0.35, 0.62, 0);
+  lifeAdd(g, new THREE.BoxGeometry(0.85, 1.05, 1.36), '#f7f3ea', 1.5, 0.77, 0);
+  lifeAdd(g, new THREE.BoxGeometry(0.05, 0.45, 1.2), new THREE.MeshStandardMaterial({ color: '#34414d', roughness: 0.25, metalness: 0.2 }), 1.93, 1.0, 0);
+  for (const x of [-1.2, 1.3]) for (const z of [-0.7, 0.7]) { const w = lifeAdd(g, new THREE.CylinderGeometry(0.26, 0.26, 0.16, 12), '#26272a', x, 0.26, z); w.rotation.x = Math.PI / 2; }
+  const cone = lifeAdd(g, new THREE.ConeGeometry(0.26, 0.7, 10), '#e0b070', -0.6, 2.1, 0); cone.rotation.x = Math.PI;
+  lifeAdd(g, new THREE.IcosahedronGeometry(0.3, 1), '#f6a5c0', -0.6, 2.5, 0);
+  const hatchTex = canvasTex(128, 64, c => { c.fillStyle = '#fbe3ec'; c.fillRect(0, 0, 128, 64); const cols = ['#f6a5c0', '#fff2b0', '#8fd3a8', '#c49a6c', '#ffffff']; for (let i = 0; i < 5; i++) { c.fillStyle = cols[i]; c.beginPath(); c.arc(14 + i * 25, 22, 9, 0, 7); c.fill(); c.fillStyle = '#e0b070'; c.beginPath(); c.moveTo(6 + i * 25, 28); c.lineTo(22 + i * 25, 28); c.lineTo(14 + i * 25, 46); c.fill(); } c.fillStyle = '#9b3434'; c.font = 'bold 12px sans-serif'; c.fillText('ICES', 48, 60); });
+  P.inMat = new THREE.MeshStandardMaterial({ map: hatchTex, emissiveMap: hatchTex, emissive: '#ffffff', emissiveIntensity: 0.4, roughness: 0.9 });
+  const hatch = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.7), P.inMat); hatch.position.set(-0.5, 1.2, -0.705); hatch.rotation.y = Math.PI; g.add(hatch);
+  lifeAdd(g, new THREE.BoxGeometry(1.5, 0.06, 0.3), '#e9dcc4', -0.5, 0.86, -0.85);
+  const aw = lifeAdd(g, new THREE.BoxGeometry(1.7, 0.04, 0.6), new THREE.MeshStandardMaterial({ map: stripeTex('#f28db2'), roughness: 0.8 }), -0.5, 1.68, -0.95); aw.rotation.x = 0.35;
+  // queue slots run east from the hatch, clear of the bench
+  P.slots = [0, 1, 2, 3].map(i => ({ x: -0.5 + i * 0.72, z: -1.4 - i * 0.12 }));
+  P.q = P.slots.map((s, i) => { const m = lifePerson(g, pick(PED_COLORS, R), s.x, s.z); const c = lifeAdd(m, new THREE.ConeGeometry(0.07, 0.2, 6), '#e0b070', 0.18, 0.5, 0.1); c.rotation.x = Math.PI; lifeAdd(c, new THREE.IcosahedronGeometry(0.08, 0), pick(['#f6a5c0', '#fff2b0', '#8fd3a8'], R), 0, -0.12, 0); c.visible = false; return { m, cone: c, s: i, x: s.x, z: s.z, leave: 0 }; });
+  P.serveT = 4;
+  return P;
+})();
+
+// dog walkers: some plaza regulars bring a dog on a lead
+const DOG_COLS = ['#8a5a32', '#2b2824', '#f1ece2', '#d4a24c', '#6b6b6b', '#b5733a'];
+const dogs = Array.from({ length: 10 }, (_, i) => {
+  const owner = peds[i * 14 + 3], g = new THREE.Group(), col = DOG_COLS[i % DOG_COLS.length], s = 0.8 + R() * 0.4;
+  g.scale.setScalar(s); scene.add(g);
+  lifeAdd(g, new THREE.BoxGeometry(0.42, 0.18, 0.18), col, 0, 0.28, 0);
+  const head = new THREE.Group(); head.position.set(0.24, 0.4, 0); g.add(head);
+  lifeAdd(head, new THREE.BoxGeometry(0.17, 0.16, 0.16), col, 0, 0, 0);
+  lifeAdd(head, new THREE.BoxGeometry(0.1, 0.08, 0.1), shade(col, -0.15), 0.11, -0.03, 0);
+  lifeAdd(head, new THREE.BoxGeometry(0.03, 0.03, 0.04), '#111', 0.17, -0.01, 0, false);
+  for (const z of [-0.06, 0.06]) lifeAdd(head, new THREE.BoxGeometry(0.05, 0.08, 0.04), shade(col, -0.3), -0.03, 0.09, z, false);
+  const tail = new THREE.Group(); tail.position.set(-0.21, 0.34, 0); g.add(tail);
+  const t = lifeAdd(tail, new THREE.BoxGeometry(0.16, 0.04, 0.04), col, -0.07, 0.03, 0, false); t.rotation.z = -0.6;
+  const legs = [[0.14, -0.06], [0.14, 0.06], [-0.14, -0.06], [-0.14, 0.06]].map(([x, z]) => { const l = new THREE.Group(); l.position.set(x, 0.2, z); g.add(l); lifeAdd(l, new THREE.BoxGeometry(0.05, 0.2, 0.05), col, 0, -0.1, 0); return l; });
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+  const lead = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: '#9b3434' })); lead.frustumCulled = false; scene.add(lead);
+  owner.dog = true;
+  return { owner, g, head, tail, legs, lead, x: owner.x, z: owner.z, hd: 0, ph: R() * 6, s };
+});
+
+// cyclists ride round the square in the kerbside lane (traffic keeps left)
+const BIKE_LOOP = (() => { const X = 31.2 - 1.45, Z = 23.4 - 1.45; return [[X, -Z], [-X, -Z], [-X, Z], [X, Z]].map(([x, z]) => ({ x: PCX + x, z: PCZ + z })); })();
+const BIKE_LEN = BIKE_LOOP.reduce((a, p, i) => a + Math.hypot(BIKE_LOOP[(i + 1) % 4].x - p.x, BIKE_LOOP[(i + 1) % 4].z - p.z), 0);
+function bikeAt(s) {
+  s = ((s % BIKE_LEN) + BIKE_LEN) % BIKE_LEN;
+  for (let i = 0; i < 4; i++) { const a = BIKE_LOOP[i], b = BIKE_LOOP[(i + 1) % 4], L = Math.hypot(b.x - a.x, b.z - a.z); if (s <= L) return { x: a.x + (b.x - a.x) * s / L, z: a.z + (b.z - a.z) * s / L, h: Math.atan2(-(b.z - a.z), b.x - a.x) }; s -= L; }
+  return { x: BIKE_LOOP[0].x, z: BIKE_LOOP[0].z, h: 0 };
+}
+const wheelGeo = new THREE.TorusGeometry(0.19, 0.025, 6, 16);
+const bikes = Array.from({ length: 6 }, (_, i) => {
+  const g = new THREE.Group(); scene.add(g); const col = pick(['#d9483b', '#3f7fd0', '#46a35d', '#e0a23a', '#2b2824', '#8b5bc7'], R);
+  const wheels = [-0.32, 0.32].map(x => lifeAdd(g, wheelGeo, '#222', x, 0.21, 0));
+  const fr = lifeAdd(g, new THREE.BoxGeometry(0.62, 0.04, 0.04), col, 0, 0.42, 0); fr.rotation.z = 0.12;
+  lifeAdd(g, new THREE.BoxGeometry(0.04, 0.3, 0.04), col, 0.3, 0.42, 0);
+  lifeAdd(g, new THREE.BoxGeometry(0.04, 0.04, 0.36), '#222', 0.3, 0.58, 0);
+  const rider = new THREE.Group(); rider.position.set(-0.08, 0.36, 0); rider.rotation.z = -0.35; g.add(rider);
+  lifeAdd(rider, bodyGeo, pick(PED_COLORS, R), 0, 0, 0); lifeAdd(rider, headGeo, pick(SKIN, R), 0, 0, 0);
+  if (i % 2) lifeAdd(rider, new THREE.SphereGeometry(0.17, 8, 5, 0, 6.3, 0, 1.6), col, 0, 0.74, 0);   // helmet
+  return { g, wheels, rider, s: i * BIKE_LEN / 6 + R() * 8, v: 3 + R() * 1.6, k: 0 };
+});
+
+// sheltering from heavy rain: plaza regulars without a seat squeeze under the kiosk awnings
+const shelterSpots = [];
+VENUES.forEach(v => {
+  const f = { N: [0, 1], S: [0, -1], W: [1, 0], E: [-1, 0] }[v.side], ry = Math.atan2(f[0], f[1]);
+  for (const lx of [-2.2, -1.1, 0, 1.1, 2.2]) for (const lz of [2.35, 2.85]) shelterSpots.push({ x: v.x + lx * Math.cos(ry) + lz * Math.sin(ry), z: v.z - lx * Math.sin(ry) + lz * Math.cos(ry), hd: Math.atan2(-f[1], f[0]) + (R() - 0.5) * 0.6, occ: -1 });
+});
+const wantShelter = p => { const m = weather.mode; return m === 'heavyrain' || m === 'thunder' || m === 'hail' || (m === 'rain' && p.id % 2 === 0); };
+function findShelter(p) { let b = null, bd = Infinity; for (const s of shelterSpots) { if (s.occ >= 0) continue; const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < bd) { bd = d; b = s; } } return b; }
+function releaseShelter(p) { if (p.shelter) { p.shelter.occ = -1; p.shelter = null; } if (p.state === 'stand' && !p.cst) { p.state = 'idle'; p.idleT = R() * 2; } }
+
+let vanWasOn = false;
+function updateLife(dt) {
+  const h = nowHour, mo = nowD.getMonth(), n = nightF;
+  const pop = P => { P.k = clamp(P.k + (P.on ? dt : -dt) * 1.2, 0, 1); P.g.visible = P.k > 0; const e = P.k * P.k * (3 - 2 * P.k); P.g.scale.set(1, Math.max(0.001, e), 1); setPieceObs(P, P.on || P.k > 0.5); return P.g.visible; };
+  // market
+  const mOn = lifeWant('market', isWeekend && h >= 8 && h < 16);
+  for (const P of market) {
+    P.on = mOn; if (!pop(P)) continue;
+    for (const m of P.people) { const ph = m.userData.ph; m.rotation.y = Math.sin(simT * 0.4 + ph) * 0.8; m.position.y = Math.abs(Math.sin(simT * 0.9 + ph)) * 0.03; }
+    P.vendor.rotation.y = Math.sin(simT * 0.7 + P.vendor.userData.ph) * 0.6;
+  }
+  // newspaper stand
+  const nOpen = lifeWant('news', h >= 6 && h < 13);
+  news.openG.visible = nOpen; news.shutter.visible = !nOpen; news.inMat.emissiveIntensity = 0.3 + n * 1.1;
+  news.buyT -= dt; if (news.buyT <= 0) news.buyT = 6 + R() * 14;
+  news.buyer.visible = nOpen && news.buyT < 6;
+  // busker
+  busker.on = lifeWant('busker', h >= 10 && h < 20 && !isWet() && !party);
+  if (pop(busker)) {
+    busker.man.position.y = Math.abs(Math.sin(simT * 6)) * 0.04; busker.man.rotation.y = Math.sin(simT * 1.3) * 0.25;
+    for (const m of busker.crowd) { const ph = m.userData.ph; m.position.y = Math.max(0, Math.sin(simT * 3 + ph)) ** 8 * 0.08; m.rotation.y = Math.sin(simT * 0.5 + ph) * 0.4; }
+    for (const q of busker.notes) { q.t += dt; if (q.t > 3) q.t = 0; q.sp.position.set(0.3 + Math.sin(q.t * 2 + q.sp.id) * 0.4, 1.1 + q.t * 0.9, 0.2); q.sp.material.opacity = Math.sin(q.t / 3 * Math.PI) * busker.k; }
+  }
+  // ice-cream van
+  van.on = lifeWant('van', mo >= 3 && mo <= 8 && h >= 12 && h < 18 && !isWet());
+  if (van.on && !vanWasOn && window.playSfx && van.k === 0) { const d = Math.hypot(VAN.x - controls.target.x, VAN.z - controls.target.z); if (d < 160) playSfx('icecream', 0.6 * (1 - d / 160)); }
+  vanWasOn = van.on;
+  if (pop(van)) {
+    van.inMat.emissiveIntensity = 0.4 + n * 1.2;
+    van.serveT -= dt;
+    if (van.serveT <= 0) { van.serveT = 6 + R() * 5; const f = van.q.find(c => c.s === 0 && !c.leave); if (f) { f.leave = 0.001; f.cone.visible = true; for (const c of van.q) if (c !== f && !c.leave) c.s--; } }
+    for (const c of van.q) {
+      if (c.leave) {
+        c.leave += dt; c.x -= dt * 0.9; c.z -= dt * 1.1;
+        const sc = c.leave < 2.6 ? 1 : Math.max(0, 1 - (c.leave - 2.6) * 2); c.m.scale.setScalar(Math.max(0.001, sc));
+        if (sc <= 0) { c.leave = 0; c.cone.visible = false; c.s = Math.max(...van.q.filter(o => !o.leave && o !== c).map(o => o.s), -1) + 1; c.x = van.slots[3].x + 1.5; c.z = van.slots[3].z; c.m.scale.setScalar(1); }
+      } else {
+        const t = van.slots[Math.min(3, c.s)], dx = t.x - c.x, dz = t.z - c.z, d = Math.hypot(dx, dz);
+        if (d > 0.02) { const st = Math.min(d, dt * 1.1); c.x += dx / d * st; c.z += dz / d * st; c.m.position.y = Math.abs(Math.sin(simT * 9)) * 0.04; } else c.m.position.y = 0;
+      }
+      c.m.position.x = c.x; c.m.position.z = c.z;
+    }
+  }
+  // dogs follow their owners
+  for (const d of dogs) {
+    const o = d.owner, vis = !o.hidden && !o.off;
+    d.g.visible = d.lead.visible = vis; if (!vis) { d.x = o.x; d.z = o.z; continue; }
+    const ox = o.x + o.ox, oz = o.z + o.oz, fx = Math.cos(o.heading), fz = -Math.sin(o.heading), rx = -fz, rz = fx;
+    const sit = o.state === 'sit' || o.state === 'stand' || (!o.moving && o.state === 'idle');
+    const tx = sit ? ox + rx * 0.55 + fx * 0.15 : ox - fx * 0.75 + rx * 0.35, tz = sit ? oz + rz * 0.55 + fz * 0.15 : oz - fz * 0.75 + rz * 0.35;
+    const px = d.x, pz = d.z, k = Math.min(1, dt * 5);
+    d.x += (tx - d.x) * k; d.z += (tz - d.z) * k;
+    const mv = Math.hypot(d.x - px, d.z - pz) / Math.max(dt, 1e-3);
+    if (mv > 0.15) { const th = Math.atan2(-(d.z - pz), d.x - px); let dh = th - d.hd; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); d.hd += dh * Math.min(1, dt * 8); }
+    else if (sit) { let dh = o.heading - d.hd; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); d.hd += dh * Math.min(1, dt * 2); }
+    d.ph += dt * (4 + mv * 5);
+    const y = heightAt(d.x, d.z);
+    d.g.position.set(d.x, y + (mv > 0.15 ? Math.abs(Math.sin(d.ph)) * 0.03 : 0), d.z); d.g.rotation.y = d.hd;
+    d.legs.forEach((l, i) => l.rotation.z = mv > 0.15 ? Math.sin(d.ph + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI / 2 : 0)) * 0.6 : 0);
+    d.g.scale.set(d.s, d.s * (sit && mv < 0.15 ? 0.85 : 1), d.s);
+    d.tail.rotation.y = Math.sin(simT * (sit ? 9 : 14) + d.ph * 0.1) * 0.6;
+    d.head.rotation.z = sit ? 0.15 : Math.sin(d.ph * 0.5) * 0.08;
+    // lead from the owner's hand to the collar
+    const a = d.lead.geometry.attributes.position, hx = Math.cos(d.hd), hz = -Math.sin(d.hd);
+    a.setXYZ(0, ox + rx * 0.2, (o.y || y) + 0.42, oz + rz * 0.2); a.setXYZ(1, d.x + hx * 0.2 * d.s, y + 0.38 * d.s, d.z + hz * 0.2 * d.s); a.needsUpdate = true;
+  }
+  // cyclists
+  const nBikes = lifeWant('bikes', h >= 6.5 && h < 21.5) ? (isWet() ? 2 : bikes.length) : 0;
+  bikes.forEach((b, i) => {
+    b.k = clamp(b.k + (i < nBikes ? dt : -dt) * 0.8, 0, 1); b.g.visible = b.k > 0; if (!b.g.visible) return;
+    b.s += b.v * dt; const P = bikeAt(b.s);
+    let dh = P.h - b.g.rotation.y; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    b.g.rotation.y += dh * Math.min(1, dt * 6); b.g.position.set(P.x, heightAt(P.x, P.z), P.z); b.g.scale.setScalar(b.k);
+    for (const w of b.wheels) w.rotation.z -= b.v * dt / 0.19;
+    b.rider.position.y = 0.36 + Math.abs(Math.sin(b.s * 3)) * 0.02;
+  });
+}
+
 // rain, snow and hail particles — each fades in and out on its own so weather changes cross-fade
 const NRAIN = isMobile ? 1600 : 3200;
 const rainGeo = new THREE.BufferGeometry(), rainPos = new Float32Array(NRAIN * 6);
@@ -2622,7 +2860,7 @@ function renderPeds() {
     _q.setFromAxisAngle(_Y, hd); _v.set(p.x + p.ox, y, p.z + p.oz); _s.set(1, p.state === 'sit' ? 0.82 : 1, 1); _m4.compose(_v, _q, _s);
     p.y = y;
     pedBody.setMatrixAt(i, _m4); pedHead.setMatrixAt(i, _m4);
-    pedUmb.setMatrixAt(i, umb && p.state !== 'sit' && !(p.free && p.free.type === 'station') ? _m4 : HIDE);
+    pedUmb.setMatrixAt(i, umb && p.state !== 'sit' && !(p.shelter && p.state === 'stand') && !(p.free && p.free.type === 'station') ? _m4 : HIDE);
   }
   for (let i = 0; i < NCLOCK; i++) {
     const p = peds[i];
@@ -3131,7 +3369,7 @@ function frame() {
   const now = performance.now(); let dt = Math.min(0.05, (now - last) / 1000); last = now; simT += dt;
   updateTime();
   updateEnvironment(dt);
-  updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateStage(dt); updateDecor(dt); updateSmoke(dt); updateWeatherFx(dt);
+  updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateStage(dt); updateDecor(dt); updateLife(dt); updateSmoke(dt); updateWeatherFx(dt);
   updateCamera(dt); if (!driving && !walking) controls.update();
   renderPeds(); renderSignals(); updateSelectionFx(simT);
   uiT += dt; slowT += dt;
