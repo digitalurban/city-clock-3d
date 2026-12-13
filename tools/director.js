@@ -95,7 +95,7 @@
     { t0: 42, t1: 48, mood: 'snow', snow: true, clock: true, cap: ['LIVE WEATHER', '', 'Your local weather, from drizzle and thunder to heavy snow'], cam(u) { const e = easeIO(u); return orbit(PCX, PCZ + 3, lerp(66, 56, e), lerp(42, 34, e), lerp(0.62, 0.12, e), 0); } },
     { t0: 48, t1: 54, mood: 'plaza', clock: true, cap: ['SEASONAL EVENTS', 'Christmas, May Day, Halloween and more', 'Festivals through the year, and bunting every weekend'], cam(u) { const e = easeIO(u); return orbit(TREE.x, TREE.z, lerp(15, 11, e), lerp(7.5, 5.5, e), lerp(0.2, 1.15, e), 2.4); } },
     { t0: 54, t1: 60, mood: 'party', ui: true, party: true, cap: ['SET AN ALARM', 'Wake to a bandstand in the square', 'The bandstand rises and the whole plaza dances'], cam(u) { const e = easeIO(u); return { p: L3([PCX + 7, 8.5, PCZ + 6], [PCX + 2, 6.2, PCZ + 1], e), t: L3([PCX, 1.6, PCZ - 9], [PCX, 1.8, PCZ - 10], e) }; } },
-    { t0: 60, t1: 71, mood: 'night', night: true, clock: true, cap: ['DAY AND NIGHT', 'Real sunlight for the real time', 'Real-time lighting based on your location'], cam(u) { const e = easeIO(u); return orbit(PCX, PCZ + 4, lerp(185, 58, e), lerp(96, 38, e), lerp(-1.45, -0.18, e), 0); } },
+    { t0: 60, t1: 71, mood: 'night', night: true, clock: true, cap: ['DAY AND NIGHT', 'Realtime lighting', 'Location based lighting and weather'], cam(u) { const e = easeIO(u); return orbit(PCX, PCZ + 4, lerp(185, 58, e), lerp(96, 38, e), lerp(-1.45, -0.18, e), 0); } },
     { t0: 71, t1: 79, mood: 'end', card: true, clock: true, cam(u) { const e = easeIO(u); return { p: L3([PCX + 26, 44, PCZ + 46], [PCX + 230, 140, PCZ + 400], e), t: L3([PCX, 0, PCZ], [PCX, 30, PCZ - 60], e) }; } },
   ];
   shots.sort((a, b) => a.t0 - b.t0);
