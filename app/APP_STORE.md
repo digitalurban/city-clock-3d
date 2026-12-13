@@ -6,7 +6,7 @@ and every field here is within them. The listing's locale is English (U.K.), so 
 
 **Name** (30): `City Clock 3D`
 
-**Subtitle** (30): `A living city that tells time`
+**Subtitle** (30): `Desk clock & tiny living town`
 
 **Promotional text** (170):
 > Every minute, 140 people walk into the town square and spell out the time. Steam trains, cafés, festivals and your local weather keep the town busy all day.
@@ -41,7 +41,7 @@ and every field here is within them. The listing's locale is English (U.K.), so 
 > • No tracking or data collection
 > • Works offline (live weather needs a connection)
 
-**Keywords** (100): `clock,city,time,town,simulation,ambient,desk clock,people,trains,model railway,low poly,relaxing`
+**Keywords** (100): `ambient,screensaver,nightstand,bedside,alarm,simulation,miniature,diorama,railway,train,weather,zen`
 
 **Support URL:** https://digitalurban.org/city-clock-3d/app/#support
 **Marketing URL:** https://digitalurban.org/city-clock-3d/app/
