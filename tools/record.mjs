@@ -4,6 +4,9 @@
 //   python3 -m http.server 5180            (in the repo root, in another terminal)
 //   node tools/record.mjs                  -> media/showcase.mp4
 //   node tools/record.mjs --preview        -> a contact sheet of stills every 2.5 s, for checking shots quickly
+//   W=1920 H=886 KEEP=0-5.5,15-25 CUT=out.mp4 node tools/record.mjs
+//                                          -> a silent cut of just those seconds of the film at another size
+//                                             (used for the App Store previews: see tools/make-app-preview.sh)
 //
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
@@ -12,7 +15,9 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2), PREVIEW = args.includes('--preview');
-const FPS = 30, SECONDS = Number(process.env.SECONDS || 79), W = 1920, H = 1080, DSF = Number(process.env.DSF || (PREVIEW || process.env.ONLY ? 1 : 2));
+const FPS = 30, W = Number(process.env.W || 1920), H = Number(process.env.H || 1080),
+  KEEP = process.env.KEEP ? process.env.KEEP.split(',').map(r => r.split('-').map(Number)) : null,
+  SECONDS = Number(process.env.SECONDS || (KEEP ? Math.max(...KEEP.map(r => r[1])) : 79)), DSF = Number(process.env.DSF || (PREVIEW || process.env.ONLY ? 1 : 2));
 const URL = process.env.URL || 'http://localhost:5180/';
 const START = new Date(2026, 11, 19, 11, 59, 30).getTime();  // a December Saturday: Christmas decorations, the market, and the clock strikes 12:00 at ~14 s
 const WARMUP = 16;                                             // seconds of simulation before filming starts
@@ -61,11 +66,16 @@ try {
   for (let f = 0; f < total; f++) {
     await evaluate(`__step(${1000 / FPS})`);
     if (f % 150 === 0) console.log(`frame ${f}/${total}  ${((Date.now() - t0) / 1000).toFixed(0)}s`);
-    const keep = ONLY ? ONLY.some(t => Math.round(t * FPS) === f) : PREVIEW ? f % (FPS * 2.5) === Math.round(FPS * 1.25) : true;
+    const keep = KEEP ? KEEP.some(([a, b]) => f >= Math.round(a * FPS) && f < Math.round(b * FPS)) : ONLY ? ONLY.some(t => Math.round(t * FPS) === f) : PREVIEW ? f % (FPS * 2.5) === Math.round(FPS * 1.25) : true;
     if (!keep) continue;
     const shot = await send('Page.captureScreenshot', { format: 'jpeg', quality: 94, optimizeForSpeed: false });
-    writeFileSync(join(FRAMES, `${String(PREVIEW ? saved : f).padStart(5, '0')}.jpg`), Buffer.from(shot.data, 'base64')); saved++;
+    writeFileSync(join(FRAMES, `${String(PREVIEW || KEEP ? saved : f).padStart(5, '0')}.jpg`), Buffer.from(shot.data, 'base64')); saved++;
   }
+  if (KEEP) {
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(FRAMES, '%05d.jpg'),
+      '-vf', `scale=${W}:${H}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-pix_fmt', 'yuv420p', process.env.CUT || join(OUT, 'cut.mp4')]);
+    console.log('wrote', process.env.CUT || join(OUT, 'cut.mp4'), saved, 'frames');
+  } else {
   writeFileSync(join(OUT, 'showcase-sfx.json'), JSON.stringify(await evaluate('window.__sfxLog || []')));
   writeFileSync(join(OUT, 'showcase-shots.json'), JSON.stringify(await evaluate('window.__shotLog || []')));
   if (ONLY) { console.log('stills in', FRAMES); }
@@ -77,5 +87,6 @@ try {
       '-vf', `scale=${W}:${H}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(OUT, 'showcase-video.mp4')]);
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', '26', '-i', join(OUT, 'showcase-video.mp4'), '-frames:v', '1', '-q:v', '3', join(OUT, 'showcase-poster.jpg')]);
     console.log('wrote media/showcase-video.mp4 (silent); run python3 tools/soundtrack.py to add the sound');
+  }
   }
 } finally { ws.close(); chrome.kill(); }

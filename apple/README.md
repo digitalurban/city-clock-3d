@@ -16,15 +16,23 @@ A native wrapper for the 3D city. It's a SwiftUI app with a full-screen `WKWebVi
 
 ## Shipping to the App Store
 
-1. In [App Store Connect](https://appstoreconnect.apple.com), go to **Apps → +**. Create the app with the same bundle ID, and tick iOS. The Mac version comes with it as a Catalyst build.
-2. In Xcode, set the destination to **Any iOS Device** and choose **Product → Archive**. In the Organizer, choose **Distribute App → App Store Connect → Upload**.
-3. For the Mac, set the destination to **Any Mac (Mac Catalyst)**, then Archive and Upload again. Both uploads attach to the same app record.
-4. Fill in the listing. Ready-made copy, screenshots, a privacy policy and support pages are in [`/app`](../app). They're live at https://digitalurban.org/city-clock-3d/app/.
+1. Open `apple/CityClock.xcodeproj` in Xcode. The team is preset to NAHN2KD3Q8 (digitalurban). Run it once on an
+   iPhone or iPad (or **My Mac (Mac Catalyst)**) to check it.
+2. In [App Store Connect](https://appstoreconnect.apple.com), go to **Apps → + → New App**: platform iOS, name
+   **City Clock 3D**, primary language English (U.K.), bundle ID `org.digitalurban.cityclock3d`, SKU `cityclock3d`.
+3. In Xcode, set the destination to **Any iOS Device (arm64)** and choose **Product → Archive**. In the Organizer,
+   choose **Distribute App → App Store Connect → Upload**.
+4. For the Mac: set the destination to **Any Mac (Mac Catalyst)**, then Archive and Upload again. The macOS platform
+   then appears on the same app record. To skip the Mac for now, untick **Mac Catalyst** under
+   **General → Supported Destinations**.
+5. Fill in the listing from [`/app/APP_STORE.md`](../app/APP_STORE.md): the copy, the screenshots in
+   `app/screens/store/`, the previews in `app/preview/`, the URLs below, App Privacy, and the review notes.
    - **Privacy policy URL:** https://digitalurban.org/city-clock-3d/app/privacy.html
    - **Support URL:** https://digitalurban.org/city-clock-3d/app/#support
    - **App Privacy:** "Data Not Collected"
    - **Category:** Entertainment (secondary: Simulation)
    - **Age rating:** 4+
+6. Pick the build for version 1.0 and choose **Add for Review**.
 
 ## Notes
 

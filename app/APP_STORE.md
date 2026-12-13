@@ -1,13 +1,15 @@
-# App Store listing: City Clock 3D
+# App Store listing: City Clock 3D 1.0
 
-Copy for App Store Connect, ready to paste. The character limits are Apple's.
+City Clock 3D is a **new app** (bundle ID `org.digitalurban.cityclock3d`), version 1.0, for iPhone, iPad and Mac
+(Mac Catalyst, so one listing with universal purchase). Copy below is ready to paste; the character limits are Apple's,
+and every field here is within them. The listing's locale is English (U.K.), so the copy uses British spelling.
 
 **Name** (30): `City Clock 3D`
 
 **Subtitle** (30): `A living city that tells time`
 
 **Promotional text** (170):
-> Every minute, 140 people walk into formation in the market square and spell out the time. Now with Christmas lights, a weekend market and an alarm that starts a street party.
+> Every minute, 140 people walk into the town square and spell out the time. Steam trains, cafés, festivals and your local weather keep the town busy all day.
 
 **Description:**
 > City Clock 3D is a living low-poly town that tells the time.
@@ -32,7 +34,12 @@ Copy for App Store Connect, ready to paste. The character limits are Apple's.
 > • Tap anyone to follow them and see their day.
 >
 > CALM BY DESIGN
-> No ads, no accounts, no tracking. It works offline and is happy to run all day on an iPad or in a window on your Mac.
+> City Clock 3D keeps your screen awake, so it makes a lovely desk clock, an ambient display for your iPad or a window on your Mac.
+>
+> • No adverts
+> • No accounts or sign-in
+> • No tracking or data collection
+> • Works offline (live weather needs a connection)
 
 **Keywords** (100): `clock,city,time,town,simulation,ambient,desk clock,people,trains,model railway,low poly,relaxing`
 
@@ -43,9 +50,13 @@ Copy for App Store Connect, ready to paste. The character limits are Apple's.
 **Category:** Entertainment (secondary: Simulation)
 **Age rating:** 4+ (no objectionable content)
 **App Privacy:** Data Not Collected
-**Copyright:** © 2026 digitalurban
+**Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
+**Version:** 1.0 (build 1)
+**Price:** your choice; nothing in the app depends on it
 
 ## Screenshots (in `app/screens/store/`)
+
+Taken from the app's own page at each device's screen size, with a caption above each one.
 
 | Device | Size (landscape) | Files |
 |---|---|---|
@@ -53,7 +64,29 @@ Copy for App Store Connect, ready to paste. The character limits are Apple's.
 | iPad 13" | 2752 × 2064 | `ipad-1…7.jpg` |
 | Mac | 2880 × 1800 | `mac-1…7.jpg` |
 
-**App preview video:** Apple requires previews to be recorded at device resolution. `media/showcase.mp4` is a good source to trim to 15–30 seconds in iMovie or Final Cut, then export with the App Preview preset.
+Order: the people clock, Christmas in the square, market day, the alarm street party, snow, a lamplit evening, the
+steam train cab. App Store Connect scales the 6.9" and 13" sets down for smaller devices. The Mac set goes under the
+macOS platform, which appears in App Store Connect once a Mac Catalyst build has been uploaded.
 
-**Review notes:**
-> The app is self-contained and needs no login. The people clock forms in the central square during the first 25 seconds of every minute; double-tap to hold it. City Options (⚙ button) has the alarm, decorations, weather and walk mode. Live weather uses the free Open-Meteo API.
+## App previews (in `app/preview/`)
+
+| Device | Size (landscape) | File |
+|---|---|---|
+| iPhone 6.9" | 1920 × 886 | `city-clock-preview-iphone.mp4` |
+| iPad 13" | 1600 × 1200 | `city-clock-preview-ipad.mp4` |
+
+29.5 seconds, 30 fps, H.264 High with a stereo AAC track (the film's soundtrack), within Apple's 15 to 30 second
+limit. Rendered from the app itself, using the showcase film's shots: the title, the people clock forming, the
+steam train, the town at night and the end card. Set the poster frame to a moment with the clock formed (around 0:10).
+To remake them: `tools/make-app-preview.sh <music.mp3>` with the local server running.
+
+## Review notes
+
+> City Clock 3D is self-contained: no login, no accounts and no in-app purchases.
+>
+> How to review:
+> • The people clock forms in the central square during the first 25 seconds of every minute. Double-tap (double-click on Mac) to show the time at any moment.
+> • Tap the ⚙ button for City Options: the alarm, decorations, weather, sound, population and walk mode.
+> • Tap any person or vehicle to follow it; vehicles and trains offer a driver's view.
+>
+> Network use: only for live weather. The default location is London. If the user types a place name in City Options, that name is sent to the Open-Meteo geocoding API, and the coordinates to the Open-Meteo forecast API. The app does not use Location Services, and nothing is stored off the device.
