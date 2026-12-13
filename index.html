@@ -139,7 +139,15 @@ tr.sel td{background:var(--accent-soft)}
 #label{position:fixed;left:0;top:0;pointer-events:none;z-index:9;transform:translate(-50%,-100%);background:var(--accent);color:#fff;font-size:12px;font-weight:750;padding:4px 9px;border-radius:8px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.2);display:none}
 #label:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--accent)}
 #hint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;font-size:12.5px;font-weight:600;z-index:9;transition:opacity 1s;pointer-events:none;white-space:nowrap}
-#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:100;font-weight:700;font-size:14px;color:var(--mute);transition:opacity .6s}
+#loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg);z-index:100;color:var(--ink);transition:opacity .6s;text-align:center;padding:24px}
+#loading .ld-logo{font-size:clamp(44px,10vw,92px);font-weight:900;letter-spacing:-.03em;line-height:1}
+#loading .ld-logo span{color:var(--accent)}
+#loading .ld-tag{font-size:clamp(16px,2.6vw,22px);font-weight:500;color:var(--mute);margin-top:12px}
+#loading .ld-bar{width:min(320px,70vw);height:6px;border-radius:6px;background:rgba(60,45,30,.12);margin-top:38px;overflow:hidden}
+#loading .ld-bar i{display:block;height:100%;width:100%;border-radius:6px;background:var(--accent);transform-origin:left;transform:scaleX(.02);animation:lbfill 6s cubic-bezier(.15,.7,.3,1) forwards}
+#loading.done .ld-bar i{animation:none;transform:scaleX(1);transition:transform .35s ease-out}
+#loading .ld-txt{font-size:13px;font-weight:700;color:var(--mute);margin-top:14px;letter-spacing:.02em}
+@keyframes lbfill{to{transform:scaleX(.92)}}
 
 @media (max-width: 1180px){ #table{width:380px} #tracker{width:400px} .kpi{width:150px} .kpi .v{font-size:22px} }
 @media (max-width: 980px){ #table.show{left:12px;right:12px;width:auto;bottom:72px;z-index:15} #detail:not(.hidden) ~ #table{display:none} }
@@ -177,7 +185,7 @@ tr.sel td{background:var(--accent-soft)}
 </head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
-<div id="loading">Building the city…</div>
+<div id="loading"><div class="ld-logo">City Clock <span>3D</span></div><div class="ld-tag">A living city that tells the time</div><div class="ld-bar"><i></i></div><div class="ld-txt">Building the city…</div></div>
 
 <div id="mini" class="glass">
   <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E8A33D"/><path d="M12 6.5V12l3.6 2.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
@@ -3627,7 +3635,7 @@ function frame() {
 }
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize);
-$('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 700);
+$('loading').classList.add('done'); setTimeout(() => { $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 700); }, 400);
 frame();
 window.cityClock = { peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
