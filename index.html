@@ -210,6 +210,10 @@ tr.sel td{background:var(--accent-soft)}
 @media (max-width: 980px){
   #table.show{left:calc(12px + var(--sl));right:calc(72px + var(--sr));bottom:calc(16px + var(--sb));height:min(236px, 38vh)}
 }
+body.clean-ui #bar,body.clean-ui #pill,body.clean-ui #kpis,body.clean-ui #detail,body.clean-ui #tracker,body.clean-ui #table,body.clean-ui #opts,body.clean-ui #gear,body.clean-ui #hint,body.clean-ui #label{opacity:0!important;pointer-events:none!important;transition:opacity .35s}
+#cleanExit{position:fixed;top:calc(14px + var(--st));right:calc(14px + var(--sr));z-index:30;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(20,22,26,.45);color:rgba(255,255,255,.85);font:500 12px/1 system-ui,sans-serif;backdrop-filter:blur(8px);cursor:pointer;opacity:.22;transition:opacity .25s;display:none}
+#cleanExit:hover{opacity:.95}
+body.clean-ui #cleanExit{display:block}
 </style>
 <script type="importmap">
 { "imports": {
@@ -250,14 +254,18 @@ tr.sel td{background:var(--accent-soft)}
 <div id="winFrame" class="hidden"></div>
 <div id="drivePill" class="glass hidden"><span id="driveText">Driver's view</span><button class="tg" id="driveView" title="Change view">View</button><button class="tg on" id="driveExit">Exit</button></div>
 <button id="gear" title="City options">⚙</button>
+<button id="cleanExit" title="Show interface (H)">Show UI</button>
 <div id="opts" class="glass hidden">
   <div class="oh"><span>City Options</span><span class="tag">3D</span><button class="pclose" data-close="opts" title="Close" aria-label="Close City Options">✕</button></div>
   <div class="ol">Go to</div>
   <div class="seg" id="areas"></div>
   <div class="search"><input id="search" list="searchList" placeholder="Find a person, venue or train…" autocomplete="off"><datalist id="searchList"></datalist></div>
   <div class="orow"><span>Walk the town</span><button class="tg on" id="walkBtn">🚶 Start</button></div>
+  <div class="orow"><span>Auto-tour camera</span><button class="tg" id="tourBtn">Off</button></div>
+  <div class="orow"><span>Wallpaper mode (H)</span><button class="tg" id="photoBtn">Off</button></div>
   <div class="orow"><span>People clock</span><button class="tg" id="gatherBtn">Gather now</button></div>
   <div class="orow"><span>Lighting</span><button class="tg" id="dnBtn">◐ Auto</button></div>
+  <div class="orow col"><span>Preview time <b id="timeScrubV">Live</b> <button class="tg" id="timeLiveBtn" style="margin-left:6px;padding:2px 7px;font-size:11px">Live</button></span><input type="range" id="timeScrubR" min="0" max="23.95" step="0.05" value="12"></div>
   <div class="orow"><span>Decorations</span><select id="decoSel" class="tg"></select></div>
   <div class="orow"><span>Time &amp; weather bar</span><button class="tg" id="timebarBtn">On</button></div>
   <div class="orow"><span>Enhanced graphics</span><button class="tg" id="fxBtn">On</button></div>
@@ -1739,8 +1747,14 @@ function drawStationClock(d) {
   g.fillStyle = ACCENT; g.beginPath(); g.arc(128, 128, 10, 0, 7); g.fill();
   clockTex.needsUpdate = true;
 }
-const HOUR_SHIFT = (() => { const h = parseFloat(new URLSearchParams(location.search).get('hour')); if (isNaN(h)) return 0; const d = new Date(); return (h - d.getHours() - d.getMinutes() / 60 - d.getSeconds() / 3600) * 3600e3; })();   // same calendar day
-const simNow = () => new Date(Date.now() + HOUR_SHIFT);
+let hourShift = (() => { const h = parseFloat(new URLSearchParams(location.search).get('hour')); if (isNaN(h)) return 0; const d = new Date(); return (h - d.getHours() - d.getMinutes() / 60 - d.getSeconds() / 3600) * 3600e3; })();   // same calendar day
+const simNow = () => new Date(Date.now() + hourShift);
+function setPreviewHour(h) {
+  if (h == null) { hourShift = 0; }
+  else { const d = new Date(); hourShift = (h - d.getHours() - d.getMinutes() / 60 - d.getSeconds() / 3600) * 3600e3; }
+  drawStationClock(simNow());
+  winAnimInit = false;   // immediately refresh building window lights for the new hour
+}
 drawStationClock(simNow());
 const clockFaceMat = new THREE.MeshStandardMaterial({ map: clockTex, emissiveMap: clockTex, emissive: '#ffdfaa', emissiveIntensity: 0, roughness: 0.65 });
 for (const side of [-1, 1]) { const cf = new THREE.Mesh(new THREE.CircleGeometry(1.4, 32), clockFaceMat); cf.position.set(PCX, 6.9, FZ + side * 1.52); cf.rotation.y = side < 0 ? Math.PI : 0; front.add(cf); }
@@ -3036,9 +3050,16 @@ const boats = BOAT_CFG.map((b, i) => {
   const roof = new THREE.Mesh(new THREE.BoxGeometry(L * 0.64, 0.06, BW * 0.9), clay({ color: shade(b.cabin, -0.15) })); roof.position.set(-L * 0.05, 0.66, 0); g.add(roof);
   const win = new THREE.Mesh(new THREE.BoxGeometry(L * 0.5, 0.1, BW * 0.84), new THREE.MeshStandardMaterial({ color: '#2a3540', emissive: '#ffcf7a', emissiveIntensity: 0 })); win.position.set(-L * 0.05, 0.5, 0); g.add(win);
   const chim = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.3, 6), clay({ color: '#222' })); chim.position.set(L * 0.18, 0.8, 0.2); g.add(chim);
+  // bow & port/starboard navigation lanterns (glow warmly after dusk)
+  const navBowMat = new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffdf9a', emissiveIntensity: 0, roughness: 0.3 });
+  const navPortMat = new THREE.MeshStandardMaterial({ color: '#6b1a1a', emissive: '#ff3b30', emissiveIntensity: 0, roughness: 0.3 });
+  const navStbdMat = new THREE.MeshStandardMaterial({ color: '#18592b', emissive: '#34d058', emissiveIntensity: 0, roughness: 0.3 });
+  const nb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 5), navBowMat); nb.position.set(L * 0.44, 0.36, 0); g.add(nb);
+  const np = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), navPortMat); np.position.set(L * 0.24, 0.56, -BW * 0.44); g.add(np);
+  const ns = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), navStbdMat); ns.position.set(L * 0.24, 0.56, BW * 0.44); g.add(ns);
   for (let k = 0; k < 3; k++) { const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.12, 6), clay({ color: ['#c94c4c', '#E8A33D', '#2f6b4f'][k] })); pot.position.set(-L * 0.25 + k * 0.4, 0.75, -0.2); g.add(pot); }
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  return { ...b, i, group: g, win, x: laneX(b.dir), y: WATER_Y, rot: boatRot(b.dir), v: 0.7, maxV: 0.65 + R() * 0.2, state: 'cruise', t: 0, bob: R() * 6 };
+  return { ...b, i, group: g, win, navMats: [navBowMat, navPortMat, navStbdMat], chimX: L * 0.18, chimZ: 0.2, x: laneX(b.dir), y: WATER_Y, rot: boatRot(b.dir), v: 0.7, maxV: 0.65 + R() * 0.2, state: 'cruise', t: 0, bob: R() * 6 };
 });
 const BZ0 = CANAL.z0 + 4.5, BZ1 = CANAL.z1 - 9;
 function updateBoats(dt, time) {
@@ -3360,6 +3381,54 @@ const lampMothMat = new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent:
 const lampMoths = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.035, 0), lampMothMat, NMOTHS);
 lampMoths.frustumCulled = false; lampMoths.visible = false; scene.add(lampMoths);
 const mothSeeds = Array.from({ length: NMOTHS }, (_, i) => ({ li: i % plazaLampPos.length, r: 0.25 + (i % 5) * 0.09, spd: 2.2 + (i % 4) * 0.7, ph: i * 1.37, dy: ((i % 3) - 1) * 0.14 }));
+// raindrop splash rings on the canal water & fountains when raining
+const NRIP = 28;
+const rainRipGeo = new THREE.RingGeometry(0.06, 0.11, 12); rainRipGeo.rotateX(-Math.PI / 2);
+const rainRipMat = new THREE.MeshBasicMaterial({ color: '#e6f5ff', transparent: true, opacity: 0.55, depthWrite: false });
+const rainRipples = new THREE.InstancedMesh(rainRipGeo, rainRipMat, NRIP);
+rainRipples.frustumCulled = false; rainRipples.visible = false; scene.add(rainRipples);
+const rainRipData = Array.from({ length: NRIP }, (_, i) => ({
+  x: i < 4 ? PCX + (R() - 0.5) * 1.4 : CANAL.x0 + 0.9 + R() * (CANAL.x1 - CANAL.x0 - 1.8),
+  z: i < 4 ? (i < 2 ? PCZ - 3 : PCZ + 3) + (R() - 0.5) * 1.4 : CANAL.z0 + 4 + R() * (CANAL.z1 - CANAL.z0 - 10),
+  y: i < 4 ? 0.67 : WATER_Y + 0.025,
+  age: R(), life: 0.65 + R() * 0.55,
+}));
+// miniature snowmen appearing in the parks on snowy days
+const parkSnowmen = [];
+{
+  const snowMat = clay({ color: '#f4f7fa' }), hatMat = clay({ color: '#26282c' }), noseMat = clay({ color: '#e67828' });
+  const scarfCols = ['#c93b3b', '#2f6b4f', '#3568a8', '#d9982c'];
+  parkList.forEach((pk, pi) => {
+    const g = new THREE.Group();
+    const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), snowMat); b1.position.y = 0.24; g.add(b1);
+    const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.20, 8, 6), snowMat); b2.position.y = 0.56; g.add(b2);
+    const b3 = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), snowMat); b3.position.y = 0.80; g.add(b3);
+    const scarf = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.06, 8), clay({ color: scarfCols[pi % scarfCols.length] })); scarf.position.y = 0.69; g.add(scarf);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.14, 5), noseMat); nose.rotation.x = Math.PI / 2; nose.position.set(0, 0.80, 0.15); g.add(nose);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.025, 8), hatMat); brim.position.y = 0.91; g.add(brim);
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.11, 0.16, 8), hatMat); crown.position.y = 1.00; g.add(crown);
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    const pc = centroid(pk.poly);
+    g.position.set(pc.x + 2.6, PG, pc.z + 2.2); g.rotation.y = pi * 1.4; g.visible = false; scene.add(g);
+    parkSnowmen.push(g);
+  });
+}
+// warm golden-green fireflies drifting lazily over park ponds on mild, dry nights
+const NFF = 24;
+const fireflyMat = new THREE.MeshBasicMaterial({ color: '#e6ff8a', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+const parkFireflies = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.045, 0), fireflyMat, NFF);
+parkFireflies.frustumCulled = false; parkFireflies.visible = false; scene.add(parkFireflies);
+const ffSeeds = Array.from({ length: NFF }, (_, i) => {
+  const pk = parkList.length ? parkList[i % parkList.length] : null;
+  const pc = pk ? centroid(pk.poly) : { x: PCX, z: PCZ };
+  return { cx: pc.x + (R() - 0.5) * 10, cz: pc.z + (R() - 0.5) * 10, r: 1.2 + R() * 2.4, spd: 0.45 + R() * 0.5, ph: R() * 6.28, y0: PG + 0.55 + R() * 0.9 };
+});
+// narrowboat wood-stove smoke wisps
+const NBOATSM = boats.length * 4;
+const boatSmoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.14, 0), new THREE.MeshLambertMaterial({ color: '#ece9e2', transparent: true, opacity: 0.42, depthWrite: false }), Math.max(1, NBOATSM));
+boatSmoke.frustumCulled = false; scene.add(boatSmoke);
+const boatSmokeData = [];
+for (let bi = 0; bi < boats.length; bi++) for (let k = 0; k < 4; k++) boatSmokeData.push({ b: boats[bi], age: k * 0.9 + R() * 0.5, life: 3.4 + R() * 1.0 });
 function updateCityAdditions(dt) {
   const n = nightF;
   // 1. house chimney smoke wisps: cold days (<= 11°C or winter), snowy days, chilly mornings (< 9:30), evenings & nights
@@ -3560,6 +3629,49 @@ function updateCityAdditions(dt) {
     }
     lampMoths.instanceMatrix.needsUpdate = true;
   }
+  // 15. weather-reactive details: canal/fountain raindrop ripples, park snowmen, summer park fireflies
+  const rainOn = WB === 'rain';
+  rainRipples.visible = rainOn;
+  if (rainOn) {
+    for (let i = 0; i < NRIP; i++) {
+      const rp = rainRipData[i]; rp.age += dt;
+      if (rp.age > rp.life) {
+        rp.age = 0;
+        if (i >= 4) { rp.x = CANAL.x0 + 0.9 + R() * (CANAL.x1 - CANAL.x0 - 1.8); rp.z = CANAL.z0 + 4 + R() * (CANAL.z1 - CANAL.z0 - 10); }
+      }
+      const u = rp.age / rp.life, sc = 0.6 + u * 3.8;
+      _q.identity(); _v.set(rp.x, rp.y, rp.z); _s.set(sc, sc, 1); _m4.compose(_v, _q, _s); rainRipples.setMatrixAt(i, _m4);
+    }
+    rainRipples.instanceMatrix.needsUpdate = true;
+  }
+  const snowOn = WB === 'snow';
+  for (const sm of parkSnowmen) sm.visible = snowOn;
+  const ffOn = parkList.length > 0 && n > 0.35 && !isCold && WB !== 'rain' && WB !== 'snow';
+  parkFireflies.visible = ffOn;
+  if (ffOn) {
+    fireflyMat.opacity = clamp((n - 0.35) / 0.35, 0, 1) * 0.85;
+    for (let i = 0; i < NFF; i++) {
+      const f = ffSeeds[i], a = simT * f.spd + f.ph;
+      const pulse = 0.35 + 0.65 * Math.max(0, Math.sin(simT * 2.4 + f.ph * 2.1));
+      _q.identity();
+      _v.set(f.cx + Math.cos(a) * f.r, f.y0 + Math.sin(a * 1.7) * 0.35, f.cz + Math.sin(a * 0.85) * f.r);
+      _s.set(pulse, pulse, pulse); _m4.compose(_v, _q, _s); parkFireflies.setMatrixAt(i, _m4);
+    }
+    parkFireflies.instanceMatrix.needsUpdate = true;
+  }
+  // 16. narrowboat navigation lanterns & cosy wood-stove smoke wisps
+  const navGlow = n * 2.6;
+  for (const b of boats) if (b.navMats) for (const m of b.navMats) m.emissiveIntensity = navGlow;
+  for (let i = 0; i < boatSmokeData.length; i++) {
+    const q = boatSmokeData[i]; q.age += dt; if (q.age > q.life) q.age = 0;
+    if (!chimOn) { boatSmoke.setMatrixAt(i, HIDE); continue; }
+    const b = q.b, cos = Math.cos(b.rot), sin = -Math.sin(b.rot);
+    const sx = b.x + cos * b.chimX - sin * b.chimZ, sz = b.z + sin * b.chimX + cos * b.chimZ;
+    const t = q.age / q.life, s = (0.3 + t * 1.25) * (t > 0.78 ? (1 - t) / 0.22 : 1) * (t < 0.1 ? t / 0.1 : 1);
+    _q.identity(); _v.set(sx + t * 2.0 * weather.windX, WATER_Y + 0.96 + t * 2.4, sz + t * 1.4 * weather.windZ);
+    _s.set(s, s * 0.85, s); _m4.compose(_v, _q, _s); boatSmoke.setMatrixAt(i, _m4);
+  }
+  boatSmoke.instanceMatrix.needsUpdate = true;
 }
 // fluffy clouds drifting over the city: visible from above and casting soft moving shadows
 const cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35, transparent: true, opacity: 0.88, flatShading: true, depthWrite: false });
@@ -4497,10 +4609,42 @@ addEventListener('pointermove', e => {
   look.x = e.clientX; look.y = e.clientY;
 });
 addEventListener('pointerup', e => { if (e.pointerId === look.id) look.id = null; });
+let autoTour = false, tourIdx = 0, tourT = 0;
+function getTourStops() {
+  const stops = [
+    { tx: PCX, tz: PCZ, r: 62, h: 42, a0: 0.45 },                                                      // Plaza Clock
+    { tx: CANAL_CX, tz: liftBridge ? liftBridge.z : PCZ, r: 42, h: 28, a0: 0.9 },                       // Canal Lift Bridge & Wharf
+    { tx: PCX, tz: RAIL_Z0 + 5, r: 48, h: 30, a0: 0.25 },                                               // Central Station
+  ];
+  if (cathedral) stops.push({ tx: cathedral.x, tz: cathedral.z, r: 46, h: 34, a0: -0.6 });              // Cathedral Spire
+  if (parkList.length) { const pc = centroid(parkList[0].poly); stops.push({ tx: pc.x, tz: pc.z, r: 38, h: 26, a0: 0.5 }); } // Park
+  return stops;
+}
+function setAutoTour(on) {
+  autoTour = !!on;
+  if (autoTour) { tourT = 0; fly = null; following = false; }
+  const b = $('tourBtn'); if (b) { b.textContent = autoTour ? 'On' : 'Off'; b.classList.toggle('on', autoTour); }
+}
 function updateCamera(dt) {
   if (window.__cine) { window.__cine(dt); return; }   // optional scripted camera (used to film the showcase)
   if (walking) { updateWalking(dt); return; }
   if (driving) { updateDriving(dt); return; }
+  if (autoTour) {
+    const stops = getTourStops();
+    tourT += dt;
+    if (tourT > 32) { tourT = 0; tourIdx = (tourIdx + 1) % stops.length; }
+    const st = stops[tourIdx % stops.length];
+    const ang = st.a0 + tourT * 0.042;
+    const k = 1 - Math.exp(-dt * 0.65);
+    controls.target.x += (st.tx - controls.target.x) * k;
+    controls.target.z += (st.tz - controls.target.z) * k;
+    controls.target.y = 0;
+    const gx = st.tx + Math.sin(ang) * st.r, gz = st.tz + Math.cos(ang) * st.r;
+    camera.position.x += (gx - camera.position.x) * k;
+    camera.position.y += (st.h - camera.position.y) * k;
+    camera.position.z += (gz - camera.position.z) * k;
+    return;
+  }
   if (fly) {
     fly.t += dt / fly.dur; const e = smooth(Math.min(1, fly.t));
     controls.target.lerpVectors(fly.ft, fly.tt, e); camera.position.lerpVectors(fly.fp, fly.tp, e);
@@ -4531,7 +4675,7 @@ function selName(s) {
 const raycaster = new THREE.Raycaster();
 let down = null;
 canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, b: e.button, moved: false }; });
-canvas.addEventListener('pointermove', e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { if (!down.moved && following) following = false; down.moved = true; fly = null; } });
+canvas.addEventListener('pointermove', e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { if (!down.moved && following) following = false; if (autoTour) setAutoTour(false); down.moved = true; fly = null; } });
 canvas.addEventListener('pointerup', e => { if (down && !down.moved && down.b === 0) pickAt(e.clientX, e.clientY); down = null; });
 function showTimeNow() { clockHold = true; updateHoldBtn(); setTimeout(() => { clockHold = false; updateHoldBtn(); }, 20000); }
 canvas.addEventListener('dblclick', showTimeNow);
@@ -5111,6 +5255,31 @@ $('heatBtn').onclick = () => { fx.heat = !fx.heat; saveFx(); };
 $('aoBtn').onclick = () => { fx.ao = !fx.ao; saveFx(); };
 $('tiltBtn').onclick = () => { fx.tilt = !fx.tilt; saveFx(); };
 fxButtons();
+// Auto-tour camera, Wallpaper/Photo mode (H key) & 24-hour Time-Scrub slider
+$('tourBtn').onclick = () => setAutoTour(!autoTour);
+function setPhotoMode(on) {
+  document.body.classList.toggle('clean-ui', !!on);
+  const b = $('photoBtn'); if (b) { b.textContent = on ? 'On' : 'Off'; b.classList.toggle('on', !!on); }
+}
+$('photoBtn').onclick = () => setPhotoMode(!document.body.classList.contains('clean-ui'));
+$('cleanExit').onclick = () => setPhotoMode(false);
+addEventListener('keydown', e => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.key === 'h' || e.key === 'H') setPhotoMode(!document.body.classList.contains('clean-ui'));
+});
+{
+  const sr = $('timeScrubR'), sv = $('timeScrubV'), sl = $('timeLiveBtn');
+  const fmtH = h => `${pad(Math.floor(h))}:${pad(Math.floor((h % 1) * 60))}`;
+  const syncScrubUI = () => {
+    const live = Math.abs(hourShift) < 1000;
+    sl.classList.toggle('on', live);
+    sv.textContent = live ? 'Live' : fmtH(nowHour);
+    if (document.activeElement !== sr) sr.value = nowHour.toFixed(2);
+  };
+  sr.oninput = () => { const h = parseFloat(sr.value); setPreviewHour(h); sv.textContent = fmtH(h); sl.classList.remove('on'); };
+  sl.onclick = () => { setPreviewHour(null); syncScrubUI(); };
+  syncScrubUI();
+}
 let last = performance.now(), uiT = 0, slowT = 0, lastMin = -1;
 function frame() {
   requestAnimationFrame(frame);
