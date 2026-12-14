@@ -4007,20 +4007,15 @@ function updateEnvironment(dt) {
   sun.target.position.copy(_st); sun.position.copy(_st).addScaledVector(ld, 260);
   const WXc = WX[weather.mode] || WX.clear, wxDim = WB === 'rain' ? (WXc.dark ? 0.24 : WXc.rain < 0.4 ? 0.5 : 0.35) : WB === 'fog' ? 0.45 : WB === 'snow' ? 0.55 : WB === 'cloudy' ? 0.42 : 1;
   _c1.copy(PAL.sunDay).lerp(PAL.sunGold, gold * 0.8); sun.color.copy(_c1).lerp(PAL.moon, n);
-  sun.intensity = lerp(3.0 * wxDim * (0.55 + 0.45 * Math.min(1, Math.max(0, elDeg) / 25)), 0.45, n);
+  const sunBoost = fx.polish ? 1.12 : 1.0;
+  sun.intensity = lerp(3.0 * sunBoost * wxDim * (0.55 + 0.45 * Math.min(1, Math.max(0, elDeg) / 25)), fx.polish ? 0.52 : 0.45, n);
   hemi.color.copy(PAL.daySky).lerp(PAL.nightSky, n); hemi.groundColor.copy(PAL.dayGnd).lerp(PAL.nightGnd, n);
-  // keep ambient fill tighter when Visual polish is on so shadows stay crisp & rich rather than washed out
-  const dayHemi = (fx.polish ? 0.9 : 1.05) + (1 - wxDim) * 0.45;
-  const nightHemi = fx.polish ? 0.42 : 0.55;
+  if (fx.polish && n < 0.8) { hemi.color.multiplyScalar(0.92); hemi.groundColor.multiplyScalar(0.76); }
+  // stronger key-to-fill ratio when Visual polish is on: crisp sunlit faces & deeper, cooler architectural shadows
+  const dayHemi = (fx.polish ? 0.68 : 1.05) + (1 - wxDim) * 0.4;
+  const nightHemi = fx.polish ? 0.34 : 0.55;
   hemi.intensity = lerp(dayHemi, nightHemi, n) + flash * 2.2;
-  if (fx.polish) {
-    bounceFill.visible = true;
-    bounceFill.position.copy(_st).addScaledVector(ld, -180).setY(85);
-    bounceFill.color.set(n > 0.5 ? '#26385e' : '#ffd8b4').lerp(PAL.sunGold, gold * 0.5);
-    bounceFill.intensity = lerp(0.14 * wxDim, 0.08, n);
-  } else {
-    bounceFill.visible = false;
-  }
+  bounceFill.visible = false;
   // under cloud the shadows go soft and pale; in sun they're crisp
   // shadows stay at full strength: weakening them lit shaded slopes more than slopes facing away from the sun,
   // so roof ends turned darker than anything in shadow. The dimmer sun and brighter sky make overcast soft instead
@@ -4843,29 +4838,29 @@ const tiltPasses = [HorizontalTiltShiftShader, VerticalTiltShiftShader, Horizont
   return p;
 });
 const [tiltH, tiltV] = tiltPasses;
-// lightweight filmic contrast, rich shadow depth & soft radial vignette pass (Visual polish)
+// lightweight filmic contrast, rich shadow depth & soft radial vignette pass (runs after OutputPass in [0..1] sRGB space)
 const gradePass = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uNight: { value: 0 }, uVig: { value: 0.18 } },
+  uniforms: { tDiffuse: { value: null }, uNight: { value: 0 }, uVig: { value: 0.22 } },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `uniform sampler2D tDiffuse; uniform float uNight, uVig; varying vec2 vUv;
     void main() {
       vec4 tex = texture2D(tDiffuse, vUv);
-      vec3 c = max(tex.rgb, 0.0);
-      // subtle filmic S-curve for deeper shadows & crisper midtone contrast without blowing out highlights
-      vec3 sc = c * c * (3.0 - 2.0 * clamp(c, 0.0, 1.0));
-      c = mix(c, sc, 0.16);
+      vec3 c = clamp(tex.rgb, 0.0, 1.0);
+      // gentle filmic S-curve in [0..1] sRGB for deeper shadows & crisper midtone separation
+      vec3 sc = c * c * (3.0 - 2.0 * c);
+      c = mix(c, sc, 0.22);
       float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      c = mix(vec3(luma), c, mix(1.09, 1.12, uNight));
-      vec3 warmHi = vec3(1.02, 1.0, 0.96);
-      vec3 coolSh = mix(vec3(0.94, 0.965, 1.02), vec3(0.89, 0.94, 1.06), uNight);
-      c *= mix(coolSh, warmHi, smoothstep(0.1, 0.78, luma));
+      c = mix(vec3(luma), c, mix(1.08, 1.12, uNight));
+      vec3 warmHi = vec3(1.02, 0.995, 0.95);
+      vec3 coolSh = mix(vec3(0.91, 0.95, 1.03), vec3(0.86, 0.92, 1.07), uNight);
+      c *= mix(coolSh, warmHi, smoothstep(0.08, 0.75, luma));
       vec2 d = (vUv - 0.5) * vec2(1.25, 1.0);
       c *= 1.0 - dot(d, d) * uVig;
-      gl_FragColor = vec4(max(c, 0.0), tex.a);
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), tex.a);
     }`
 });
 const outputPass = new OutputPass();
-[renderPass, aoPass, bloomPass, ...tiltPasses, gradePass, outputPass].forEach(p => composer.addPass(p));
+[renderPass, aoPass, bloomPass, ...tiltPasses, outputPass, gradePass].forEach(p => composer.addPass(p));
 // sky reflections: the sky dome is rendered into a small reflection map every few seconds, so glass, water and
 // wet roads pick up the colour of the sky at that moment (blue noon, orange dusk, grey rain, dark night)
 const pmrem = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene();
@@ -4873,12 +4868,7 @@ envScene.add(new THREE.Mesh(sky.geometry, sky.material));
 let envRT = null, envT = 0;
 const REFLECT = [[M.glass, 1.4], [M.shopGlass, 0.9], [M.water, 1.6]];
 function applyEnvToPolish(first = false) {
-  if (!envRT) return;
-  for (const bm of BLD_MATS) {
-    bm.envMap = fx.polish ? envRT.texture : null;
-    bm.envMapIntensity = fx.polish ? 1.15 : 0;
-    if (first) bm.needsUpdate = true;
-  }
+  // intentionally keep BLD_MATS free of omnidirectional envMap IBL so shadowed walls stay deep & directional
 }
 function updateReflections(dt) {
   envT -= dt; if (envT > 0) return; envT = 4;
@@ -4892,15 +4882,15 @@ function applyPolish() {
   const on = fx.polish;
   for (const o of POLISH_SHOW) o.visible = on;
   for (const o of POLISH_HIDE) o.visible = !on;
-  renderer.toneMappingExposure = on ? 1.0 : 1.06;
-  // reflective building window panes + recessed facade bump relief
+  renderer.toneMappingExposure = on ? 0.96 : 1.06;
+  // recessed facade bump relief + glossy sun-catching window panes (without omnidirectional IBL wash)
   for (const bm of BLD_MATS) {
     bm.roughnessMap = on ? bm.userData.polishRoughMap : null;
     bm.bumpMap = on ? bm.userData.polishBumpMap : null;
-    bm.bumpScale = on ? 0.14 : 0;
+    bm.bumpScale = on ? 0.16 : 0;
     bm.roughness = on ? 1.0 : 0.86;
-    bm.envMap = on && envRT ? envRT.texture : null;
-    bm.envMapIntensity = on ? 1.15 : 0;
+    bm.envMap = null;
+    bm.envMapIntensity = 0;
     bm.needsUpdate = true;
   }
   // high-detail sandstone flagstones & mineral tarmac + rain puddles
@@ -4925,7 +4915,7 @@ function applyPolish() {
   // billowy clustered train steam puffs
   steam.geometry = on ? steamGeoPolish : steamGeoClassic;
   steam.material.opacity = on ? 0.72 : 0.86;
-  bounceFill.visible = on;
+  bounceFill.visible = false;
   gradePass.enabled = on;
 }
 function applyFx() { aoPass.enabled = fx.ao; for (const p of tiltPasses) p.enabled = fx.tilt; heatPlane.visible = fx.heat; if (fx.heat) heatTex.needsUpdate = true; applyPolish(); }
