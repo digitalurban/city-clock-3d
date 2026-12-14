@@ -20,6 +20,25 @@ button{font:inherit;color:inherit}
 
 #mini{position:fixed;top:12px;left:12px;height:46px;display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;z-index:20;border-radius:14px}
 #mini svg{width:20px;height:20px;flex:none}
+/* extra live-weather details: each appears only when the screen is wide enough for it */
+#wxMore{display:flex;align-items:center;white-space:nowrap;margin-right:6px}
+.wxi{display:none;align-items:center;gap:4px;font-size:13px;font-weight:650;color:var(--ink);padding:0 9px;border-left:1px solid var(--line);font-variant-numeric:tabular-nums}
+.wxi .k{color:var(--mute);font-weight:600}
+.wxi .arr{display:inline-block;font-size:12px;color:var(--accent)}
+@media (min-width:470px){#wxMore.on .x1{display:inline-flex}}
+@media (min-width:540px){#wxMore.on .x2{display:inline-flex}}
+@media (min-width:600px){#wxMore.on .x3{display:inline-flex}}
+@media (min-width:680px){#wxMore.on .x4{display:inline-flex}}
+@media (min-width:760px){#wxMore.on .x5{display:inline-flex}}
+/* wider than 1100px the people-clock banner (or alarm) shares the top row, centred, so drop details that would reach it */
+@media (min-width:1101px){
+  body.banner #wxMore.on .wxi, body:has(#alarmPill:not(.hidden)) #wxMore.on .wxi{display:none}
+}
+@media (min-width:1150px){ body.banner #wxMore.on .x1, body:has(#alarmPill:not(.hidden)) #wxMore.on .x1{display:inline-flex} }
+@media (min-width:1290px){ body.banner #wxMore.on .x2, body:has(#alarmPill:not(.hidden)) #wxMore.on .x2{display:inline-flex} }
+@media (min-width:1410px){ body.banner #wxMore.on .x3, body:has(#alarmPill:not(.hidden)) #wxMore.on .x3{display:inline-flex} }
+@media (min-width:1550px){ body.banner #wxMore.on .x4, body:has(#alarmPill:not(.hidden)) #wxMore.on .x4{display:inline-flex} }
+@media (min-width:1710px){ body.banner #wxMore.on .x5, body:has(#alarmPill:not(.hidden)) #wxMore.on .x5{display:inline-flex} }
 .tag{font-size:10px;font-weight:800;background:var(--accent);color:#fff;border-radius:6px;padding:2px 5px;letter-spacing:.3px}
 .search{position:relative;margin-top:10px}
 #search{width:100%;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--chip);padding:0 10px 0 30px;font:inherit;font-size:13px;color:var(--ink);outline:none}
@@ -212,6 +231,7 @@ tr.sel td{background:var(--accent-soft)}
   <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#E8A33D"/><path d="M12 6.5V12l3.6 2.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
   <div id="clock">--:--:--</div>
   <div class="menuWrap"><button class="btn" id="wxBtn" title="Weather"><span id="wxIcon">☀️</span><span id="wxLabel">Live</span></button><div class="menu glass" id="wxMenu"></div></div>
+  <div id="wxMore"><span class="wxi x1" id="wxWind" title="Wind"></span><span class="wxi x2" id="wxFeel" title="Feels like"></span><span class="wxi x3" id="wxHum" title="Humidity"></span><span class="wxi x4" id="wxSun" title="Sunrise / sunset"></span><span class="wxi x5" id="wxPlace" title="Weather for"></span></div>
 </div>
 
 <div id="pill" class="glass"><span class="dot"></span><span id="pillText">People clock</span><button id="holdBtn">Show now</button></div>
@@ -3383,7 +3403,22 @@ document.addEventListener('click', closeMenus);
 $('areas').innerHTML = Object.entries(AREAS).map(([k, a]) => `<button data-a="${k}" class="${k === 'plaza' ? 'on' : ''}">${a.label}</button>`).join('');
 $('areas').onclick = e => { const b = e.target.closest('button'); if (b) flyArea(b.dataset.a); };
 // weather menu
+// wind in mph for UK and US English, km/h elsewhere
+const MPH = /^en-(GB|US)/i.test(navigator.language || '');
+function renderWxMore() {
+  const has = weather.live && weather.wind != null; $('wxMore').classList.toggle('on', has); if (!has) return;
+  const cmp = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(((weather.windDeg || 0) % 360) / 45) % 8];
+  const sp = Math.round(MPH ? weather.wind * 0.621 : weather.wind);
+  // the arrow points the way the wind is blowing, the opposite of where it comes from
+  $('wxWind').innerHTML = `<span class="arr" style="transform:rotate(${(weather.windDeg || 0) + 180}deg)">↑</span>${cmp} ${sp}<span class="k">${MPH ? 'mph' : 'km/h'}</span>`;
+  $('wxFeel').innerHTML = weather.feels != null ? `<span class="k">Feels</span>${Math.round(weather.feels)}°` : '';
+  $('wxHum').innerHTML = weather.hum != null ? `💧${Math.round(weather.hum)}%` : '';
+  $('wxSun').innerHTML = weather.sun ? `${weather.sun.up ? '🌅' : '🌇'}${weather.sun.t}` : '';
+  $('wxPlace').innerHTML = `📍${placeName}`;
+  for (const id of ['wxFeel', 'wxHum', 'wxSun']) $(id).style.visibility = $(id).innerHTML ? '' : 'hidden';
+}
 function renderWxMenu() {
+  renderWxMore();
   const items = [['live', '📡', `Live · ${placeName}`, weather.temp != null ? `${Math.round(weather.temp)}°C` : ''], ...Object.entries(WX).map(([k, w]) => [k, w.icon, w.label, ''])];
   $('wxMenu').innerHTML = items.map(([k, i, l, s]) => `<div class="mi ${(weather.live ? 'live' : weather.mode) === k ? 'on' : ''}" data-w="${k}"><span>${i}</span>${l}<small>${s}</small></div>`).join('');
   const W = WX[weather.mode]; $('wxIcon').textContent = W.icon; $('wxLabel').textContent = weather.live ? `${W.label}${weather.temp != null ? ' · ' + Math.round(weather.temp) + '°' : ''}` : W.label;
@@ -3400,9 +3435,16 @@ function wmoToMode(k) {
 let placeName = SAVED_LOC ? SAVED_LOC.name : 'London';
 async function fetchWeather() {
   try {
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=weather_code,temperature_2m,wind_speed_10m,wind_direction_10m`);
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=weather_code,temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset&forecast_days=2&timezone=auto`);
     const j = await r.json(), c = j.current; weather.code = c.weather_code; weather.temp = c.temperature_2m; weather.wind = c.wind_speed_10m;
     const wd = (c.wind_direction_10m || 240) * Math.PI / 180; weather.windX = -Math.sin(wd); weather.windZ = Math.cos(wd);
+    weather.windDeg = c.wind_direction_10m; weather.feels = c.apparent_temperature; weather.hum = c.relative_humidity_2m;
+    // the next sunrise or sunset, in the place's own time (the API gives local times when timezone=auto)
+    const d = j.daily, now = c.time; weather.sun = null;
+    if (d && d.sunrise) for (let i = 0; i < d.sunrise.length && !weather.sun; i++) {
+      if (d.sunrise[i] > now) weather.sun = { up: true, t: d.sunrise[i].slice(11, 16) };
+      else if (d.sunset[i] > now) weather.sun = { up: false, t: d.sunset[i].slice(11, 16) };
+    }
     if (weather.live) { const k = c.weather_code; const prev = weather.mode; weather.mode = wmoToMode(k); if (prev !== weather.mode) pushAlert(WX[weather.mode].icon, `Live weather: ${WX[weather.mode].label}, ${Math.round(weather.temp)}°C`); }
   } catch (e) { /* offline: keep current */ }
   renderWxMenu();
