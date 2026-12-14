@@ -1498,6 +1498,8 @@ for (let i = 0; i < NCLOCK + NCIT; i++) {
     if (p.home === 'station') { const w = pnodes[p.work.node]; p.station = STATIONS.reduce((b, st) => Math.hypot(st.door.x - w.x, st.door.z - w.z) < Math.hypot(b.door.x - w.x, b.door.z - w.z) ? st : b); }
     p.venue = pick(VENUES.filter(v => v.type !== 'shop'), R);
     p.role = p.home === 'station' ? 'Rail commuter' : 'Resident';
+    // about a quarter of residents have no weekday job: they stay in and pop out now and then
+    if (p.home !== 'station' && (i * 37) % 100 < 25) { p.homebody = true; p.role = ['Retired', 'Student', 'Works from home'][i % 3]; }
   }
   peds.push(p);
 }
@@ -1615,6 +1617,12 @@ function showAtNode(p, node) { p.hidden = false; p.node = node; p.free = null; p
 function desire(p) {
   const ph = phaseOf(p);
   if (ph === 'sleeping' || ph === 'going_home') return 'home';
+  if (p.homebody && ph !== 'leisure' && ph !== 'evening_out' && ph !== 'commuting_evening') {
+    if (p.outUntil > Date.now()) return p.outing;
+    const first = p.outUntil === undefined; p.outUntil = p.outUntil || 0;   // first look (at launch): a third are already out
+    if (R() < (first ? 0.33 : 0.0012)) { p.outing = pick(['venue', 'venue', 'plaza', 'stroll'], R); p.outUntil = Date.now() + (10 + R() * 20) * 60000; return p.outing; }
+    return 'home';
+  }
   if (ph === 'leisure') return p.home === 'station' ? 'home' : (p.goesOut || p.id % 3 === 0) ? p.outPick : 'home';
   if (ph === 'commuting_to_work' || ph === 'working' || ph === 'commuting_back' || ph === 'working_afternoon') {
     if (p.coffeeUntil > Date.now()) return 'venue';
@@ -3637,11 +3645,11 @@ $('tbody').onclick = e => { const tr = e.target.closest('tr.r'); if (tr) select(
 function renderKPIs() {
   if ($('kpis').classList.contains('hidden')) return;
   const out = peds.filter(p => !p.hidden && !p.off), inPlaza = out.filter(p => p.free === plazaRect).length;
-  const atHome = peds.filter(p => p.hidden && p.at === 'home').length;
+  const atHome = peds.filter(p => p.hidden && p.at === 'home').length, atWork = peds.filter(p => p.hidden && p.at === 'work').length;
   const act = cars.filter(c => c.active), mov = act.filter(c => c.v > 0.3).length + trains.filter(t => t.v > 0.1).length + boats.filter(b => b.v > 0.1).length;
   const row = (ic, k, v) => `<div class="srow"><span><i class="si">${ic}</i>${k}</span><b>${v}</b></div>`, n = x => x.toLocaleString();
   $('statRows').innerHTML = [
-    row('🎭', 'In the plaza', n(inPlaza)), row('🚶', 'People out', n(out.length)), row('🏠', 'People at home', n(atHome)),
+    row('🎭', 'In the plaza', n(inPlaza)), row('🚶', 'People out', n(out.length)), row('🏠', 'People at home', n(atHome)), row('💼', 'At work', n(atWork)),
     row('🚗', 'Vehicles moving', n(mov)), row('🚂', 'Train passengers', n(stats.riders)),
     '<div class="ssep"></div>',
     row('☕', 'Coffees sold', n(stats.coffees)), row('🍺', 'Pints sold', n(stats.pints)), row('📚', 'Books sold', n(stats.books)),
@@ -3658,9 +3666,9 @@ function renderPill() {
 setTimeout(() => $('hint').style.opacity = 0, 9000);
 
 /* ===================================================================== LOOP */
+updateTime();   // set the hour first, so people start where they'd be at this time of day
 for (const p of peds) placeInitial(p);
 patchSnowMaterials();
-updateTime();
 renderAlerts(); renderWxMenu(); renderTracker(); renderTable();
 pushAlert('🏙️', 'Welcome to City Clock 3D — the plaza regulars spell out the time each minute');
 let last = performance.now(), uiT = 0, slowT = 0, lastMin = -1;
