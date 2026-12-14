@@ -4819,9 +4819,10 @@ function savePrefs() { try { localStorage.setItem('cc3d-ui', JSON.stringify(pref
 const AUD = { ctx: null, on: !!prefs.sound, bufs: {}, alarm: null };
 const SFX = { train: 'sfx/sfx-train.mp3', siren: 'sfx/sfx-siren.mp3', thunder: 'sfx/sfx-thunder.mp3', icecream: 'sfx/sfx-icecream.mp3', alarm: 'sfx/alarm.mp3' };
 function audioInit() {
-  if (AUD.ctx) { if (AUD.ctx.state === 'suspended') AUD.ctx.resume(); return; }
+  if (AUD.ctx) { if (AUD.ctx.state === 'suspended') AUD.ctx.resume(); if (!AMB.ready) initAmbience(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; AUD.ctx = new AC();
   for (const [k, url] of Object.entries(SFX)) fetch(url).then(r => r.arrayBuffer()).then(b => AUD.ctx.decodeAudioData(b)).then(d => { AUD.bufs[k] = d; }).catch(() => {});
+  initAmbience();
 }
 addEventListener('pointerdown', audioInit, { capture: true });
 if (prefs.alarm || prefs.chime !== false) audioInit();
@@ -4834,6 +4835,175 @@ window.playSfx = (k, vol = 1) => AUD.on ? playBuf(k, vol, false) : null;
 function renderSound() { $('soundBtn').textContent = AUD.on ? '🔊 On' : '🔇 Off'; $('soundBtn').classList.toggle('on', AUD.on); }
 $('soundBtn').onclick = () => { AUD.on = !AUD.on; prefs.sound = AUD.on; savePrefs(); audioInit(); renderSound(); };
 renderSound();
+
+// ---- spatial procedural city ambience (traffic hum, plaza murmur, fountains/canal, wind, rain, birds, crickets, train chuffs, lift bridge bell)
+const AMB = { ready: false, master: null, beds: null, birdT: 1.5, crickT: 1.2, chuffT: 0, bridgeT: 0, detailT: 6 };
+function initAmbience() {
+  const ctx = AUD.ctx; if (!ctx || AMB.ready) return;
+  AMB.ready = true;
+  const master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+  AMB.master = master;
+  // generate 4-second looping pink & white noise buffers once
+  const sr = ctx.sampleRate, len = sr * 4;
+  const pinkBuf = ctx.createBuffer(2, len, sr), whiteBuf = ctx.createBuffer(2, len, sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const p = pinkBuf.getChannelData(ch), w = whiteBuf.getChannelData(ch);
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (let i = 0; i < len; i++) {
+      const wn = Math.random() * 2 - 1; w[i] = wn;
+      b0 = 0.99886 * b0 + wn * 0.0555179; b1 = 0.99332 * b1 + wn * 0.0750759;
+      b2 = 0.96900 * b2 + wn * 0.1538520; b3 = 0.86650 * b3 + wn * 0.3104856;
+      b4 = 0.55000 * b4 + wn * 0.5329522; b5 = -0.7616 * b5 - wn * 0.0168980;
+      p[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + wn * 0.5362) * 0.055;
+      b6 = wn * 0.115926;
+    }
+  }
+  const mkBed = (buf, type, freq, q) => {
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const flt = ctx.createBiquadFilter(); flt.type = type; flt.frequency.value = freq; flt.Q.value = q;
+    const g = ctx.createGain(); g.gain.value = 0;
+    src.connect(flt).connect(g).connect(master); src.start();
+    return { flt, g };
+  };
+  const traffic = mkBed(pinkBuf, 'lowpass', 140, 0.7);
+  const crowd = mkBed(pinkBuf, 'bandpass', 680, 1.35);
+  const water = mkBed(whiteBuf, 'bandpass', 1750, 0.85);
+  const wind = mkBed(pinkBuf, 'bandpass', 280, 2.2);
+  const rain = mkBed(whiteBuf, 'bandpass', 1900, 0.6);
+  // subtle syllable-like LFO wobble on crowd murmur
+  const lfo = ctx.createOscillator(), lfoG = ctx.createGain();
+  lfo.frequency.value = 0.55; lfoG.gain.value = 110;
+  lfo.connect(lfoG).connect(crowd.flt.frequency); lfo.start();
+  AMB.beds = { traffic, crowd, water, wind, rain, whiteBuf };
+}
+function playBirdChirp(vol = 0.06, pan = 0) {
+  const ctx = AUD.ctx; if (!ctx || !AMB.master) return;
+  const now = ctx.currentTime, f0 = 2700 + Math.random() * 1900, notes = 2 + Math.floor(Math.random() * 3);
+  const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  if (p) { p.pan.value = clamp(pan, -0.8, 0.8); p.connect(AMB.master); }
+  const dst = p || AMB.master;
+  for (let i = 0; i < notes; i++) {
+    const t = now + i * (0.11 + Math.random() * 0.05), dur = 0.06 + Math.random() * 0.05;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f0 * (0.9 + Math.random() * 0.2), t);
+    o.frequency.exponentialRampToValueAtTime(f0 * (1.12 + Math.random() * 0.28), t + dur * 0.65);
+    o.frequency.exponentialRampToValueAtTime(f0 * 0.88, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(dst); o.start(t); o.stop(t + dur + 0.02);
+  }
+}
+function playCricket(vol = 0.024, pan = 0) {
+  const ctx = AUD.ctx; if (!ctx || !AMB.master) return;
+  const now = ctx.currentTime, f = 4150 + Math.random() * 350;
+  const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  if (p) { p.pan.value = clamp(pan, -0.8, 0.8); p.connect(AMB.master); }
+  const dst = p || AMB.master;
+  for (let i = 0; i < 4; i++) {
+    const t = now + i * 0.055;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.036);
+    o.connect(g).connect(dst); o.start(t); o.stop(t + 0.045);
+  }
+}
+function playTrainChuff(vol = 0.08) {
+  const ctx = AUD.ctx; if (!ctx || !AMB.beds) return;
+  const now = ctx.currentTime, src = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+  src.buffer = AMB.beds.whiteBuf;
+  flt.type = 'bandpass'; flt.frequency.value = 650 + Math.random() * 250; flt.Q.value = 1.4;
+  g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol, now + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+  src.connect(flt).connect(g).connect(AMB.master); src.start(now, Math.random() * 3, 0.16);
+}
+function playBridgeDing(vol = 0.04) {
+  const ctx = AUD.ctx; if (!ctx || !AMB.master) return;
+  const now = ctx.currentTime;
+  for (const [f, a] of [[1180, 1], [2360, 0.4]]) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f, now);
+    g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol * a, now + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+    o.connect(g).connect(AMB.master); o.start(now); o.stop(now + 0.48);
+  }
+}
+function playCafeClink(vol = 0.025) {
+  const ctx = AUD.ctx; if (!ctx || !AMB.master) return;
+  const now = ctx.currentTime, f = 3200 + Math.random() * 900;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(f, now);
+  g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol, now + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+  o.connect(g).connect(AMB.master); o.start(now); o.stop(now + 0.14);
+}
+function updateAmbience(dt) {
+  const ctx = AUD.ctx; if (!ctx || !AMB.ready || ctx.state !== 'running') return;
+  const active = AUD.on && !document.hidden;
+  const now = ctx.currentTime;
+  AMB.master.gain.setTargetAtTime(active ? 1.0 : 0.0, now, 0.25);
+  if (!active) return;
+  const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
+  const dPlaza = Math.hypot(cx - PCX, cz - PCZ);
+  const dCanal = Math.abs(cx - CANAL_CX);
+  const altK = clamp((cy - 10) / 85, 0, 1);                      // 0 close to street, 1 high overview
+  const lowK = 1 - altK * 0.72;
+  // 1. traffic hum (scales with active moving vehicles)
+  let movCars = 0; for (let i = 0; i < cars.length; i++) if (cars[i].active && cars[i].v > 0.3) movCars++;
+  const trafTarget = clamp(movCars / 70, 0.08, 1) * (0.14 + 0.10 * lowK) * (1 - nightF * 0.35);
+  AMB.beds.traffic.g.gain.setTargetAtTime(trafTarget, now, 0.4);
+  // 2. plaza crowd & café murmur (swells near Market Square, hushes late at night)
+  const plazaProx = clamp(1 - dPlaza / 95, 0, 1) * clamp(1 - cy / 85, 0.15, 1);
+  const crowdTarget = plazaProx * lerp(0.18, 0.045, nightF) * (WB === 'rain' ? 0.55 : 1);
+  AMB.beds.crowd.g.gain.setTargetAtTime(crowdTarget, now, 0.35);
+  // 3. fountain splash & canal water lapping
+  const fProx = clamp(1 - Math.hypot(cx - PCX, cy - 6, cz - PCZ) / 36, 0, 1);
+  const cProx = clamp(1 - Math.hypot(dCanal, cy - 6) / 38, 0, 1);
+  const waterTarget = Math.max(fProx * 0.075, cProx * 0.045);
+  AMB.beds.water.flt.frequency.setTargetAtTime(fProx >= cProx ? 1850 : 540, now, 0.3);
+  AMB.beds.water.g.gain.setTargetAtTime(waterTarget, now, 0.3);
+  // 4. wind bed (follows live wind speed + altitude gusts)
+  const wSpd = weather.wind == null ? 10 : weather.wind;
+  const gust = 0.75 + 0.25 * Math.sin(simT * 0.45) + 0.15 * Math.sin(simT * 1.13);
+  const windTarget = clamp(wSpd / 28, 0.15, 1.3) * (0.045 + 0.085 * altK) * gust;
+  AMB.beds.wind.flt.frequency.setTargetAtTime(220 + clamp(wSpd * 14, 0, 380) + altK * 140, now, 0.4);
+  AMB.beds.wind.g.gain.setTargetAtTime(windTarget, now, 0.4);
+  // 5. rain patter (drizzle -> rain -> heavyrain / thunder)
+  const rainAmt = WB === 'rain' ? (WX[weather.mode]?.rain || 0.6) : 0;
+  AMB.beds.rain.flt.frequency.setTargetAtTime(1400 + rainAmt * 1400, now, 0.3);
+  AMB.beds.rain.g.gain.setTargetAtTime(rainAmt * 0.14, now, 0.35);
+  // 6. daytime birdsong & warm-night crickets
+  const isCold = weather.temp != null ? weather.temp <= 11 : (nowD.getMonth() <= 2 || nowD.getMonth() >= 10);
+  if (nightF < 0.45 && WB !== 'rain' && WB !== 'snow') {
+    AMB.birdT -= dt;
+    if (AMB.birdT <= 0) {
+      AMB.birdT = 1.6 + Math.random() * 3.2;
+      playBirdChirp((0.022 + 0.028 * lowK) * (1 - nightF * 1.6), (Math.random() - 0.5) * 1.4);
+    }
+  } else if (nightF > 0.45 && !isCold && WB !== 'rain' && WB !== 'snow') {
+    AMB.crickT -= dt;
+    if (AMB.crickT <= 0) {
+      AMB.crickT = 1.4 + Math.random() * 2.8;
+      playCricket(0.018 * lowK, (Math.random() - 0.5) * 1.4);
+    }
+  }
+  // 7. steam train rhythmic chuffs when a moving locomotive is nearby
+  let bestTr = null, bestD = 78;
+  for (const T of trains) {
+    if (T.v < 0.35) continue;
+    const lp = T.path.at(T.s), d = Math.hypot(lp.x - cx, lp.z - cz);
+    if (d < bestD) { bestD = d; bestTr = T; }
+  }
+  if (bestTr) {
+    AMB.chuffT -= dt * (1.8 + bestTr.v * 0.42);
+    if (AMB.chuffT <= 0) { AMB.chuffT = 1; playTrainChuff((1 - bestD / 78) * 0.085); }
+  }
+  // 8. canal lift bridge warning bell while barriers are down & camera is near the canal
+  if (liftBridge && (liftBridge.open || liftBridge.angle > 0.05) && dCanal < 75) {
+    AMB.bridgeT -= dt;
+    if (AMB.bridgeT <= 0) { AMB.bridgeT = 1.15; playBridgeDing((1 - dCanal / 75) * 0.032); }
+  }
+  // 9. subtle café glass clink when zoomed close to Market Square cafés
+  if (plazaProx > 0.55 && nowHour >= 8 && nowHour < 23 && WB !== 'rain') {
+    AMB.detailT -= dt;
+    if (AMB.detailT <= 0) { AMB.detailT = 7 + Math.random() * 11; playCafeClink(0.022 * plazaProx); }
+  }
+}
 
 // ---- the clock tower: a four-note chime and one strike per hour, a single soft strike at half past (own switch, on by default)
 function bell(freq, at, vol = 0.5, dur = 4.5) {
@@ -5303,7 +5473,7 @@ function frame() {
   const now = performance.now(); let dt = Math.min(0.05, (now - last) / 1000); last = now; simT += dt;
   updateTime();
   updateEnvironment(dt);
-  updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateStage(dt); updateDecor(dt); updateLife(dt); updateSmoke(dt); updateCityAdditions(dt); updateWeatherFx(dt);
+  updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateStage(dt); updateDecor(dt); updateLife(dt); updateSmoke(dt); updateCityAdditions(dt); updateWeatherFx(dt); updateAmbience(dt);
   updateCamera(dt); if (!driving && !walking && !window.__cine) controls.update();
   renderPeds(); renderSignals(); updateSelectionFx(simT);
   uiT += dt; slowT += dt;
