@@ -244,6 +244,9 @@ tr.sel td{background:var(--accent-soft)}
   <div class="orow"><span>Lighting</span><button class="tg" id="dnBtn">◐ Auto</button></div>
   <div class="orow"><span>Decorations</span><select id="decoSel" class="tg"></select></div>
   <div class="orow"><span>Time &amp; weather bar</span><button class="tg" id="timebarBtn">On</button></div>
+  <div class="orow"><span>Enhanced graphics</span><button class="tg" id="fxBtn">On</button></div>
+  <div class="orow"><span>Ambient occlusion</span><button class="tg" id="aoBtn">On</button></div>
+  <div class="orow"><span>Model village blur</span><button class="tg" id="tiltBtn">Off</button></div>
   <div class="orow"><span>People clock banner</span><button class="tg" id="bannerBtn">Off</button></div>
   <div class="orow"><span>Stats panel</span><button class="tg" id="statsBtn">Off</button></div>
   <div class="orow"><span>City table</span><button class="tg" id="tableBtn">Off</button></div>
@@ -267,6 +270,14 @@ tr.sel td{background:var(--accent-soft)}
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { HorizontalTiltShiftShader } from 'three/addons/shaders/HorizontalTiltShiftShader.js';
+import { VerticalTiltShiftShader } from 'three/addons/shaders/VerticalTiltShiftShader.js';
 
 /* =========================================================================
    CITY CLOCK 3D
@@ -356,6 +367,7 @@ const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vec
 const HIDE = new THREE.Matrix4().makeTranslation(0, -500, 0);
 function shade(hex, amt) { const c = new THREE.Color(hex); const hsl = {}; c.getHSL(hsl); c.setHSL(hsl.h, hsl.s, clamp(hsl.l + amt, 0, 1)); return '#' + c.getHexString(); }
 
+const LABEL_MATS = [];
 // ---------------------------------------------------------------- renderer / scene
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -566,6 +578,7 @@ function textSprite(text, { fg = '#2b2824', bg = 'rgba(255,255,255,0.88)', h = 1
   g.fillStyle = fg; g.textBaseline = 'middle'; g.fillText(text, 28 + (accent ? 34 : 0), c.height / 2 + 3);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+  LABEL_MATS.push(s.material);   // dimmed after dark so the night glow doesn't bloom them into white blobs
   s.scale.set(h * w / c.height, h, 1); return s;
 }
 
@@ -2478,23 +2491,8 @@ for (let i = 0; i < 30; i++) {
   for (let k = 0; k < n; k++) { const r = 2.8 + R() * 2.8, g = new THREE.IcosahedronGeometry(r, 1); g.scale(1, 0.62, 1); g.translate((k - n / 2) * 4.2 + R() * 2, R() * 1.4 + (k > 0 && k < n - 1 ? 1.2 : 0), (R() - 0.5) * 5); parts.push(g); }
   const m = new THREE.Mesh(mergeGeometries(parts), cloudMat.clone()); m.castShadow = true; m.renderOrder = 5; scene.add(m);
   const sc = 0.9 + R() * 0.9; m.scale.set(sc, sc * 0.9, sc);
-  clouds.push({ m, gx: R() * 380 - 60, gz: R() * 260 - 50, y: 46 + R() * 18, sp: 1.2 + R() * 0.8, rank: i });
-}
-// low cloud: soft wisps drifting between the camera and the town. The high clouds above sit out of the
-// camera's view from the usual angle, so these are what make a cloudy day read as cloudy
-const wispTex = canvasTex(256, 128, (g) => {
-  // a puffy top and a flatter base, like a small cumulus seen from above
-  for (let k = 0; k < 22; k++) {
-    const x = 36 + Math.random() * 184, y = 50 + Math.random() * 34 - (Math.abs(x - 128) < 60 ? 10 : 0), r = 18 + Math.random() * 26;
-    const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
-  }
-});
-const wisps = [];
-for (let i = 0; i < 16; i++) {
-  const mat = new THREE.SpriteMaterial({ map: wispTex, transparent: true, depthWrite: false, opacity: 0, fog: false });
-  const sp = new THREE.Sprite(mat); const w = 46 + R() * 40; sp.scale.set(w, w * 0.45, 1); sp.renderOrder = 6; sp.visible = false; scene.add(sp);
-  wisps.push({ sp, ox: (R() - 0.5) * 300, oz: (R() - 0.5) * 220, y: 17 + R() * 9, sp2: 0.8 + R() * 0.6, rank: i });
+  clouds.push({ m, gx: R() * 380 - 60, gz: R() * 260 - 50, y: i % 3 === 0 ? 25 + R() * 8 : 40 + R() * 22,   // every third cloud drifts low, just over the rooftops, so cloud shows from the usual close view
+    sp: 1.2 + R() * 0.8, rank: i });
 }
 // ---- alarm bandstand: a little stage with a five-piece band and floating music notes
 const stage = new THREE.Group(); stage.position.set(PCX, 0.22, STAGE_Z); stage.visible = false; scene.add(stage);
@@ -3110,7 +3108,10 @@ function updateEnvironment(dt) {
   M.lampHead.emissiveIntensity = n * 2.2; M.glow.opacity = n * 0.6;
   TM.win.emissiveIntensity = n * 0.9; TM.lamp.emissiveIntensity = 0.3 + n * 2.6; boats.forEach(b => b.win.material.emissiveIntensity = n * 0.9);
   M.headL.color.setRGB(lerp(0.85, 1.6, n), lerp(0.85, 1.5, n), lerp(0.85, 1.2, n)); M.tailL.color.setRGB(lerp(0.48, 1.4, n), lerp(0.16, 0.12, n), lerp(0.16, 0.1, n));
-  M.asphalt.roughness = lerp(0.95, 0.4, wetAmt); M.asphalt.color.copy(PAL.road).lerp(PAL.wetRoad, wetAmt);
+  M.asphalt.roughness = lerp(0.95, 0.22, wetAmt); M.asphalt.color.copy(PAL.road).lerp(PAL.wetRoad, wetAmt);
+  M.asphalt.envMapIntensity = lerp(0.05, 1.1, wetAmt) * (1 - n * 0.5);
+  M.paving.roughness = lerp(0.9, 0.5, wetAmt); M.paving.envMapIntensity = lerp(0.03, 0.3, wetAmt) * (1 - n * 0.5);
+  M.paving.color.setScalar(lerp(1, 0.7, wetAmt));   // wet stone darkens
   for (const k of kioskShopGlass) { const o = nowHour >= k.v.open[0] && nowHour < k.v.open[1]; k.v.isOpen = o; k.openG.visible = o; k.shutter.visible = !o; k.inMat.emissiveIntensity = 0.3 + n * 1.1; }
   document.body.classList.toggle('night', n > 0.5);
   // cloud shadows
@@ -3119,7 +3120,10 @@ function updateEnvironment(dt) {
   cloudMat.color.set(WB === 'rain' ? (WXc.dark ? '#6f767e' : '#8d949c') : WB === 'snow' ? '#d7dde4' : WB === 'cloudy' ? '#e6e9ed' : '#ffffff');
   const cOp = (WB === 'cloudy' ? 0.8 : 0.88) * (1 - n * 0.6), cEm = lerp(0.35, 0.05, n);
   for (const c of clouds) {
-    c.gx += c.sp * dt * weather.windX * (WB === 'cloudy' || WB === 'rain' ? 1.6 : 1); if (c.gx > 340) c.gx = -80; if (c.gx < -80) c.gx = 340;
+    // drift with the live wind: its direction, and faster on a windy day (wind speed in km/h, about 15 is a breeze)
+    const gust = weather.wind == null ? 1 : clamp(weather.wind / 15, 0.35, 3) * (WB === 'cloudy' || WB === 'rain' ? 1.3 : 1);
+    c.gx += c.sp * dt * weather.windX * gust; c.gz += c.sp * dt * weather.windZ * gust;
+    if (c.gx > 340) c.gx -= 420; if (c.gx < -80) c.gx += 420; if (c.gz > 230) c.gz -= 300; if (c.gz < -70) c.gz += 300;
     c.m.visible = c.rank < nClouds; c.m.castShadow = n < 0.6 && !window.__noCloudShadow; c.m.position.set(c.gx, c.y, c.gz);
     if (!c.m.visible) continue;
     // seen from above they're solid; a cloud right in front of the lens thins out so it never blanks the view
@@ -3127,17 +3131,7 @@ function updateEnvironment(dt) {
     const mt = c.m.material; mt.color.copy(cloudMat.color); mt.emissive.copy(cloudMat.color); mt.emissiveIntensity = cEm;
     mt.opacity = cOp * above * near; c.m.visible = mt.opacity > 0.02;
   }
-  const nW = { clear: 0, cloudy: 12, rain: 14, snow: 10, fog: 0 }[WB] ?? 0, wOp = (WB === 'rain' ? 0.72 : WB === 'snow' ? 0.6 : 0.68) * (1 - n * 0.75);
-  const tgt = controls.target;
-  for (const w of wisps) {
-    w.ox += w.sp2 * dt * weather.windX * 2.2; w.oz += w.sp2 * dt * weather.windZ * 2.2;
-    if (w.ox > 150) w.ox -= 300; if (w.ox < -150) w.ox += 300; if (w.oz > 110) w.oz -= 220; if (w.oz < -110) w.oz += 220;
-    const x = tgt.x + w.ox, z = tgt.z + w.oz, mt = w.sp.material;
-    const near = clamp((Math.hypot(x - cp.x, w.y - cp.y, z - cp.z) - 18) / 30, 0, 1);
-    const tOp = w.rank < nW ? wOp * near * clamp((camY - w.y) / 18, 0, 1) : 0;
-    mt.opacity += (tOp - mt.opacity) * Math.min(1, dt * 0.7);   // ease in and out as the weather changes
-    mt.color.copy(cloudMat.color); w.sp.visible = mt.opacity > 0.01; w.sp.position.set(x, w.y, z);
-  }
+
   if (vane) vane.rotation.y = Math.atan2(weather.windZ, -weather.windX) + Math.sin(simT * 1.3) * 0.08 + Math.sin(simT * 0.37) * 0.05;
   for (const f of fountains) f.jet.scale.y = 0.85 + Math.sin(simT * 4 + f.z) * 0.15;
 }
@@ -3729,6 +3723,76 @@ for (const p of peds) placeInitial(p);
 patchSnowMaterials();
 renderAlerts(); renderWxMenu(); renderTracker(); renderTable();
 pushAlert('🏙️', 'Welcome to City Clock 3D — the plaza regulars spell out the time each minute');
+/* ---- picture finishing: ambient occlusion, night glow, optional tilt-shift, then tone mapping.
+   "Enhanced graphics" can be switched off in City Options; ambient occlusion starts off on phones,
+   where drawing the scene a second time for it costs too much */
+const fx = { on: prefs.fx !== false, ao: prefs.ao !== undefined ? !!prefs.ao : !isMobile, tilt: !!prefs.tilt };
+const fxTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+const composer = new EffectComposer(renderer, fxTarget);
+const renderPass = new RenderPass(scene, camera);
+const aoPass = new GTAOPass(scene, camera, 1, 1);
+aoPass.output = GTAOPass.OUTPUT.Default; aoPass.blendIntensity = 0.85;
+// the occlusion pass draws everything as solid by default, so see-through things (clouds, glass, the sky
+// dome, rain, labels) would cast dark blotches; leave them out of it
+aoPass.overrideVisibility = function () {
+  const cache = this._visibilityCache;
+  this.scene.traverse((o) => {
+    cache.set(o, o.visible);
+    const m = o.material, see = m && (Array.isArray(m) ? m.every(x => x.transparent || !x.depthWrite) : (m.transparent || !m.depthWrite));
+    if (o.isPoints || o.isLine || o.isSprite || see) o.visible = false;
+  });
+};
+aoPass.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.4, thickness: 2.5, scale: 1.1, samples: 12, screenSpaceRadius: false });
+// the occlusion is multiplied onto the picture, so it must only ever darken: clamp it, and treat anything invalid
+// (where the pass found no surface) as no occlusion, or those areas turn into pale blotches
+aoPass.blendMaterial.fragmentShader = `uniform float intensity; uniform sampler2D tDiffuse; varying vec2 vUv;
+void main() { vec4 t = texture2D(tDiffuse, vUv); float a = t.r; if (!(a >= 0.0 && a <= 1.0)) a = 1.0;
+  gl_FragColor = vec4(vec3(mix(1.0, a, intensity)), 1.0); }`;
+aoPass.blendMaterial.needsUpdate = true;
+aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.55, 0.95);
+const tiltH = new ShaderPass(HorizontalTiltShiftShader), tiltV = new ShaderPass(VerticalTiltShiftShader);
+tiltH.uniforms.r.value = tiltV.uniforms.r.value = 0.52;   // the band in sharp focus sits a little below the middle, over the plaza
+const outputPass = new OutputPass();
+[renderPass, aoPass, bloomPass, tiltH, tiltV, outputPass].forEach(p => composer.addPass(p));
+// sky reflections: the sky dome is rendered into a small reflection map every few seconds, so glass, water and
+// wet roads pick up the colour of the sky at that moment (blue noon, orange dusk, grey rain, dark night)
+const pmrem = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene();
+envScene.add(new THREE.Mesh(sky.geometry, sky.material));
+let envRT = null, envT = 0;
+const REFLECT = [[M.glass, 1.4], [M.shopGlass, 0.9], [M.water, 1.6]];
+function updateReflections(dt) {
+  envT -= dt; if (envT > 0) return; envT = 4;
+  const old = envRT; envRT = pmrem.fromScene(envScene, 0.02, 1, 5000);
+  for (const [m, k] of REFLECT) { m.envMap = envRT.texture; m.envMapIntensity = k; m.needsUpdate = !old; }
+  M.asphalt.envMap = M.paving.envMap = envRT.texture; if (!old) M.asphalt.needsUpdate = M.paving.needsUpdate = true;
+  if (old) old.dispose();
+}
+function applyFx() { aoPass.enabled = fx.ao; tiltH.enabled = tiltV.enabled = fx.tilt; }
+function sizeFx() {
+  const w = innerWidth || canvas.clientWidth, h = innerHeight || canvas.clientHeight; if (!w || !h) return;
+  composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
+  tiltH.uniforms.h.value = 1.6 / (w * renderer.getPixelRatio()); tiltV.uniforms.v.value = 1.6 / (h * renderer.getPixelRatio());
+}
+// glow follows the dark: barely there by day, soft halos round lamps, windows and lanterns at night
+function updateFx() {
+  const n = nightF;
+  bloomPass.strength = lerp(0.05, 0.45, n) + (WB === 'rain' || WB === 'fog' ? 0.08 * n : 0);
+  bloomPass.threshold = lerp(1.2, 0.9, n);
+  bloomPass.radius = lerp(0.3, 0.5, n);
+  const lc = lerp(1, 0.62, n); for (const m of LABEL_MATS) m.color.setScalar(lc);
+  aoPass.blendIntensity = lerp(0.85, 0.5, n);
+}
+applyFx();
+function fxButtons() {
+  for (const [id, on] of [['fxBtn', fx.on], ['aoBtn', fx.ao], ['tiltBtn', fx.tilt]]) { const b = $(id); b.textContent = on ? 'On' : 'Off'; b.classList.toggle('on', on); }
+  $('aoBtn').disabled = $('tiltBtn').disabled = !fx.on;
+}
+const saveFx = () => { prefs.fx = fx.on; prefs.ao = fx.ao; prefs.tilt = fx.tilt; try { localStorage.setItem('cc3d-ui', JSON.stringify(prefs)); } catch (e) {} applyFx(); fxButtons(); };
+$('fxBtn').onclick = () => { fx.on = !fx.on; saveFx(); };
+$('aoBtn').onclick = () => { fx.ao = !fx.ao; saveFx(); };
+$('tiltBtn').onclick = () => { fx.tilt = !fx.tilt; saveFx(); };
+fxButtons();
 let last = performance.now(), uiT = 0, slowT = 0, lastMin = -1;
 function frame() {
   requestAnimationFrame(frame);
@@ -3746,7 +3810,8 @@ function frame() {
   }
   if (slowT > 1) { slowT = 0; renderTable(); renderTracker(); if (nowD.getMinutes() !== lastMin) { lastMin = nowD.getMinutes(); drawStationClock(nowD); } }
   if ((innerWidth || canvas.clientWidth) !== rw || (innerHeight || canvas.clientHeight) !== rh) resize();
-  renderer.render(scene, camera);
+  updateReflections(dt);
+  if (fx.on) { updateFx(); composer.render(dt); } else renderer.render(scene, camera);
 }
 // the drawing size follows the window. In the Mac app the window can still be 0×0 when the page starts and
 // no resize event follows, which left a blank city, so the loop also checks the size every frame
@@ -3755,6 +3820,7 @@ function resize() {
   const w = innerWidth || canvas.clientWidth, h = innerHeight || canvas.clientHeight;
   if (!w || !h) return;
   rw = w; rh = h; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (typeof sizeFx === 'function') sizeFx();
 }
 addEventListener('resize', resize); resize();
 $('loading').classList.add('done'); setTimeout(() => { $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 700); }, 400);
