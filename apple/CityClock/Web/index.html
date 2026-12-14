@@ -456,6 +456,7 @@ function winStyle(kind) {
   const paint = (col, f) => { g.fillStyle = col; m.fillStyle = '#000'; g.beginPath(); m.beginPath(); f(g); f(m); g.fill(); m.fill(); };
   const rect = (x, y, w, h) => c => c.rect(x, y, w, h);
   const arch = (x, y, w, h) => c => { c.moveTo(x, y + h); c.lineTo(x, y + w / 2); c.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); c.lineTo(x + w, y + h); c.closePath(); };
+  const cells = [];
   for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
     const X = i * C, Y = j * C, lit = winLit[i * 8 + j];
     const panes = [];   // glass openings in this cell: [x, y, w, h, shape]
@@ -471,7 +472,9 @@ function winStyle(kind) {
     if (kind === 'arched') { g.fillStyle = '#e1d9cc'; g.fillRect(X + 29, Y + 3, 6, 6); }   // keystone
     if (kind === 'shutters') { const sc = SHUT[Math.floor(r() * SHUT.length)]; paint(sc, rect(X + 8, Y + 12, 11, 32)); paint(sc, rect(X + 45, Y + 12, 11, 32));
       g.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 0; k < 5; k++) { g.fillRect(X + 9, Y + 15 + k * 6, 9, 1.5); g.fillRect(X + 46, Y + 15 + k * 6, 9, 1.5); } }
-    const curt = r() < 0.4 ? CURT[Math.floor(r() * CURT.length)] : null, blind = !curt && r() < 0.25, box = kind !== 'factory' && r() < 0.16;
+    const curt = r() < 0.4 ? CURT[Math.floor(r() * CURT.length)] : null, blind = !curt && r() < 0.25, blindFrac = 0.25 + r() * 0.3, box = kind !== 'factory' && r() < 0.16;
+    const warmCol = lit || ['#ffd28c', '#ffe1a8', '#ffbe70', '#fff0c8'][Math.floor(r() * 4)];
+    cells.push({ X, Y, panes, curt, blind, blindFrac, warmCol, prio: r(), tv: r() < 0.14 });
     for (const [x, y, w, h, sh] of panes) {
       const shape = sh === 'a' ? arch : rect;
       paint(FRAME, shape(x - 2.5, y - 2.5, w + 5, h + 5));
@@ -485,7 +488,7 @@ function winStyle(kind) {
         const cw = Math.max(4, w * 0.22); g.fillStyle = curt; g.fillRect(x, y, cw, h); g.fillRect(x + w - cw, y, cw, h);
         if (lit) { l.fillStyle = '#6b4a2a'; l.fillRect(x, y, cw, h); l.fillRect(x + w - cw, y, cw, h); }
       }
-      if (blind) { const bh = h * (0.25 + r() * 0.3); g.fillStyle = '#ece4d2'; g.fillRect(x, y, w, bh); if (lit) { l.fillStyle = '#a8865a'; l.fillRect(x, y, w, bh); } }
+      if (blind) { const bh = h * blindFrac; g.fillStyle = '#ece4d2'; g.fillRect(x, y, w, bh); if (lit) { l.fillStyle = '#a8865a'; l.fillRect(x, y, w, bh); } }
       // glazing bars
       g.fillStyle = FRAME;
       if (kind === 'sash' || kind === 'arched') { g.fillRect(x, y + h * 0.5 - 1.5, w, 3); g.fillRect(x + w / 2 - 1, y + (sh === 'a' ? w / 2 : 0), 2, h - (sh === 'a' ? w / 2 : 0)); g.fillRect(x, y + h * 0.25, w, 1.5); g.fillRect(x, y + h * 0.75, w, 1.5); }
@@ -497,7 +500,8 @@ function winStyle(kind) {
     if (box) { paint('#6b4a32', rect(X + 14, Y + 44, 36, 6)); for (let k = 0; k < 7; k++) { g.fillStyle = k % 2 ? '#4f8a3c' : ['#e0505a', '#f2c94c', '#e27fb0'][Math.floor(r() * 3)]; g.beginPath(); g.arc(X + 17 + k * 5, Y + 43, 2.6, 0, 7); g.fill(); } }
   }
   const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, map: tex(cv, true), emissive: '#ffffff', emissiveMap: tex(lv, true), emissiveIntensity: 0 });
+  const emTex = tex(lv, true);
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, map: tex(cv, true), emissive: '#ffffff', emissiveMap: emTex, emissiveIntensity: 0 });
   const mask = tex(mv, false);
   mat.onBeforeCompile = sh => {
     sh.uniforms.tintMap = { value: mask };
@@ -506,10 +510,69 @@ function winStyle(kind) {
   };
   mat.userData.polishRoughMap = tex(rv, false);
   mat.userData.polishBumpMap = tex(bv, false);
+  mat.userData.winAnim = { kind, ctx: l, tex: emTex, cells, modes: new Uint8Array(64) };
   mat.customProgramCacheKey = () => 'bld-tint';
   return mat;
 }
 const BLD_MATS = WIN_STYLES.map(winStyle);
+// dynamic living nighttime windows: rooms switch on as people get home, off as they sleep, with occasional TV flicker
+function paintWinCell(wa, idx, mode) {
+  const c = wa.cells[idx], l = wa.ctx;
+  l.fillStyle = '#000'; l.fillRect(c.X, c.Y, 64, 64);
+  if (!mode) return;
+  const col = mode === 2 ? '#a8d4ff' : c.warmCol;
+  for (const [x, y, w, h, sh] of c.panes) {
+    l.fillStyle = col; l.beginPath();
+    if (sh === 'a') { l.moveTo(x, y + h); l.lineTo(x, y + w / 2); l.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); l.lineTo(x + w, y + h); l.closePath(); }
+    else l.rect(x, y, w, h);
+    l.fill();
+    if (c.curt) { const cw = Math.max(4, w * 0.22); l.fillStyle = mode === 2 ? '#3c516b' : '#6b4a2a'; l.fillRect(x, y, cw, h); l.fillRect(x + w - cw, y, cw, h); }
+    if (c.blind) { const bh = h * c.blindFrac; l.fillStyle = mode === 2 ? '#5a738f' : '#a8865a'; l.fillRect(x, y, w, bh); }
+    if (wa.kind !== 'plain') { l.fillStyle = '#000'; if (wa.kind === 'factory') { for (let k = 1; k < 6; k++) l.fillRect(x + k * w / 6 - 0.75, y, 1.5, h); } else l.fillRect(x, y + h * 0.5 - 1.5, w, 3); }
+  }
+}
+let winAnimT = 0, winAnimInit = false;
+function updateBuildingLights(dt) {
+  winAnimT -= dt;
+  if (winAnimT > 0 && winAnimInit) return;
+  winAnimT = 2.2;
+  const h = nowHour;
+  for (const bm of BLD_MATS) {
+    const wa = bm.userData.winAnim; if (!wa) continue;
+    let frac = 0.25;
+    if (wa.kind === 'factory') {
+      frac = (!isWeekend && h >= 6 && h < 20) ? 0.68 : 0.12;
+    } else if (wa.kind === 'arched') {
+      // civic & commercial: busy at dusk/early evening, emptying out by 10 pm
+      if (h >= 16 && h < 20) frac = isWeekend ? 0.48 : 0.78;
+      else if (h >= 20 && h < 22.5) frac = lerp(0.72, 0.14, (h - 20) / 2.5);
+      else if (h >= 6.5 && h < 9) frac = isWeekend ? 0.22 : 0.58;
+      else frac = 0.10;
+    } else {
+      // residential & townhouses: wake up 6-8am, arrive home 5-9:30pm, go to sleep 10pm-1am
+      if (h >= 17 && h < 22) frac = lerp(0.45, 0.82, Math.min(1, (h - 17) / 2.2));
+      else if (h >= 22 || h < 1.2) { const t = h >= 22 ? (h - 22) / 3.2 : (h + 2) / 3.2; frac = lerp(0.82, 0.10, clamp(t, 0, 1)); }
+      else if (h >= 1.2 && h < 5.5) frac = 0.08;
+      else if (h >= 5.5 && h < 8.5) frac = lerp(0.10, 0.52, Math.min(1, (h - 5.5) / 1.8));
+      else frac = 0.22;
+    }
+    let dirty = false;
+    const tvHours = wa.kind !== 'factory' && wa.kind !== 'arched' && (h >= 18.5 && h <= 23.5);
+    for (let i = 0; i < 64; i++) {
+      const c = wa.cells[i];
+      // subtle living click: each window has a priority threshold + tiny periodic random jitter
+      let want = c.prio < frac ? (tvHours && c.tv ? 2 : 1) : 0;
+      if (winAnimInit && Math.random() < 0.015) want = want ? 0 : 1;   // occasional room switching on/off
+      if (wa.modes[i] !== want && (!winAnimInit || Math.random() < 0.35)) {
+        wa.modes[i] = want;
+        paintWinCell(wa, i, want);
+        dirty = true;
+      }
+    }
+    if (dirty) wa.tex.needsUpdate = true;
+  }
+  winAnimInit = true;
+}
 const pavingTex = canvasTex(256, 256, (g) => {
   g.fillStyle = '#e4ddd0'; g.fillRect(0, 0, 256, 256);
   const r = mulberry32(5);
@@ -1679,10 +1742,29 @@ function drawStationClock(d) {
 const HOUR_SHIFT = (() => { const h = parseFloat(new URLSearchParams(location.search).get('hour')); if (isNaN(h)) return 0; const d = new Date(); return (h - d.getHours() - d.getMinutes() / 60 - d.getSeconds() / 3600) * 3600e3; })();   // same calendar day
 const simNow = () => new Date(Date.now() + HOUR_SHIFT);
 drawStationClock(simNow());
-for (const side of [-1, 1]) { const cf = new THREE.Mesh(new THREE.CircleGeometry(1.4, 32), new THREE.MeshBasicMaterial({ map: clockTex })); cf.position.set(PCX, 6.9, FZ + side * 1.52); cf.rotation.y = side < 0 ? Math.PI : 0; front.add(cf); }
-let vane = null;
+const clockFaceMat = new THREE.MeshStandardMaterial({ map: clockTex, emissiveMap: clockTex, emissive: '#ffdfaa', emissiveIntensity: 0, roughness: 0.65 });
+for (const side of [-1, 1]) { const cf = new THREE.Mesh(new THREE.CircleGeometry(1.4, 32), clockFaceMat); cf.position.set(PCX, 6.9, FZ + side * 1.52); cf.rotation.y = side < 0 ? Math.PI : 0; front.add(cf); }
+let vane = null, cathedralRoseMat = null;
 if (cathedral) {
-  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, cf = new THREE.Mesh(new THREE.CircleGeometry(1.25, 32), new THREE.MeshBasicMaterial({ map: clockTex })); cf.position.set(cathedral.x + Math.sin(a) * 2.37, 0.18 + 8.9, cathedral.z + Math.cos(a) * 2.37); cf.rotation.y = a; scene.add(cf); }
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, cf = new THREE.Mesh(new THREE.CircleGeometry(1.25, 32), clockFaceMat); cf.position.set(cathedral.x + Math.sin(a) * 2.37, 0.18 + 8.9, cathedral.z + Math.cos(a) * 2.37); cf.rotation.y = a; scene.add(cf); }
+  // stained-glass rose window on the cathedral front facade (glows warmly after dark)
+  const roseTex = canvasTex(128, 128, (g) => {
+    g.fillStyle = '#252220'; g.fillRect(0, 0, 128, 128);
+    const cols = ['#d94a38', '#3c78c8', '#f2bd3e', '#6f42a8', '#e88232', '#3a9a78'];
+    for (let i = 0; i < 12; i++) {
+      const a0 = (i / 12) * Math.PI * 2, a1 = ((i + 1) / 12) * Math.PI * 2;
+      g.fillStyle = cols[i % cols.length];
+      g.beginPath(); g.moveTo(64, 64); g.arc(64, 64, 54, a0, a1); g.closePath(); g.fill();
+      g.strokeStyle = '#1f1c1a'; g.lineWidth = 3; g.stroke();
+    }
+    g.fillStyle = '#ffe394'; g.beginPath(); g.arc(64, 64, 15, 0, 7); g.fill();
+    g.strokeStyle = '#1f1c1a'; g.lineWidth = 4; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.stroke();
+    g.beginPath(); g.arc(64, 64, 32, 0, 7); g.stroke();
+  });
+  cathedralRoseMat = new THREE.MeshStandardMaterial({ map: roseTex, emissiveMap: roseTex, emissive: '#ffcf86', emissiveIntensity: 0, roughness: 0.35 });
+  const roseM = new THREE.Mesh(new THREE.CircleGeometry(1.05, 24), cathedralRoseMat);
+  roseM.position.set(cathedral.x, 0.18 + 5.1, cathedral.z + 2.37);
+  scene.add(roseM);
   const vm = clay({ color: '#c9a24a', metalness: 0.4, roughness: 0.4 });
   vane = new THREE.Group(); vane.position.set(cathedral.x, 0.18 + 30.75, cathedral.z);
   const shaft = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.07, 0.07), vm), head = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.5, 6).rotateZ(-Math.PI / 2), vm), tail = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.5, 0.03), vm);
@@ -3242,6 +3324,42 @@ heatPlane.rotation.x = -Math.PI / 2;
 heatPlane.position.set((WORLD.x0 + WORLD.x1) / 2, 0.242, (WORLD.z0 + WORLD.z1) / 2);
 heatPlane.renderOrder = 2; heatPlane.visible = false; scene.add(heatPlane);
 let heatAcc = 0, heatFadeAcc = 0;
+// canal swans: 4 white swans gliding gently in the canal with tiny V-wakes during daylight
+const canalSwans = [];
+{
+  const swanMat = clay({ color: '#f7f5f0' }), beakMat = clay({ color: '#e28432' });
+  const wakeMat = new THREE.MeshBasicMaterial({ color: '#e6f4fa', transparent: true, opacity: 0.38, depthWrite: false });
+  const wakeGeo = new THREE.PlaneGeometry(0.42, 0.72); wakeGeo.rotateX(-Math.PI / 2);
+  for (let i = 0; i < 4; i++) {
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), swanMat); b.scale.set(0.75, 0.55, 1.35); b.position.y = 0.08; g.add(b);
+    const nk = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.28, 6), swanMat); nk.position.set(0, 0.22, 0.18); nk.rotation.x = 0.22; g.add(nk);
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 5), swanMat); hd.position.set(0, 0.35, 0.22); g.add(hd);
+    const bk = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.09, 5), beakMat); bk.rotation.x = Math.PI / 2; bk.position.set(0, 0.34, 0.29); g.add(bk);
+    const wk = new THREE.Mesh(wakeGeo, wakeMat); wk.position.set(0, 0.015, -0.35); g.add(wk);
+    scene.add(g);
+    canalSwans.push({ g, wk, cz: CANAL.z0 + 18 + i * 24, amp: 5 + (i % 2) * 3, cx: CANAL_CX + (i % 2 ? 1.1 : -1.1), spd: 0.16 + i * 0.03, ph: i * 1.7 });
+  }
+}
+// twilight swifts wheeling around the cathedral spire at dusk & dawn
+const spireSwifts = [];
+if (cathedral) {
+  const swMat = clay({ color: '#2b2d34' });
+  const swWingGeo = new THREE.BoxGeometry(0.52, 0.025, 0.12);
+  for (let i = 0; i < 8; i++) {
+    const g = new THREE.Group();
+    const w = new THREE.Mesh(swWingGeo, swMat); g.add(w);
+    g.visible = false; scene.add(g);
+    spireSwifts.push({ g, w, r: 5.5 + (i % 4) * 2.2, y: 0.18 + 20 + (i % 3) * 3.2, spd: 0.65 + (i % 3) * 0.18, ph: i * 0.78, dir: i % 2 ? 1 : -1 });
+  }
+}
+// tiny glowing moths orbiting the 6 plaza streetlamps on mild, dry nights
+const plazaLampPos = [[PLAZA.x0 + 7.8, PLAZA.z0 + 8], [PLAZA.x1 - 7.8, PLAZA.z0 + 8], [PLAZA.x0 + 7.8, PLAZA.z1 - 8], [PLAZA.x1 - 7.8, PLAZA.z1 - 8], [PCX, PLAZA.z0 + 8], [PCX, PLAZA.z1 - 8]];
+const NMOTHS = 24;
+const lampMothMat = new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+const lampMoths = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.035, 0), lampMothMat, NMOTHS);
+lampMoths.frustumCulled = false; lampMoths.visible = false; scene.add(lampMoths);
+const mothSeeds = Array.from({ length: NMOTHS }, (_, i) => ({ li: i % plazaLampPos.length, r: 0.25 + (i % 5) * 0.09, spd: 2.2 + (i % 4) * 0.7, ph: i * 1.37, dy: ((i % 3) - 1) * 0.14 }));
 function updateCityAdditions(dt) {
   const n = nightF;
   // 1. house chimney smoke wisps: cold days (<= 11°C or winter), snowy days, chilly mornings (< 9:30), evenings & nights
@@ -3400,6 +3518,48 @@ function updateCityAdditions(dt) {
   // 10. dynamic market produce crates: visibly deplete as stats.veg drops through the day
   const vegFrac = clamp((stats.veg || 0) / 100, 0, 1);
   for (const it of marketVegItems) it.m.visible = (it.slot / it.total) < vegFrac;
+  // 11. living nighttime windows: rooms switch on as people arrive home, off as they sleep, with TV flicker
+  updateBuildingLights(dt);
+  // 12. illuminated landmarks at night (station & cathedral clocks + cathedral stained-glass rose window)
+  clockFaceMat.emissiveIntensity = n * 1.15;
+  if (cathedralRoseMat) cathedralRoseMat.emissiveIntensity = n * 1.95;
+  // 13. canal swans gliding smoothly in daylight, resting quietly near the bank at night
+  const swanActive = n < 0.72;
+  for (const sw of canalSwans) {
+    const a = simT * sw.spd + sw.ph;
+    const x = sw.cx + (swanActive ? Math.sin(a * 0.7) * 1.0 : (sw.cx < CANAL_CX ? -0.9 : 0.9));
+    const z = sw.cz + (swanActive ? Math.sin(a) * sw.amp : 0);
+    const vx = swanActive ? Math.cos(a * 0.7) * 0.7 * sw.spd : 0;
+    const vz = swanActive ? Math.cos(a) * sw.amp * sw.spd : 0;
+    sw.g.position.set(x, WATER_Y + 0.02 + Math.sin(simT * 2.2 + sw.ph) * 0.015, z);
+    if (swanActive) sw.g.rotation.y = Math.atan2(vx, vz);
+    sw.wk.visible = swanActive;
+  }
+  // 14. twilight swifts wheeling around the cathedral spire + warm-night moths orbiting plaza lamps
+  const swiftOn = cathedral && n > 0.08 && n < 0.68 && WB !== 'rain' && WB !== 'snow';
+  for (const sw of spireSwifts) {
+    sw.g.visible = !!swiftOn;
+    if (!swiftOn) continue;
+    const a = simT * sw.spd * sw.dir + sw.ph;
+    const x = cathedral.x + Math.cos(a) * sw.r, z = cathedral.z + Math.sin(a) * sw.r;
+    const y = sw.y + Math.sin(a * 2.1) * 1.4;
+    sw.g.position.set(x, y, z);
+    sw.g.rotation.y = -a + (sw.dir > 0 ? 0 : Math.PI);
+    sw.w.rotation.z = Math.sin(simT * 18 + sw.ph) * 0.45;
+  }
+  const mothOn = n > 0.35 && WB !== 'rain' && WB !== 'snow' && !isCold;
+  lampMoths.visible = mothOn;
+  if (mothOn) {
+    lampMothMat.opacity = clamp((n - 0.35) / 0.35, 0, 1) * 0.78;
+    for (let i = 0; i < NMOTHS; i++) {
+      const ms = mothSeeds[i], [lx, lz] = plazaLampPos[ms.li];
+      const a = simT * ms.spd + ms.ph;
+      _q.identity();
+      _v.set(lx + Math.cos(a) * ms.r, 0.22 + 2.74 + ms.dy + Math.sin(a * 1.9) * 0.08, lz + Math.sin(a) * ms.r);
+      _s.set(1, 1, 1); _m4.compose(_v, _q, _s); lampMoths.setMatrixAt(i, _m4);
+    }
+    lampMoths.instanceMatrix.needsUpdate = true;
+  }
 }
 // fluffy clouds drifting over the city: visible from above and casting soft moving shadows
 const cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35, transparent: true, opacity: 0.88, flatShading: true, depthWrite: false });
