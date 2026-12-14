@@ -386,7 +386,8 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 const isMobile = Math.min(innerWidth, innerHeight) < 700;
 // computers (no touchscreen, big screen: the Mac app, desktop browsers) get a higher-quality tier: a bigger shadow
 // map, finer ambient occlusion and sharper ground textures. iPads report a Mac browser but have touch
-const HIQ = !isMobile && navigator.maxTouchPoints === 0 && Math.min(screen.width, screen.height) >= 700;
+const GFX = new URLSearchParams(location.search).get('gfx');   // ?gfx=tablet or ?gfx=high to try a tier
+const HIQ = GFX ? GFX === 'high' : !isMobile && navigator.maxTouchPoints === 0 && Math.min(screen.width, screen.height) >= 700;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.shadowMap.enabled = true;
@@ -3757,16 +3758,18 @@ const fxTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, 
 const composer = new EffectComposer(renderer, fxTarget);
 const renderPass = new RenderPass(scene, camera);
 const aoPass = new GTAOPass(scene, camera, 1, 1);
-// the occlusion is soft, so work it out at half resolution: on a Retina screen full resolution halves the frame rate
-{ const full = aoPass.setSize.bind(aoPass); aoPass.setSize = (w, h) => full(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2))); }
+// the occlusion is soft, so work it out at reduced resolution: half on computers, a third on iPads and phones,
+// whose GPUs are slower (full resolution halved the frame rate even on a Retina Mac)
+const AO_DIV = HIQ ? 2 : 3, AO_EVERY = HIQ ? 2 : 3;
+{ const full = aoPass.setSize.bind(aoPass); aoPass.setSize = (w, h) => full(Math.max(1, Math.round(w / AO_DIV)), Math.max(1, Math.round(h / AO_DIV))); }
 aoPass.output = GTAOPass.OUTPUT.Default;
-// the occlusion needs a second draw of the whole town, so while the camera is still it is worked out every other
-// frame and the last result reused in between (people move too little in one frame to notice); every frame when moving
+// the occlusion needs a second draw of the whole town, so while the camera is still it is worked out only every
+// AO_EVERY frames and the last result reused in between (people move too little to notice); every frame when moving
 {
-  const fullRender = aoPass.render.bind(aoPass), lastCam = new THREE.Matrix4(); let odd = false;
+  const fullRender = aoPass.render.bind(aoPass), lastCam = new THREE.Matrix4(); let tick = 0;
   aoPass.render = function (r, writeBuffer, readBuffer, dt, mask) {
-    const still = lastCam.equals(camera.matrixWorld); lastCam.copy(camera.matrixWorld); odd = !odd;
-    if (!still || odd) return fullRender(r, writeBuffer, readBuffer, dt, mask);
+    const still = lastCam.equals(camera.matrixWorld); lastCam.copy(camera.matrixWorld); tick = (tick + 1) % AO_EVERY;
+    if (!still || tick === 0) return fullRender(r, writeBuffer, readBuffer, dt, mask);
     const out = this.renderToScreen ? null : writeBuffer;
     this.copyMaterial.uniforms.tDiffuse.value = readBuffer.texture; this.copyMaterial.blending = THREE.NoBlending;
     this.renderPass(r, this.copyMaterial, out);
@@ -3784,14 +3787,14 @@ aoPass.overrideVisibility = function () {
     if (o.isPoints || o.isLine || o.isSprite || see) o.visible = false;
   });
 };
-aoPass.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.4, thickness: 2.5, scale: 1.1, samples: HIQ ? 16 : 12, screenSpaceRadius: false });
+aoPass.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.4, thickness: 2.5, scale: 1.1, samples: HIQ ? 16 : 8, screenSpaceRadius: false });
 // the occlusion is multiplied onto the picture, so it must only ever darken: clamp it, and treat anything invalid
 // (where the pass found no surface) as no occlusion, or those areas turn into pale blotches
 aoPass.blendMaterial.fragmentShader = `uniform float intensity; uniform sampler2D tDiffuse; varying vec2 vUv;
 void main() { vec4 t = texture2D(tDiffuse, vUv); float a = t.r; if (!(a >= 0.0 && a <= 1.0)) a = 1.0;
   gl_FragColor = vec4(vec3(mix(1.0, a, intensity)), 1.0); }`;
 aoPass.blendMaterial.needsUpdate = true;
-aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: HIQ ? 7 : 6, rings: 2, samples: HIQ ? 16 : 12 });
+aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: HIQ ? 7 : 6, rings: 2, samples: HIQ ? 16 : 8 });
 const bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.55, 0.95);
 // model village blur: a sharp band across the middle and a strong blur towards the top and bottom. The stock shader
 // blurs only in proportion to the distance from one line, which was too faint to see, so each pass is reshaped,
