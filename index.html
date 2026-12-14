@@ -2473,12 +2473,28 @@ function updateSmoke(dt) {
 // fluffy clouds drifting over the city: visible from above and casting soft moving shadows
 const cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35, transparent: true, opacity: 0.88, flatShading: true, depthWrite: false });
 const clouds = [];
-for (let i = 0; i < 16; i++) {
+for (let i = 0; i < 30; i++) {
   const parts = []; const n = 4 + Math.floor(R() * 4);
   for (let k = 0; k < n; k++) { const r = 2.8 + R() * 2.8, g = new THREE.IcosahedronGeometry(r, 1); g.scale(1, 0.62, 1); g.translate((k - n / 2) * 4.2 + R() * 2, R() * 1.4 + (k > 0 && k < n - 1 ? 1.2 : 0), (R() - 0.5) * 5); parts.push(g); }
-  const m = new THREE.Mesh(mergeGeometries(parts), cloudMat); m.castShadow = true; m.renderOrder = 5; scene.add(m);
-  const sc = 0.8 + R() * 0.7; m.scale.set(sc, sc, sc);
-  clouds.push({ m, gx: R() * 380 - 60, gz: R() * 240 - 40, y: 48 + R() * 16, sp: 1.2 + R() * 0.8, rank: i });
+  const m = new THREE.Mesh(mergeGeometries(parts), cloudMat.clone()); m.castShadow = true; m.renderOrder = 5; scene.add(m);
+  const sc = 0.9 + R() * 0.9; m.scale.set(sc, sc * 0.9, sc);
+  clouds.push({ m, gx: R() * 380 - 60, gz: R() * 260 - 50, y: 46 + R() * 18, sp: 1.2 + R() * 0.8, rank: i });
+}
+// low cloud: soft wisps drifting between the camera and the town. The high clouds above sit out of the
+// camera's view from the usual angle, so these are what make a cloudy day read as cloudy
+const wispTex = canvasTex(256, 128, (g) => {
+  // a puffy top and a flatter base, like a small cumulus seen from above
+  for (let k = 0; k < 22; k++) {
+    const x = 36 + Math.random() * 184, y = 50 + Math.random() * 34 - (Math.abs(x - 128) < 60 ? 10 : 0), r = 18 + Math.random() * 26;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
+  }
+});
+const wisps = [];
+for (let i = 0; i < 16; i++) {
+  const mat = new THREE.SpriteMaterial({ map: wispTex, transparent: true, depthWrite: false, opacity: 0, fog: false });
+  const sp = new THREE.Sprite(mat); const w = 46 + R() * 40; sp.scale.set(w, w * 0.45, 1); sp.renderOrder = 6; sp.visible = false; scene.add(sp);
+  wisps.push({ sp, ox: (R() - 0.5) * 300, oz: (R() - 0.5) * 220, y: 17 + R() * 9, sp2: 0.8 + R() * 0.6, rank: i });
 }
 // ---- alarm bandstand: a little stage with a five-piece band and floating music notes
 const stage = new THREE.Group(); stage.position.set(PCX, 0.22, STAGE_Z); stage.visible = false; scene.add(stage);
@@ -3027,7 +3043,7 @@ function addSnow(mat, k = 1) {
   mat.needsUpdate = true;
 }
 function patchSnowMaterials() {
-  const skip = new Set([M.inst, M.instSmooth, M.water, M.glass, M.shopGlass, M.lampHead, M.signal, bMat, cloudMat]);
+  const skip = new Set([M.inst, M.instSmooth, M.water, M.glass, M.shopGlass, M.lampHead, M.signal, bMat, cloudMat, ...clouds.map(c => c.m.material)]);
   addSnow(M.asphalt, 0.55); addSnow(M.paving, 0.9);
   scene.traverse(o => { if (!o.isMesh) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (!skip.has(m)) addSnow(m); }); });
 }
@@ -3046,7 +3062,7 @@ function sunPos(d) {
 const C = (h) => new THREE.Color(h);
 const PAL = { dayBg: C('#ece7df'), goldBg: C('#f0d6bc'), nightBg: C('#1b2131'), rainBg: C('#a9adb2'), fogBg: C('#d9dadb'), snowBg: C('#e3e7ec'),
   skyTop: C('#3a78cc'), skyHor: C('#a9c9ea'), goldTop: C('#5a6fae'), goldHor: C('#f6a96a'), nightTop: C('#050916'), nightHor: C('#1c2540'),
-  rainTop: C('#69717b'), rainHor: C('#aab0b6'), cloudTop: C('#8ea6c2'), cloudHor: C('#dfe4e9'), fogSky: C('#d4d6d8'), snowTop: C('#a9b4c2'), snowHor: C('#e2e6eb'),
+  rainTop: C('#69717b'), rainHor: C('#aab0b6'), cloudTop: C('#8b98a8'), cloudHor: C('#d9dde2'), fogSky: C('#d4d6d8'), snowTop: C('#a9b4c2'), snowHor: C('#e2e6eb'),
   daySky: C('#e2ebf8'), nightSky: C('#4a5784'), dayGnd: C('#cdb99a'), nightGnd: C('#191c26'), sunDay: C('#fff1dc'), sunGold: C('#ffb36b'), moon: C('#a9bcff'), flash: C('#e8e6ff'), road: C('#8e9296'), wetRoad: C('#6c7075') };
 const _c1 = new THREE.Color(), _c2 = new THREE.Color(), _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _st = new THREE.Vector3();
 function updateEnvironment(dt) {
@@ -3069,14 +3085,17 @@ function updateEnvironment(dt) {
   const pa = _st.dot(_sa), pb = _st.dot(_sb);
   _st.addScaledVector(_sa, Math.round(pa / tx) * tx - pa).addScaledVector(_sb, Math.round(pb / tx) * tx - pb);
   sun.target.position.copy(_st); sun.position.copy(_st).addScaledVector(ld, 260);
-  const WXc = WX[weather.mode] || WX.clear, wxDim = WB === 'rain' ? (WXc.dark ? 0.24 : WXc.rain < 0.4 ? 0.5 : 0.35) : WB === 'fog' ? 0.45 : WB === 'snow' ? 0.55 : WB === 'cloudy' ? 0.7 : 1;
+  const WXc = WX[weather.mode] || WX.clear, wxDim = WB === 'rain' ? (WXc.dark ? 0.24 : WXc.rain < 0.4 ? 0.5 : 0.35) : WB === 'fog' ? 0.45 : WB === 'snow' ? 0.55 : WB === 'cloudy' ? 0.42 : 1;
   _c1.copy(PAL.sunDay).lerp(PAL.sunGold, gold * 0.8); sun.color.copy(_c1).lerp(PAL.moon, n);
   sun.intensity = lerp(3.0 * wxDim * (0.55 + 0.45 * Math.min(1, Math.max(0, elDeg) / 25)), 0.45, n);
   hemi.color.copy(PAL.daySky).lerp(PAL.nightSky, n); hemi.groundColor.copy(PAL.dayGnd).lerp(PAL.nightGnd, n);
   hemi.intensity = lerp(1.05 + (1 - wxDim) * 0.45, 0.55, n) + flash * 2.2;
+  // under cloud the shadows go soft and pale; in sun they're crisp
+  const shTarget = WB === 'clear' ? 1 : WB === 'cloudy' ? 0.6 : WB === 'fog' ? 0.2 : 0.3;
+  sun.shadow.intensity += (shTarget - sun.shadow.intensity) * Math.min(1, dt * 0.8);
   const U = sky.material.uniforms, wm = WB;
   U.top.value.copy(PAL.skyTop).lerp(PAL.goldTop, gold * 0.8); _c2.copy(PAL.skyHor).lerp(PAL.goldHor, Math.min(1, gold * 1.25));
-  const wk = { rain: [PAL.rainTop, PAL.rainHor, 0.85], cloudy: [PAL.cloudTop, PAL.cloudHor, 0.6], fog: [PAL.fogSky, PAL.fogSky, 0.92], snow: [PAL.snowTop, PAL.snowHor, 0.8] }[wm];
+  const wk = { rain: [PAL.rainTop, PAL.rainHor, 0.85], cloudy: [PAL.cloudTop, PAL.cloudHor, 0.85], fog: [PAL.fogSky, PAL.fogSky, 0.92], snow: [PAL.snowTop, PAL.snowHor, 0.8] }[wm];
   if (wk) { U.top.value.lerp(wk[0], wk[2]); _c2.lerp(wk[1], wk[2]); }
   U.top.value.lerp(PAL.nightTop, n); _c2.lerp(PAL.nightHor, n * n * (3 - 2 * n) * (1 - gold * 0.45)); if (flash > 0) { U.top.value.lerp(PAL.flash, flash * 0.6); _c2.lerp(PAL.flash, flash * 0.5); } U.horizon.value.copy(_c2);
   U.sunDir.value.copy(ld); U.sunCol.value.copy(n > 0.5 ? PAL.moon : sun.color);
@@ -3095,14 +3114,29 @@ function updateEnvironment(dt) {
   for (const k of kioskShopGlass) { const o = nowHour >= k.v.open[0] && nowHour < k.v.open[1]; k.v.isOpen = o; k.openG.visible = o; k.shutter.visible = !o; k.inMat.emissiveIntensity = 0.3 + n * 1.1; }
   document.body.classList.toggle('night', n > 0.5);
   // cloud shadows
-  const nClouds = { clear: 5, cloudy: 16, rain: 16, snow: 14, fog: 0 }[WB] ?? 5;
-  const camY = camera.position.y;
-  cloudMat.color.set(WB === 'rain' ? (WXc.dark ? '#6f767e' : '#8d949c') : WB === 'snow' ? '#d7dde4' : WB === 'cloudy' ? '#eef0f3' : '#ffffff');
-  cloudMat.emissive.copy(cloudMat.color); cloudMat.emissiveIntensity = lerp(0.35, 0.05, n);
-  cloudMat.opacity = 0.88 * clamp((camY - 60) / 40, 0, 1) * (1 - n * 0.6);        // fade out as the camera drops below cloud level
+  const nClouds = { clear: 6, cloudy: 30, rain: 30, snow: 24, fog: 0 }[WB] ?? 6;
+  const camY = camera.position.y, cp = camera.position;
+  cloudMat.color.set(WB === 'rain' ? (WXc.dark ? '#6f767e' : '#8d949c') : WB === 'snow' ? '#d7dde4' : WB === 'cloudy' ? '#e6e9ed' : '#ffffff');
+  const cOp = (WB === 'cloudy' ? 0.8 : 0.88) * (1 - n * 0.6), cEm = lerp(0.35, 0.05, n);
   for (const c of clouds) {
     c.gx += c.sp * dt * weather.windX * (WB === 'cloudy' || WB === 'rain' ? 1.6 : 1); if (c.gx > 340) c.gx = -80; if (c.gx < -80) c.gx = 340;
     c.m.visible = c.rank < nClouds; c.m.castShadow = n < 0.6 && !window.__noCloudShadow; c.m.position.set(c.gx, c.y, c.gz);
+    if (!c.m.visible) continue;
+    // seen from above they're solid; a cloud right in front of the lens thins out so it never blanks the view
+    const above = clamp((camY - c.y + 6) / 14, 0, 1), near = clamp((Math.hypot(c.gx - cp.x, c.y - cp.y, c.gz - cp.z) - 14) / 26, 0, 1);
+    const mt = c.m.material; mt.color.copy(cloudMat.color); mt.emissive.copy(cloudMat.color); mt.emissiveIntensity = cEm;
+    mt.opacity = cOp * above * near; c.m.visible = mt.opacity > 0.02;
+  }
+  const nW = { clear: 0, cloudy: 12, rain: 14, snow: 10, fog: 0 }[WB] ?? 0, wOp = (WB === 'rain' ? 0.72 : WB === 'snow' ? 0.6 : 0.68) * (1 - n * 0.75);
+  const tgt = controls.target;
+  for (const w of wisps) {
+    w.ox += w.sp2 * dt * weather.windX * 2.2; w.oz += w.sp2 * dt * weather.windZ * 2.2;
+    if (w.ox > 150) w.ox -= 300; if (w.ox < -150) w.ox += 300; if (w.oz > 110) w.oz -= 220; if (w.oz < -110) w.oz += 220;
+    const x = tgt.x + w.ox, z = tgt.z + w.oz, mt = w.sp.material;
+    const near = clamp((Math.hypot(x - cp.x, w.y - cp.y, z - cp.z) - 18) / 30, 0, 1);
+    const tOp = w.rank < nW ? wOp * near * clamp((camY - w.y) / 18, 0, 1) : 0;
+    mt.opacity += (tOp - mt.opacity) * Math.min(1, dt * 0.7);   // ease in and out as the weather changes
+    mt.color.copy(cloudMat.color); w.sp.visible = mt.opacity > 0.01; w.sp.position.set(x, w.y, z);
   }
   if (vane) vane.rotation.y = Math.atan2(weather.windZ, -weather.windX) + Math.sin(simT * 1.3) * 0.08 + Math.sin(simT * 0.37) * 0.05;
   for (const f of fountains) f.jet.scale.y = 0.85 + Math.sin(simT * 4 + f.z) * 0.15;
