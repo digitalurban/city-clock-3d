@@ -2506,10 +2506,14 @@ function updateSmoke(dt) {
 // fluffy clouds drifting over the city: visible from above and casting soft moving shadows
 const cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35, transparent: true, opacity: 0.88, flatShading: true, depthWrite: false });
 const clouds = [];
+const cloudDepthMat = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, fog: false });   // transparent keeps it out of the occlusion pass
 for (let i = 0; i < 30; i++) {
   const parts = []; const n = 4 + Math.floor(R() * 4);
   for (let k = 0; k < n; k++) { const r = 2.8 + R() * 2.8, g = new THREE.IcosahedronGeometry(r, 1); g.scale(1, 0.62, 1); g.translate((k - n / 2) * 4.2 + R() * 2, R() * 1.4 + (k > 0 && k < n - 1 ? 1.2 : 0), (R() - 0.5) * 5); parts.push(g); }
   const m = new THREE.Mesh(mergeGeometries(parts), cloudMat.clone()); m.castShadow = true; m.renderOrder = 5; scene.add(m);
+  // depth-only copy drawn just before the cloud, so only its outer surface shows: without it the inner faces of the
+  // merged puffs show through each other as dark streaks
+  { const d = new THREE.Mesh(m.geometry, cloudDepthMat); d.renderOrder = 4; m.add(d); }
   const sc = 0.9 + R() * 0.9; m.scale.set(sc, sc * 0.9, sc);
   clouds.push({ m, gx: R() * 380 - 60, gz: R() * 260 - 50, y: i % 3 === 0 ? 25 + R() * 8 : 40 + R() * 22,   // every third cloud drifts low, just over the rooftops, so cloud shows from the usual close view
     sp: 1.2 + R() * 0.8, rank: i });
@@ -3109,8 +3113,9 @@ function updateEnvironment(dt) {
   hemi.color.copy(PAL.daySky).lerp(PAL.nightSky, n); hemi.groundColor.copy(PAL.dayGnd).lerp(PAL.nightGnd, n);
   hemi.intensity = lerp(1.05 + (1 - wxDim) * 0.45, 0.55, n) + flash * 2.2;
   // under cloud the shadows go soft and pale; in sun they're crisp
-  const shTarget = WB === 'clear' ? 1 : WB === 'cloudy' ? 0.6 : WB === 'fog' ? 0.2 : 0.3;
-  sun.shadow.intensity += (shTarget - sun.shadow.intensity) * Math.min(1, dt * 0.8);
+  // shadows stay at full strength: weakening them lit shaded slopes more than slopes facing away from the sun,
+  // so roof ends turned darker than anything in shadow. The dimmer sun and brighter sky make overcast soft instead
+  sun.shadow.intensity = 1;
   const U = sky.material.uniforms, wm = WB;
   U.top.value.copy(PAL.skyTop).lerp(PAL.goldTop, gold * 0.8); _c2.copy(PAL.skyHor).lerp(PAL.goldHor, Math.min(1, gold * 1.25));
   const wk = { rain: [PAL.rainTop, PAL.rainHor, 0.85], cloudy: [PAL.cloudTop, PAL.cloudHor, 0.85], fog: [PAL.fogSky, PAL.fogSky, 0.92], snow: [PAL.snowTop, PAL.snowHor, 0.8] }[wm];
