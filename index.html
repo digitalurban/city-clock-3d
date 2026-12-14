@@ -3408,8 +3408,9 @@ const parkSnowmen = [];
     const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.025, 8), hatMat); brim.position.y = 0.91; g.add(brim);
     const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.11, 0.16, 8), hatMat); crown.position.y = 1.00; g.add(crown);
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    const pc = centroid(pk.poly);
-    g.position.set(pc.x + 2.6, PG, pc.z + 2.2); g.rotation.y = pi * 1.4; g.visible = false; scene.add(g);
+    const sx0 = pk.park ? pk.park.px + pk.park.pr + 2.0 : pk.cx + 2.2;
+    const sz0 = pk.park ? pk.park.pz + 1.8 : pk.cz + 2.2;
+    g.position.set(sx0, PG, sz0); g.rotation.y = pi * 1.4; g.visible = false; scene.add(g);
     parkSnowmen.push(g);
   });
 }
@@ -3420,8 +3421,9 @@ const parkFireflies = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.04
 parkFireflies.frustumCulled = false; parkFireflies.visible = false; scene.add(parkFireflies);
 const ffSeeds = Array.from({ length: NFF }, (_, i) => {
   const pk = parkList.length ? parkList[i % parkList.length] : null;
-  const pc = pk ? centroid(pk.poly) : { x: PCX, z: PCZ };
-  return { cx: pc.x + (R() - 0.5) * 10, cz: pc.z + (R() - 0.5) * 10, r: 1.2 + R() * 2.4, spd: 0.45 + R() * 0.5, ph: R() * 6.28, y0: PG + 0.55 + R() * 0.9 };
+  const pcx = pk ? (pk.park ? pk.park.px : pk.cx) : PCX;
+  const pcz = pk ? (pk.park ? pk.park.pz : pk.cz) : PCZ;
+  return { cx: pcx + (R() - 0.5) * 8, cz: pcz + (R() - 0.5) * 8, r: 1.2 + R() * 2.4, spd: 0.45 + R() * 0.5, ph: R() * 6.28, y0: PG + 0.55 + R() * 0.9 };
 });
 // narrowboat wood-stove smoke wisps
 const NBOATSM = boats.length * 4;
@@ -4617,7 +4619,7 @@ function getTourStops() {
     { tx: PCX, tz: RAIL_Z0 + 5, r: 48, h: 30, a0: 0.25 },                                               // Central Station
   ];
   if (cathedral) stops.push({ tx: cathedral.x, tz: cathedral.z, r: 46, h: 34, a0: -0.6 });              // Cathedral Spire
-  if (parkList.length) { const pc = centroid(parkList[0].poly); stops.push({ tx: pc.x, tz: pc.z, r: 38, h: 26, a0: 0.5 }); } // Park
+  if (parkList.length) { const pk = parkList[0]; stops.push({ tx: pk.cx, tz: pk.cz, r: 38, h: 26, a0: 0.5 }); } // Park
   return stops;
 }
 function setAutoTour(on) {
