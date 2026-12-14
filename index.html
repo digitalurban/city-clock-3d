@@ -73,13 +73,18 @@ body.night .seg button.on{background:rgba(255,255,255,.14)}
 .al .t{color:var(--mute);font-size:11px;font-variant-numeric:tabular-nums;margin-left:auto;white-space:nowrap}
 .al.new{background:var(--accent-soft)}
 
-#kpis{position:fixed;top:70px;left:12px;display:flex;gap:10px;z-index:10}
-.kpi{width:176px;padding:12px 14px}
-.kpi .k{font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.6px}
-.kpi .v{font-size:26px;font-weight:780;letter-spacing:-.6px;margin-top:2px;font-variant-numeric:tabular-nums}
-.kpi .s{font-size:11.5px;color:var(--mute);margin-top:1px}
-.kpi .bar{height:4px;border-radius:2px;background:var(--chip);margin-top:8px;overflow:hidden}
-.kpi .bar i{display:block;height:100%;background:var(--accent);border-radius:2px;transition:width .6s}
+#kpis{position:fixed;top:70px;left:12px;width:236px;padding:10px 12px 8px;z-index:10;max-height:calc(100% - 170px);overflow:auto}
+.sth{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+.srow{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;line-height:1.8;white-space:nowrap}
+.srow span{color:var(--mute);display:flex;align-items:center}
+.srow .si{display:inline-block;width:22px;flex:none;font-style:normal;text-align:left}
+.srow b{font-weight:700;font-variant-numeric:tabular-nums}
+.ssep{border-top:1px solid var(--line);margin:4px 0}
+/* close buttons on the panels (the City Options toggles still work too) */
+.pclose{margin-left:auto;border:0;background:var(--chip);color:var(--ink);width:26px;height:26px;border-radius:8px;cursor:pointer;flex:none;font-size:12px;line-height:26px;padding:0;text-transform:none;letter-spacing:0}
+.pclose:hover{filter:brightness(.92)}
+.tabs .pclose{margin-left:8px;align-self:center}
+.trh .pclose{align-self:center}
 
 #pill{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13px;font-weight:650;z-index:10;white-space:nowrap}
 #pill:not(.live){display:none}
@@ -149,12 +154,10 @@ tr.sel td{background:var(--accent-soft)}
 #loading .ld-txt{font-size:13px;font-weight:700;color:var(--mute);margin-top:14px;letter-spacing:.02em}
 @keyframes lbfill{to{transform:scaleX(.92)}}
 
-@media (max-width: 1180px){ #table{width:380px} #tracker{width:400px} .kpi{width:150px} .kpi .v{font-size:22px} }
+@media (max-width: 1180px){ #table{width:380px} #tracker{width:400px} }
 @media (max-width: 980px){ #table.show{left:12px;right:12px;width:auto;bottom:72px;z-index:15} #detail:not(.hidden) ~ #table{display:none} }
 @media (max-width: 760px){
-  #kpis{top:112px;left:8px;right:8px;gap:6px}
-  .kpi{flex:1;width:auto;padding:8px 10px}
-  .kpi .v{font-size:18px}.kpi .s,.kpi .bar{display:none}
+  #kpis{top:112px;left:8px}
   #pill{top:66px;font-size:12px}
   #detail{top:auto;bottom:72px;left:8px;right:8px;width:auto;max-height:44%}
   #tracker{left:8px;right:72px;width:auto;bottom:8px}
@@ -175,6 +178,23 @@ tr.sel td{background:var(--accent-soft)}
 #tracker{left:calc(12px + var(--sl));bottom:calc(16px + var(--sb))}
 #table{right:calc(72px + var(--sr));bottom:calc(16px + var(--sb))}
 #hint{bottom:calc(24px + var(--sb))}
+
+/* phones, iPad portrait and narrow windows (these come last so the safe-area rules above don't undo them):
+   the clock pill and the people-clock banner can't share the top row, and the city table must stay clear
+   of the ⚙ button, the Dynamic Island and the home indicator */
+@media (max-width: 1100px){
+  #alarmPill,#pill{top:calc(66px + var(--st))}
+  #kpis{top:calc(112px + var(--st));left:calc(12px + var(--sl));max-height:calc(100% - 192px - var(--st) - var(--sb))}
+}
+/* phones held sideways: no room for the day timeline under the stats card, so the card gets the height */
+@media (max-height: 500px){
+  #tracker{display:none!important}
+  #kpis{max-height:calc(100% - 128px - var(--st) - var(--sb))}
+  .srow{line-height:1.5}
+}
+@media (max-width: 980px){
+  #table.show{left:calc(12px + var(--sl));right:calc(72px + var(--sr));bottom:calc(16px + var(--sb));height:min(236px, 38vh)}
+}
 </style>
 <script type="importmap">
 { "imports": {
@@ -195,17 +215,16 @@ tr.sel td{background:var(--accent-soft)}
 
 <div id="pill" class="glass"><span class="dot"></span><span id="pillText">People clock</span><button id="holdBtn">Show now</button></div>
 
-<div id="kpis" class="hidden">
-  <div class="kpi glass"><div class="k">People out</div><div class="v" id="k1">0</div><div class="s" id="k1s">—</div><div class="bar"><i id="k1b"></i></div></div>
-  <div class="kpi glass"><div class="k">Vehicles moving</div><div class="v" id="k2">0</div><div class="s" id="k2s">—</div><div class="bar"><i id="k2b"></i></div></div>
-  <div class="kpi glass"><div class="k">Coffees today</div><div class="v" id="k3">0</div><div class="s" id="k3s">—</div><div class="bar"><i id="k3b"></i></div></div>
+<div id="kpis" class="glass hidden">
+  <div class="sth">City stats · today<button class="pclose" data-close="stats" title="Close" aria-label="Close city stats">✕</button></div>
+  <div id="statRows"></div>
 </div>
 
 <aside id="detail" class="glass hidden"></aside>
 <div id="tracker" class="glass hidden"></div>
 
 <div id="table" class="glass">
-  <div class="tabs"><button data-t="people" class="on">People</button><button data-t="venues">Venues</button><button data-t="transport">Transport</button><span class="cnt" id="tcnt"></span></div>
+  <div class="tabs"><button data-t="people" class="on">People</button><button data-t="venues">Venues</button><button data-t="transport">Transport</button><span class="cnt" id="tcnt"></span><button class="pclose" data-close="table" title="Close" aria-label="Close city table">✕</button></div>
   <div id="tbody"></div>
 </div>
 
@@ -215,7 +234,7 @@ tr.sel td{background:var(--accent-soft)}
 <div id="drivePill" class="glass hidden"><span id="driveText">Driver's view</span><button class="tg on" id="driveExit">Exit</button></div>
 <button id="gear" title="City options">⚙</button>
 <div id="opts" class="glass hidden">
-  <div class="oh"><span>City Options</span><span class="tag">3D</span></div>
+  <div class="oh"><span>City Options</span><span class="tag">3D</span><button class="pclose" data-close="opts" title="Close" aria-label="Close City Options">✕</button></div>
   <div class="ol">Go to</div>
   <div class="seg" id="areas"></div>
   <div class="search"><input id="search" list="searchList" placeholder="Find a person, venue or train…" autocomplete="off"><datalist id="searchList"></datalist></div>
@@ -1515,6 +1534,7 @@ function phaseOf(p) {
 function newDay() {
   for (const p of peds) { p.coffees = 0; p.steps = 0; p.hadCoffee = false; p.goesOut = R() < 0.45; p.outPick = pick(['plaza', 'venue', 'venue', 'stroll'], R); }
   stats.coffees = 0; stats.riders = 0; VENUES.forEach(v => v.served = 0); stats.trainsToday = 0;
+  stats.pints = 0; stats.books = 0; stats.flowers = 0; stats.veg = 100;
 }
 
 /* ------------------------------------------------ routing */
@@ -1578,7 +1598,14 @@ const platformSpot = st => st.P(st.uc + (R() * 2 - 1) * (st.half - 6), 0.7 + R()
 function sitDown(p, seat) {
   seat.occ = p.id; p.seat = seat; p.state = 'sit'; p.x = seat.x; p.z = seat.z; p.heading = seat.heading; p.free = plazaRect; p.node = null;
   p.sitT = 25 + R() * 70;
-  if (seat.venue) { seat.venue.served++; if (seat.venue.type === 'cafe') { const c = 1 + (R() < 0.3 ? 1 : 0); stats.coffees += c; p.coffees += c; stats.coffeeLog.push(Date.now()); } }
+  if (seat.venue) {
+    const v = seat.venue; v.served++;
+    if (v.type === 'cafe') { const c = 1 + (R() < 0.3 ? 1 : 0); stats.coffees += c; p.coffees += c; stats.coffeeLog.push(Date.now()); }
+    else if (v.type === 'pub' || v.type === 'bar') stats.pints++;
+    else if (v.name === 'Books & Co') stats.books++;
+    else if (v.name === 'Flowers') stats.flowers++;
+    else if (v.name === 'Market') stats.veg = Math.max(0, stats.veg - 3);
+  }
 }
 function standUp(p) { if (p.seat) { p.seat.occ = -1; p.seat = null; } if (p.state === 'sit') p.state = 'idle'; }
 function hideInside(p, at) { p.state = 'inside'; p.at = at; p.hidden = true; p.path = null; p.free = null; }
@@ -3268,13 +3295,17 @@ function pickAt(cx, cy) {
 
 /* ===================================================================== UI */
 const $ = id => document.getElementById(id);
-const stats = { coffees: 0, riders: 0, trainsToday: 0, clocks: 0, coffeeLog: [] };
+const stats = { coffees: 0, riders: 0, trainsToday: 0, clocks: 0, coffeeLog: [], pints: 0, books: 0, flowers: 0, veg: 100 };
 (function seedStats() {
   const rate = h => h < 6.5 ? 3 : h < 9.5 ? 70 : h < 12 ? 42 : h < 14 ? 55 : h < 17 ? 34 : h < 20 ? 16 : 5;
   const rrate = h => h < 6 ? 10 : h < 7 ? 120 : h < 9.5 ? 640 : h < 16 ? 210 : h < 19 ? 580 : h < 23 ? 160 : 20;
   const d = simNow(), H = d.getHours() + d.getMinutes() / 60; let c = 0, r = 0;
   for (let h = 0; h < H; h += 0.25) { c += rate(h) * 0.25; r += rrate(h) * 0.25; }
   stats.coffees = Math.round(c * (d.getDay() % 6 === 0 ? 0.7 : 1)); stats.riders = Math.round(r); stats.trainsToday = Math.floor(H * 60 / 2.2);
+  // the other daily tallies the 2D version kept: pints (pub and bar hours), books, flowers and the market's veg stock
+  const prate = h => h < 11 ? 0 : h < 17 ? 6 : h < 23 ? 22 : 3, brate = h => h >= 9 && h < 18 ? 5 : 0, frate = h => h >= 8 && h < 17 ? 4 : 0;
+  let pp = 0, bb = 0, ff = 0; for (let h = 0; h < H; h += 0.25) { pp += prate(h) * 0.25; bb += brate(h) * 0.25; ff += frate(h) * 0.25; }
+  stats.pints = Math.round(pp); stats.books = Math.round(bb); stats.flowers = Math.round(ff); stats.veg = Math.round(Math.max(8, 100 - Math.max(0, Math.min(H, 18) - 8) * 8));
   VENUES.forEach(v => v.served = Math.round(c / 10 * (0.6 + Math.random() * 0.8) * (v.type === 'cafe' ? 1.4 : v.type === 'shop' ? 0.6 : 1)));
 })();
 const alerts = [];
@@ -3326,6 +3357,8 @@ $('dnBtn').onclick = () => { lightMode = lightMode === 'auto' ? 'day' : lightMod
 const prefs = (() => { try { return JSON.parse(localStorage.getItem('cc3d-ui')) || {}; } catch (e) { return {}; } })();
 function setPanel(key, on) {
   prefs[key] = on; try { localStorage.setItem('cc3d-ui', JSON.stringify(prefs)); } catch (e) {}
+  // on a phone there is only room for one of the stats card and the city table, so opening one closes the other
+  if (on && (key === 'stats' || key === 'table') && matchMedia('(max-width: 980px), (max-height: 500px)').matches) { const other = key === 'stats' ? 'table' : 'stats'; if (prefs[other]) setPanel(other, false); }
   if (key === 'stats') { $('kpis').classList.toggle('hidden', !on); $('tracker').classList.toggle('hidden', !on); }
   if (key === 'table') $('table').classList.toggle('show', on);
   if (key === 'banner') document.body.classList.toggle('banner', on);
@@ -3342,6 +3375,14 @@ function renderDecoSel() {
 $('decoSel').onchange = e => { window.decoPref = e.target.value; prefs.deco = e.target.value; savePrefs(); };
 renderDecoSel();
 $('statsBtn').onclick = () => setPanel('stats', !prefs.stats);
+// ✕ buttons on the panels: stats (with its day tracker), the city table and City Options
+// (bound on each panel, because City Options stops clicks from bubbling up to the page)
+function closePanel(e) {
+  const b = e.target.closest('.pclose'); if (!b) return; e.stopPropagation();
+  const k = b.dataset.close;
+  if (k === 'opts') { $('opts').classList.add('hidden'); $('gear').classList.remove('on'); } else setPanel(k, false);
+}
+['kpis', 'tracker', 'table', 'opts'].forEach(id => $(id).addEventListener('click', closePanel, true));
 function savePrefs() { try { localStorage.setItem('cc3d-ui', JSON.stringify(prefs)); } catch (e) {} }
 
 // ---- sound (Web Audio, unlocked on the first tap so it works on iOS Safari)
@@ -3563,7 +3604,7 @@ function renderTracker() {
   else if (sel && sel.kind === 'ped' && sel.ref.kind === 'clock') { const p = sel.ref, s = nowD.getSeconds(); title = `Clock cycle · <b>${p.name}</b>`; steps = TRACKS.clock; cur = clockOn ? (p.state === 'stand' ? (s < 15 ? 2 : 3) : 1) : (s < 32 ? 4 : 0); }
   else if (sel && sel.kind === 'ped') { const p = sel.ref; title = `Daily cycle · <b>${p.name}</b>`; steps = TRACKS.city; cur = phaseStep(phaseOf(p)); }
   else { title = `City day · <b>${isWeekend ? 'Weekend' : PHASE_LABEL[phaseOf({ jitter: 0 })]}</b>`; steps = TRACKS.city; cur = phaseStep(phaseOf({ jitter: 0 })); }
-  $('tracker').innerHTML = `<div class="trh">${title}</div><div class="steps">${steps.map((s, i) => `<div class="step ${i < cur ? 'done' : i === cur ? 'cur' : ''}"><i></i>${s}</div>`).join('')}</div>`;
+  $('tracker').innerHTML = `<div class="trh">${title}<button class="pclose" data-close="stats" title="Close" aria-label="Close city stats">✕</button></div><div class="steps">${steps.map((s, i) => `<div class="step ${i < cur ? 'done' : i === cur ? 'cur' : ''}"><i></i>${s}</div>`).join('')}</div>`;
 }
 let tab = 'people';
 document.querySelector('#table .tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; document.querySelectorAll('#table .tabs button').forEach(x => x.classList.toggle('on', x === b)); renderTable(true); };
@@ -3594,13 +3635,20 @@ function renderTable(force) {
 }
 $('tbody').onclick = e => { const tr = e.target.closest('tr.r'); if (tr) select(tableItems[+tr.dataset.i]); };
 function renderKPIs() {
+  if ($('kpis').classList.contains('hidden')) return;
   const out = peds.filter(p => !p.hidden && !p.off), inPlaza = out.filter(p => p.free === plazaRect).length;
-  $('k1').textContent = out.length; $('k1s').textContent = `${inPlaza} in the plaza · ${peds.filter(p => p.state === 'sit').length} seated`; $('k1b').style.width = (out.length / peds.length * 100) + '%';
+  const atHome = peds.filter(p => p.hidden && p.at === 'home').length;
   const act = cars.filter(c => c.active), mov = act.filter(c => c.v > 0.3).length + trains.filter(t => t.v > 0.1).length + boats.filter(b => b.v > 0.1).length;
-  const atLights = act.filter(c => c.status === 'Red light').length;
-  $('k2').textContent = mov; $('k2s').textContent = `${act.length} on the road · ${atLights} at red lights`; $('k2b').style.width = (mov / (act.length + 6) * 100) + '%';
-  const hourAgo = Date.now() - 3600e3; stats.coffeeLog = stats.coffeeLog.filter(t => t > hourAgo);
-  $('k3').textContent = stats.coffees.toLocaleString(); $('k3s').textContent = `${stats.coffeeLog.length} poured since you arrived · ${stats.riders.toLocaleString()} rail riders`; $('k3b').style.width = Math.min(100, stats.coffees / 6) + '%';
+  const row = (ic, k, v) => `<div class="srow"><span><i class="si">${ic}</i>${k}</span><b>${v}</b></div>`, n = x => x.toLocaleString();
+  $('statRows').innerHTML = [
+    row('🎭', 'In the plaza', n(inPlaza)), row('🚶', 'People out', n(out.length)), row('🏠', 'People at home', n(atHome)),
+    row('🚗', 'Vehicles moving', n(mov)), row('🚂', 'Train passengers', n(stats.riders)),
+    '<div class="ssep"></div>',
+    row('☕', 'Coffees sold', n(stats.coffees)), row('🍺', 'Pints sold', n(stats.pints)), row('📚', 'Books sold', n(stats.books)),
+    row('💐', 'Flowers sold', n(stats.flowers)), row('🥦', 'Market veg stock', stats.veg + '%'),
+    '<div class="ssep"></div>',
+    row('🏭', 'Mills operating', `${factories.filter(f => f.active).length}/${factories.length}`), row($('wxIcon').textContent, 'Weather', $('wxLabel').textContent),
+  ].join('');
 }
 function renderPill() {
   const s = nowD.getSeconds();
