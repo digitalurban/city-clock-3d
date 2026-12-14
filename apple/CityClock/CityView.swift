@@ -3,45 +3,73 @@ import WebKit
 
 /// Hosts the city in a WKWebView. Pages load from the custom `cityclock://` scheme rather than `file://`,
 /// so ES modules, fetch() of the sound files and localStorage all behave exactly as they do on the web.
-struct CityView: UIViewRepresentable {
+#if os(macOS)
+import AppKit
+typealias PlatformViewRepresentable = NSViewRepresentable
+#else
+typealias PlatformViewRepresentable = UIViewRepresentable
+#endif
+
+/// Opens a link in the default browser.
+func openExternally(_ url: URL) {
+    #if os(macOS)
+    NSWorkspace.shared.open(url)
+    #else
+    UIApplication.shared.open(url)
+    #endif
+}
+
+struct CityView: PlatformViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    func makeUIView(context: Context) -> WKWebView {
+    #if os(macOS)
+    func makeNSView(context: Context) -> WKWebView { makeWebView(context: context) }
+    func updateNSView(_ nsView: WKWebView, context: Context) {}
+    #else
+    func makeUIView(context: Context) -> WKWebView { makeWebView(context: context) }
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
+    #endif
+
+    func makeWebView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(BundleSchemeHandler(), forURLScheme: BundleSchemeHandler.scheme)
         config.mediaTypesRequiringUserActionForPlayback = []
+        #if os(iOS)
         config.allowsInlineMediaPlayback = true
+        #endif
         config.websiteDataStore = .default()
         config.preferences.isElementFullscreenEnabled = false
 
         let web = WKWebView(frame: .zero, configuration: config)
+        #if os(macOS)
+        web.setValue(false, forKey: "drawsBackground")   // let the window's sand colour show until the city draws
+        #else
         web.isOpaque = false
         web.backgroundColor = UIColor(red: 0.93, green: 0.91, blue: 0.87, alpha: 1)
         web.scrollView.isScrollEnabled = false
         web.scrollView.bounces = false
         web.scrollView.contentInsetAdjustmentBehavior = .never
+        #endif
         web.allowsLinkPreview = false
         web.navigationDelegate = context.coordinator
         web.uiDelegate = context.coordinator
         #if DEBUG
-        if #available(iOS 16.4, macCatalyst 16.4, *) { web.isInspectable = true }   // Safari > Develop
+        if #available(iOS 16.4, macCatalyst 16.4, macOS 13.3, *) { web.isInspectable = true }   // Safari > Develop
         #endif
         web.load(URLRequest(url: URL(string: "\(BundleSchemeHandler.scheme)://app/index.html")!))
         return web
     }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
-
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
         /// Links to the outside world (credits, Open-Meteo, GitHub) open in the browser, not inside the app.
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             if let url = action.request.url, url.scheme != BundleSchemeHandler.scheme, action.navigationType == .linkActivated {
-                UIApplication.shared.open(url); decisionHandler(.cancel); return
+                openExternally(url); decisionHandler(.cancel); return
             }
             decisionHandler(.allow)
         }
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-            if let url = action.request.url { UIApplication.shared.open(url) }
+            if let url = action.request.url { openExternally(url) }
             return nil
         }
         /// If the web content process is ever killed (memory pressure), just reload the city.

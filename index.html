@@ -3711,10 +3711,18 @@ function frame() {
     if (sel && (sel.kind === 'car' || sel.kind === 'train')) { const h = sel.ref.speedHist || (sel.ref.speedHist = []); h.push(sel.ref.v); if (h.length > 60) h.shift(); }
   }
   if (slowT > 1) { slowT = 0; renderTable(); renderTracker(); if (nowD.getMinutes() !== lastMin) { lastMin = nowD.getMinutes(); drawStationClock(nowD); } }
+  if ((innerWidth || canvas.clientWidth) !== rw || (innerHeight || canvas.clientHeight) !== rh) resize();
   renderer.render(scene, camera);
 }
-function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
-addEventListener('resize', resize);
+// the drawing size follows the window. In the Mac app the window can still be 0×0 when the page starts and
+// no resize event follows, which left a blank city, so the loop also checks the size every frame
+let rw = 0, rh = 0;
+function resize() {
+  const w = innerWidth || canvas.clientWidth, h = innerHeight || canvas.clientHeight;
+  if (!w || !h) return;
+  rw = w; rh = h; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
 $('loading').classList.add('done'); setTimeout(() => { $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 700); }, 400);
 frame();
 window.cityClock = { peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
