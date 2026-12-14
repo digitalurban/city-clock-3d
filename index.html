@@ -1206,9 +1206,14 @@ function buildingRaw(b, i, style, ta, tb, fr) {
       const hr = 1.4 + rand() * 0.8; roostSpots.push({ x: cx, z: cz, y: 0.18 + h + 0.12 + hr, ux, uz, w });
       roofs.push(prism(w + 0.1, D + 0.2, hr, cx, 0.18 + h + 0.12, cz, pick(['#5d6670', '#6f6a66', '#7d4b3a', '#8a4a35', '#a0583e']), ry));
       if (rand() < 0.65) {
-        const chx = cx - ux * w * 0.32, chz = cz - uz * w * 0.32, chy = 0.18 + h + 1.0;
-        details.push(box(0.4, 0.8, 0.4, chx, chy, chz, '#8a5a46', ry), cyl(0.08, 0.09, 0.22, 6, chx, chy + 0.48, chz, '#b56a4c'));
-        houseChimneys.push({ x: chx, y: chy + 0.6, z: chz });
+        const chx = cx - ux * w * 0.32, chz = cz - uz * w * 0.32, chy = 0.18 + h + 0.12 + hr - 0.15;
+        details.push(
+          box(0.58, 1.6, 0.48, chx, chy, chz, '#8a5440', ry),
+          box(0.68, 0.12, 0.58, chx, chy + 0.82, chz, '#cfc5b4', ry),
+          cyl(0.085, 0.095, 0.32, 6, chx - ux * 0.12, chy + 1.02, chz - uz * 0.12, '#b86344'),
+          cyl(0.085, 0.095, 0.32, 6, chx + ux * 0.12, chy + 1.02, chz + uz * 0.12, '#b86344')
+        );
+        houseChimneys.push({ x: chx, y: chy + 1.18, z: chz });
       }
     }
     details.push(box(Math.max(0.5, w - 0.7), 1.05, 0.06, fx - nx * 0.03, 0.18 + 0.7, fz - nz * 0.03, '#3c4a55', ry));
@@ -1221,9 +1226,14 @@ function buildingRaw(b, i, style, ta, tb, fr) {
     roostSpots.push({ x: cx, z: cz, y: 0.18 + h + 1.15, ux, uz, w });
     roofs.push(prism(w + 0.15, D + 0.35, 1.15, cx, 0.18 + h, cz, style.roof || pick(ROOF_COLORS), ry));
     if (rand() < 0.78) {
-      const chx = cx + ux * w * 0.3, chz = cz + uz * w * 0.3, chy = 0.18 + h + 0.85;
-      details.push(box(0.36, 0.75, 0.36, chx, chy, chz, '#8a5a46', ry), cyl(0.075, 0.085, 0.2, 6, chx, chy + 0.44, chz, '#b56a4c'));
-      houseChimneys.push({ x: chx, y: chy + 0.56, z: chz });
+      const chx = cx + ux * w * 0.3, chz = cz + uz * w * 0.3, chy = 0.18 + h + 1.15 - 0.12;
+      details.push(
+        box(0.52, 1.45, 0.44, chx, chy, chz, '#8a5440', ry),
+        box(0.62, 0.11, 0.54, chx, chy + 0.74, chz, '#cfc5b4', ry),
+        cyl(0.08, 0.09, 0.3, 6, chx - ux * 0.11, chy + 0.93, chz - uz * 0.11, '#b86344'),
+        cyl(0.08, 0.09, 0.3, 6, chx + ux * 0.11, chy + 0.93, chz + uz * 0.11, '#b86344')
+      );
+      houseChimneys.push({ x: chx, y: chy + 1.08, z: chz });
     }
     door(0.7, 1.1, pick(['#3f5d7a', '#7a2e2e', '#2f5a3f', '#2b2824']));
     homes.push({ node, name: `${houseNo++} ${street}` });
