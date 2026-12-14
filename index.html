@@ -3751,10 +3751,18 @@ void main() { vec4 t = texture2D(tDiffuse, vUv); float a = t.r; if (!(a >= 0.0 &
 aoPass.blendMaterial.needsUpdate = true;
 aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
 const bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.55, 0.95);
-const tiltH = new ShaderPass(HorizontalTiltShiftShader), tiltV = new ShaderPass(VerticalTiltShiftShader);
-tiltH.uniforms.r.value = tiltV.uniforms.r.value = 0.52;   // the band in sharp focus sits a little below the middle, over the plaza
+// model village blur: a sharp band across the middle and a strong blur towards the top and bottom. The stock shader
+// blurs only in proportion to the distance from one line, which was too faint to see, so each pass is reshaped,
+// and the blur runs twice so wide blurs look smooth instead of doubled
+const tiltPasses = [HorizontalTiltShiftShader, VerticalTiltShiftShader, HorizontalTiltShiftShader, VerticalTiltShiftShader].map((sh) => {
+  const p = new ShaderPass(sh);
+  p.material.fragmentShader = p.material.fragmentShader.replace(/float (\w+) = (\w) \* abs\( r - vUv\.y \);/, 'float $1 = $2 * smoothstep(0.1, 0.48, abs(r - vUv.y));');
+  p.uniforms.r.value = 0.55;   // the band in focus sits a little below the middle, over the plaza
+  return p;
+});
+const [tiltH, tiltV] = tiltPasses;
 const outputPass = new OutputPass();
-[renderPass, aoPass, bloomPass, tiltH, tiltV, outputPass].forEach(p => composer.addPass(p));
+[renderPass, aoPass, bloomPass, ...tiltPasses, outputPass].forEach(p => composer.addPass(p));
 // sky reflections: the sky dome is rendered into a small reflection map every few seconds, so glass, water and
 // wet roads pick up the colour of the sky at that moment (blue noon, orange dusk, grey rain, dark night)
 const pmrem = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene();
@@ -3768,11 +3776,12 @@ function updateReflections(dt) {
   M.asphalt.envMap = M.paving.envMap = envRT.texture; if (!old) M.asphalt.needsUpdate = M.paving.needsUpdate = true;
   if (old) old.dispose();
 }
-function applyFx() { aoPass.enabled = fx.ao; tiltH.enabled = tiltV.enabled = fx.tilt; }
+function applyFx() { aoPass.enabled = fx.ao; for (const p of tiltPasses) p.enabled = fx.tilt; }
 function sizeFx() {
   const w = innerWidth || canvas.clientWidth, h = innerHeight || canvas.clientHeight; if (!w || !h) return;
   composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
-  tiltH.uniforms.h.value = 1.6 / (w * renderer.getPixelRatio()); tiltV.uniforms.v.value = 1.6 / (h * renderer.getPixelRatio());
+  tiltPasses.forEach((p, i) => { const k = i < 2 ? 2.4 : 1.4;   // each tap is ~k screen points at the edges, ~10 points of blur overall
+    if (p.uniforms.h) p.uniforms.h.value = k / w; else p.uniforms.v.value = k / h; });
 }
 // glow follows the dark: barely there by day, soft halos round lamps, windows and lanterns at night
 function updateFx() {
