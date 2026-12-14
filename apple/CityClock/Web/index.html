@@ -1006,12 +1006,88 @@ function genBlock(b) {
   if (b.type === 'park') {
     const g = inset(F, 1.0); if (!insetOK(F, g)) return;
     greens.push(flatPoly(g, 0.18, 0.06, '#a6c98a'));
-    const px = b.cx, pz = b.cz, pr = clamp(Math.sqrt(b.area) * 0.12, 1.6, 3.2);
+    const px = b.cx, pz = b.cz, pr = clamp(Math.sqrt(b.area) * 0.12, 1.6, 3.2), G = 0.24;   // G: top of the grass
     details.push(cyl(pr, pr, 0.08, 16, px, 0.27, pz, '#5f93a8'), cyl(pr + 0.25, pr + 0.25, 0.06, 16, px, 0.25, pz, '#cfc3ad'));
+    const PATH = '#dccdaa', segs = [], dseg = (x, z, a, c) => { const ux = c.x - a.x, uz = c.z - a.z, L2 = ux * ux + uz * uz || 1, t = clamp(((x - a.x) * ux + (z - a.z) * uz) / L2, 0, 1); return Math.hypot(x - a.x - ux * t, z - a.z - uz * t); };
+    // gravel paths from each corner (the entrances) to a ring path round the pond
+    details.push(cyl(pr + 1.75, pr + 1.75, 0.02, 24, px, G + 0.008, pz, PATH));
+    for (const v of g) {
+      const dx = px - v.x, dz = pz - v.z, L = Math.hypot(dx, dz); if (L < pr + 3) continue;
+      const a = { x: v.x + dx / L * 0.3, z: v.z + dz / L * 0.3 }, c = { x: px - dx / L * (pr + 1.3), z: pz - dz / L * (pr + 1.3) };
+      const q = [a, c]; segs.push(q);
+      const nx = -dz / L * 0.75, nz = dx / L * 0.75;   // 1.5 wide, wound so the extrusion faces up
+      const quad = [{ x: a.x - nx, z: a.z - nz }, { x: c.x - nx, z: c.z - nz }, { x: c.x + nx, z: c.z + nz }, { x: a.x + nx, z: a.z + nz }];
+      details.push(flatPoly(polyArea(quad) > 0 ? quad : quad.reverse(), G, 0.015, PATH));
+    }
+    const nearPath = (x, z, m) => segs.some(([a, c]) => dseg(x, z, a, c) < m) || Math.abs(Math.hypot(x - px, z - pz) - (pr + 1.75)) < m - 0.4;
+    // low hedges along each edge, with a gap at every corner for the way in
+    const HEDGE = '#557f3f';
+    for (let i = 0; i < g.length; i++) {
+      const a = g[i], c = g[(i + 1) % g.length], dx = c.x - a.x, dz = c.z - a.z, L = Math.hypot(dx, dz); if (L < 7) continue;
+      const ux = dx / L, uz = dz / L, ix = -uz, iz = ux;   // inward is on the left
+      const s0 = 2.4, s1 = L - 2.4, mx = a.x + ux * (s0 + s1) / 2 + ix * 0.45, mz = a.z + uz * (s0 + s1) / 2 + iz * 0.45;
+      details.push(box(s1 - s0, 0.7, 0.6, mx, G + 0.35, mz, HEDGE, -Math.atan2(uz, ux)));
+    }
+    // the playground goes in the roomiest gap between two corner paths; flower beds in the others
+    const spots = [];
+    for (let i = 0; i < g.length; i++) {
+      const a = g[i], c = g[(i + 1) % g.length], mx = (a.x + c.x) / 2, mz = (a.z + c.z) / 2, L = Math.hypot(c.x - a.x, c.z - a.z);
+      const ex = (c.x - a.x) / L, ez = (c.z - a.z) / L, k = 0.5;
+      spots.push({ x: px + (mx - px) * k, z: pz + (mz - pz) * k, ex, ez, nx: -ez, nz: ex, room: Math.min(L, Math.hypot(mx - px, mz - pz) * 2) });
+    }
+    spots.sort((u, v) => v.room - u.room);
+    const W = (S, u, v) => ({ x: S.x + S.ex * u + S.nx * v, z: S.z + S.ez * u + S.nz * v });
+    const inPark = (x, z) => pip(inset(g, 0.9), x, z);
+    let play = null;
+    for (const S of spots) {
+      const corners = [W(S, -3.6, -3), W(S, 3.6, -3), W(S, 3.6, 3), W(S, -3.6, 3)];
+      if (corners.every(q => inPark(q.x, q.z) && !nearPath(q.x, q.z, 1.1) && Math.hypot(q.x - px, q.z - pz) > pr + 2.2)) { play = S; break; }
+    }
+    if (!play) for (const S of spots) {   // smaller parks: shift the playground outwards a little
+      const S2 = { ...S, x: S.x + (S.x - px) * 0.25, z: S.z + (S.z - pz) * 0.25 };
+      const corners = [W(S2, -3.6, -3), W(S2, 3.6, -3), W(S2, 3.6, 3), W(S2, -3.6, 3)];
+      if (corners.every(q => inPark(q.x, q.z) && !nearPath(q.x, q.z, 1.0))) { play = S2; break; }
+    }
+    const ry = play ? -Math.atan2(play.ez, play.ex) : 0;
+    if (play) {
+      const bark = [W(play, -3.6, -3), W(play, 3.6, -3), W(play, 3.6, 3), W(play, -3.6, 3)];
+      details.push(flatPoly(polyArea(bark) > 0 ? bark : bark.reverse(), G, 0.03, '#a8865f'));
+      // low wooden edging round the bark
+      for (const [u0, v0, u1, v1] of [[-3.6, -3, 3.6, -3], [-3.6, 3, 3.6, 3], [-3.6, -3, -3.6, 3], [3.6, -3, 3.6, 3]]) { const a = W(play, u0, v0), c = W(play, u1, v1), L = Math.hypot(c.x - a.x, c.z - a.z); details.push(box(L + 0.16, 0.14, 0.16, (a.x + c.x) / 2, G + 0.07, (a.z + c.z) / 2, '#7a5a3c', -Math.atan2(c.z - a.z, c.x - a.x))); }
+      // swing frame: a beam across two A-frames (the seats are animated, added later)
+      const STEEL = '#3f6fb5', sv = -1.4;
+      for (const u of [-3.2, -0.6]) for (const dv of [-0.55, 0.55]) { const f = W(play, u, sv + dv), t = W(play, u, sv); const L = Math.hypot(0, 2.25, dv); const gl = new THREE.CylinderGeometry(0.06, 0.06, 2.3, 6); gl.rotateX(Math.atan2(-dv, 2.25)); gl.rotateY(ry); gl.translate((f.x + t.x) / 2, G + 1.12, (f.z + t.z) / 2); details.push(colorize(gl, STEEL)); }
+      { const a = W(play, -3.3, sv), c = W(play, -0.5, sv); details.push(box(2.9, 0.1, 0.1, (a.x + c.x) / 2, G + 2.25, (a.z + c.z) / 2, STEEL, ry)); }
+      // slide: ladder up to a platform, chute down towards the pond side
+      const SL = '#d9483b', su = 2.3;
+      for (const du of [-0.3, 0.3]) { const q = W(play, su + du, -2.1); details.push(cyl(0.05, 0.05, 1.6, 6, q.x, G + 0.8, q.z, '#e8a33d')); }
+      for (let k = 1; k <= 4; k++) { const q = W(play, su, -2.1); details.push(box(0.62, 0.05, 0.05, q.x, G + k * 0.34, q.z, '#e8a33d', ry)); }
+      { const q = W(play, su, -1.75); details.push(box(0.8, 0.08, 0.7, q.x, G + 1.5, q.z, '#e8a33d', ry)); }
+      { const a = W(play, su, -1.4), c = W(play, su, 1.3), L = Math.hypot(2.7, 1.25); const gl = new THREE.BoxGeometry(0.62, 0.06, L); gl.rotateX(Math.atan2(1.25, 2.7)); gl.rotateY(ry); gl.translate((a.x + c.x) / 2, G + 0.88, (a.z + c.z) / 2); details.push(colorize(gl, SL));
+        for (const du of [-0.31, 0.31]) { const s2 = new THREE.BoxGeometry(0.05, 0.12, L); s2.rotateX(Math.atan2(1.25, 2.7)); s2.translate(du, 0.06, 0); s2.rotateY(ry); s2.translate((a.x + c.x) / 2, G + 0.88, (a.z + c.z) / 2); details.push(colorize(s2, SL)); } }
+      // benches for the grown-ups, facing in from the far side of the bark
+      for (const u of [-2, 1.4]) { const q = W(play, u, -3.9); benches.push({ x: q.x, z: q.z, ry: ry + Math.PI, park: b }); }   // the bench model faces its local -z
+    }
+    // flower beds in the other gaps
+    const BLOOM = ['#e85d75', '#f2c94c', '#ffffff', '#b583d9', '#f28c38'];
+    for (const S of spots) {
+      if (S === play || (play && Math.hypot(S.x - play.x, S.z - play.z) < 8)) continue;
+      if (!inPark(S.x, S.z) || nearPath(S.x, S.z, 2.2) || Math.hypot(S.x - px, S.z - pz) < pr + 3.2) continue;
+      details.push(cyl(1.15, 1.25, 0.16, 14, S.x, G + 0.08, S.z, '#6b4a33'));
+      for (let k = 0; k < 14; k++) { const a = rand() * 6.28, r = Math.sqrt(rand()) * 0.95; details.push(box(0.16, 0.16, 0.16, S.x + Math.cos(a) * r, G + 0.26, S.z + Math.sin(a) * r, BLOOM[(k + Math.floor(S.x)) % BLOOM.length])); }
+    }
+    // trees: more of them, kept off the paths, beds and playground
     const xs = g.map(p => p.x), zs = g.map(p => p.z);
-    for (let k = 0; k < b.area / 22; k++) { const x = Math.min(...xs) + rand() * (Math.max(...xs) - Math.min(...xs)), z = Math.min(...zs) + rand() * (Math.max(...zs) - Math.min(...zs)); if (pip(inset(g, 0.8), x, z) && Math.hypot(x - px, z - pz) > pr + 1.5) trees.push({ x, z, y: 0.24, s: 0.7 + rand() * 0.6 }); }
-    benches.push({ x: px - pr - 1.2, z: pz, ry: Math.PI / 2 }, { x: px + pr + 1.2, z: pz, ry: -Math.PI / 2 }, { x: px, z: pz + pr + 1.2, ry: Math.PI });
+    for (let k = 0; k < b.area / 13; k++) {
+      const x = Math.min(...xs) + rand() * (Math.max(...xs) - Math.min(...xs)), z = Math.min(...zs) + rand() * (Math.max(...zs) - Math.min(...zs));
+      if (!pip(inset(g, 1.1), x, z) || Math.hypot(x - px, z - pz) < pr + 2.6 || nearPath(x, z, 1.6)) continue;
+      if (play && Math.abs((x - play.x) * play.ex + (z - play.z) * play.ez) < 5 && Math.abs((x - play.x) * play.nx + (z - play.z) * play.nz) < 4.8) continue;
+      if (spots.some(S => S !== play && Math.hypot(x - S.x, z - S.z) < 2)) continue;
+      trees.push({ x, z, y: G, s: 0.65 + rand() * 0.75 });
+    }
+    benches.push({ x: px - pr - 1.2, z: pz, ry: -Math.PI / 2, park: b }, { x: px + pr + 1.2, z: pz, ry: Math.PI / 2, park: b }, { x: px, z: pz + pr + 1.2, ry: 0, park: b });   // facing the pond
     lamps.push({ x: px - pr - 2, z: pz - pr - 2, y: 0.24 }, { x: px + pr + 2, z: pz + pr + 2, y: 0.24 });
+    b.park = { px, pz, pr, g, play, ry, segs, W };   // used by the playground and the people who visit
     return;
   }
   const QUAY = 2.6, onCanal = b.canalEdges.some(Boolean);
@@ -1523,7 +1599,7 @@ for (let i = 0; i < NCLOCK + NCIT; i++) {
     id: i, name: `${pick(FIRST, R)} ${pick(LAST, R)}`, kind: i < NCLOCK ? 'clock' : 'citizen',
     color: pick(PED_COLORS, R), skin: pick(SKIN, R), x: PCX, z: PCZ, y: 0.22, heading: R() * 6.28, speed: 0.95 + R() * 0.45, curSpeed: 1,
     state: 'idle', idleT: R() * 4, path: null, pi: 0, node: null, free: plazaRect, onArrive: null, seat: null,
-    steps: 2000 + Math.floor(R() * 5000), coffees: Math.floor(R() * 2), jitter: (R() - 0.5) * 0.8, goesOut: R() < 0.45, outPick: pick(['plaza', 'venue', 'venue', 'stroll'], R),
+    steps: 2000 + Math.floor(R() * 5000), coffees: Math.floor(R() * 2), jitter: (R() - 0.5) * 0.8, goesOut: R() < 0.45, outPick: pick(['plaza', 'venue', 'venue', 'stroll', 'park'], R),
     waitT: 0, crossing: null, ox: 0, oz: 0, lane: (R() - 0.5) * 0.5, walkPh: R() * 6, moving: false, hidden: false, thinkT: R() * 2, cst: null,
     hadCoffee: false, coffeeUntil: 0, due: false, at: null, speedHist: [],
   };
@@ -1535,6 +1611,8 @@ for (let i = 0; i < NCLOCK + NCIT; i++) {
     p.role = p.home === 'station' ? 'Rail commuter' : 'Resident';
     // about a quarter of residents have no weekday job: they stay in and pop out now and then
     if (p.home !== 'station' && (i * 37) % 100 < 25) { p.homebody = true; p.role = ['Retired', 'Student', 'Works from home'][i % 3]; }
+    // about one in ten residents is a child: school in the day, then the park while it's light
+    else if (p.home !== 'station' && (i * 53) % 100 < 10) { p.kid = true; p.role = 'Child'; p.speed *= 1.1; }
   }
   peds.push(p);
 }
@@ -1580,7 +1658,7 @@ function phaseOf(p) {
   if (h < 18) return 'commuting_evening'; if (h < 21) return 'evening_out'; return 'going_home';
 }
 function newDay() {
-  for (const p of peds) { p.coffees = 0; p.steps = 0; p.hadCoffee = false; p.goesOut = R() < 0.45; p.outPick = pick(['plaza', 'venue', 'venue', 'stroll'], R); }
+  for (const p of peds) { p.coffees = 0; p.steps = 0; p.hadCoffee = false; p.goesOut = R() < 0.45; p.outPick = pick(['plaza', 'venue', 'venue', 'stroll', 'park'], R); }
   stats.coffees = 0; stats.riders = 0; VENUES.forEach(v => v.served = 0); stats.trainsToday = 0;
   stats.pints = 0; stats.books = 0; stats.flowers = 0; stats.veg = 100;
 }
@@ -1660,13 +1738,22 @@ function hideInside(p, at) { p.state = 'inside'; p.at = at; p.hidden = true; p.p
 function showAtNode(p, node) { p.hidden = false; p.node = node; p.free = null; p.x = pnodes[node].x; p.z = pnodes[node].z; p.state = 'idle'; p.idleT = 0; p.at = null; }
 
 /* ------------------------------------------------ desires */
+function kidDesire(p) {
+  const h = (((nowHour + (p.jitter || 0) * 0.5) % 24) + 24) % 24, light = nightF < 0.45;
+  if (h >= 19.5 || h < 8) return 'home';
+  if (!isWeekend && h < 15.3) return 'work';   // school
+  if (h < 9) return 'home';
+  if (isWeekend && h > 12.3 && h < 13.2) return 'home';   // home for lunch
+  return light ? 'park' : 'home';
+}
 function desire(p) {
+  if (p.kid) return kidDesire(p);
   const ph = phaseOf(p);
   if (ph === 'sleeping' || ph === 'going_home') return 'home';
   if (p.homebody && ph !== 'leisure' && ph !== 'evening_out' && ph !== 'commuting_evening') {
     if (p.outUntil > Date.now()) return p.outing;
     const first = p.outUntil === undefined; p.outUntil = p.outUntil || 0;   // first look (at launch): a third are already out
-    if (R() < (first ? 0.33 : 0.0012)) { p.outing = pick(['venue', 'venue', 'plaza', 'stroll'], R); p.outUntil = Date.now() + (10 + R() * 20) * 60000; return p.outing; }
+    if (R() < (first ? 0.33 : 0.0012)) { p.outing = pick(['venue', 'venue', 'plaza', 'stroll', 'park', 'park'], R); p.outUntil = Date.now() + (10 + R() * 20) * 60000; return p.outing; }
     return 'home';
   }
   if (ph === 'leisure') return p.home === 'station' ? 'home' : (p.goesOut || p.id % 3 === 0) ? p.outPick : 'home';
@@ -1686,15 +1773,19 @@ function placeInitial(p) {
   else if (want === 'work') { if (p.home === 'station' && R() < 0.2 && nowHour < 9.5) { p.state = 'away'; p.hidden = true; p.due = true; } else { p.node = p.work.node; hideInside(p, 'work'); } }
   else if (want === 'venue') { const s = freeSeat(p.venue) || freeSeat(null); if (s) sitDown(p, s); else { const w = wanderPoint(false); p.x = w.x; p.z = w.z; p.free = plazaRect; } }
   else if (want === 'plaza') { const w = wanderPoint(false); p.x = w.x; p.z = w.z; p.free = plazaRect; }
+  else if (want === 'park' && nightF <= 0.5 && parkList.length) { const b = p.parkB = nearestPark(p); const A = pickParkAct(p, b); p.pAct = A; p.x = A.x; p.z = A.z; p.free = b; p.node = null; startParkAct(p); }
   else { const n = Math.floor(R() * pnodes.length); if (pnodes[n].rect.free) { const w = wanderPoint(false); p.x = w.x; p.z = w.z; p.free = plazaRect; } else { p.node = n; p.free = null; p.x = pnodes[n].x; p.z = pnodes[n].z; } }
 }
 function act(p, want) {
   if (p.state === 'inside') { if (want === p.at) return; showAtNode(p, p.node); }
   if (p.state === 'away') { p.due = want !== 'home'; return; }
   if (p.state === 'platform' || p.state === 'walk') return;
-  if (p.state === 'sit') { if ((want === 'venue' || want === 'plaza') && p.sitT > 0) return; standUp(p); }
+  if (want === 'park' && (nightF > 0.5 || !parkList.length)) want = 'plaza';   // nobody heads for the park in the dark
+  if (p.state === 'sit') { if ((want === 'venue' || want === 'plaza' || want === 'park') && p.sitT > 0) return; standUp(p); }
+  if (p.pAct && want !== 'park') releaseParkAct(p);
   let ok = false;
   switch (want) {
+    case 'park': ok = goToPark(p); break;
     case 'home':
       if (p.home === 'station') ok = routeTo(p, p.station.doorNode, platformSpot(p.station), 'platform');
       else ok = routeTo(p, p.home.node, null, 'home');
@@ -1725,6 +1816,7 @@ function arrive(p) {
     case 'work': hideInside(p, 'work'); break;
     case 'seat': if (p.seat) { const s = p.seat; p.seat = null; s.occ = -1; sitDown(p, s); if (p.kind === 'clock') p.sitT = 15 + R() * 40; } break;
     case 'plaza': p.idleT = 4 + R() * 10; break;
+    case 'parkAct': startParkAct(p); break;
     case 'stroll': p.idleT = 2 + R() * 6; break;
     case 'plazaNext': p.idleT = 1; p.outPick = R() < 0.5 ? 'plaza' : 'stroll'; break;
     case 'platform': {
@@ -1782,7 +1874,7 @@ function updatePeds(dt) {
   pedGrid.clear();
   for (const p of peds) { if (p.hidden) continue; const k = Math.floor(p.x / 0.8) * 4096 + Math.floor(p.z / 0.8); let a = pedGrid.get(k); if (!a) pedGrid.set(k, a = []); a.push(p); }
   for (const p of peds) {
-    if (p.hidden || p.state === 'sit' || p.state === 'stand') continue;
+    if (p.hidden || p.state === 'sit' || p.state === 'stand' || p.state === 'play') continue;
     const gx = Math.floor(p.x / 0.8), gz = Math.floor(p.z / 0.8); let px = 0, pz = 0;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
       const a = pedGrid.get((gx + i) * 4096 + gz + j); if (!a) continue;
@@ -1859,10 +1951,127 @@ function updateCitizen(p, dt) {
   if (p.state === 'walk' || p.state === 'platform') return;
   if (clockOn && p.state === 'idle' && p.free === plazaRect && inBox(p.x, p.z, DIGIT_BOX)) { setPath(p, [{ ...wanderPoint(true), free: plazaRect }], 'plaza', 1.6); return; }
   if (p.state === 'sit') p.sitT -= dt;
+  if (p.state === 'play') { p.playT -= dt; if (p.playT > 0) return; endPlay(p); }
   if (p.state === 'idle') { p.idleT -= dt; if (p.idleT > 0) return; }
   else { p.thinkT -= dt; if (p.thinkT > 0) return; }
   p.thinkT = 1.5 + R() * 3;
   act(p, desire(p));
+}
+
+
+/* ===================================================================== PARKS: benches, swings, roundabout, slide
+   Parks are places to go: grown-ups sit on the benches, stand by the pond or stroll the paths; children (and the
+   odd grown-up) play on the swings, the roundabout and the slide. The playground pieces move when used. */
+const parkList = blocks.filter(b => b.type === 'park' && b.park);
+const PG = 0.24;   // top of the park grass
+{
+  const swingGeo = mergeGeometries([box(0.03, 1.66, 0.03, -0.24, -0.83, 0, '#9aa3ab'), box(0.03, 1.66, 0.03, 0.24, -0.83, 0, '#9aa3ab'), box(0.56, 0.06, 0.26, 0, -1.69, 0, '#2b2824')]);
+  const rGeo = mergeGeometries([cyl(1.0, 1.0, 0.1, 18, 0, 0.3, 0, '#e8a33d'), cyl(0.07, 0.07, 0.75, 8, 0, 0.62, 0, '#3f6fb5'),
+    ...[0, 1, 2].map(k => box(0.05, 0.05, 0.85, Math.sin(k * 2.094) * 0.42, 0.78, Math.cos(k * 2.094) * 0.42, '#d9483b', k * 2.094)),
+    ...[0, 1, 2].map(k => cyl(0.03, 0.03, 0.45, 6, Math.sin(k * 2.094) * 0.82, 0.56, Math.cos(k * 2.094) * 0.82, '#d9483b'))]);
+  for (const b of parkList) {
+    const P = b.park; P.seats = []; P.spots = [];
+    obstacles.push({ cx: P.px, cz: P.pz, r: P.pr + 0.3 });
+    for (const bn of benches) if (bn.park === b) {   // a bench faces its local -z: (-sin ry, -cos ry)
+      const seat = { x: bn.x - Math.sin(bn.ry) * 0.1, z: bn.z - Math.cos(bn.ry) * 0.1, heading: bn.ry + Math.PI / 2, park: b, occ: -1 }; P.seats.push(seat);
+    }
+    for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283 + 0.3, r = P.pr + 0.85; P.spots.push({ type: 'pond', x: P.px + Math.cos(a) * r, z: P.pz + Math.sin(a) * r, look: { x: P.px, z: P.pz } }); }
+    for (const [a, c] of P.segs) for (const t of [0.25, 0.6]) P.spots.push({ type: 'stroll', x: a.x + (c.x - a.x) * t, z: a.z + (c.z - a.z) * t });
+    if (!P.play) continue;
+    const S = P.play, W = (u, v) => P.W(S, u, v), sv = -1.4;
+    P.swings = [-2.55, -1.25].map(u => {
+      const q = W(u, sv), gr = new THREE.Group(); gr.position.set(q.x, PG + 2.2, q.z); gr.rotation.order = 'YXZ'; gr.rotation.y = P.ry;
+      const m = new THREE.Mesh(swingGeo, M.vc); m.castShadow = true; gr.add(m); scene.add(gr);
+      return { gr, x: q.x, z: q.z, a: 0, amp: 0.04, ph: R() * 6, occ: -1, stand: W(u, sv - 1.6) };
+    });
+    { const q = W(-1.6, 1.8), m = new THREE.Mesh(rGeo, M.vc); m.position.set(q.x, PG, q.z); m.castShadow = true; scene.add(m);
+      P.round = { m, x: q.x, z: q.z, ang: 0, w: 0, riders: [] }; }
+    P.slide = { foot: W(2.3, -2.45), ladder: W(2.3, -2.1), top: W(2.3, -1.6), end: W(2.3, 1.5), back: W(3.25, -0.4), riders: [] };
+  }
+}
+function nearestPark(p) {
+  if (!parkList.length) return null;
+  const h = p.home && p.home.node != null ? pnodes[p.home.node] : { x: p.x, z: p.z };
+  return parkList.reduce((a, b) => Math.hypot(b.cx - h.x, b.cz - h.z) < Math.hypot(a.cx - h.x, a.cz - h.z) ? b : a);
+}
+// what to do next in the park: children head for the playground, grown-ups mostly sit, stroll or watch the ducks
+function pickParkAct(p, b) {
+  const P = b.park, kid = p.kid, opts = [];
+  if (P.play) {
+    const sw = P.swings.find(w => w.occ < 0); if (sw) opts.push([kid ? 4 : 0.3, () => { sw.occ = p.id; return { type: 'swing', ref: sw, x: sw.stand.x, z: sw.stand.z }; }]);
+    if (P.round.riders.length < 3) opts.push([kid ? 3 : 0.15, () => { P.round.riders.push(p.id); const a = R() * 6.28; return { type: 'round', ref: P.round, x: P.round.x + Math.cos(a) * 1.4, z: P.round.z + Math.sin(a) * 1.4 }; }]);
+    if (P.slide.riders.length < 3) opts.push([kid ? 4 : 0, () => { P.slide.riders.push(p.id); return { type: 'slide', ref: P.slide, x: P.slide.foot.x, z: P.slide.foot.z }; }]);
+  }
+  const seat = P.seats.filter(s => s.occ < 0); if (seat.length) opts.push([kid ? 0.3 : 4, () => { const s = pick(seat, R); s.occ = p.id; return { type: 'bench', ref: s, x: s.x, z: s.z }; }]);
+  opts.push([kid ? 0.8 : 2, () => ({ ...pick(P.spots.filter(q => q.type === 'pond'), R) })]);
+  opts.push([kid ? 0.8 : 3, () => ({ ...pick(P.spots.filter(q => q.type === 'stroll'), R) })]);
+  let t = R() * opts.reduce((a, o) => a + o[0], 0);
+  for (const [w, f] of opts) { if ((t -= w) <= 0) return f(); }
+  return opts[opts.length - 1][1]();
+}
+function releaseParkAct(p) {
+  const A = p.pAct; p.pAct = null; if (!A || !A.ref) return;
+  if (A.type === 'swing' && A.ref.occ === p.id) A.ref.occ = -1;
+  if (A.type === 'bench' && A.ref.occ === p.id) A.ref.occ = -1;
+  if (A.type === 'round' || A.type === 'slide') A.ref.riders = A.ref.riders.filter(id => id !== p.id);
+}
+function goToPark(p) {
+  const b = p.parkB || (p.parkB = nearestPark(p)); if (!b) return false;
+  releaseParkAct(p); if (p.seat && p.state !== 'sit') { p.seat.occ = -1; p.seat = null; }
+  const A = pickParkAct(p, b); p.pAct = A;
+  let ok;
+  if (p.free === b) ok = setPath(p, [{ x: A.x, z: A.z, free: b }], 'parkAct');
+  else { const node = b.nodes.reduce((a, n) => Math.hypot(pnodes[n].x - A.x, pnodes[n].z - A.z) < Math.hypot(pnodes[a].x - A.x, pnodes[a].z - A.z) ? n : a, b.nodes[0]); ok = routeTo(p, node, { x: A.x, z: A.z }, 'parkAct'); }
+  if (!ok) releaseParkAct(p);
+  return ok;
+}
+function startParkAct(p) {
+  const A = p.pAct; if (!A) { p.state = 'idle'; p.idleT = 2; return; }
+  p.free = p.parkB; p.node = null;
+  if (A.type === 'bench') { const s = A.ref; p.seat = s; p.state = 'sit'; p.x = s.x; p.z = s.z; p.heading = s.heading; p.sitT = 40 + R() * 90; return; }
+  if (A.type === 'swing' || A.type === 'round' || A.type === 'slide') { p.state = 'play'; p.playT = (p.kid ? 30 : 15) + R() * 50; p.playT0 = simT + R() * 7; return; }
+  if (A.look) p.heading = Math.atan2(-(A.look.z - p.z), A.look.x - p.x);
+  p.state = 'idle'; p.idleT = A.type === 'pond' ? 8 + R() * 16 : 3 + R() * 6; p.pAct = null;
+}
+function endPlay(p) {
+  const A = p.pAct, P = p.parkB && p.parkB.park;
+  if (A && P) { const q = A.type === 'swing' ? A.ref.stand : A.type === 'slide' ? A.ref.end : { x: A.ref.x + 1.4, z: A.ref.z }; p.x = q.x; p.z = q.z; }
+  releaseParkAct(p); p.state = 'idle'; p.idleT = 1 + R() * 3;
+}
+// where someone on a piece of playground kit is this frame: { x, y, z, hd, sit }
+function playPose(p) {
+  const A = p.pAct; if (!A) return null;
+  if (A.type === 'swing') {
+    // the seat hangs 1.69 below the beam; the swing frame's local +z is the park-inward direction (sin ry, cos ry)
+    const w = A.ref, P = p.parkB.park, L = 1.69, off = -L * Math.sin(w.a);
+    return { x: w.x + Math.sin(P.ry) * off, y: PG + 2.2 - L * Math.cos(w.a) - 0.28, z: w.z + Math.cos(P.ry) * off, hd: P.ry - Math.PI / 2, sit: true };
+  }
+  if (A.type === 'round') {
+    const r = A.ref, k = r.riders.indexOf(p.id), a = r.ang + k * 2.094 + 0.5;
+    return { x: r.x + Math.sin(a) * 0.72, y: PG + 0.35, z: r.z + Math.cos(a) * 0.72, hd: a + Math.PI, sit: false };
+  }
+  if (A.type === 'slide') {
+    const S = A.ref, t = ((simT - p.playT0) % 7 + 7) % 7, L = (a, c, u) => ({ x: a.x + (c.x - a.x) * u, z: a.z + (c.z - a.z) * u });
+    const hdTo = (a, c) => Math.atan2(-(c.z - a.z), c.x - a.x);
+    if (t < 1.8) { const q = L(S.foot, S.ladder, t / 1.8); return { x: q.x, y: PG + 1.5 * (t / 1.8), z: q.z, hd: hdTo(S.foot, S.top), sit: false }; }
+    if (t < 2.3) { const q = L(S.ladder, S.top, (t - 1.8) / 0.5); return { x: q.x, y: PG + 1.55, z: q.z, hd: hdTo(S.foot, S.top), sit: false }; }
+    if (t < 3.4) { const u = ((t - 2.3) / 1.1) ** 1.4, q = L(S.top, S.end, u); return { x: q.x, y: PG + 1.55 - 1.3 * u, z: q.z, hd: hdTo(S.top, S.end), sit: true }; }
+    if (t < 3.8) return { x: S.end.x, y: PG, z: S.end.z, hd: hdTo(S.top, S.end), sit: false };
+    const u = (t - 3.8) / 3.2, q = u < 0.5 ? L(S.end, S.back, u * 2) : L(S.back, S.foot, u * 2 - 1);
+    return { x: q.x, y: PG + Math.abs(Math.sin(u * 30)) * 0.05, z: q.z, hd: u < 0.5 ? hdTo(S.end, S.back) : hdTo(S.back, S.foot), sit: false };
+  }
+  return null;
+}
+function updateParks(dt) {
+  for (const b of parkList) {
+    const P = b.park; if (!P.play) continue;
+    for (const w of P.swings) {
+      w.amp += ((w.occ >= 0 && peds[w.occ] && peds[w.occ].state === 'play' ? 0.62 : 0.03 + Math.abs(weather.windX) * 0.03) - w.amp) * Math.min(1, dt * 0.6);
+      w.a = w.amp * Math.sin(simT * 2.35 + w.ph); w.gr.rotation.x = w.a;
+    }
+    const r = P.round, riding = r.riders.some(id => peds[id] && peds[id].state === 'play');
+    r.w += ((riding ? 1.5 : 0) - r.w) * Math.min(1, dt * (riding ? 0.5 : 0.25)); r.ang += r.w * dt; r.m.rotation.y = r.ang;
+  }
 }
 
 /* ===================================================================== CARS */
@@ -3159,6 +3368,7 @@ function updateEnvironment(dt) {
 
   if (vane) vane.rotation.y = Math.atan2(weather.windZ, -weather.windX) + Math.sin(simT * 1.3) * 0.08 + Math.sin(simT * 0.37) * 0.05;
   for (const f of fountains) f.jet.scale.y = 0.85 + Math.sin(simT * 4 + f.z) * 0.15;
+  updateParks(dt);
 }
 
 /* ===================================================================== RENDER PEOPLE */
@@ -3167,11 +3377,13 @@ function renderPeds() {
   for (let i = 0; i < peds.length; i++) {
     const p = peds[i];
     if (p.hidden || p.off) { pedBody.setMatrixAt(i, HIDE); pedHead.setMatrixAt(i, HIDE); pedUmb.setMatrixAt(i, HIDE); continue; }
-    let y = heightAt(p.x, p.z);
+    let y = heightAt(p.x, p.z), squash = p.state === 'sit';
+    if (p.free && p.free.type === 'park') y = PG;
     if (p.state === 'sit') y -= 0.12; else if (p.moving) y += Math.abs(Math.sin(p.walkPh)) * 0.06;
     let hd = p.heading;
+    if (p.state === 'play') { const q = playPose(p); if (q) { p.x = q.x; p.z = q.z; y = q.y; hd = q.hd; squash = q.sit; p.heading = hd; } }
     if (p.cst === 'dance' && p.state === 'stand') { const b = simT * 7.5 + p.id * 1.7; y += Math.abs(Math.sin(b)) * 0.2; hd += Math.sin(simT * 2.6 + p.id) * 0.7; }
-    _q.setFromAxisAngle(_Y, hd); _v.set(p.x + p.ox, y, p.z + p.oz); _s.set(1, p.state === 'sit' ? 0.82 : 1, 1); _m4.compose(_v, _q, _s);
+    _q.setFromAxisAngle(_Y, hd); const ks = p.kid ? 0.68 : 1; _v.set(p.x + p.ox, y, p.z + p.oz); _s.set(ks, (squash ? 0.82 : 1) * ks, ks); _m4.compose(_v, _q, _s);
     p.y = y;
     pedBody.setMatrixAt(i, _m4); pedHead.setMatrixAt(i, _m4);
     pedUmb.setMatrixAt(i, umb && p.state !== 'sit' && !(p.shelter && p.state === 'stand') && !(p.free && p.free.type === 'station') ? _m4 : HIDE);
