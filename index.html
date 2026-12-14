@@ -441,10 +441,14 @@ for (let i = 0; i < 64; i++) winLit.push(winRand() < 0.5 ? ['#ffd58a', '#ffe2a8'
 const WIN_STYLES = ['plain', 'sash', 'arched', 'shutters', 'pair', 'factory'];
 function winStyle(kind) {
   const C = 64, mk = () => { const c = document.createElement('canvas'); c.width = c.height = 512; return c; };
-  const cv = mk(), mv = mk(), lv = mk(), rv = mk(), g = cv.getContext('2d'), m = mv.getContext('2d'), l = lv.getContext('2d'), rg = rv.getContext('2d');
+  const cv = mk(), mv = mk(), lv = mk(), rv = mk(), bv = mk(), g = cv.getContext('2d'), m = mv.getContext('2d'), l = lv.getContext('2d'), rg = rv.getContext('2d'), bg = bv.getContext('2d');
   g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 512); m.fillStyle = '#fff'; m.fillRect(0, 0, 512, 512); l.fillStyle = '#000'; l.fillRect(0, 0, 512, 512);
   rg.fillStyle = '#e2e2e2'; rg.fillRect(0, 0, 512, 512);   // matte plaster walls by default; glass panes painted glossy below
+  bg.fillStyle = '#b8b8b8'; bg.fillRect(0, 0, 512, 512);   // wall height plane for bump relief
   const r = mulberry32(101 + WIN_STYLES.indexOf(kind) * 17);
+  // subtle masonry/plaster micro-grain + horizontal floor string-courses on the bump map
+  for (let y = 0; y < 512; y += 64) { bg.fillStyle = '#e4e4e4'; bg.fillRect(0, y, 512, 3); bg.fillStyle = '#808080'; bg.fillRect(0, y + 3, 512, 2); }
+  for (let k = 0; k < 1800; k++) { const v = 160 + Math.floor(r() * 48); bg.fillStyle = `rgb(${v},${v},${v})`; bg.fillRect(r() * 512, r() * 512, 3, 2); }
   const FRAME = { plain: '#5d5a55', sash: '#f6f3ec', arched: '#2f4a3a', shutters: '#f2efe8', pair: '#f6f3ec', factory: '#3a3633' }[kind];
   const SHUT = ['#5f7f63', '#4d6a86', '#7c8f6a', '#3f5d7a'], CURT = ['#c9584a', '#e0c9a0', '#6f8fb0', '#9a6f9e', '#d9b25a', '#efe8da'];
   // solid paint on the colour map that ignores the wall tint
@@ -462,6 +466,7 @@ function winStyle(kind) {
     else panes.push([X + 13, Y + 14, 38, 30, 'r']);
     // stone sill under the window (tinted a shade darker than the wall)
     g.fillStyle = '#e1d9cc'; g.fillRect(X + 10, Y + 46, 44, 5);
+    bg.fillStyle = '#f5f5f5'; bg.fillRect(X + 10, Y + 46, 44, 5);   // raised stone sill in bump map
     if (kind === 'arched') { g.fillStyle = '#e1d9cc'; g.fillRect(X + 29, Y + 3, 6, 6); }   // keystone
     if (kind === 'shutters') { const sc = SHUT[Math.floor(r() * SHUT.length)]; paint(sc, rect(X + 8, Y + 12, 11, 32)); paint(sc, rect(X + 45, Y + 12, 11, 32));
       g.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 0; k < 5; k++) { g.fillRect(X + 9, Y + 15 + k * 6, 9, 1.5); g.fillRect(X + 46, Y + 15 + k * 6, 9, 1.5); } }
@@ -471,6 +476,8 @@ function winStyle(kind) {
       paint(FRAME, shape(x - 2.5, y - 2.5, w + 5, h + 5));
       paint('#7f93a3', shape(x, y, w, h));
       rg.fillStyle = '#181818'; rg.beginPath(); shape(x, y, w, h)(rg); rg.fill();   // glossy glass pane for sky reflections
+      bg.fillStyle = '#e0e0e0'; bg.beginPath(); shape(x - 2.5, y - 2.5, w + 5, h + 5)(bg); bg.fill();   // raised window frame
+      bg.fillStyle = '#262626'; bg.beginPath(); shape(x, y, w, h)(bg); bg.fill();                        // deeply recessed glass opening
       g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); shape(x + 2, y + 2, w * 0.3, h - 4)(g); g.fill();   // reflection
       if (lit) { l.fillStyle = lit; l.beginPath(); shape(x, y, w, h)(l); l.fill(); }
       if (curt) {
@@ -497,6 +504,7 @@ function winStyle(kind) {
       .replace('#include <color_fragment>', '#if defined( USE_COLOR )\n  diffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, texture2D( tintMap, vMapUv ).r );\n#endif');
   };
   mat.userData.polishRoughMap = tex(rv, false);
+  mat.userData.polishBumpMap = tex(bv, false);
   mat.customProgramCacheKey = () => 'bld-tint';
   return mat;
 }
@@ -507,6 +515,42 @@ const pavingTex = canvasTex(256, 256, (g) => {
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const l = 84 + r() * 6; g.fillStyle = `hsl(36,22%,${l}%)`; g.fillRect(i * 64 + 1, j * 64 + 1, 62, 62); }
   g.strokeStyle = '#cfc5b5'; g.lineWidth = 2; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, 256); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(256, i * 64); g.stroke(); }
 }, true);
+// high-detail weathered sandstone flagstone plaza texture (Visual polish)
+const pavingPolishTex = canvasTex(512, 512, (g) => {
+  g.fillStyle = '#b9ae9c'; g.fillRect(0, 0, 512, 512);
+  const r = mulberry32(13), rows = 8, cols = 4, rh = 512 / rows, cw = 512 / cols;
+  for (let j = 0; j < rows; j++) {
+    const off = (j % 2) * (cw / 2);
+    for (let i = -1; i <= cols; i++) {
+      const x = i * cw + off, y = j * rh;
+      const hue = 32 + r() * 10, sat = 14 + r() * 12, lig = 72 + r() * 11;
+      g.fillStyle = `hsl(${hue},${sat}%,${lig}%)`; g.fillRect(x + 2, y + 2, cw - 4, rh - 4);
+      // subtle top-left bevel highlight & bottom-right shadow edge
+      g.fillStyle = 'rgba(255,250,240,0.22)'; g.fillRect(x + 2, y + 2, cw - 4, 2); g.fillRect(x + 2, y + 2, 2, rh - 4);
+      g.fillStyle = 'rgba(45,38,30,0.2)'; g.fillRect(x + 2, y + rh - 4, cw - 4, 2); g.fillRect(x + cw - 4, y + 2, 2, rh - 4);
+      // fine stone speckle grain
+      for (let k = 0; k < 22; k++) {
+        g.fillStyle = r() < 0.5 ? 'rgba(60,52,42,0.12)' : 'rgba(255,250,240,0.14)';
+        g.fillRect(x + 4 + r() * (cw - 8), y + 4 + r() * (rh - 8), 2 + r() * 3, 2 + r() * 2);
+      }
+    }
+  }
+}, true);
+// high-detail mineral tarmac texture (Visual polish)
+const asphaltPolishTex = canvasTex(512, 512, (g) => {
+  g.fillStyle = '#d2d5d9'; g.fillRect(0, 0, 512, 512);
+  const r = mulberry32(31);
+  for (let k = 0; k < 5500; k++) {
+    const v = 165 + Math.floor(r() * 82);
+    g.fillStyle = `rgb(${v},${v},${v + 2})`;
+    g.fillRect(r() * 512, r() * 512, 1.5 + r() * 2.5, 1.5 + r() * 2.5);
+  }
+  for (let k = 0; k < 45; k++) {
+    g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.05)';
+    g.beginPath(); g.arc(r() * 512, r() * 512, 12 + r() * 36, 0, 7); g.fill();
+  }
+}, true);
+asphaltPolishTex.repeat.set(22, 22);
 function dataCanvasTex(w, h, draw, repeat = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -696,6 +740,7 @@ const roostSpots = [];   // roof ridges where the birds settle for the night
 const walls = WIN_STYLES.map(() => []), roofs = [], details = [], slabs = [], greens = [];
 const trees = [], lamps = [], benches = [], umbrellasStatic = [], tables = [], chairs = [];
 const factories = [], homes = [], workplaces = [], pickables = [];
+const houseChimneys = [], terraceLights = [], wharfCranes = [], washingLines = [], candleTables = [];
 
 // ground: three thick pieces leave a real channel for the canal
 (function ground() {
@@ -1069,9 +1114,31 @@ function buildingRaw(b, i, style, ta, tb, fr) {
     const dpl = Math.hypot(cx - PCX, cz - PCZ), h = clamp(9.5 - dpl / 14, 4.6, 8.5) + (rand() - 0.5) * 2.2, col = pick(TOWN_COLORS);
     walls[styleAt(cx, cz, [1, 2, 4, 0, 1])].push(rotBldBox(w, h, D, cx, 0.18, cz, col, shade(col, -0.15), ry));
     details.push(box(w + 0.12, 0.22, D + 0.12, cx, 0.18 + h + 0.04, cz, shade(col, -0.22), ry));
-    const hr = 1.4 + rand() * 0.8; roostSpots.push({ x: cx, z: cz, y: 0.18 + h + 0.12 + hr, ux, uz, w });
-    roofs.push(prism(w + 0.1, D + 0.2, hr, cx, 0.18 + h + 0.12, cz, pick(['#5d6670', '#6f6a66', '#7d4b3a', '#8a4a35', '#a0583e']), ry));
-    if (rand() < 0.5) details.push(box(0.4, 0.8, 0.4, cx - ux * w * 0.32, 0.18 + h + 1.0, cz - uz * w * 0.32, '#8a5a46', ry));
+    if (w >= 3.8 && D >= 3.6 && rand() < 0.14) {
+      // flat-roofed rooftop terrace: wooden deck, parapet walls, planter boxes, café table & umbrella, night string lights
+      const ty = 0.18 + h + 0.15, parCol = shade(col, -0.18);
+      details.push(box(w - 0.35, 0.06, D - 0.35, cx, ty + 0.03, cz, '#b08962', ry));
+      for (const sd of [-1, 1]) details.push(box(w + 0.06, 0.38, 0.14, cx + nx * sd * (D / 2 - 0.06), ty + 0.19, cz + nz * sd * (D / 2 - 0.06), parCol, ry));
+      for (const sd of [-1, 1]) details.push(box(0.14, 0.38, D - 0.12, cx + ux * sd * (w / 2 - 0.06), ty + 0.19, cz + uz * sd * (w / 2 - 0.06), parCol, ry));
+      // green planters along the front edge
+      for (const po of [-w * 0.28, w * 0.28]) {
+        const px = cx + ux * po - nx * (D * 0.32), pz = cz + uz * po - nz * (D * 0.32);
+        details.push(box(0.85, 0.28, 0.32, px, ty + 0.18, pz, '#7b553c', ry), box(0.78, 0.22, 0.26, px, ty + 0.38, pz, pick(['#558a42', '#649a4c', '#4b7d3b']), ry));
+      }
+      // patio table + colourful parasol
+      const tx = cx + ux * 0.2 + nx * 0.2, tz = cz + uz * 0.2 + nz * 0.2;
+      details.push(cyl(0.36, 0.36, 0.05, 8, tx, ty + 0.56, tz, '#efe8dc'), cyl(0.04, 0.04, 0.54, 6, tx, ty + 0.28, tz, '#3d3f42'));
+      details.push(cyl(0.03, 0.03, 1.35, 5, tx, ty + 0.72, tz, '#e8e2d6'), colorize(new THREE.ConeGeometry(0.85, 0.3, 8).translate(tx, ty + 1.42, tz), pick(AWNINGS)));
+      terraceLights.push({ x: cx - ux * (w * 0.25), y: ty + 1.15, z: cz - uz * (w * 0.25) }, { x: cx + ux * (w * 0.25), y: ty + 1.15, z: cz + uz * (w * 0.25) });
+    } else {
+      const hr = 1.4 + rand() * 0.8; roostSpots.push({ x: cx, z: cz, y: 0.18 + h + 0.12 + hr, ux, uz, w });
+      roofs.push(prism(w + 0.1, D + 0.2, hr, cx, 0.18 + h + 0.12, cz, pick(['#5d6670', '#6f6a66', '#7d4b3a', '#8a4a35', '#a0583e']), ry));
+      if (rand() < 0.5) {
+        const chx = cx - ux * w * 0.32, chz = cz - uz * w * 0.32, chy = 0.18 + h + 1.0;
+        details.push(box(0.4, 0.8, 0.4, chx, chy, chz, '#8a5a46', ry));
+        houseChimneys.push({ x: chx, y: chy + 0.46, z: chz });
+      }
+    }
     details.push(box(Math.max(0.5, w - 0.7), 1.05, 0.06, fx - nx * 0.03, 0.18 + 0.7, fz - nz * 0.03, '#3c4a55', ry));
     if (rand() < 0.35) details.push(box(Math.max(0.5, w - 0.9), 0.06, 0.9, fx - nx * 0.45, 0.18 + 1.45, fz - nz * 0.45, pick(AWNINGS), ry));
     workplaces.push({ node, name: `${pick(BIZ)}, ${street}`, h });
@@ -1081,7 +1148,11 @@ function buildingRaw(b, i, style, ta, tb, fr) {
     walls[styleAt(cx, cz, [0, 1, 3, 2, 4, 1])].push(rotBldBox(w, h, D, cx, 0.18, cz, col, col, ry));
     roostSpots.push({ x: cx, z: cz, y: 0.18 + h + 1.15, ux, uz, w });
     roofs.push(prism(w + 0.15, D + 0.35, 1.15, cx, 0.18 + h, cz, style.roof || pick(ROOF_COLORS), ry));
-    if (rand() < 0.45) details.push(box(0.35, 0.7, 0.35, cx + ux * w * 0.3, 0.18 + h + 0.85, cz + uz * w * 0.3, '#8a5a46', ry));
+    if (rand() < 0.45) {
+      const chx = cx + ux * w * 0.3, chz = cz + uz * w * 0.3, chy = 0.18 + h + 0.85;
+      details.push(box(0.35, 0.7, 0.35, chx, chy, chz, '#8a5a46', ry));
+      houseChimneys.push({ x: chx, y: chy + 0.4, z: chz });
+    }
     door(0.7, 1.1, pick(['#3f5d7a', '#7a2e2e', '#2f5a3f', '#2b2824']));
     homes.push({ node, name: `${houseNo++} ${street}` });
   } else {   // canal-side industry
@@ -1207,11 +1278,18 @@ function genBlock(b) {
       const m = k % 4;
       if (m === 0) {
         const px = wx - tw * 1.6;
-        details.push(cyl(0.15, 0.2, 4.4, 6, px, y0 + 2.2, z, '#5b4636'), box(3.5, 0.17, 0.17, px + tw * 1.25, y0 + 4.25, z, '#5b4636'));
+        // static crane base & vertical post
+        details.push(cyl(0.32, 0.36, 0.4, 8, px, y0 + 0.2, z, '#4a3b30'), cyl(0.15, 0.2, 4.4, 6, px, y0 + 2.2, z, '#5b4636'));
+        // articulated rotating boom + hoist cable + suspended crate
+        const cg = new THREE.Group(); cg.position.set(px, y0 + 4.25, z); scene.add(cg);
+        const woodMat = clay({ color: '#5b4636' }), cableMat = clay({ color: '#2b2824' }), crateMat = clay({ color: pick(WOOD) });
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.17, 0.17), woodMat); arm.position.set(tw * 1.25, 0, 0); arm.castShadow = true; cg.add(arm);
         const dx = tw * 1.7, dy = 1.5, L = Math.hypot(dx, dy);
-        details.push(colorize(new THREE.CylinderGeometry(0.06, 0.06, L, 5).rotateZ(-Math.atan2(dx, dy)).translate(px + dx / 2, y0 + 2.7 + dy / 2, z), '#5b4636'));
-        details.push(box(0.03, 1.9, 0.03, px + tw * 2.7, y0 + 3.25, z, '#2b2824'), box(0.62, 0.5, 0.62, px + tw * 2.7, y0 + 2.05, z, pick(WOOD)));
-        details.push(cyl(0.3, 0.3, 0.35, 8, px, y0 + 0.4, z, '#4a3b30'));
+        const brace = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, L, 5).rotateZ(-Math.atan2(dx, dy)), woodMat);
+        brace.position.set(dx / 2, -1.55 + dy / 2, 0); brace.castShadow = true; cg.add(brace);
+        const cable = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1, 0.035), cableMat); cable.position.set(tw * 2.7, -0.5, 0); cg.add(cable);
+        const crate = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.5, 0.62), crateMat); crate.position.set(tw * 2.7, -2.0, 0); crate.castShadow = true; cg.add(crate);
+        wharfCranes.push({ g: cg, cable, crate, x: px, z, tw, ph: rand() * Math.PI * 2, speed: 0.28 + rand() * 0.16 });
       } else if (m === 1 || m === 3) {
         const n = 2 + Math.floor(rand() * 3);
         for (let c = 0; c < n; c++) { const sz = 0.65 + rand() * 0.3, cx = wx - tw * (2.3 + (c % 2) * 0.85), cz = z - 0.9 + Math.floor(c / 2) * 0.9 + (rand() - 0.5) * 0.15, stack = c > 1 && rand() < 0.5;
@@ -1255,7 +1333,30 @@ function genBuildings(b, F, canalEdges) {
   }
   // courtyard: gardens behind houses, paving behind town houses
   greens.push(flatPoly(back, 0.18, 0.04, b.type === 'commercial' ? '#cfc6b6' : '#9fc283'));
-  if (b.type !== 'commercial') { const xs = back.map(p => p.x), zs = back.map(p => p.z); for (let k = 0; k < Math.min(6, polyArea(back) / 40); k++) { const x = Math.min(...xs) + rand() * (Math.max(...xs) - Math.min(...xs)), z = Math.min(...zs) + rand() * (Math.max(...zs) - Math.min(...zs)); if (pip(inset(back, 1), x, z)) trees.push({ x, z, y: 0.22, s: 0.55 + rand() * 0.35 }); } }
+  if (b.type !== 'commercial') {
+    const xs = back.map(p => p.x), zs = back.map(p => p.z);
+    for (let k = 0; k < Math.min(6, polyArea(back) / 40); k++) { const x = Math.min(...xs) + rand() * (Math.max(...xs) - Math.min(...xs)), z = Math.min(...zs) + rand() * (Math.max(...zs) - Math.min(...zs)); if (pip(inset(back, 1), x, z)) trees.push({ x, z, y: 0.22, s: 0.55 + rand() * 0.35 }); }
+    // courtyard washing line strung between two posts, fluttering in the live wind
+    if (polyArea(back) > 26 && rand() < 0.55) {
+      const cc = centroid(back), ang = rand() * Math.PI, hl = 1.6 + rand() * 0.9;
+      const ax = cc.x - Math.cos(ang) * hl, az = cc.z - Math.sin(ang) * hl;
+      const bx = cc.x + Math.cos(ang) * hl, bz = cc.z + Math.sin(ang) * hl;
+      if (pip(inset(back, 0.9), ax, az) && pip(inset(back, 0.9), bx, bz)) {
+        const yP = 0.22;
+        details.push(cyl(0.035, 0.04, 1.35, 5, ax, yP + 0.67, az, '#6b5a4a'), cyl(0.035, 0.04, 1.35, 5, bx, yP + 0.67, bz, '#6b5a4a'));
+        details.push(box(hl * 2, 0.02, 0.02, cc.x, yP + 1.28, cc.z, '#ddd6c8', -ang));
+        const WCOLS = ['#f4f1ea', '#8ab4d8', '#e38d7b', '#f2d06b', '#a8c99b', '#e6c5d4'];
+        const items = [];
+        for (let k = 0; k < 5; k++) {
+          const t = (k + 0.5) / 5, gx = lerp(ax, bx, t), gz = lerp(az, bz, t), gw = 0.28 + rand() * 0.16, gh = 0.34 + rand() * 0.18;
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(gw, gh).translate(0, -gh / 2, 0), new THREE.MeshLambertMaterial({ color: pick(WCOLS), side: THREE.DoubleSide }));
+          m.position.set(gx, yP + 1.27, gz); m.rotation.y = -ang; m.castShadow = true; scene.add(m);
+          items.push({ m, ph: rand() * 6, baseRy: -ang });
+        }
+        washingLines.push({ items, ang });
+      }
+    }
+  }
   b.court = back;
 }
 for (const b of blocks) genBlock(b);
@@ -1317,7 +1418,7 @@ for (const A of allBlocks) for (const ci of A.corners) {
 /* ------------------------------------------------ plaza */
 const plazaSlab = new THREE.Mesh(new THREE.BoxGeometry(PLAZA.x1 - PLAZA.x0, 0.22, PLAZA.z1 - PLAZA.z0), M.paving);
 const pRepX = (PLAZA.x1 - PLAZA.x0) / 4.8, pRepZ = (PLAZA.z1 - PLAZA.z0) / 4.8;
-pavingTex.repeat.set(pRepX, pRepZ); pavingBumpTex.repeat.set(pRepX, pRepZ); pavingRoughTex.repeat.set(pRepX, pRepZ);
+pavingTex.repeat.set(pRepX, pRepZ); pavingPolishTex.repeat.set(pRepX, pRepZ); pavingBumpTex.repeat.set(pRepX, pRepZ); pavingRoughTex.repeat.set(pRepX, pRepZ);
 plazaSlab.position.set(PCX, 0.11, PCZ); plazaSlab.receiveShadow = true; scene.add(plazaSlab);
 // decorative ring around the clock
 const ringMesh = new THREE.Mesh(new THREE.RingGeometry(23, 23.6, 64), clay({ color: '#d4c8b4' })); ringMesh.rotation.x = -Math.PI / 2; ringMesh.position.set(PCX, 0.225, PCZ); ringMesh.scale.set(1, 0.68, 1); ringMesh.receiveShadow = true; scene.add(ringMesh);
@@ -1432,6 +1533,7 @@ VENUES.forEach((v, vi) => {
   const toW = (lx, lz) => ({ x: cx + lx * Math.cos(ry) + lz * Math.sin(ry), z: cz - lx * Math.sin(ry) + lz * Math.cos(ry) });
   for (const tx of [-1.5, 1.5]) {
     const T = toW(tx, 4.0); tables.push({ x: T.x, z: T.z, y: 0.22 }); umbrellasStatic.push({ x: T.x, z: T.z, y: 0.22, color: v.color });
+    if (v.name === 'Bistro' || v.name === 'Night Owl' || v.name === 'The Local') candleTables.push({ x: T.x, z: T.z, y: 0.22 + 0.72, venue: v });
     for (const sx of [-0.62, 0.62]) {
       const S = toW(tx + sx, 4.0); const heading = Math.atan2(-(T.z - S.z), T.x - S.x);
       chairs.push({ x: S.x, z: S.z, y: 0.22, ry: heading });
@@ -1609,13 +1711,48 @@ for (const st of STATIONS.slice(1)) {
 }
 
 /* ------------------------------------------------ canal bridges: wherever a street crosses the water */
-for (const s of carSegs) {
-  const A = s.A, B = s.B; if ((A.x - CANAL_CX) * (B.x - CANAL_CX) >= 0) continue;
-  const t = (CANAL_CX - A.x) / (B.x - A.x), z = A.z + (B.z - A.z) * t; if (z < CANAL.z0 - 2 || z > CANAL.z1) continue;
-  const l = Math.hypot(B.x - A.x, B.z - A.z), ux = (B.x - A.x) / l, uz = (B.z - A.z) / l, nx = -uz, nz = ux, ry = Math.atan2(-uz, ux);
-  const span = (CANAL.x1 - CANAL.x0 + 1.4) / Math.abs(ux);
-  details.push(box(span, 0.5, 6.2, CANAL_CX, -0.25, z, '#8e9296', ry));
-  for (const o of [-3.1, 3.1]) details.push(box(span + 0.3, 0.55, 0.25, CANAL_CX + nx * o, 0.27, z + nz * o, '#a0644a', ry), box(span, 0.3, 0.1, CANAL_CX + nx * o * 0.97, -0.6, z + nz * o * 0.97, '#7d5a48', ry));
+let liftBridge = null;
+{
+  const cBridges = [];
+  for (const s of carSegs) {
+    const A = s.A, B = s.B; if ((A.x - CANAL_CX) * (B.x - CANAL_CX) >= 0) continue;
+    const t = (CANAL_CX - A.x) / (B.x - A.x), z = A.z + (B.z - A.z) * t; if (z < CANAL.z0 - 2 || z > CANAL.z1) continue;
+    const l = Math.hypot(B.x - A.x, B.z - A.z), ux = (B.x - A.x) / l, uz = (B.z - A.z) / l, nx = -uz, nz = ux, ry = Math.atan2(-uz, ux);
+    const span = (CANAL.x1 - CANAL.x0 + 1.4) / Math.abs(ux);
+    cBridges.push({ s, z, ux, uz, nx, nz, ry, span });
+  }
+  // promote the central canal bridge (closest to PCZ) to a working twin-leaf bascule lift bridge
+  let liftIdx = -1, bestD = Infinity;
+  cBridges.forEach((cb, i) => { const d = Math.abs(cb.z - PCZ); if (d < bestD && cb.z > CANAL.z0 + 14 && cb.z < CANAL.z1 - 14) { bestD = d; liftIdx = i; } });
+  cBridges.forEach((cb, i) => {
+    const { z, ux, uz, nx, nz, ry, span } = cb;
+    if (i !== liftIdx) {
+      details.push(box(span, 0.5, 6.2, CANAL_CX, -0.25, z, '#8e9296', ry));
+      for (const o of [-3.1, 3.1]) details.push(box(span + 0.3, 0.55, 0.25, CANAL_CX + nx * o, 0.27, z + nz * o, '#a0644a', ry), box(span, 0.3, 0.1, CANAL_CX + nx * o * 0.97, -0.6, z + nz * o * 0.97, '#7d5a48', ry));
+      return;
+    }
+    const bg = new THREE.Group(); bg.position.set(CANAL_CX, 0, z); bg.rotation.y = ry; scene.add(bg);
+    const hs = span / 2, deckMat = clay({ color: '#7d8288' }), steelMat = clay({ color: '#a83a32', roughness: 0.6, metalness: 0.2 }), stoneMat = clay({ color: '#9c9284' });
+    const lampMat = new THREE.MeshStandardMaterial({ color: '#4a1816', emissive: '#ff2e22', emissiveIntensity: 0, roughness: 0.3 });
+    const barMat = clay({ color: '#f2efe8' }), barRedMat = clay({ color: '#c82b24' });
+    const mkLeaf = (side) => {
+      const piv = new THREE.Group(); piv.position.set(side * hs, -0.02, 0); bg.add(piv);
+      const dk = new THREE.Mesh(new THREE.BoxGeometry(hs, 0.24, 6.0), deckMat); dk.position.set(-side * hs / 2, -0.1, 0); dk.castShadow = dk.receiveShadow = true; piv.add(dk);
+      for (const oz of [-2.95, 2.95]) {
+        const truss = new THREE.Mesh(new THREE.BoxGeometry(hs, 0.58, 0.22), steelMat); truss.position.set(-side * hs / 2, 0.26, oz); truss.castShadow = true; piv.add(truss);
+      }
+      // stone abutment pier & warning beacon post + swinging barrier arm
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.2, 6.6), stoneMat); pier.position.set(side * (hs + 0.4), -0.45, 0); pier.receiveShadow = true; bg.add(pier);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.9, 6), clay({ color: '#3a3d42' })); post.position.set(side * (hs + 1.35), 0.95, side * 2.75); post.castShadow = true; bg.add(post);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), lampMat); lamp.position.set(side * (hs + 1.35), 1.95, side * 2.75); bg.add(lamp);
+      const bPiv = new THREE.Group(); bPiv.position.set(side * (hs + 1.35), 0.85, side * 2.65); bg.add(bPiv);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 2.8), barMat); arm.position.set(0, 0, -side * 1.4); bPiv.add(arm);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 1.1), barRedMat); stripe.position.set(0, 0, -side * 1.4); bPiv.add(stripe);
+      return { piv, bPiv };
+    };
+    const L = mkLeaf(-1), R_ = mkLeaf(1);
+    liftBridge = { z, cx: CANAL_CX, halfSpan: hs, ux, uz, open: false, angle: 0, barrier: 0, leafL: L.piv, leafR: R_.piv, barL: L.bPiv, barR: R_.bPiv, lampMat };
+  });
 }
 // lock gates at the basin, mooring bollards along both banks
 details.push(box(CANAL.x1 - CANAL.x0, 0.6, 0.25, CANAL_CX, WATER_Y + 0.3, CANAL.z1 - 6, '#4e3b2c'));
@@ -2258,6 +2395,7 @@ const CAR_TYPES = {
   ambulance: { len: 2.3, w: 1.0, h: 1.0, cab: [0.36, 0.34, 0.86, 0.98], color: '#f2d33a' },
   fire: { len: 3.3, w: 1.08, h: 0.95, cab: [0.7, 0.4, 0.78, 1.0], color: '#c8221c' },
   bin: { len: 3.0, w: 1.06, h: 1.1, cab: [0.55, 0.3, 0.8, 1.0], color: '#2f6b4f' },
+  milk: { len: 2.25, w: 0.96, h: 0.44, cab: [0.68, 0.52, 0.62, 0.96], color: '#f7f4ec' },
 };
 const VAN_COLS = ['#ece9e2', '#ece9e2', '#e8a33d', '#d9483b', '#3f7fd0', '#5b3a29', '#2f6b4f'];
 // roof beacons (emergency blue, amber for working vehicles) and a livery piece (stripes, ladder, hopper)
@@ -2327,13 +2465,13 @@ function spawnCar(car, atBoundary) {
 // service vehicles: police, ambulances and fire engines on blue lights now and then, bin lorries on
 // weekday mornings. They borrow an idle car from the pool and give it back when they leave town.
 const SERVICE = { emT: 30 + R() * 60 };
-const SVC_NAME = { police: () => 'Police · Unit ' + (10 + Math.floor(R() * 80)), ambulance: () => 'Ambulance · ' + pick(['Alpha', 'Bravo', 'Delta'], R) + ' ' + (1 + Math.floor(R() * 9)), fire: () => 'Fire engine · ' + pick(['Red', 'Blue', 'White'], R) + ' Watch', bin: () => 'Bin lorry · Round ' + (1 + Math.floor(R() * 12)) };
+const SVC_NAME = { police: () => 'Police · Unit ' + (10 + Math.floor(R() * 80)), ambulance: () => 'Ambulance · ' + pick(['Alpha', 'Bravo', 'Delta'], R) + ' ' + (1 + Math.floor(R() * 9)), fire: () => 'Fire engine · ' + pick(['Red', 'Blue', 'White'], R) + ' Watch', bin: () => 'Bin lorry · Round ' + (1 + Math.floor(R() * 12)), milk: () => 'Milk float · Dawn Round ' + (1 + Math.floor(R() * 6)) };
 function asType(c, type, color) { const T = CAR_TYPES[type]; Object.assign(c, { type, len: T.len, w: T.w, h: T.h, cab: T.cab, color: color || T.color || pick(CAR_COLORS, R) }); }
 function restoreCar(c) { if (c.orig) { asType(c, c.orig.type, c.orig.color); c.vmax = c.orig.vmax; c.plate = c.orig.plate; } c.svc = null; c.siren = false; c.dropT = 0; }
 function sendService(type, anywhere) {
   const c = cars.find(c => !c.active && !c.svc); if (!c) return null;
   c.orig = c.orig || { type: c.type, color: c.color, vmax: c.vmax, plate: c.plate };
-  asType(c, type); c.svc = type; c.siren = type !== 'bin'; c.vmax = c.siren ? 5.4 : 2.4; c.plate = SVC_NAME[type]();
+  asType(c, type); c.svc = type; c.siren = type !== 'bin' && type !== 'milk'; c.vmax = c.siren ? 5.4 : type === 'milk' ? 1.85 : 2.4; c.plate = SVC_NAME[type]();
   c.svcT = c.siren ? 70 + R() * 50 : 300; c.sirenPlayed = false; c.dropT = 0;
   if (!spawnCar(c, !anywhere)) { restoreCar(c); return null; }
   if (c.siren) pushAlert(type === 'fire' ? '🚒' : type === 'police' ? '🚓' : '🚑', `${type === 'fire' ? 'A fire engine' : type === 'police' ? 'A police car' : 'An ambulance'} is on a call`);
@@ -2344,6 +2482,8 @@ function serviceTick(dt) {
   SERVICE.emT -= dt;
   if (SERVICE.emT <= 0) { SERVICE.emT = 100 + R() * 160; sendService(pick(['police', 'police', 'ambulance', 'ambulance', 'fire'], R)); }
   if (!isWeekend && nowHour >= 6 && nowHour < 10 && R() < dt * 0.04 && cars.filter(c => c.active && c.svc === 'bin').length < 2) sendService('bin');
+  const milkTime = (window.lifeTest && window.lifeTest.milk != null) ? !!window.lifeTest.milk : (nowHour >= 5 && nowHour < 7.5);
+  if (milkTime && R() < dt * 0.08 && cars.filter(c => c.active && c.svc === 'milk').length < 2) sendService('milk');
   for (const c of cars) if (c.active && c.svc) {
     c.svcT -= dt; if (c.svcT <= 0) c.leaving = true;
     if (c.siren && !c.sirenPlayed && window.playSfx) { const d = Math.hypot(c.x - controls.target.x, c.z - controls.target.z); if (d < 55) { c.sirenPlayed = true; playSfx('siren', 0.45 * (1 - d / 55)); } }
@@ -2386,10 +2526,24 @@ function updateCars(dt) {
     if (c.scale < 1) c.scale = Math.min(1, c.scale + dt * 2.5);
     let vt = c.vmax * (WB === 'rain' || WB === 'snow' ? 0.78 : 1);
     vt = Math.min(vt, Math.sqrt(2 * 5 * Math.max(0, c.gap - 0.9)));
-    // delivery vans and bin lorries pull up now and then mid-street
-    if ((c.type === 'van' || c.type === 'bin') && !c.turn) {
-      if (c.dropT > 0) { c.dropT -= dt; vt = 0; c.status = c.type === 'bin' ? 'Collecting bins' : 'Making a delivery'; if (c.dropT <= 0) c.status = 'Moving'; }
-      else if (!c.cleared && c.s > HR + 3 && edgeLen(c.a, c.b) - c.s > 6 && R() < dt / (c.type === 'bin' ? 12 : 70)) c.dropT = c.type === 'bin' ? 4 + R() * 4 : 5 + R() * 7;
+    // delivery vans, bin lorries and dawn milk floats pull up now and then mid-street
+    if ((c.type === 'van' || c.type === 'bin' || c.type === 'milk') && !c.turn) {
+      if (c.dropT > 0) { c.dropT -= dt; vt = 0; c.status = c.type === 'bin' ? 'Collecting bins' : c.type === 'milk' ? 'Delivering milk' : 'Making a delivery'; if (c.dropT <= 0) c.status = 'Moving'; }
+      else if (!c.cleared && c.s > HR + 3 && edgeLen(c.a, c.b) - c.s > 6 && R() < dt / (c.type === 'bin' ? 12 : c.type === 'milk' ? 10 : 70)) c.dropT = c.type === 'milk' ? 3 + R() * 3 : c.type === 'bin' ? 4 + R() * 4 : 5 + R() * 7;
+    }
+    // hold traffic cleanly before the canal lift bridge while barriers are down / leaves are raised
+    if (liftBridge && !c.turn && (liftBridge.open || liftBridge.angle > 0.03 || liftBridge.barrier > 0.08)) {
+      const A = cnodes[c.a], B = cnodes[c.b];
+      if ((A.x - CANAL_CX) * (B.x - CANAL_CX) < 0) {
+        const L = edgeLen(c.a, c.b), tBr = (CANAL_CX - A.x) / (B.x - A.x), zBr = A.z + (B.z - A.z) * tBr;
+        if (Math.abs(zBr - liftBridge.z) < 2.2) {
+          const brS = tBr * L - (liftBridge.halfSpan + 2.2) - c.len / 2;
+          if (c.s < brS + 0.6) {
+            const dBr = brS - c.s;
+            if (dBr < 10) { vt = Math.min(vt, Math.sqrt(2 * 5 * Math.max(0, dBr))); if (dBr < 1.2) c.status = 'Waiting at canal bridge'; }
+          }
+        }
+      }
     }
     if (c.gap < 1.2) c.status = 'Queueing';
     if (!c.turn) {
@@ -2453,7 +2607,7 @@ function updateCars(dt) {
     carBody.setColorAt(c.id, _col.set(c.color));
     // beacons and livery
     const roofY = 0.14 + c.h + c.cab[1], flashOn = (simT * (c.siren ? 3 : 1.6) + c.id * 0.37) % 1 < 0.5;
-    const lit = c.siren || (c.type === 'bin') || c.dropT > 0;
+    const lit = c.siren || (c.type === 'bin') || (c.type === 'milk') || c.dropT > 0;
     if (lit) {
       const bo = c.cab[2] * c.len / 2, bw = c.w * 0.32, A = c.siren ? '#3a7bff' : '#ffb020', D = c.siren ? '#0b1a3a' : '#5a3a08';
       for (const [m, side, on] of [[carBeaconA, 1, flashOn], [carBeaconB, -1, !flashOn]]) {
@@ -2463,6 +2617,7 @@ function updateCars(dt) {
     } else { carBeaconA.setMatrixAt(c.id, HIDE); carBeaconB.setMatrixAt(c.id, HIDE); }
     if (c.type === 'fire') { put(carExtra, -0.2, 0.1, c.len * 0.7, 0.32, 0.16 + c.h + 0.02); carExtra.setColorAt(c.id, _col.set('#c0c4c8')); }
     else if (c.type === 'bin') { put(carExtra, -c.len / 2 + 0.25, c.h * 0.9, 0.5, c.w * 0.96, 0.2); carExtra.setColorAt(c.id, _col.set('#2b2d30')); }
+    else if (c.type === 'milk') { put(carExtra, -0.35, 0.38, c.len * 0.54, c.w * 0.86, 0.16 + c.h); carExtra.setColorAt(c.id, _col.set('#5fa4d8')); }
     else if (c.type === 'ambulance' || c.type === 'police') { put(carExtra, 0, 0.14, c.len * 1.01, c.w * 1.02, 0.16 + c.h * 0.42); carExtra.setColorAt(c.id, _col.set(c.type === 'police' ? '#2a56c6' : '#2e8b57')); }
     else carExtra.setMatrixAt(c.id, HIDE);
   }
@@ -2889,6 +3044,133 @@ function updateSmoke(dt) {
     _s.set(s, s, s); _q.identity(); _m4.compose(_v, _q, _s); puffs.setMatrixAt(i, _m4);
   });
   puffs.instanceMatrix.needsUpdate = true;
+}
+/* ---- living city additions: house chimney smoke, rooftop terrace lights, candlelit tables,
+   working wharfside cranes, canal lift bridge, courtyard washing lines & morning postman */
+const activeChimneys = [];
+if (houseChimneys.length) {
+  const step = Math.max(1, Math.floor(houseChimneys.length / 26));
+  for (let i = 0; i < houseChimneys.length && activeChimneys.length < 26; i += step) activeChimneys.push(houseChimneys[i]);
+}
+const NCHIM = activeChimneys.length * 4;
+const chimSmoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.24, 1), new THREE.MeshStandardMaterial({ color: '#ebe7df', roughness: 1, transparent: true, opacity: 0.56, depthWrite: false }), Math.max(1, NCHIM));
+chimSmoke.frustumCulled = false; scene.add(chimSmoke);
+const chimData = [];
+activeChimneys.forEach((c, ci) => { for (let k = 0; k < 4; k++) chimData.push({ c, age: (k / 4 + ((ci * 17) % 10) * 0.1) * 5.2, life: 4.6 + (ci % 3) * 0.6 }); });
+// rooftop terrace warm string-light bulbs
+const terraceLightMat = new THREE.MeshStandardMaterial({ color: '#fff3d0', emissive: '#ffc86a', emissiveIntensity: 0, roughness: 0.4 });
+const terraceLightIM = terraceLights.length ? instanced(new THREE.SphereGeometry(0.085, 6, 4), terraceLightMat, terraceLights.map(l => ({ x: l.x, y: l.y, z: l.z })), false, false) : null;
+// candlelit outdoor café tables (Bistro, Night Owl, The Local) after dark
+const candleFlameMat = new THREE.MeshBasicMaterial({ color: '#ffd984', transparent: true, opacity: 0, depthWrite: false });
+const candleHaloMat = new THREE.MeshBasicMaterial({ map: glowTex, color: '#ffb85c', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+const candleFlames = candleTables.length ? instanced(new THREE.ConeGeometry(0.045, 0.12, 6), candleFlameMat, candleTables.map(t => ({ x: t.x, y: t.y + 0.08, z: t.z })), false, false) : null;
+const candleHalos = candleTables.length ? instanced(new THREE.PlaneGeometry(1.15, 1.15).rotateX(-Math.PI / 2), candleHaloMat, candleTables.map(t => ({ x: t.x, y: t.y + 0.015, z: t.z })), false, false) : null;
+if (candleFlames) candleFlames.renderOrder = 3;
+if (candleHalos) candleHalos.renderOrder = 2;
+// morning postman (7:30–11:30 am): royal-blue uniform, dark cap, bright red mail satchel walking door-to-door
+const postman = (() => {
+  const g = new THREE.Group(); g.visible = false; scene.add(g);
+  const add = (geo, col, x, y, z) => { const m = new THREE.Mesh(geo, clay({ color: col })); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+  add(new THREE.CylinderGeometry(0.15, 0.21, 0.56, 7), '#1e468a', 0, 0.28, 0);          // royal-blue coat
+  add(new THREE.IcosahedronGeometry(0.15, 1), '#f0c8a0', 0, 0.72, 0);                   // head
+  add(new THREE.CylinderGeometry(0.15, 0.16, 0.08, 7), '#162c54', 0, 0.85, 0);          // cap
+  add(new THREE.BoxGeometry(0.14, 0.22, 0.2), '#d1342b', 0.22, 0.36, 0.02);             // red mail satchel
+  const n0 = homes.length ? pnodes[homes[0].node] : { x: PCX, z: PCZ };
+  return { g, x: n0.x, z: n0.z, hd: 0, path: null, pi: 0, node: homes.length ? homes[0].node : 0, free: null, pauseT: 0, walkPh: 0 };
+})();
+function updateCityAdditions(dt) {
+  const n = nightF;
+  // 1. house chimney smoke wisps: cold days (<= 11°C or winter), snowy days, chilly mornings (< 9:30), evenings & nights
+  const isCold = weather.temp != null ? weather.temp <= 11 : (nowD.getMonth() <= 2 || nowD.getMonth() >= 10);
+  const chimOn = (window.lifeTest && window.lifeTest.chimneys != null) ? !!window.lifeTest.chimneys : (WB === 'snow' || isCold || nowHour < 9.5 || nowHour >= 17.5 || n > 0.25);
+  for (let i = 0; i < chimData.length; i++) {
+    const q = chimData[i]; q.age += dt; if (q.age > q.life) q.age = 0;
+    if (!chimOn) { chimSmoke.setMatrixAt(i, HIDE); continue; }
+    const t = q.age / q.life, s = (0.35 + t * 1.45) * (t > 0.78 ? (1 - t) / 0.22 : 1) * (t < 0.1 ? t / 0.1 : 1);
+    _v.set(q.c.x + t * 2.6 * weather.windX + Math.sin(q.age * 1.6 + i) * 0.12, q.c.y + t * 3.1, q.c.z + t * 1.8 * weather.windZ);
+    _s.set(s, s * 0.85, s); _q.identity(); _m4.compose(_v, _q, _s); chimSmoke.setMatrixAt(i, _m4);
+  }
+  chimSmoke.instanceMatrix.needsUpdate = true;
+  // 2. rooftop terrace string lights & candlelit café tables after dark
+  terraceLightMat.emissiveIntensity = n * 2.4;
+  const flicker = 0.88 + Math.sin(simT * 9.3) * 0.07 + Math.sin(simT * 15.1) * 0.05;
+  const cVis = clamp((n - 0.18) / 0.35, 0, 1);
+  candleFlameMat.opacity = cVis * 0.95;
+  candleHaloMat.opacity = cVis * 0.52 * flicker;
+  // 3. working wharfside jib cranes: swing smoothly between quay and water edge, hoisting crates
+  for (const cr of wharfCranes) {
+    const cyc = (simT * cr.speed + cr.ph) % (Math.PI * 2);
+    // swing angle: spends time paused over water & over quay while hoisting
+    const swing = Math.sin(cyc) * 0.78;
+    cr.g.rotation.y = swing;
+    const dip = 0.5 + 0.5 * Math.cos(cyc * 2);   // lowers at both ends of the swing
+    const cLen = 1.15 + dip * 1.45;
+    cr.cable.scale.y = cLen;
+    cr.cable.position.y = -cLen / 2;
+    cr.crate.position.y = -cLen - 0.25;
+  }
+  // 4. canal twin-leaf bascule lift bridge: lowers barriers & raises leaves when a boat approaches
+  if (liftBridge) {
+    const lb = liftBridge;
+    const boatNear = boats.some(b => {
+      const dz = b.z - lb.z;
+      return Math.abs(dz) < 8.5 || (dz * b.dir < 0 && Math.abs(dz) < 12.5);
+    });
+    lb.open = boatNear;
+    if (lb.open) {
+      lb.barrier = Math.min(1, lb.barrier + dt * 1.3);
+      if (lb.barrier > 0.85) lb.angle = Math.min(0.84, lb.angle + dt * 0.65);
+    } else {
+      lb.angle = Math.max(0, lb.angle - dt * 0.65);
+      if (lb.angle < 0.04) lb.barrier = Math.max(0, lb.barrier - dt * 1.3);
+    }
+    lb.leafL.rotation.z = lb.angle;
+    lb.leafR.rotation.z = -lb.angle;
+    // barrier arms pivot up (pi/2) when open to road traffic, down (0) when closed for a boat
+    lb.barL.rotation.x = (1 - lb.barrier) * (Math.PI / 2);
+    lb.barR.rotation.x = -(1 - lb.barrier) * (Math.PI / 2);
+    const warn = lb.open || lb.angle > 0.02 || lb.barrier > 0.05;
+    lb.lampMat.emissiveIntensity = warn ? (((simT * 3.2) % 1 < 0.5) ? 2.8 : 0.2) : 0;
+  }
+  // 5. courtyard washing lines fluttering in the live wind direction
+  const wSpd = weather.wind == null ? 1 : clamp(weather.wind / 14, 0.35, 2.6);
+  const wAng = Math.atan2(weather.windZ, weather.windX);
+  for (const wl of washingLines) {
+    const cross = Math.sin(wAng - wl.ang);
+    for (const it of wl.items) {
+      const gust = Math.sin(simT * (3.2 * wSpd) + it.ph) * 0.22 * wSpd + Math.sin(simT * 5.7 + it.ph * 1.7) * 0.08;
+      it.m.rotation.x = clamp(cross * 0.35 * wSpd + gust, -0.75, 0.75);
+    }
+  }
+  // 6. morning postman walking door-to-door along residential sidewalks (7:30–11:30 am)
+  const postOn = (window.lifeTest && window.lifeTest.postman != null) ? !!window.lifeTest.postman : (!isWeekend && nowHour >= 7.5 && nowHour < 11.5);
+  postman.g.visible = postOn && homes.length > 1;
+  if (postman.g.visible) {
+    if (postman.pauseT > 0) {
+      postman.pauseT -= dt;
+      if (postman.pauseT <= 0) {
+        const nextHome = pick(homes, R);
+        postman.path = buildRoute(postman, nextHome.node);
+        postman.pi = 0;
+        if (!postman.path || postman.path.length < 1) { postman.node = nextHome.node; const pn = pnodes[postman.node]; postman.x = pn.x; postman.z = pn.z; postman.pauseT = 2; }
+      }
+    } else if (postman.path && postman.pi < postman.path.length) {
+      const wp = postman.path[postman.pi];
+      const dx = wp.x - postman.x, dz = wp.z - postman.z, d = Math.hypot(dx, dz), spd = 1.18;
+      if (d < spd * dt + 0.08) {
+        postman.x = wp.x; postman.z = wp.z; if (wp.node != null) postman.node = wp.node; postman.pi++;
+        if (postman.pi >= postman.path.length) { postman.path = null; postman.pauseT = 2.6 + R() * 2.2; }
+      } else {
+        postman.x += dx / d * spd * dt; postman.z += dz / d * spd * dt;
+        postman.hd = Math.atan2(dx, dz); postman.walkPh += dt * 9;
+      }
+    } else {
+      postman.pauseT = 0.5;
+    }
+    const py = heightAt(postman.x, postman.z) + (postman.pauseT > 0 ? 0 : Math.abs(Math.sin(postman.walkPh)) * 0.05);
+    postman.g.position.set(postman.x, py, postman.z);
+    postman.g.rotation.y = postman.hd;
+  }
 }
 // fluffy clouds drifting over the city: visible from above and casting soft moving shadows
 const cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35, transparent: true, opacity: 0.88, flatShading: true, depthWrite: false });
@@ -3498,14 +3780,15 @@ function updateEnvironment(dt) {
   _c1.copy(PAL.sunDay).lerp(PAL.sunGold, gold * 0.8); sun.color.copy(_c1).lerp(PAL.moon, n);
   sun.intensity = lerp(3.0 * wxDim * (0.55 + 0.45 * Math.min(1, Math.max(0, elDeg) / 25)), 0.45, n);
   hemi.color.copy(PAL.daySky).lerp(PAL.nightSky, n); hemi.groundColor.copy(PAL.dayGnd).lerp(PAL.nightGnd, n);
-  const nightHemi = fx.polish ? 0.44 : 0.55;   // slightly deeper cool night ambient so warm lamps & shop spills pop
-  hemi.intensity = lerp(1.05 + (1 - wxDim) * 0.45, nightHemi, n) + flash * 2.2;
+  // keep ambient fill tighter when Visual polish is on so shadows stay crisp & rich rather than washed out
+  const dayHemi = (fx.polish ? 0.9 : 1.05) + (1 - wxDim) * 0.45;
+  const nightHemi = fx.polish ? 0.42 : 0.55;
+  hemi.intensity = lerp(dayHemi, nightHemi, n) + flash * 2.2;
   if (fx.polish) {
     bounceFill.visible = true;
     bounceFill.position.copy(_st).addScaledVector(ld, -180).setY(85);
-    bounceFill.color.set(n > 0.5 ? '#2b3d66' : '#ffe2c4').lerp(PAL.sunGold, gold * 0.5);
-    bounceFill.intensity = lerp(0.42 * wxDim, 0.14, n);
-    scene.environmentIntensity = lerp(0.24, 0.14, n);
+    bounceFill.color.set(n > 0.5 ? '#26385e' : '#ffd8b4').lerp(PAL.sunGold, gold * 0.5);
+    bounceFill.intensity = lerp(0.14 * wxDim, 0.08, n);
   } else {
     bounceFill.visible = false;
   }
@@ -4281,20 +4564,22 @@ const tiltPasses = [HorizontalTiltShiftShader, VerticalTiltShiftShader, Horizont
   return p;
 });
 const [tiltH, tiltV] = tiltPasses;
-// lightweight color-grading + soft radial vignette pass (Visual polish)
+// lightweight filmic contrast, rich shadow depth & soft radial vignette pass (Visual polish)
 const gradePass = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uNight: { value: 0 }, uVig: { value: 0.16 } },
+  uniforms: { tDiffuse: { value: null }, uNight: { value: 0 }, uVig: { value: 0.18 } },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `uniform sampler2D tDiffuse; uniform float uNight, uVig; varying vec2 vUv;
     void main() {
       vec4 tex = texture2D(tDiffuse, vUv);
-      vec3 c = tex.rgb;
+      vec3 c = max(tex.rgb, 0.0);
+      // subtle filmic S-curve for deeper shadows & crisper midtone contrast without blowing out highlights
+      vec3 sc = c * c * (3.0 - 2.0 * clamp(c, 0.0, 1.0));
+      c = mix(c, sc, 0.16);
       float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      // gentle filmic saturation + subtle warm-highlights / cool-shadows split tone
-      c = mix(vec3(luma), c, mix(1.06, 1.09, uNight));
-      vec3 warmHi = vec3(1.03, 1.005, 0.965);
-      vec3 coolSh = mix(vec3(0.965, 0.985, 1.035), vec3(0.92, 0.96, 1.08), uNight);
-      c *= mix(coolSh, warmHi, smoothstep(0.12, 0.78, luma));
+      c = mix(vec3(luma), c, mix(1.09, 1.12, uNight));
+      vec3 warmHi = vec3(1.02, 1.0, 0.96);
+      vec3 coolSh = mix(vec3(0.94, 0.965, 1.02), vec3(0.89, 0.94, 1.06), uNight);
+      c *= mix(coolSh, warmHi, smoothstep(0.1, 0.78, luma));
       vec2 d = (vUv - 0.5) * vec2(1.25, 1.0);
       c *= 1.0 - dot(d, d) * uVig;
       gl_FragColor = vec4(max(c, 0.0), tex.a);
@@ -4310,10 +4595,9 @@ let envRT = null, envT = 0;
 const REFLECT = [[M.glass, 1.4], [M.shopGlass, 0.9], [M.water, 1.6]];
 function applyEnvToPolish(first = false) {
   if (!envRT) return;
-  scene.environment = fx.polish ? envRT.texture : null;
   for (const bm of BLD_MATS) {
     bm.envMap = fx.polish ? envRT.texture : null;
-    bm.envMapIntensity = fx.polish ? 0.9 : 0;
+    bm.envMapIntensity = fx.polish ? 1.15 : 0;
     if (first) bm.needsUpdate = true;
   }
 }
@@ -4329,24 +4613,30 @@ function applyPolish() {
   const on = fx.polish;
   for (const o of POLISH_SHOW) o.visible = on;
   for (const o of POLISH_HIDE) o.visible = !on;
-  // reflective building window panes via per-cell roughnessMap + sky envMap
+  renderer.toneMappingExposure = on ? 1.0 : 1.06;
+  // reflective building window panes + recessed facade bump relief
   for (const bm of BLD_MATS) {
     bm.roughnessMap = on ? bm.userData.polishRoughMap : null;
+    bm.bumpMap = on ? bm.userData.polishBumpMap : null;
+    bm.bumpScale = on ? 0.14 : 0;
     bm.roughness = on ? 1.0 : 0.86;
     bm.envMap = on && envRT ? envRT.texture : null;
-    bm.envMapIntensity = on ? 0.9 : 0;
+    bm.envMapIntensity = on ? 1.15 : 0;
     bm.needsUpdate = true;
   }
-  // paving & asphalt micro-relief + rain puddles
-  M.paving.bumpMap = on ? pavingBumpTex : null; M.paving.bumpScale = on ? 0.045 : 0;
+  // high-detail sandstone flagstones & mineral tarmac + rain puddles
+  M.paving.map = on ? pavingPolishTex : pavingTex;
+  M.paving.bumpMap = on ? pavingBumpTex : null; M.paving.bumpScale = on ? 0.16 : 0;
   M.paving.roughnessMap = on ? pavingRoughTex : null; M.paving.needsUpdate = true;
-  M.asphalt.bumpMap = on ? asphaltBumpTex : null; M.asphalt.bumpScale = on ? 0.035 : 0;
+  M.asphalt.map = on ? asphaltPolishTex : null;
+  M.asphalt.bumpMap = on ? asphaltBumpTex : null; M.asphalt.bumpScale = on ? 0.14 : 0;
   M.asphalt.roughnessMap = on ? (wetAmt > 0.18 ? asphaltPuddleRoughTex : asphaltRoughTex) : null; M.asphalt.needsUpdate = true;
-  // animated ripple water
-  M.water.normalMap = on ? waterNormalTex : null; M.water.normalScale.set(on ? 0.28 : 0, on ? 0.28 : 0);
-  M.water.roughness = on ? 0.08 : 0.18; M.water.metalness = on ? 0.24 : 0.15; M.water.needsUpdate = true;
+  // animated deep glassy ripple water
+  M.water.color.set(on ? '#3b6d86' : '#4f8299');
+  M.water.normalMap = on ? waterNormalTex : null; M.water.normalScale.set(on ? 0.45 : 0, on ? 0.45 : 0);
+  M.water.roughness = on ? 0.07 : 0.18; M.water.metalness = on ? 0.28 : 0.15; M.water.needsUpdate = true;
   // railway gravel ballast texture
-  ballastMat.map = on ? ballastTex : null; ballastMat.bumpMap = on ? ballastBumpTex : null; ballastMat.bumpScale = on ? 0.08 : 0;
+  ballastMat.map = on ? ballastTex : null; ballastMat.bumpMap = on ? ballastBumpTex : null; ballastMat.bumpScale = on ? 0.15 : 0;
   ballastMat.color.set(on ? '#ffffff' : '#a59b8c'); ballastMat.needsUpdate = true;
   // softened glowing clock rings vs classic flat circles
   clockDiscs.geometry = on ? discRingGeo : discGeo;
@@ -4356,8 +4646,6 @@ function applyPolish() {
   // billowy clustered train steam puffs
   steam.geometry = on ? steamGeoPolish : steamGeoClassic;
   steam.material.opacity = on ? 0.72 : 0.86;
-  // global IBL & bounce fill
-  scene.environment = on && envRT ? envRT.texture : null;
   bounceFill.visible = on;
   gradePass.enabled = on;
 }
@@ -4377,7 +4665,7 @@ function updateFx() {
   const lc = lerp(1, 0.62, n);
   const lo = (fx.polish && clockOn) ? 0.76 : 1.0;
   for (const m of LABEL_MATS) { m.color.setScalar(lc); m.opacity = lo; }
-  aoPass.blendIntensity = lerp(0.85, 0.5, n);
+  aoPass.blendIntensity = lerp(fx.polish ? 0.95 : 0.85, fx.polish ? 0.62 : 0.5, n);
   gradePass.uniforms.uNight.value = n;
 }
 applyFx();
@@ -4399,7 +4687,7 @@ function frame() {
   const now = performance.now(); let dt = Math.min(0.05, (now - last) / 1000); last = now; simT += dt;
   updateTime();
   updateEnvironment(dt);
-  updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateStage(dt); updateDecor(dt); updateLife(dt); updateSmoke(dt); updateWeatherFx(dt);
+  updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateStage(dt); updateDecor(dt); updateLife(dt); updateSmoke(dt); updateCityAdditions(dt); updateWeatherFx(dt);
   updateCamera(dt); if (!driving && !walking && !window.__cine) controls.update();
   renderPeds(); renderSignals(); updateSelectionFx(simT);
   uiT += dt; slowT += dt;
