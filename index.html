@@ -69,6 +69,9 @@ body.night .seg button.on{background:rgba(255,255,255,.14)}
 #walkPill{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;z-index:22;white-space:nowrap}
 #joy{position:fixed;left:24px;bottom:70px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.6);z-index:23;touch-action:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #joy i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(232,163,61,.9);box-shadow:0 4px 12px rgba(0,0,0,.25)}
+/* carriage window frame round the window-seat view on a train ride: varnished wood with rounded corners */
+#winFrame{position:fixed;inset:0;pointer-events:none;z-index:5;border:clamp(14px,3vw,34px) solid #5b3a24;border-radius:clamp(28px,7vw,90px);
+  box-shadow:inset 0 0 0 3px #8a5c3a, inset 0 0 0 6px #3a2416, inset 0 10px 40px rgba(0,0,0,.35), 0 0 0 200px #4a2f1d}
 #drivePill{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;z-index:22;white-space:nowrap}
 #decoSel{appearance:none;-webkit-appearance:none;max-width:150px;text-align:center}
 #opts .menu{position:static;min-width:0;padding:0;margin-top:6px;box-shadow:none}
@@ -244,7 +247,8 @@ tr.sel td{background:var(--accent-soft)}
 <div id="alarmPill" class="glass hidden"><span>⏰</span><span id="alarmText">Alarm</span><button class="tg" id="snoozeBtn">Snooze 9 min</button><button class="tg on" id="dismissBtn">Dismiss</button></div>
 <div id="walkPill" class="glass hidden"><span>🚶 Walking · drag to look</span><button class="tg on" id="walkExit">Exit</button></div>
 <div id="joy" class="hidden"><i></i></div>
-<div id="drivePill" class="glass hidden"><span id="driveText">Driver's view</span><button class="tg on" id="driveExit">Exit</button></div>
+<div id="winFrame" class="hidden"></div>
+<div id="drivePill" class="glass hidden"><span id="driveText">Driver's view</span><button class="tg" id="driveView" title="Change view">View</button><button class="tg on" id="driveExit">Exit</button></div>
 <button id="gear" title="City options">⚙</button>
 <div id="opts" class="glass hidden">
   <div class="oh"><span>City Options</span><span class="tag">3D</span><button class="pclose" data-close="opts" title="Close" aria-label="Close City Options">✕</button></div>
@@ -3239,7 +3243,24 @@ let driving = null;   // { kind, ref, yaw }
 const _dv = new THREE.Vector3();
 function driverPose(d) {
   if (d.kind === 'car') { const c = d.ref; if (!c.active) return null; return { x: c.x, z: c.z, rot: c.rot, h: c.type === 'bus' ? 1.55 : c.h > 0.8 ? c.h + 0.45 : 0.82, fwd: c.type === 'bus' ? 0.9 : 0.05 }; }
-  const E = d.ref.cars[0]; return { x: E.x, z: E.z, rot: E.g.rotation.y, h: 2.35, fwd: -1.3, side: 0.95 };
+  // trains: lean out of the cab on either side, sit in the middle of the cab over the boiler, or take a seat by
+  // the left-hand window of the first coach (the brake van on a goods train); positive side is to the right
+  const T = d.ref, v = TRAIN_VIEWS[trainView];
+  if (v.id === 'window') { const C = T.kind === 'pass' ? T.cars[2] : T.cars[T.cars.length - 1]; return { x: C.x, z: C.z, rot: C.g.rotation.y, h: 1.95, fwd: 0.6, side: -1.55, look: -1, ahead: 0.35, drop: 0.5 }; }
+  const E = T.cars[0]; return { x: E.x, z: E.z, rot: E.g.rotation.y, h: v.h, fwd: -1.3, side: v.side, look: 0, ahead: 1, drop: v.drop };
+}
+const TRAIN_VIEWS = [
+  { id: 'left', label: 'Left', side: -0.95, h: 2.35, drop: 1.2 },
+  { id: 'cab', label: 'Cab', side: 0, h: 3.05, drop: 1.6 },
+  { id: 'right', label: 'Right', side: 0.95, h: 2.35, drop: 1.2 },
+  { id: 'window', label: 'Window' },
+];
+let trainView = Math.max(0, TRAIN_VIEWS.findIndex(v => v.id === (JSON.parse(localStorage.getItem('cc3d-ui') || '{}').trainView || 'left')));
+function setTrainView(i) {
+  trainView = (i + TRAIN_VIEWS.length) % TRAIN_VIEWS.length; $('driveView').textContent = `👁 ${TRAIN_VIEWS[trainView].label}`;
+  prefs.trainView = TRAIN_VIEWS[trainView].id; try { localStorage.setItem('cc3d-ui', JSON.stringify(prefs)); } catch (e) {}   // only runs once the page has loaded, after prefs exists
+  $('winFrame').classList.toggle('hidden', !driving || TRAIN_VIEWS[trainView].id !== 'window');
+  if (driving) { $('driveText').textContent = `🚂 ${TRAIN_VIEWS[trainView].id === 'window' ? 'Window seat' : 'Cab view'} · ${driving.ref.name}`; driving.yaw = driverPose(driving).rot; }
 }
 function startDriving(s) {
   if (!s || !['car', 'train'].includes(s.kind)) return;
@@ -3248,11 +3269,12 @@ function startDriving(s) {
   controls.enabled = false; camera.near = 0.05; camera.fov = 62; camera.updateProjectionMatrix();
   $('driveText').textContent = s.kind === 'car' ? `${{ bus: '🚌', taxi: '🚕', van: '🚐' }[s.ref.type] || '🚗'} Driver's view · ${s.ref.plate}` : `🚂 Cab view · ${s.ref.name}`;
   $('drivePill').classList.remove('hidden'); $('detail').classList.add('hidden');
+  $('driveView').classList.toggle('hidden', s.kind !== 'train'); if (s.kind === 'train') setTrainView(trainView);
 }
 function stopDriving() {
   if (!driving) return; const pose = driverPose(driving); driving = null;
   camera.near = 1.5; camera.fov = 35; camera.updateProjectionMatrix(); controls.enabled = true;
-  $('drivePill').classList.add('hidden');
+  $('drivePill').classList.add('hidden'); $('winFrame').classList.add('hidden');
   if (pose) { controls.target.set(pose.x, 0, pose.z); camera.position.set(pose.x + 18, 26, pose.z + 30); }
   renderDetail(true);
 }
@@ -3261,8 +3283,9 @@ function updateDriving(dt) {
   let dy = pose.rot - driving.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); driving.yaw += dy * Math.min(1, dt * 6);   // ease round corners
   const fx = Math.cos(driving.yaw), fz = -Math.sin(driving.yaw);
   const sd = pose.side || 0;   // the footplate driver leans out to one side to see past the boiler
-  camera.position.set(pose.x + fx * pose.fwd - fz * sd, heightAt(pose.x, pose.z) + pose.h, pose.z + fz * pose.fwd + fx * sd);
-  _dv.set(pose.x + fx * 30 - fz * sd, heightAt(pose.x, pose.z) + pose.h - 1.2, pose.z + fz * 30 + fx * sd); camera.lookAt(_dv);
+  const ah = pose.ahead ?? 1, lk = pose.look || 0, gy = heightAt(pose.x, pose.z);   // look ahead, or out to the side from a window
+  camera.position.set(pose.x + fx * pose.fwd - fz * sd, gy + pose.h, pose.z + fz * pose.fwd + fx * sd);
+  _dv.set(camera.position.x + (fx * ah - fz * lk) * 30, gy + pose.h - (pose.drop ?? 1.2), camera.position.z + (fz * ah + fx * lk) * 30); camera.lookAt(_dv);
   controls.target.set(pose.x + fx * 30, 0, pose.z + fz * 30);
 }
 // ---- walk mode: explore on foot at pedestrian eye height, starting in the plaza
@@ -3330,7 +3353,8 @@ function updateCamera(dt) {
 }
 function updateSelectionFx(time) {
   const lab = document.getElementById('label');
-  if (!sel) { lab.style.display = 'none'; return; }
+  if (!sel || driving) { lab.style.display = 'none'; ringSel.visible = !!sel && !driving; return; }   // no name tag over the view when riding
+  ringSel.visible = true;
   const p = selPos(sel); if (!p) return;
   const s = SEL_SIZE[sel.kind] * (1 + Math.sin(time * 4) * 0.06);
   ringSel.position.set(p.x, p.y + 0.04, p.z); ringSel.scale.set(s, s, s);
@@ -3588,6 +3612,7 @@ $('tableBtn').onclick = () => setPanel('table', !prefs.table);
 $('gear').onclick = e => { e.stopPropagation(); const o = $('opts').classList.toggle('hidden'); $('gear').classList.toggle('on', !o); };
 $('opts').addEventListener('click', e => { if (!e.target.closest('#alertBtn')) closeMenus(); e.stopPropagation(); });
 $('driveExit').onclick = stopDriving;
+$('driveView').onclick = (e) => { e.stopPropagation(); setTrainView(trainView + 1); };
 $('walkBtn').onclick = startWalking; $('walkExit').onclick = stopWalking;
 $('joy').addEventListener('pointerdown', e => { e.stopPropagation(); joy.on = true; joy.id = e.pointerId; const r = $('joy').getBoundingClientRect(); joy.x0 = r.left + r.width / 2; joy.y0 = r.top + r.height / 2; $('joy').setPointerCapture(e.pointerId); });
 $('joy').addEventListener('pointermove', e => { if (!joy.on || e.pointerId !== joy.id) return; let dx = e.clientX - joy.x0, dy = e.clientY - joy.y0; const m = Math.hypot(dx, dy); if (m > 50) { dx *= 50 / m; dy *= 50 / m; } joy.dx = dx; joy.dy = dy; $('joy').firstChild.style.transform = `translate(${dx}px,${dy}px)`; });
