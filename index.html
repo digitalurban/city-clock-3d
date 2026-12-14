@@ -1456,6 +1456,7 @@ const VENUES = [
 const seats = [];
 const obstacles = []; // {x0,x1,z0,z1} or {cx,cz,r}
 const kioskShopGlass = [];
+const marketVegItems = [];   // produce meshes on Market & weekend veg stall that deplete as stats.veg drops
 // painted shelves for each kind of kiosk, seen through the open hatch
 function kioskInterior(g, kind, color) {
   g.fillStyle = '#f2dcb2'; g.fillRect(0, 0, 256, 96);
@@ -1529,6 +1530,21 @@ VENUES.forEach((v, vi) => {
   const aw = add(new THREE.BoxGeometry(5.6, 0.05, 1.5), new THREE.MeshStandardMaterial({ map: stripe, roughness: .8 }), 0, 2.05, 2.15);
   aw.rotation.x = 0.38;
   body.userData = { kind: 'venue', ref: v }; pickables.push(body);
+  if (v.name === 'Market') {
+    // dynamic produce crates arrayed along the shopfront: visibly deplete as stats.veg drops
+    const crateMat = clay({ color: '#9c7448' }), vegCols = ['#d94a2b', '#f0c83e', '#569c38', '#eb7a32'];
+    for (let ci = 0; ci < 4; ci++) {
+      const cx0 = -1.65 + ci * 1.1;
+      const cr = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.34, 0.56), crateMat);
+      cr.position.set(cx0, 0.36, 1.85); cr.rotation.x = 0.22; cr.castShadow = true; grp.add(cr);
+      const pMat = clay({ color: vegCols[ci] });
+      for (let pi = 0; pi < 4; pi++) {
+        const pm = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 0), pMat);
+        pm.position.set(cx0 + (pi % 2 ? 0.2 : -0.2), 0.57 + (pi < 2 ? 0.04 : -0.02), 1.82 + (pi < 2 ? -0.1 : 0.12));
+        grp.add(pm); marketVegItems.push({ m: pm, slot: ci * 4 + pi, total: 16 });
+      }
+    }
+  }
   const lab = textSprite(v.name, { h: 0.95, accent: v.color }); lab.position.set(0, 3.9, 0); grp.add(lab);
   v.idx = vi; v.served = 0; v.x = cx; v.z = cz; v.seats = [];
   const toW = (lx, lz) => ({ x: cx + lx * Math.cos(ry) + lz * Math.sin(ry), z: cz - lx * Math.sin(ry) + lz * Math.cos(ry) });
@@ -1835,8 +1851,16 @@ mergeMesh(details, M.vc, true, true);
 {
   const trunk = new THREE.CylinderGeometry(0.1, 0.15, 1.0, 5); trunk.translate(0, 0.5, 0);
   const crown = new THREE.IcosahedronGeometry(0.95, 0); crown.translate(0, 1.75, 0);
-  const tg = ['#7fae5f', '#6c9e52', '#8dbb6a', '#5f9150', '#98c06f'];
-  const treeItems = trees.map(t => ({ ...t, sx: t.s, ry: rand() * 3, color: pick(tg) }));
+  const SEASON_PAL = {
+    spring: ['#8cc262', '#78b558', '#a2cf73', '#f0b6c6', '#f7d5de'],   // fresh greens + cherry blossom
+    summer: ['#7fae5f', '#6c9e52', '#8dbb6a', '#5f9150', '#98c06f'],
+    autumn: ['#d89a3c', '#c6622e', '#e0b84c', '#a85a32', '#7d8c45'],   // amber, russet & olive
+    winter: ['#5a7659', '#6c8469', '#4f6a52', '#8a9486', '#768274'],   // muted evergreens & frosted olive
+  };
+  const seasonOf = m => m >= 2 && m <= 4 ? 'spring' : m >= 5 && m <= 7 ? 'summer' : m >= 8 && m <= 10 ? 'autumn' : 'winter';
+  const curSeason = seasonOf(new Date().getMonth());
+  const tg = SEASON_PAL[curSeason];
+  const treeItems = trees.map((t, ti) => ({ ...t, sx: t.s, ry: rand() * 3, color: tg[ti % tg.length] }));
   instanced(trunk, M.inst, trees.map(t => ({ ...t, sx: t.s, color: '#7a5a43' })));
   const cityCrownClassic = instanced(crown, M.inst, treeItems);
   POLISH_HIDE.push(cityCrownClassic);
@@ -1847,6 +1871,11 @@ mergeMesh(details, M.vc, true, true);
   const cityCrownGeo = mergeGeometries([colorize(tcA.toNonIndexed(), '#ffffff'), colorize(tcB.toNonIndexed(), '#d7e3ce'), colorize(tcC.toNonIndexed(), '#edf4e5')].map(gg => { gg.deleteAttribute('uv'); return gg; }));
   const cityCrownPolish = instanced(cityCrownGeo, clay({ vertexColors: true, color: '#ffffff' }), treeItems);
   POLISH_SHOW.push(cityCrownPolish);
+  window.setTreeSeason = (sName) => {
+    const pal = SEASON_PAL[sName] || SEASON_PAL.summer;
+    for (let ti = 0; ti < trees.length; ti++) { _col.set(pal[ti % pal.length]); cityCrownClassic.setColorAt(ti, _col); cityCrownPolish.setColorAt(ti, _col); }
+    cityCrownClassic.instanceColor.needsUpdate = cityCrownPolish.instanceColor.needsUpdate = true;
+  };
   // soft contact shadow under each tree
   const tShGeo = new THREE.PlaneGeometry(2.3, 2.3); tShGeo.rotateX(-Math.PI / 2);
   const tShMat = new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, opacity: 0.72 });
@@ -1873,7 +1902,7 @@ mergeMesh(details, M.vc, true, true);
 }
 
 /* ===================================================================== PEOPLE */
-const NCLOCK = 140, NCIT = isMobile ? 220 : 340;
+const NCLOCK = 140, NCIT = isMobile ? 260 : 420;
 const DIGITS = [[1,1,1,1,1,1,0],[0,1,1,0,0,0,0],[1,1,0,1,1,0,1],[1,1,1,1,0,0,1],[0,1,1,0,0,1,1],[1,0,1,1,0,1,1],[1,0,1,1,1,1,1],[1,1,1,0,0,0,0],[1,1,1,1,1,1,1],[1,1,1,1,0,1,1]];
 const DW = 7.2, DH = 12, DSP = 3.2, DGAP = 6;
 const DX0 = PCX - (4 * DW + 2 * DSP + DGAP) / 2;
@@ -1904,38 +1933,74 @@ const peds = [];
 const crossOcc = Object.create(null);
 let clockOn = false, clockHold = false, clockStr = '0000', party = false;
 let introShow = 20, introSnap = true;   // on launch: show the time at once, with people already in place
+const HAIR_COLS = ['#2c221c', '#4f3524', '#7a5230', '#b88b4a', '#9c4c2e', '#9ea3a8', '#3a3430'];
+const BEANIE_COLS = ['#9b3434', '#2f6b4f', '#355c8a', '#d89b32', '#6b456d', '#d8d2c6', '#c85a32'];
 for (let i = 0; i < NCLOCK + NCIT; i++) {
   const p = {
     id: i, name: `${pick(FIRST, R)} ${pick(LAST, R)}`, kind: i < NCLOCK ? 'clock' : 'citizen',
-    color: pick(PED_COLORS, R), skin: pick(SKIN, R), x: PCX, z: PCZ, y: 0.22, heading: R() * 6.28, speed: 0.95 + R() * 0.45, curSpeed: 1,
+    color: pick(PED_COLORS, R), skin: pick(SKIN, R), hair: pick(HAIR_COLS, R), beanie: pick(BEANIE_COLS, R), wearsBeanie: R() < 0.62,
+    x: PCX, z: PCZ, y: 0.22, heading: R() * 6.28, speed: 0.95 + R() * 0.45, curSpeed: 1,
     state: 'idle', idleT: R() * 4, path: null, pi: 0, node: null, free: plazaRect, onArrive: null, seat: null,
-    steps: 2000 + Math.floor(R() * 5000), coffees: Math.floor(R() * 2), jitter: (R() - 0.5) * 0.8, goesOut: R() < 0.45, outPick: pick(['plaza', 'venue', 'venue', 'stroll', 'park'], R),
+    steps: 2000 + Math.floor(R() * 5000), coffees: Math.floor(R() * 2), jitter: (R() - 0.5) * 0.8, goesOut: R() < 0.58, outPick: pick(['stroll', 'stroll', 'park', 'park', 'venue', 'plaza'], R),
     waitT: 0, crossing: null, ox: 0, oz: 0, lane: (R() - 0.5) * 0.5, walkPh: R() * 6, moving: false, hidden: false, thinkT: R() * 2, cst: null,
-    hadCoffee: false, coffeeUntil: 0, due: false, at: null, speedHist: [],
+    hadCoffee: false, coffeeUntil: 0, errandUntil: 0, due: false, at: null, speedHist: [],
   };
   if (p.kind === 'clock') { p.slot = slotPos(i); p.dslot = danceSlot(i); p.role = 'Plaza regular'; }
   else {
-    p.home = R() < 0.38 ? 'station' : pick(homes, R); p.work = pick(workplaces, R);
+    p.home = R() < 0.36 ? 'station' : pick(homes, R); p.work = pick(workplaces, R);
     if (p.home === 'station') { const w = pnodes[p.work.node]; p.station = STATIONS.reduce((b, st) => Math.hypot(st.door.x - w.x, st.door.z - w.z) < Math.hypot(b.door.x - w.x, b.door.z - w.z) ? st : b); }
     p.venue = pick(VENUES.filter(v => v.type !== 'shop'), R);
     p.role = p.home === 'station' ? 'Rail commuter' : 'Resident';
-    // about a quarter of residents have no weekday job: they stay in and pop out now and then
-    if (p.home !== 'station' && (i * 37) % 100 < 25) { p.homebody = true; p.role = ['Retired', 'Student', 'Works from home'][i % 3]; }
+    // about a third of residents have no weekday job: they stay in and pop out for walks, parks and errands
+    if (p.home !== 'station' && (i * 37) % 100 < 34) { p.homebody = true; p.role = ['Retired', 'Student', 'Works from home'][i % 3]; }
     // about one in ten residents is a child: school in the day, then the park while it's light
     else if (p.home !== 'station' && (i * 53) % 100 < 10) { p.kid = true; p.role = 'Child'; p.speed *= 1.1; }
+    // role props: briefcases for commuters/workers, backpacks for students/kids, shopping totes for residents
+    if (p.home === 'station') p.bagType = 'briefcase';
+    else if (p.kid || p.role === 'Student') p.bagType = 'backpack';
+    else if (p.homebody && R() < 0.45) p.bagType = 'shop';
+    else if (!p.homebody && R() < 0.55) p.bagType = 'briefcase';
   }
   peds.push(p);
 }
-// instanced people
+// instanced people + hair/beanies + role props (bags & coffee cups)
 const bodyGeo = new THREE.CylinderGeometry(0.15, 0.21, 0.56, 7); bodyGeo.translate(0, 0.28, 0);
 const headGeo = new THREE.IcosahedronGeometry(0.15, 1); headGeo.translate(0, 0.72, 0);
+const hatGeo = new THREE.SphereGeometry(0.158, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.56); hatGeo.translate(0, 0.745, 0);
+const bagGeo = new THREE.BoxGeometry(0.11, 0.22, 0.19);
+const cupGeo = new THREE.CylinderGeometry(0.042, 0.032, 0.095, 6);
 const umbGeo = new THREE.ConeGeometry(0.46, 0.2, 8); umbGeo.translate(0, 1.08, 0);
 const pedBody = new THREE.InstancedMesh(bodyGeo, M.inst, peds.length);
 const pedHead = new THREE.InstancedMesh(headGeo, M.instSmooth, peds.length);
+const pedHat = new THREE.InstancedMesh(hatGeo, M.instSmooth, peds.length);
+const pedBag = new THREE.InstancedMesh(bagGeo, M.inst, peds.length);
+const pedCup = new THREE.InstancedMesh(cupGeo, clay({ color: '#f6f2e8' }), peds.length);
 const pedUmb = new THREE.InstancedMesh(umbGeo, M.inst, peds.length);
-peds.forEach((p, i) => { pedBody.setColorAt(i, _col.set(p.color)); pedHead.setColorAt(i, _col.set(p.skin)); pedUmb.setColorAt(i, _col.set(pick(['#2b2824', '#3f6fb5', '#c94c4c', '#e8a33d', '#2f6b4f'], R))); });
-for (const m of [pedBody, pedHead, pedUmb]) { m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; scene.add(m); }
-pedUmb.castShadow = false;
+const BAG_COLS = { briefcase: '#4a3423', backpack: '#35587c', shop: '#c98a4a' };
+peds.forEach((p, i) => {
+  pedBody.setColorAt(i, _col.set(p.color)); pedHead.setColorAt(i, _col.set(p.skin));
+  pedHat.setColorAt(i, _col.set(p.hair));
+  pedBag.setColorAt(i, _col.set(BAG_COLS[p.bagType] || '#4a3423'));
+  pedUmb.setColorAt(i, _col.set(pick(['#2b2824', '#3f6fb5', '#c94c4c', '#e8a33d', '#2f6b4f'], R)));
+});
+for (const m of [pedBody, pedHead, pedHat, pedBag, pedCup, pedUmb]) { m.castShadow = m === pedBody || m === pedHead; m.receiveShadow = false; m.frustumCulled = false; scene.add(m); }
+let lastHatCold = null;
+// park & neighbourhood dog walkers (8 tiny dogs trotting ahead of their owners)
+const PARK_DOG_COLS = ['#c28b52', '#4a3728', '#e6dcc8', '#7d5a3b', '#2e2b29', '#d4a36a'];
+const parkDogs = [];
+{
+  const owners = peds.filter(p => p.kind === 'citizen' && !p.kid && p.home !== 'station' && p.homebody).slice(0, 8);
+  owners.forEach((owner, di) => {
+    owner.hasDog = true; owner.role = 'Dog walker';
+    const dg = new THREE.Group(), col = PARK_DOG_COLS[di % PARK_DOG_COLS.length], mat = clay({ color: col }), earMat = clay({ color: shade(col, -0.22) });
+    const dBody = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.32), mat); dBody.position.set(0, 0.15, 0); dBody.castShadow = true; dg.add(dBody);
+    const dHead = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.12, 0.14), mat); dHead.position.set(0, 0.24, 0.17); dg.add(dHead);
+    for (const sx of [-0.07, 0.07]) { const ear = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.08, 0.06), earMat); ear.position.set(sx, 0.24, 0.15); dg.add(ear); }
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.11, 0.035), mat); tail.position.set(0, 0.23, -0.17); tail.rotation.x = -0.45; dg.add(tail);
+    dg.visible = false; scene.add(dg);
+    parkDogs.push({ owner, g: dg, tail, x: owner.x, z: owner.z, hd: 0, ph: di * 1.1 });
+  });
+}
 // soft grounding contact shadows under every pedestrian (Visual polish)
 const pedShGeo = new THREE.PlaneGeometry(0.86, 0.86); pedShGeo.rotateX(-Math.PI / 2);
 const pedShadows = new THREE.InstancedMesh(pedShGeo, new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, opacity: 0.78 }), peds.length);
@@ -2067,14 +2132,22 @@ function desire(p) {
   if (ph === 'sleeping' || ph === 'going_home') return 'home';
   if (p.homebody && ph !== 'leisure' && ph !== 'evening_out' && ph !== 'commuting_evening') {
     if (p.outUntil > Date.now()) return p.outing;
-    const first = p.outUntil === undefined; p.outUntil = p.outUntil || 0;   // first look (at launch): a third are already out
-    if (R() < (first ? 0.33 : 0.0012)) { p.outing = pick(['venue', 'venue', 'plaza', 'stroll', 'park', 'park'], R); p.outUntil = Date.now() + (10 + R() * 20) * 60000; return p.outing; }
+    const first = p.outUntil === undefined; p.outUntil = p.outUntil || 0;   // first look (at launch): over half are already out across the city
+    if (R() < (first ? (p.hasDog ? 0.78 : 0.6) : (p.hasDog ? 0.005 : 0.0038))) {
+      p.outing = p.hasDog ? pick(['park', 'park', 'stroll', 'stroll'], R) : pick(['stroll', 'stroll', 'stroll', 'park', 'park', 'venue', 'plaza'], R);
+      p.outUntil = Date.now() + (12 + R() * 22) * 60000;
+      return p.outing;
+    }
     return 'home';
   }
-  if (ph === 'leisure') return p.home === 'station' ? 'home' : (p.goesOut || p.id % 3 === 0) ? p.outPick : 'home';
+  if (ph === 'leisure') return p.home === 'station' ? 'home' : (p.goesOut || p.id % 2 === 0) ? p.outPick : 'home';
   if (ph === 'commuting_to_work' || ph === 'working' || ph === 'commuting_back' || ph === 'working_afternoon') {
     if (p.coffeeUntil > Date.now()) return 'venue';
+    if (p.errandUntil > Date.now()) return 'stroll';
     if (ph === 'working' && !p.hadCoffee) { const h = nowHour + p.jitter; if (h > 8 && h < 10.5 && R() < 0.012) { p.hadCoffee = true; p.coffeeUntil = Date.now() + (6 + R() * 6) * 60000; return 'venue'; } }
+    // daytime errands & neighbourhood walks keep the wider city sidewalks lively during work hours
+    if ((ph === 'working' || ph === 'working_afternoon') && R() < (p.errandUntil === 0 ? 0.22 : 0.0022)) { p.errandUntil = Date.now() + (8 + R() * 14) * 60000; return 'stroll'; }
+    if (p.errandUntil === 0) p.errandUntil = 1;
     return 'work';
   }
   if (ph === 'lunch_break') return 'venue';
@@ -2118,8 +2191,8 @@ function act(p, want) {
       const w = wanderPoint(clockOn); ok = routeTo(p, nearestPlazaNode(w), w, 'plaza'); break;
     }
     case 'stroll': {
-      const cand = blocks.filter(r => r.type === 'park' || r.type === 'mill' || r.type === 'warehouse' || r.type === 'commercial');
-      const Rc = pick(cand, R); ok = routeTo(p, pick(Rc.nodes, R), null, R() < 0.5 ? 'stroll' : 'plazaNext'); break;
+      const cand = blocks.filter(r => r.nodes && r.nodes.length && !r.free);
+      const Rc = pick(cand, R); ok = routeTo(p, pick(Rc.nodes, R), null, R() < 0.78 ? 'stroll' : 'plazaNext'); break;
     }
   }
   if (!ok) { p.state = 'idle'; p.idleT = 2 + R() * 3; }
@@ -2435,6 +2508,20 @@ const carCab = new THREE.InstancedMesh(carCabGeo, new THREE.MeshStandardMaterial
 const carBase = new THREE.InstancedMesh(unitBox, clay({ color: '#26272a' }), MAX_CARS);
 const carHead = new THREE.InstancedMesh(unitBox, M.headL, MAX_CARS);
 const carTail = new THREE.InstancedMesh(unitBox, M.tailL, MAX_CARS);
+const beamTex = canvasTex(64, 64, (g) => {
+  // soft dual-headlight cone spreading along +X (u: 0 -> 1)
+  const gr = g.createLinearGradient(0, 32, 64, 32);
+  gr.addColorStop(0, 'rgba(255,244,210,0.85)');
+  gr.addColorStop(0.35, 'rgba(255,236,185,0.42)');
+  gr.addColorStop(1, 'rgba(255,224,160,0)');
+  g.fillStyle = gr;
+  g.beginPath(); g.moveTo(0, 22); g.lineTo(64, 4); g.lineTo(64, 60); g.lineTo(0, 42); g.closePath(); g.fill();
+});
+const carBeamGeo = new THREE.PlaneGeometry(1, 1); carBeamGeo.rotateX(-Math.PI / 2);
+const carBeamMat = new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+const carBeam = new THREE.InstancedMesh(carBeamGeo, carBeamMat, MAX_CARS);
+carBeam.frustumCulled = false; carBeam.renderOrder = 2; scene.add(carBeam);
+for (let i = 0; i < MAX_CARS; i++) carBeam.setMatrixAt(i, HIDE);
 for (const m of [carBody, carCab, carBase, carHead, carTail]) { m.frustumCulled = false; m.castShadow = m !== carHead && m !== carTail; scene.add(m); }
 function plate() { const L = 'ABCDEFGHJKLMNOPRSTUVWXY'; return 'L' + pick(['K', 'D', 'C', 'B'], R) + (10 + Math.floor(R() * 15)) + ' ' + L[Math.floor(R() * L.length)] + L[Math.floor(R() * L.length)] + L[Math.floor(R() * L.length)]; }
 function edgeList(a, b) { return carEdges.get(a * 1000 + b) || []; }
@@ -2594,8 +2681,11 @@ function updateCars(dt) {
     if (c.lock != null && !c.turn && (c.a === c.lock && c.s >= HR + c.len / 2 + 0.2)) { if (cnodes[c.lock].lock === c) cnodes[c.lock].lock = null; c.lock = null; }
   }
   // render
+  const beamVis = nightF > 0.12;
+  carBeamMat.opacity = beamVis ? clamp((nightF - 0.12) / 0.45, 0, 1) * (0.42 + wetAmt * 0.24) : 0;
+  carBeam.visible = beamVis;
   for (const c of cars) {
-    if (!c.active) { for (const m of [carBody, carCab, carBase, carHead, carTail, carBeaconA, carBeaconB, carExtra]) m.setMatrixAt(c.id, HIDE); for (let k = 0; k < 4; k++) carWheel.setMatrixAt(c.id * 4 + k, HIDE); continue; }
+    if (!c.active) { for (const m of [carBody, carCab, carBase, carHead, carTail, carBeam, carBeaconA, carBeaconB, carExtra]) m.setMatrixAt(c.id, HIDE); for (let k = 0; k < 4; k++) carWheel.setMatrixAt(c.id * 4 + k, HIDE); continue; }
     const sc = c.scale, y = 0.0;
     _q.setFromAxisAngle(_Y, c.rot);
     const cos = Math.cos(c.rot), sin = -Math.sin(c.rot);
@@ -2611,6 +2701,10 @@ function updateCars(dt) {
     const [cl, ch, co, cw] = c.cab; put(carCab, co * c.len / 2, ch, cl, c.w * cw, 0.16 + c.h - 0.02);
     put(carHead, c.len / 2, 0.1, 0.06, c.w * 0.8, 0.3);
     put(carTail, -c.len / 2, 0.1, 0.06, c.w * 0.8, 0.32);
+    if (beamVis) {
+      const bLen = c.type === 'bus' ? 5.2 : 4.2, bW = c.w * 2.15;
+      put(carBeam, c.len / 2 + bLen * 0.48, 1, bLen, bW, 0.045);
+    } else carBeam.setMatrixAt(c.id, HIDE);
     carBody.setColorAt(c.id, _col.set(c.color));
     // beacons and livery
     const roofY = 0.14 + c.h + c.cab[1], flashOn = (simT * (c.siren ? 3 : 1.6) + c.id * 0.37) % 1 < 0.5;
@@ -2629,7 +2723,7 @@ function updateCars(dt) {
     else carExtra.setMatrixAt(c.id, HIDE);
   }
   for (const m of [carBeaconA, carBeaconB, carExtra]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
-  for (const m of [carBody, carCab, carBase, carHead, carTail, carWheel]) { m.instanceMatrix.needsUpdate = true; }
+  for (const m of [carBody, carCab, carBase, carHead, carTail, carBeam, carWheel]) { m.instanceMatrix.needsUpdate = true; }
   if (carBody.instanceColor) carBody.instanceColor.needsUpdate = true;
 }
 for (const c of cars.slice(0, 66)) spawnCar(c, false);
@@ -2665,6 +2759,7 @@ function buildLoco(L) {
   }
   carMesh(g, p);
   const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.16), TM.lamp); lamp.position.set(O + 2.8, 1.04, 0); g.add(lamp);
+  const tBeam = new THREE.Mesh(carBeamGeo, carBeamMat); tBeam.position.set(O + 2.8 + 4.0, 0.14, 0); tBeam.scale.set(8.0, 1, 3.2); tBeam.renderOrder = 2; g.add(tBeam);
   const rods = [-0.82, 0.82].map(z => { const r = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.07, 0.05), TM.rod); r.position.set(O, 0.46, z); g.add(r); return r; });
   return { g, len: 5.4, rods, O, chimney: new THREE.Vector3(O + 2.55, 2.75, 0), loco: true };
 }
@@ -3284,6 +3379,27 @@ function updateCityAdditions(dt) {
     }
     if (fx.heat) heatTex.needsUpdate = true;
   }
+  // 9. park & neighbourhood dog walkers: tiny dogs trotting ahead of their owners with wagging tails
+  for (const d of parkDogs) {
+    const o = d.owner;
+    const vis = !o.hidden && !o.off;
+    d.g.visible = vis;
+    if (!vis) continue;
+    const ahead = o.moving ? 0.72 : 0.55;
+    const tx = o.x + Math.cos(o.heading) * ahead + Math.sin(o.heading) * 0.25;
+    const tz = o.z - Math.sin(o.heading) * ahead + Math.cos(o.heading) * 0.25;
+    const dx = tx - d.x, dz = tz - d.z, dist = Math.hypot(dx, dz);
+    if (dist > 4) { d.x = tx; d.z = tz; }
+    else { const k = 1 - Math.exp(-5.5 * dt); d.x += dx * k; d.z += dz * k; }
+    if (dist > 0.04) d.hd = Math.atan2(dx, dz);
+    const dy = (o.free && o.free.type === 'park' ? PG : heightAt(d.x, d.z)) + (o.moving ? Math.abs(Math.sin(simT * 13 + d.ph)) * 0.05 : 0);
+    d.g.position.set(d.x, dy, d.z);
+    d.g.rotation.y = d.hd;
+    d.tail.rotation.z = Math.sin(simT * (o.moving ? 14 : 7) + d.ph) * 0.45;
+  }
+  // 10. dynamic market produce crates: visibly deplete as stats.veg drops through the day
+  const vegFrac = clamp((stats.veg || 0) / 100, 0, 1);
+  for (const it of marketVegItems) it.m.visible = (it.slot / it.total) < vegFrac;
 }
 // fluffy clouds drifting over the city: visible from above and casting soft moving shadows
 const cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35, transparent: true, opacity: 0.88, flatShading: true, depthWrite: false });
@@ -3536,7 +3652,7 @@ const market = STALLS.map(s => {
     if (s.kind === 'flowers') { lifeAdd(g, new THREE.CylinderGeometry(0.2, 0.16, 0.3, 8), '#3d6b8a', x, 1.05, 0.3); for (let k = 0; k < 6; k++) lifeAdd(g, new THREE.IcosahedronGeometry(0.08, 0), s.cols[(i + k) % 4], x + (k % 3 - 1) * 0.11, 1.3 + (k > 2 ? 0.06 : 0), 0.3 + (k > 2 ? 0.08 : -0.06)); }
     else if (s.kind === 'bread') { for (let k = 0; k < 3; k++) { const l = lifeAdd(g, new THREE.SphereGeometry(0.13, 8, 6), s.cols[(i + k) % 3], x + (k - 1) * 0.2, 0.98, 0.25 + (k % 2) * 0.12); l.scale.set(1.5, 0.7, 0.9); } }
     else if (s.kind === 'cheese') { for (let k = 0; k < 2; k++) { const w = lifeAdd(g, new THREE.CylinderGeometry(0.2, 0.2, 0.16, 12, 1, false, 0, 4.6), s.cols[(i + k) % 3], x + (k - 0.5) * 0.25, 0.98, 0.28); w.rotation.y = i + k; } }
-    else { lifeAdd(g, new THREE.BoxGeometry(0.6, 0.18, 0.45), '#a0784e', x, 0.99, 0.28); for (let k = 0; k < 5; k++) lifeAdd(g, new THREE.IcosahedronGeometry(0.1, 0), s.cols[i], x + (k % 3 - 1) * 0.16, 1.15, 0.28 + (k < 3 ? -0.08 : 0.1)); }
+    else { lifeAdd(g, new THREE.BoxGeometry(0.6, 0.18, 0.45), '#a0784e', x, 0.99, 0.28); for (let k = 0; k < 5; k++) { const vm = lifeAdd(g, new THREE.IcosahedronGeometry(0.1, 0), s.cols[i], x + (k % 3 - 1) * 0.16, 1.15, 0.28 + (k < 3 ? -0.08 : 0.1)); marketVegItems.push({ m: vm, slot: i * 5 + k, total: 20 }); } }
   }
   P.vendor = lifePerson(g, pick(PED_COLORS, R), 0.3, -0.45);
   P.people = [lifePerson(g, pick(PED_COLORS, R), -0.7, 1.4), lifePerson(g, pick(PED_COLORS, R), 0.6, 1.55)];
@@ -3989,23 +4105,71 @@ function updateEnvironment(dt) {
 }
 
 /* ===================================================================== RENDER PEOPLE */
+const _eul = new THREE.Euler(0, 0, 0, 'YXZ');
 function renderPeds() {
   const umb = WB === 'rain' || WB === 'snow';
+  // switch headwear to cosy woolly beanies on cold or snowy days
+  const hatCold = WB === 'snow' || (weather.temp != null ? weather.temp <= 11 : (nowD.getMonth() <= 2 || nowD.getMonth() >= 10));
+  if (hatCold !== lastHatCold) {
+    lastHatCold = hatCold;
+    for (let i = 0; i < peds.length; i++) {
+      const p = peds[i];
+      pedHat.setColorAt(i, _col.set(hatCold && p.wearsBeanie ? p.beanie : p.hair));
+    }
+    pedHat.instanceColor.needsUpdate = true;
+  }
   for (let i = 0; i < peds.length; i++) {
     const p = peds[i];
-    if (p.hidden || p.off) { pedBody.setMatrixAt(i, HIDE); pedHead.setMatrixAt(i, HIDE); pedUmb.setMatrixAt(i, HIDE); if (fx.polish) pedShadows.setMatrixAt(i, HIDE); continue; }
+    if (p.hidden || p.off) {
+      pedBody.setMatrixAt(i, HIDE); pedHead.setMatrixAt(i, HIDE); pedHat.setMatrixAt(i, HIDE);
+      pedBag.setMatrixAt(i, HIDE); pedCup.setMatrixAt(i, HIDE); pedUmb.setMatrixAt(i, HIDE);
+      if (fx.polish) pedShadows.setMatrixAt(i, HIDE);
+      continue;
+    }
     let y = heightAt(p.x, p.z), squash = p.state === 'sit';
     if (p.free && p.free.type === 'park') y = PG;
     const baseY = y;
-    if (p.state === 'sit') y -= 0.12; else if (p.moving) y += Math.abs(Math.sin(p.walkPh)) * 0.06;
+    const seated = p.state === 'sit';
+    let tiltZ = 0, rollX = 0;
+    if (seated) {
+      // proper seated pose: lifted squarely onto the chair/bench cushion, slightly reclined
+      y += 0.34; tiltZ = 0.12;
+    } else if (p.moving) {
+      // subtle walk lean & side-to-side waddle
+      y += Math.abs(Math.sin(p.walkPh)) * 0.04;
+      tiltZ = -0.085;
+      rollX = Math.sin(p.walkPh) * 0.075;
+    }
     let hd = p.heading;
     if (p.state === 'play') { const q = playPose(p); if (q) { p.x = q.x; p.z = q.z; y = q.y; hd = q.hd; squash = q.sit; p.heading = hd; } }
     if (p.cst === 'dance' && p.state === 'stand') { const b = simT * 7.5 + p.id * 1.7; y += Math.abs(Math.sin(b)) * 0.2; hd += Math.sin(simT * 2.6 + p.id) * 0.7; }
-    _q.setFromAxisAngle(_Y, hd); const ks = p.kid ? 0.68 : 1; _v.set(p.x + p.ox, y, p.z + p.oz); _s.set(ks, (squash ? 0.82 : 1) * ks, ks); _m4.compose(_v, _q, _s);
+    const px = seated ? p.x : p.x + p.ox, pz = seated ? p.z : p.z + p.oz;
+    const ks = p.kid ? 0.68 : 1;
+    _eul.set(rollX, hd, tiltZ, 'YXZ'); _q.setFromEuler(_eul);
+    _v.set(px, y, pz); _s.set(ks, (squash ? 0.78 : 1) * ks, ks); _m4.compose(_v, _q, _s);
     p.y = y;
-    pedBody.setMatrixAt(i, _m4); pedHead.setMatrixAt(i, _m4);
-    pedUmb.setMatrixAt(i, umb && p.state !== 'sit' && !(p.shelter && p.state === 'stand') && !(p.free && p.free.type === 'station') ? _m4 : HIDE);
-    if (fx.polish) { _q.identity(); _v.set(p.x + p.ox, baseY + 0.014, p.z + p.oz); _s.set(ks, 1, ks); _m4.compose(_v, _q, _s); pedShadows.setMatrixAt(i, _m4); }
+    pedBody.setMatrixAt(i, _m4); pedHead.setMatrixAt(i, _m4); pedHat.setMatrixAt(i, _m4);
+    pedUmb.setMatrixAt(i, umb && !seated && !(p.shelter && p.state === 'stand') && !(p.free && p.free.type === 'station') ? _m4 : HIDE);
+    // role props: briefcases/backpacks/shopping bags when out walking or standing
+    if (p.bagType && !seated && p.state !== 'play') {
+      const cos = Math.cos(hd), sin = -Math.sin(hd);
+      if (p.bagType === 'backpack') {
+        _v.set(px - cos * 0.18 * ks, y + 0.36 * ks, pz - sin * 0.18 * ks);
+        _s.set(0.9 * ks, 1.05 * ks, 1.05 * ks);
+      } else {
+        const sw = p.moving ? Math.sin(p.walkPh) * 0.05 : 0;
+        _v.set(px + cos * sw + sin * 0.22 * ks, y + 0.22 * ks, pz - sin * sw - cos * 0.22 * ks);
+        _s.set(ks, (p.bagType === 'shop' ? 1.15 : 0.9) * ks, ks);
+      }
+      _q.setFromAxisAngle(_Y, hd); _m4.compose(_v, _q, _s); pedBag.setMatrixAt(i, _m4);
+    } else pedBag.setMatrixAt(i, HIDE);
+    // tiny coffee cup for café/venue sitters
+    if (seated && p.seat && p.seat.venue) {
+      const cos = Math.cos(hd), sin = -Math.sin(hd);
+      _q.identity(); _v.set(px + cos * 0.27 * ks, y + 0.28 * ks, pz + sin * 0.27 * ks); _s.set(ks, ks, ks);
+      _m4.compose(_v, _q, _s); pedCup.setMatrixAt(i, _m4);
+    } else pedCup.setMatrixAt(i, HIDE);
+    if (fx.polish) { _q.identity(); _v.set(px, baseY + 0.014, pz); _s.set(ks, 1, ks); _m4.compose(_v, _q, _s); pedShadows.setMatrixAt(i, _m4); }
   }
   const nk = clamp((nightF - 0.15) / 0.5, 0, 1);   // 0 by day, 1 once it's properly dark
   clockDiscs.material.opacity = (fx.polish ? 0.92 : 0.85) * (1 - nk);
@@ -4025,7 +4189,7 @@ function renderPeds() {
     } else { lanterns.setMatrixAt(i, HIDE); lanternHalos.setMatrixAt(i, HIDE); lanternPools.setMatrixAt(i, HIDE); }
   }
   clockDiscs.instanceMatrix.needsUpdate = lanterns.instanceMatrix.needsUpdate = lanternHalos.instanceMatrix.needsUpdate = lanternPools.instanceMatrix.needsUpdate = true;
-  pedBody.instanceMatrix.needsUpdate = pedHead.instanceMatrix.needsUpdate = pedUmb.instanceMatrix.needsUpdate = true;
+  pedBody.instanceMatrix.needsUpdate = pedHead.instanceMatrix.needsUpdate = pedHat.instanceMatrix.needsUpdate = pedBag.instanceMatrix.needsUpdate = pedCup.instanceMatrix.needsUpdate = pedUmb.instanceMatrix.needsUpdate = true;
   if (fx.polish) pedShadows.instanceMatrix.needsUpdate = true;
 }
 function renderSignals() {
