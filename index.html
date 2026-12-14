@@ -262,6 +262,7 @@ tr.sel td{background:var(--accent-soft)}
   <div class="orow"><span>Time &amp; weather bar</span><button class="tg" id="timebarBtn">On</button></div>
   <div class="orow"><span>Enhanced graphics</span><button class="tg" id="fxBtn">On</button></div>
   <div class="orow"><span>Visual polish</span><button class="tg" id="polishBtn">On</button></div>
+  <div class="orow"><span>Footfall trails</span><button class="tg" id="heatBtn">Off</button></div>
   <div class="orow"><span>Ambient occlusion</span><button class="tg" id="aoBtn">On</button></div>
   <div class="orow"><span>Model village blur</span><button class="tg" id="tiltBtn">Off</button></div>
   <div class="orow"><span>People clock banner</span><button class="tg" id="bannerBtn">Off</button></div>
@@ -2998,6 +2999,20 @@ function updateBirds(dt, time) {
       return;
     }
     b.px = b.x; b.py = heightAt(b.x, b.z) + 0.1; b.pz = b.z;
+    // ---- on-the-hour cathedral chime scatter: plaza birds burst upward and wheel overhead in a circling flock
+    if (b.scatter) {
+      const sc = b.scatter; sc.t += dt;
+      const u = Math.min(1, sc.t / sc.T);
+      const lift = u < 0.22 ? smooth(u / 0.22) : u > 0.78 ? smooth((1 - u) / 0.22) : 1;
+      const ang = sc.a0 + sc.t * 1.15 * sc.dir;
+      const cx = PCX + Math.cos(ang) * sc.r, cz = PCZ + Math.sin(ang) * sc.r;
+      const x = lerp(u > 0.5 ? sc.x1 : sc.x0, cx, lift), z = lerp(u > 0.5 ? sc.z1 : sc.z0, cz, lift);
+      const y = heightAt(x, z) + 0.12 + lift * (sc.h + Math.sin(sc.t * 3 + b.ph) * 1.1);
+      const hd = -ang + (sc.dir > 0 ? 0 : Math.PI);
+      placeBird(i, x, y, z, hd, u < 0.22 ? -0.35 : u > 0.78 ? 0.2 : -0.05, sc.dir * 0.35 * lift, 0.6 + lift * 0.55, 0.2 + Math.sin(time * 28 + b.ph) * 0.9);
+      if (u >= 1) { b.x = sc.x1; b.z = sc.z1; b.st = 'ground'; b.scatter = null; b.hopT = 0.8; }
+      return;
+    }
     // ---- plaza birds: hop, peck, look about, flutter off from passers-by
     if (b.st === 'ground') {
       if (scan) for (const p of peds) { if (p.hidden) continue; const dx = b.x - p.x, dz = b.z - p.z; if (dx * dx + dz * dz < 2.6) { const to = plazaSpot(); b.st = 'fly'; b.fly = { x0: b.x, z0: b.z, x1: to.x, z1: to.z, t: 0, T: 2.2 + R() * 1.6 }; break; } }
@@ -3084,6 +3099,54 @@ const postman = (() => {
   const n0 = homes.length ? pnodes[homes[0].node] : { x: PCX, z: PCZ };
   return { g, x: n0.x, z: n0.z, hd: 0, path: null, pi: 0, node: homes.length ? homes[0].node : 0, free: null, pauseT: 0, walkPh: 0 };
 })();
+// on-the-hour cathedral chimes (expanding golden acoustic rings + soft Web Audio bell + plaza pigeon scatter)
+const chimeRings = [];
+if (cathedral) {
+  for (let k = 0; k < 3; k++) {
+    const mat = new THREE.MeshBasicMaterial({ color: '#ffdf88', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    const m = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.95, 36), mat);
+    m.rotation.x = -Math.PI / 2; m.position.set(cathedral.x, 0.18 + 14.5, cathedral.z); m.visible = false; m.renderOrder = 4; scene.add(m);
+    chimeRings.push({ m, mat, delay: k * 1.1 });
+  }
+}
+const chimeEvt = { active: false, t: 0, lastHour: -1 };
+function playBellTone(delaySec = 0) {
+  if (!AUD.on || !AUD.ctx) return;
+  try {
+    const t0 = AUD.ctx.currentTime + delaySec;
+    for (const [freq, gain, dur] of [[392, 0.08, 3.2], [784, 0.04, 2.2], [587.3, 0.025, 1.8]]) {
+      const osc = AUD.ctx.createOscillator(), g = AUD.ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(gain, t0 + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g); g.connect(AUD.ctx.destination); osc.start(t0); osc.stop(t0 + dur + 0.05);
+    }
+  } catch (e) {}
+}
+function triggerChime() {
+  chimeEvt.active = true; chimeEvt.t = 0;
+  for (let k = 0; k < 3; k++) playBellTone(k * 1.1);
+  // startle all plaza ground birds into a circling flock overhead
+  for (const b of birdData) {
+    if (!b.ground || b.rs === 'roost') continue;
+    const land = plazaSpot();
+    b.scatter = { t: 0, T: 8.5 + R() * 2.5, x0: b.x, z0: b.z, x1: land.x, z1: land.z, a0: R() * 6.28, r: 9 + R() * 12, h: 8.5 + R() * 5.5, dir: R() < 0.5 ? 1 : -1 };
+  }
+}
+window.triggerChime = triggerChime;
+// toggleable footfall / desire-line heatmap (live glowing pedestrian trails across the city)
+const HEAT_SZ = HIQ ? 512 : 384;
+const heatCanvas = document.createElement('canvas'); heatCanvas.width = heatCanvas.height = HEAT_SZ;
+const heatCtx = heatCanvas.getContext('2d');
+const heatTex = new THREE.CanvasTexture(heatCanvas); heatTex.colorSpace = THREE.SRGBColorSpace;
+const heatW = WORLD.x1 - WORLD.x0, heatD = WORLD.z1 - WORLD.z0;
+const heatPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(heatW, heatD),
+  new THREE.MeshBasicMaterial({ map: heatTex, transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending })
+);
+heatPlane.rotation.x = -Math.PI / 2;
+heatPlane.position.set((WORLD.x0 + WORLD.x1) / 2, 0.242, (WORLD.z0 + WORLD.z1) / 2);
+heatPlane.renderOrder = 2; heatPlane.visible = false; scene.add(heatPlane);
+let heatAcc = 0, heatFadeAcc = 0;
 function updateCityAdditions(dt) {
   const n = nightF;
   // 1. house chimney smoke wisps: cold days (<= 11°C or winter), snowy days, chilly mornings (< 9:30), evenings & nights
@@ -3176,6 +3239,50 @@ function updateCityAdditions(dt) {
     const py = heightAt(postman.x, postman.z) + (postman.pauseT > 0 ? 0 : Math.abs(Math.sin(postman.walkPh)) * 0.05);
     postman.g.position.set(postman.x, py, postman.z);
     postman.g.rotation.y = postman.hd;
+  }
+  // 7. on-the-hour cathedral chimes & visual acoustic rings
+  if (nowD.getMinutes() === 0 && nowD.getSeconds() < 2 && chimeEvt.lastHour !== nowD.getHours()) {
+    chimeEvt.lastHour = nowD.getHours();
+    triggerChime();
+  }
+  if (chimeEvt.active) {
+    chimeEvt.t += dt;
+    let any = false;
+    for (const cr of chimeRings) {
+      const local = chimeEvt.t - cr.delay;
+      if (local > 0 && local < 4.2) {
+        any = true;
+        const u = local / 4.2, sc = 1 + u * 16;
+        cr.m.visible = true; cr.m.scale.set(sc, sc, 1);
+        cr.m.position.y = 0.18 + 14.5 + u * 5.5;
+        cr.mat.opacity = (1 - u) * (1 - u) * 0.72;
+      } else { cr.m.visible = false; }
+    }
+    if (!any && chimeEvt.t > 5) chimeEvt.active = false;
+  }
+  // 8. live footfall / desire-line heatmap accumulation (clock regulars in amber-gold, citizens in cyan-teal)
+  heatAcc += dt; heatFadeAcc += dt;
+  if (heatAcc >= 0.14) {
+    heatAcc = 0;
+    if (heatFadeAcc >= 1.8) {
+      heatFadeAcc = 0;
+      heatCtx.save();
+      heatCtx.globalCompositeOperation = 'destination-out';
+      heatCtx.fillStyle = 'rgba(0,0,0,0.012)';
+      heatCtx.fillRect(0, 0, HEAT_SZ, HEAT_SZ);
+      heatCtx.restore();
+    }
+    heatCtx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < peds.length; i++) {
+      const p = peds[i];
+      if (p.hidden || p.off || !p.moving) continue;
+      const u = (p.x - WORLD.x0) / heatW * HEAT_SZ;
+      const v = (p.z - WORLD.z0) / heatD * HEAT_SZ;
+      if (u < 0 || u >= HEAT_SZ || v < 0 || v >= HEAT_SZ) continue;
+      heatCtx.fillStyle = p.kind === 'clock' ? 'rgba(255,168,54,0.075)' : 'rgba(56,220,200,0.065)';
+      heatCtx.beginPath(); heatCtx.arc(u, v, HIQ ? 2.1 : 1.7, 0, 7); heatCtx.fill();
+    }
+    if (fx.heat) heatTex.needsUpdate = true;
   }
 }
 // fluffy clouds drifting over the city: visible from above and casting soft moving shadows
@@ -4512,11 +4619,13 @@ pushAlert('🏙️', 'Welcome to City Clock 3D — the plaza regulars spell out 
    "Enhanced graphics" can be switched off in City Options; ambient occlusion starts off on phones,
    where drawing the scene a second time for it costs too much */
 const POLISH_Q = new URLSearchParams(location.search).get('polish');
+const HEAT_Q = new URLSearchParams(location.search).get('heat');
 const fx = {
   on: prefs.fx !== false,
   polish: POLISH_Q !== null ? POLISH_Q !== '0' && POLISH_Q !== 'false' : prefs.polish !== false,
   ao: prefs.ao !== undefined ? !!prefs.ao : !isMobile,
   tilt: !!prefs.tilt,
+  heat: HEAT_Q !== null ? HEAT_Q !== '0' && HEAT_Q !== 'false' : !!prefs.heat,
 };
 const fxTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });   // 8x measured at two-thirds the frame rate with ambient occlusion on a Retina Mac
 const composer = new EffectComposer(renderer, fxTarget);
@@ -4655,7 +4764,7 @@ function applyPolish() {
   bounceFill.visible = on;
   gradePass.enabled = on;
 }
-function applyFx() { aoPass.enabled = fx.ao; for (const p of tiltPasses) p.enabled = fx.tilt; applyPolish(); }
+function applyFx() { aoPass.enabled = fx.ao; for (const p of tiltPasses) p.enabled = fx.tilt; heatPlane.visible = fx.heat; if (fx.heat) heatTex.needsUpdate = true; applyPolish(); }
 function sizeFx() {
   const w = innerWidth || canvas.clientWidth, h = innerHeight || canvas.clientHeight; if (!w || !h) return;
   composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
@@ -4678,12 +4787,13 @@ applyFx();
 // sharpest texture filtering on every textured surface (most visible on paving and roads seen at a low angle)
 if (HIQ) { const maxA = renderer.capabilities.getMaxAnisotropy(); scene.traverse((o) => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap']) if (m[k] && m[k].anisotropy < maxA) { m[k].anisotropy = maxA; m[k].needsUpdate = true; } }); }
 function fxButtons() {
-  for (const [id, on] of [['fxBtn', fx.on], ['polishBtn', fx.polish], ['aoBtn', fx.ao], ['tiltBtn', fx.tilt]]) { const b = $(id); b.textContent = on ? 'On' : 'Off'; b.classList.toggle('on', on); }
+  for (const [id, on] of [['fxBtn', fx.on], ['polishBtn', fx.polish], ['heatBtn', fx.heat], ['aoBtn', fx.ao], ['tiltBtn', fx.tilt]]) { const b = $(id); b.textContent = on ? 'On' : 'Off'; b.classList.toggle('on', on); }
   $('aoBtn').disabled = $('tiltBtn').disabled = !fx.on;
 }
-const saveFx = () => { prefs.fx = fx.on; prefs.polish = fx.polish; prefs.ao = fx.ao; prefs.tilt = fx.tilt; try { localStorage.setItem('cc3d-ui', JSON.stringify(prefs)); } catch (e) {} applyFx(); fxButtons(); };
+const saveFx = () => { prefs.fx = fx.on; prefs.polish = fx.polish; prefs.heat = fx.heat; prefs.ao = fx.ao; prefs.tilt = fx.tilt; try { localStorage.setItem('cc3d-ui', JSON.stringify(prefs)); } catch (e) {} applyFx(); fxButtons(); };
 $('fxBtn').onclick = () => { fx.on = !fx.on; saveFx(); };
 $('polishBtn').onclick = () => { fx.polish = !fx.polish; saveFx(); };
+$('heatBtn').onclick = () => { fx.heat = !fx.heat; saveFx(); };
 $('aoBtn').onclick = () => { fx.ao = !fx.ao; saveFx(); };
 $('tiltBtn').onclick = () => { fx.tilt = !fx.tilt; saveFx(); };
 fxButtons();
