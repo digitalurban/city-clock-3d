@@ -536,17 +536,17 @@ const pavingPolishTex = canvasTex(512, 512, (g) => {
     }
   }
 }, true);
-// high-detail mineral tarmac texture (Visual polish)
+// high-detail mineral tarmac texture (Visual polish) — neutral light base so M.asphalt.color keeps natural tone
 const asphaltPolishTex = canvasTex(512, 512, (g) => {
-  g.fillStyle = '#d2d5d9'; g.fillRect(0, 0, 512, 512);
+  g.fillStyle = '#eceef0'; g.fillRect(0, 0, 512, 512);
   const r = mulberry32(31);
   for (let k = 0; k < 5500; k++) {
-    const v = 165 + Math.floor(r() * 82);
-    g.fillStyle = `rgb(${v},${v},${v + 2})`;
+    const v = 205 + Math.floor(r() * 50);
+    g.fillStyle = `rgb(${v},${v},${v})`;
     g.fillRect(r() * 512, r() * 512, 1.5 + r() * 2.5, 1.5 + r() * 2.5);
   }
   for (let k = 0; k < 45; k++) {
-    g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.05)';
+    g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)';
     g.beginPath(); g.arc(r() * 512, r() * 512, 12 + r() * 36, 0, 7); g.fill();
   }
 }, true);
@@ -1727,22 +1727,24 @@ let liftBridge = null;
   cBridges.forEach((cb, i) => {
     const { z, ux, uz, nx, nz, ry, span } = cb;
     if (i !== liftIdx) {
-      details.push(box(span, 0.5, 6.2, CANAL_CX, -0.25, z, '#8e9296', ry));
+      // recess deck top slightly (-0.015) so bank overlap never z-fights with the asphalt ground at y = 0
+      details.push(box(span, 0.5, 6.2, CANAL_CX, -0.265, z, '#8e9296', ry));
       for (const o of [-3.1, 3.1]) details.push(box(span + 0.3, 0.55, 0.25, CANAL_CX + nx * o, 0.27, z + nz * o, '#a0644a', ry), box(span, 0.3, 0.1, CANAL_CX + nx * o * 0.97, -0.6, z + nz * o * 0.97, '#7d5a48', ry));
       return;
     }
     const bg = new THREE.Group(); bg.position.set(CANAL_CX, 0, z); bg.rotation.y = ry; scene.add(bg);
-    const hs = span / 2, deckMat = clay({ color: '#7d8288' }), steelMat = clay({ color: '#a83a32', roughness: 0.6, metalness: 0.2 }), stoneMat = clay({ color: '#9c9284' });
+    const hs = (CANAL.x1 - CANAL.x0 + 0.12) / (2 * Math.abs(ux));
+    const deckMat = clay({ color: '#7d8288' }), steelMat = clay({ color: '#a83a32', roughness: 0.6, metalness: 0.2 }), stoneMat = clay({ color: '#9c9284' });
     const lampMat = new THREE.MeshStandardMaterial({ color: '#4a1816', emissive: '#ff2e22', emissiveIntensity: 0, roughness: 0.3 });
     const barMat = clay({ color: '#f2efe8' }), barRedMat = clay({ color: '#c82b24' });
     const mkLeaf = (side) => {
-      const piv = new THREE.Group(); piv.position.set(side * hs, -0.02, 0); bg.add(piv);
-      const dk = new THREE.Mesh(new THREE.BoxGeometry(hs, 0.24, 6.0), deckMat); dk.position.set(-side * hs / 2, -0.1, 0); dk.castShadow = dk.receiveShadow = true; piv.add(dk);
+      const piv = new THREE.Group(); piv.position.set(side * hs, -0.015, 0); bg.add(piv);
+      const dk = new THREE.Mesh(new THREE.BoxGeometry(hs - 0.03, 0.24, 6.0), deckMat); dk.position.set(-side * hs / 2, -0.12, 0); dk.castShadow = dk.receiveShadow = true; piv.add(dk);
       for (const oz of [-2.95, 2.95]) {
-        const truss = new THREE.Mesh(new THREE.BoxGeometry(hs, 0.58, 0.22), steelMat); truss.position.set(-side * hs / 2, 0.26, oz); truss.castShadow = true; piv.add(truss);
+        const truss = new THREE.Mesh(new THREE.BoxGeometry(hs - 0.03, 0.58, 0.22), steelMat); truss.position.set(-side * hs / 2, 0.26, oz); truss.castShadow = true; piv.add(truss);
       }
       // stone abutment pier & warning beacon post + swinging barrier arm
-      const pier = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.2, 6.6), stoneMat); pier.position.set(side * (hs + 0.4), -0.45, 0); pier.receiveShadow = true; bg.add(pier);
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.2, 6.6), stoneMat); pier.position.set(side * (hs + 0.45), -0.61, 0); pier.receiveShadow = true; bg.add(pier);
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.9, 6), clay({ color: '#3a3d42' })); post.position.set(side * (hs + 1.35), 0.95, side * 2.75); post.castShadow = true; bg.add(post);
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), lampMat); lamp.position.set(side * (hs + 1.35), 1.95, side * 2.75); bg.add(lamp);
       const bPiv = new THREE.Group(); bPiv.position.set(side * (hs + 1.35), 0.85, side * 2.65); bg.add(bPiv);
@@ -1765,7 +1767,11 @@ const dirOf = (A, B) => { const dx = B.x - A.x, dz = B.z - A.z, l = Math.hypot(d
 const leftOf = d => ({ x: d.z, z: -d.x });
 for (const A of cnodes) for (const bId of A.adj) {
   const B = cnodes[bId], d = dirOf(A, B), ry = Math.atan2(-d.z, d.x), len = edgeLen(A.id, bId);
-  if (A.id < bId) for (let s = 3.6; s < len - 3.6; s += 2.0) marks.push({ x: A.x + d.x * (s + 0.5), z: A.z + d.z * (s + 0.5), y: 0.005, sx: 1.0, sy: 0.01, sz: 0.12, ry, color: '#f2efe8' });
+  if (A.id < bId) for (let s = 3.6; s < len - 3.6; s += 2.0) {
+    const mx = A.x + d.x * (s + 0.5), mz = A.z + d.z * (s + 0.5);
+    if (liftBridge && Math.abs(mx - CANAL_CX) < liftBridge.halfSpan + 0.6 && Math.abs(mz - liftBridge.z) < 3.5) continue;
+    marks.push({ x: mx, z: mz, y: 0.005, sx: 1.0, sy: 0.01, sz: 0.12, ry, color: '#f2efe8' });
+  }
   if (A.deg < 3) continue;
   // zebra stripes 2.4 from the junction, stop line for traffic arriving at A, and a signal head
   const zc = { x: A.x + d.x * 2.4, z: A.z + d.z * 2.4 }, L = leftOf(d);
