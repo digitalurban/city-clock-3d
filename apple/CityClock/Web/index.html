@@ -384,6 +384,9 @@ const LABEL_MATS = [];
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 const isMobile = Math.min(innerWidth, innerHeight) < 700;
+// computers (no touchscreen, big screen: the Mac app, desktop browsers) get a higher-quality tier: a bigger shadow
+// map, finer ambient occlusion and sharper ground textures. iPads report a Mac browser but have touch
+const HIQ = !isMobile && navigator.maxTouchPoints === 0 && Math.min(screen.width, screen.height) >= 700;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.shadowMap.enabled = true;
@@ -405,7 +408,7 @@ controls.zoomToCursor = true; controls.screenSpacePanning = false;
 const hemi = new THREE.HemisphereLight('#fff6ea', '#c9bfae', 1.25); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff1dc', 2.4);
 sun.castShadow = true;
-sun.shadow.mapSize.set(isMobile ? 2048 : 4096, isMobile ? 2048 : 4096);
+{ const sm = isMobile ? 2048 : HIQ ? Math.min(6144, renderer.capabilities.maxTextureSize) : 4096; sun.shadow.mapSize.set(sm, sm); }
 Object.assign(sun.shadow.camera, { left: -125, right: 125, top: 125, bottom: -125, near: 1, far: 480 });
 sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.intensity = 0.82;
@@ -3750,11 +3753,27 @@ pushAlert('🏙️', 'Welcome to City Clock 3D — the plaza regulars spell out 
    "Enhanced graphics" can be switched off in City Options; ambient occlusion starts off on phones,
    where drawing the scene a second time for it costs too much */
 const fx = { on: prefs.fx !== false, ao: prefs.ao !== undefined ? !!prefs.ao : !isMobile, tilt: !!prefs.tilt };
-const fxTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+const fxTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });   // 8x measured at two-thirds the frame rate with ambient occlusion on a Retina Mac
 const composer = new EffectComposer(renderer, fxTarget);
 const renderPass = new RenderPass(scene, camera);
 const aoPass = new GTAOPass(scene, camera, 1, 1);
-aoPass.output = GTAOPass.OUTPUT.Default; aoPass.blendIntensity = 0.85;
+// the occlusion is soft, so work it out at half resolution: on a Retina screen full resolution halves the frame rate
+{ const full = aoPass.setSize.bind(aoPass); aoPass.setSize = (w, h) => full(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2))); }
+aoPass.output = GTAOPass.OUTPUT.Default;
+// the occlusion needs a second draw of the whole town, so while the camera is still it is worked out every other
+// frame and the last result reused in between (people move too little in one frame to notice); every frame when moving
+{
+  const fullRender = aoPass.render.bind(aoPass), lastCam = new THREE.Matrix4(); let odd = false;
+  aoPass.render = function (r, writeBuffer, readBuffer, dt, mask) {
+    const still = lastCam.equals(camera.matrixWorld); lastCam.copy(camera.matrixWorld); odd = !odd;
+    if (!still || odd) return fullRender(r, writeBuffer, readBuffer, dt, mask);
+    const out = this.renderToScreen ? null : writeBuffer;
+    this.copyMaterial.uniforms.tDiffuse.value = readBuffer.texture; this.copyMaterial.blending = THREE.NoBlending;
+    this.renderPass(r, this.copyMaterial, out);
+    this.blendMaterial.uniforms.intensity.value = this.blendIntensity; this.blendMaterial.uniforms.tDiffuse.value = this.pdRenderTarget.texture;
+    this.renderPass(r, this.blendMaterial, out);
+  };
+} aoPass.blendIntensity = 0.85;
 // the occlusion pass draws everything as solid by default, so see-through things (clouds, glass, the sky
 // dome, rain, labels) would cast dark blotches; leave them out of it
 aoPass.overrideVisibility = function () {
@@ -3765,14 +3784,14 @@ aoPass.overrideVisibility = function () {
     if (o.isPoints || o.isLine || o.isSprite || see) o.visible = false;
   });
 };
-aoPass.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.4, thickness: 2.5, scale: 1.1, samples: 12, screenSpaceRadius: false });
+aoPass.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.4, thickness: 2.5, scale: 1.1, samples: HIQ ? 16 : 12, screenSpaceRadius: false });
 // the occlusion is multiplied onto the picture, so it must only ever darken: clamp it, and treat anything invalid
 // (where the pass found no surface) as no occlusion, or those areas turn into pale blotches
 aoPass.blendMaterial.fragmentShader = `uniform float intensity; uniform sampler2D tDiffuse; varying vec2 vUv;
 void main() { vec4 t = texture2D(tDiffuse, vUv); float a = t.r; if (!(a >= 0.0 && a <= 1.0)) a = 1.0;
   gl_FragColor = vec4(vec3(mix(1.0, a, intensity)), 1.0); }`;
 aoPass.blendMaterial.needsUpdate = true;
-aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: HIQ ? 7 : 6, rings: 2, samples: HIQ ? 16 : 12 });
 const bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.55, 0.95);
 // model village blur: a sharp band across the middle and a strong blur towards the top and bottom. The stock shader
 // blurs only in proportion to the distance from one line, which was too faint to see, so each pass is reshaped,
@@ -3816,6 +3835,8 @@ function updateFx() {
   aoPass.blendIntensity = lerp(0.85, 0.5, n);
 }
 applyFx();
+// sharpest texture filtering on every textured surface (most visible on paving and roads seen at a low angle)
+if (HIQ) { const maxA = renderer.capabilities.getMaxAnisotropy(); scene.traverse((o) => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'roughnessMap']) if (m[k] && m[k].anisotropy < maxA) { m[k].anisotropy = maxA; m[k].needsUpdate = true; } }); }
 function fxButtons() {
   for (const [id, on] of [['fxBtn', fx.on], ['aoBtn', fx.ao], ['tiltBtn', fx.tilt]]) { const b = $(id); b.textContent = on ? 'On' : 'Off'; b.classList.toggle('on', on); }
   $('aoBtn').disabled = $('tiltBtn').disabled = !fx.on;
