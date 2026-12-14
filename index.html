@@ -89,6 +89,7 @@ body.night .seg button.on{background:rgba(255,255,255,.14)}
 #pill{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13px;font-weight:650;z-index:10;white-space:nowrap}
 #pill:not(.live){display:none}
 body:not(.banner) #pill{display:none}
+body.notimebar #mini{display:none}
 #pill .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
 #pill.live .dot{animation:pulse 1s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(232,163,61,0)}}
@@ -242,7 +243,8 @@ tr.sel td{background:var(--accent-soft)}
   <div class="orow"><span>People clock</span><button class="tg" id="gatherBtn">Gather now</button></div>
   <div class="orow"><span>Lighting</span><button class="tg" id="dnBtn">◐ Auto</button></div>
   <div class="orow"><span>Decorations</span><select id="decoSel" class="tg"></select></div>
-  <div class="orow"><span>Clock banner</span><button class="tg" id="bannerBtn">Off</button></div>
+  <div class="orow"><span>Time &amp; weather bar</span><button class="tg" id="timebarBtn">On</button></div>
+  <div class="orow"><span>People clock banner</span><button class="tg" id="bannerBtn">Off</button></div>
   <div class="orow"><span>Stats panel</span><button class="tg" id="statsBtn">Off</button></div>
   <div class="orow"><span>City table</span><button class="tg" id="tableBtn">Off</button></div>
   <div class="orow"><span>City sounds</span><button class="tg" id="soundBtn">🔇 Off</button></div>
@@ -1517,6 +1519,17 @@ pedUmb.castShadow = false;
 const discGeo = new THREE.CircleGeometry(0.42, 16); discGeo.rotateX(-Math.PI / 2);
 const clockDiscs = new THREE.InstancedMesh(discGeo, new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.85, depthWrite: false }), NCLOCK);
 clockDiscs.frustumCulled = false; clockDiscs.renderOrder = 2; scene.add(clockDiscs);
+// after dark the discs fade and the clock people hold lanterns instead: a lit lantern in the hand,
+// a soft halo round it and a warm pool of light on the paving below
+const lanternGeo = new THREE.CylinderGeometry(0.055, 0.07, 0.15, 8);
+const lanternMat = new THREE.MeshStandardMaterial({ color: '#3a2f22', emissive: '#ffc46b', emissiveIntensity: 0 });
+const haloGeo = new THREE.SphereGeometry(0.2, 12, 8);
+const haloMat = new THREE.MeshBasicMaterial({ color: '#ffb760', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+const poolGeo = new THREE.PlaneGeometry(1.4, 1.4); poolGeo.rotateX(-Math.PI / 2);
+const poolMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+const lanterns = new THREE.InstancedMesh(lanternGeo, lanternMat, NCLOCK), lanternHalos = new THREE.InstancedMesh(haloGeo, haloMat, NCLOCK), lanternPools = new THREE.InstancedMesh(poolGeo, poolMat, NCLOCK);
+for (const m of [lanterns, lanternHalos, lanternPools]) { m.frustumCulled = false; scene.add(m); }
+lanternHalos.renderOrder = lanternPools.renderOrder = 3;
 
 /* ------------------------------------------------ time helpers */
 let nowD = simNow(), nowHour = 0, isWeekend = false, dayKey = '';
@@ -3110,12 +3123,21 @@ function renderPeds() {
     pedBody.setMatrixAt(i, _m4); pedHead.setMatrixAt(i, _m4);
     pedUmb.setMatrixAt(i, umb && p.state !== 'sit' && !(p.shelter && p.state === 'stand') && !(p.free && p.free.type === 'station') ? _m4 : HIDE);
   }
+  const nk = clamp((nightF - 0.15) / 0.5, 0, 1);   // 0 by day, 1 once it's properly dark
+  clockDiscs.material.opacity = 0.85 * (1 - nk);
+  lanternMat.emissiveIntensity = 2.4 * nk; haloMat.opacity = 0.4 * nk; poolMat.opacity = 0.55 * nk;
   for (let i = 0; i < NCLOCK; i++) {
-    const p = peds[i];
-    if (p.state === 'stand' && clockOn) { _q.identity(); _v.set(p.slot.x, 0.235, p.slot.z); _s.set(1, 1, 1); _m4.compose(_v, _q, _s); clockDiscs.setMatrixAt(i, _m4); }
+    const p = peds[i], on = p.state === 'stand' && clockOn;
+    if (on && nk < 1) { _q.identity(); _v.set(p.slot.x, 0.235, p.slot.z); _s.set(1, 1, 1); _m4.compose(_v, _q, _s); clockDiscs.setMatrixAt(i, _m4); }
     else clockDiscs.setMatrixAt(i, HIDE);
+    if (on && nk > 0 && !p.hidden) {
+      // held at the right hand, swinging gently
+      const hd = p.heading, sw = Math.sin(simT * 2.2 + p.id) * 0.03, hx = p.x + p.ox + Math.cos(hd) * 0.27, hz = p.z + p.oz - Math.sin(hd) * 0.27, hy = (p.y || 0.22) + 0.36;
+      _q.identity(); _v.set(hx + sw, hy, hz); _s.set(1, 1, 1); _m4.compose(_v, _q, _s); lanterns.setMatrixAt(i, _m4); lanternHalos.setMatrixAt(i, _m4);
+      _v.set(hx, 0.24, hz); _m4.compose(_v, _q, _s); lanternPools.setMatrixAt(i, _m4);
+    } else { lanterns.setMatrixAt(i, HIDE); lanternHalos.setMatrixAt(i, HIDE); lanternPools.setMatrixAt(i, HIDE); }
   }
-  clockDiscs.instanceMatrix.needsUpdate = true;
+  clockDiscs.instanceMatrix.needsUpdate = lanterns.instanceMatrix.needsUpdate = lanternHalos.instanceMatrix.needsUpdate = lanternPools.instanceMatrix.needsUpdate = true;
   pedBody.instanceMatrix.needsUpdate = pedHead.instanceMatrix.needsUpdate = pedUmb.instanceMatrix.needsUpdate = true;
 }
 function renderSignals() {
@@ -3370,10 +3392,12 @@ function setPanel(key, on) {
   if (key === 'stats') { $('kpis').classList.toggle('hidden', !on); $('tracker').classList.toggle('hidden', !on); }
   if (key === 'table') $('table').classList.toggle('show', on);
   if (key === 'banner') document.body.classList.toggle('banner', on);
-  const b = $({ stats: 'statsBtn', table: 'tableBtn', banner: 'bannerBtn' }[key]); b.textContent = on ? 'On' : 'Off'; b.classList.toggle('on', on);
+  if (key === 'timebar') document.body.classList.toggle('notimebar', !on);
+  const b = $({ stats: 'statsBtn', table: 'tableBtn', banner: 'bannerBtn', timebar: 'timebarBtn' }[key]); b.textContent = on ? 'On' : 'Off'; b.classList.toggle('on', on);
 }
-setPanel('stats', !!prefs.stats); setPanel('table', !!prefs.table); setPanel('banner', !!prefs.banner);
+setPanel('stats', !!prefs.stats); setPanel('table', !!prefs.table); setPanel('banner', !!prefs.banner); setPanel('timebar', prefs.timebar !== false);   // the time bar starts on
 $('bannerBtn').onclick = () => setPanel('banner', !prefs.banner);
+$('timebarBtn').onclick = () => setPanel('timebar', prefs.timebar === false);
 window.decoPref = prefs.deco || 'auto';
 function renderDecoSel() {
   const today = holidayFor(nowD);
