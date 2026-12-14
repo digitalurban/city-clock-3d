@@ -4817,6 +4817,7 @@ function savePrefs() { try { localStorage.setItem('cc3d-ui', JSON.stringify(pref
 
 // ---- sound (Web Audio, unlocked on the first tap so it works on iOS Safari)
 const AUD = { ctx: null, on: !!prefs.sound, bufs: {}, alarm: null };
+const AMB = { ready: false, master: null, beds: null, birdT: 1.5, crickT: 1.2, chuffT: 0, bridgeT: 0, detailT: 6 };
 const SFX = { train: 'sfx/sfx-train.mp3', siren: 'sfx/sfx-siren.mp3', thunder: 'sfx/sfx-thunder.mp3', icecream: 'sfx/sfx-icecream.mp3', alarm: 'sfx/alarm.mp3' };
 function audioInit() {
   if (AUD.ctx) { if (AUD.ctx.state === 'suspended') AUD.ctx.resume(); if (!AMB.ready) initAmbience(); return; }
@@ -4837,7 +4838,6 @@ $('soundBtn').onclick = () => { AUD.on = !AUD.on; prefs.sound = AUD.on; savePref
 renderSound();
 
 // ---- spatial procedural city ambience (traffic hum, plaza murmur, fountains/canal, wind, rain, birds, crickets, train chuffs, lift bridge bell)
-const AMB = { ready: false, master: null, beds: null, birdT: 1.5, crickT: 1.2, chuffT: 0, bridgeT: 0, detailT: 6 };
 function initAmbience() {
   const ctx = AUD.ctx; if (!ctx || AMB.ready) return;
   AMB.ready = true;
