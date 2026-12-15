@@ -268,10 +268,7 @@ body.clean-ui #cleanExit{display:block}
   <div class="orow col"><span>Preview time <b id="timeScrubV">Live</b> <button class="tg" id="timeLiveBtn" style="margin-left:6px;padding:2px 7px;font-size:11px">Live</button></span><input type="range" id="timeScrubR" min="0" max="23.95" step="0.05" value="12"></div>
   <div class="orow"><span>Decorations</span><select id="decoSel" class="tg"></select></div>
   <div class="orow"><span>Time &amp; weather bar</span><button class="tg" id="timebarBtn">On</button></div>
-  <div class="orow"><span>Enhanced graphics</span><button class="tg" id="fxBtn">On</button></div>
-  <div class="orow"><span>Visual polish</span><button class="tg" id="polishBtn">On</button></div>
   <div class="orow"><span>Footfall trails</span><button class="tg" id="heatBtn">Off</button></div>
-  <div class="orow"><span>Ambient occlusion</span><button class="tg" id="aoBtn">On</button></div>
   <div class="orow"><span>Model village blur</span><button class="tg" id="tiltBtn">Off</button></div>
   <div class="orow"><span>People clock banner</span><button class="tg" id="bannerBtn">Off</button></div>
   <div class="orow"><span>Stats panel</span><button class="tg" id="statsBtn">Off</button></div>
@@ -5270,9 +5267,9 @@ pushAlert('🏙️', 'Welcome to City Clock 3D — the plaza regulars spell out 
 const POLISH_Q = new URLSearchParams(location.search).get('polish');
 const HEAT_Q = new URLSearchParams(location.search).get('heat');
 const fx = {
-  on: prefs.fx !== false,
-  polish: POLISH_Q !== null ? POLISH_Q !== '0' && POLISH_Q !== 'false' : prefs.polish !== false,
-  ao: prefs.ao !== undefined ? !!prefs.ao : !isMobile,
+  on: true,
+  polish: POLISH_Q !== null ? POLISH_Q !== '0' && POLISH_Q !== 'false' : true,
+  ao: !isMobile,
   tilt: !!prefs.tilt,
   heat: HEAT_Q !== null ? HEAT_Q !== '0' && HEAT_Q !== 'false' : !!prefs.heat,
 };
@@ -5432,14 +5429,10 @@ applyFx();
 // sharpest texture filtering on every textured surface (most visible on paving and roads seen at a low angle)
 if (HIQ) { const maxA = renderer.capabilities.getMaxAnisotropy(); scene.traverse((o) => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap']) if (m[k] && m[k].anisotropy < maxA) { m[k].anisotropy = maxA; m[k].needsUpdate = true; } }); }
 function fxButtons() {
-  for (const [id, on] of [['fxBtn', fx.on], ['polishBtn', fx.polish], ['heatBtn', fx.heat], ['aoBtn', fx.ao], ['tiltBtn', fx.tilt]]) { const b = $(id); b.textContent = on ? 'On' : 'Off'; b.classList.toggle('on', on); }
-  $('aoBtn').disabled = $('tiltBtn').disabled = !fx.on;
+  for (const [id, on] of [['heatBtn', fx.heat], ['tiltBtn', fx.tilt]]) { const b = $(id); b.textContent = on ? 'On' : 'Off'; b.classList.toggle('on', on); }
 }
-const saveFx = () => { prefs.fx = fx.on; prefs.polish = fx.polish; prefs.heat = fx.heat; prefs.ao = fx.ao; prefs.tilt = fx.tilt; try { localStorage.setItem('cc3d-ui', JSON.stringify(prefs)); } catch (e) {} applyFx(); fxButtons(); };
-$('fxBtn').onclick = () => { fx.on = !fx.on; saveFx(); };
-$('polishBtn').onclick = () => { fx.polish = !fx.polish; saveFx(); };
+const saveFx = () => { prefs.heat = fx.heat; prefs.tilt = fx.tilt; try { localStorage.setItem('cc3d-ui', JSON.stringify(prefs)); } catch (e) {} applyFx(); fxButtons(); };
 $('heatBtn').onclick = () => { fx.heat = !fx.heat; saveFx(); };
-$('aoBtn').onclick = () => { fx.ao = !fx.ao; saveFx(); };
 $('tiltBtn').onclick = () => { fx.tilt = !fx.tilt; saveFx(); };
 fxButtons();
 // Auto-tour camera, Wallpaper/Photo mode (H key) & 24-hour Time-Scrub slider
