@@ -8,12 +8,12 @@
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; OUT="$ROOT/app/preview"; mkdir -p "$OUT"
 MUSIC="$1"
-# film seconds to keep: the title, the people clock forming, the steam train, the town at night, the end card
-KEEP="0-5.5,20.5-30.5,33-38,63-69,74.5-77.5"; LEN=29.5
+# film seconds to keep: title, people clock, steam train, alarm street party, moonlit night, end card
+KEEP="0-5.5,18-26.5,31-36,47.5-52,62-66,73.5-75.5"; LEN=29.5
 TMP="$(mktemp -d)"
-for dev in "iphone 1920 886" "ipad 1600 1200"; do
+for dev in "iphone 1920 886" "ipad 1600 1200" "mac 1920 1080"; do
   set -- $dev
-  W=$2 H=$3 DSF=1 KEEP=$KEEP CUT="$TMP/$1.mp4" node "$ROOT/tools/record.mjs"
+  URL="${URL:-http://127.0.0.1:8765/}" W=$2 H=$3 DSF=1 KEEP=$KEEP CUT="$TMP/$1.mp4" node "$ROOT/tools/record.mjs"
   if [ -n "$MUSIC" ]; then A=(-i "$MUSIC"); else A=(-f lavfi -i anullsrc=r=48000:cl=stereo); fi
   ffmpeg -y -loglevel error -i "$TMP/$1.mp4" "${A[@]}" \
     -filter_complex "[1:a]atrim=0:$LEN,afade=in:st=0:d=0.5,afade=out:st=$(echo "$LEN-2" | bc):d=2,aformat=sample_rates=48000:channel_layouts=stereo[a]" \

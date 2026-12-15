@@ -1,62 +1,63 @@
-# App Store listing: City Clock 3D 1.0
+# App Store listing: City Clock 3D 1.0 (Build 22)
 
-City Clock 3D is a **new app** (bundle ID `org.digitalurban.cityclock3d`), version 1.0, for iPhone, iPad and Mac
-(Mac Catalyst, so one listing with universal purchase). Copy below is ready to paste; the character limits are Apple's,
-and every field here is within them. The listing's locale is English (U.K.), so the copy uses British spelling.
+City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) for **iPhone, iPad and Mac** (universal purchase). Copy below is tuned for App Store Search (ASO) and high click-through, staying strictly within Apple's character limits (locale: English U.K.).
 
-**Name** (30): `City Clock 3D`
+**Name** (26 / 30): `City Clock 3D: Living Town`
+*(Or keep `City Clock 3D` if you prefer a shorter home-screen / store title — adding `Living Town` boosts App Store search ranking for living/town queries.)*
 
-**Subtitle** (30): `Desk clock & tiny living town`
+**Subtitle** (28 / 30): `Cozy Desk Clock & 3D Diorama`
 
-**Promotional text** (170):
-> Every minute, 140 people walk into the town square and spell out the time. Steam trains, cafés, festivals and your local weather keep the town busy all day.
+**Promotional text** (169 / 170):
+> Every minute, 140 tiny residents walk into the square and spell the time. Live weather, spatial city sounds, steam trains & moonlit nights — your cozy living desk clock.
+
+**Keywords** (97 / 100 — zero duplicates with Name or Subtitle):
+`standby,bedside,nightstand,ambient,wallpaper,miniature,alarm,weather,train,railway,relaxing,focus`
 
 **Description:**
-> City Clock 3D is a living low-poly town that tells the time.
+> What if your clock was a tiny living city?
 >
-> For the first 25 seconds of every minute, the plaza regulars hurry to their marks. They form giant seven-segment digits, hours and minutes, with the two fountains as the colon. Then everyone scatters back to their day.
+> Every minute, 140 residents walk out of cafés, shops and side streets into the central square and spell out the time in giant human digits — with the twin fountains as the colon. Then everyone scatters back to their day.
 >
-> AND WHAT A DAY
-> • Hundreds of residents live by the real clock: they commute, grab a coffee, lunch at their favourite café and head home.
-> • Steam trains circle the City Loop, buses run their routes, and narrowboats drift along the canal.
-> • A weekend market, a busker and his crowd, the morning paper stand, a summer ice-cream van, dog walkers and cyclists.
-> • Fire engines, police cars and ambulances race to calls on blue lights; bin lorries work weekday mornings.
+> A TINY WORLD THAT LIVES BY THE REAL CLOCK
+> • Watch hundreds of commuters, shoppers, dog walkers and café regulars follow real daily routines from dawn milk floats and morning postmen to candlelit evenings.
+> • Steam trains chuff around the City Loop, narrowboats drift through a working canal lift bridge, swans glide on the water, and buses and emergency vehicles weave through traffic.
+> • As dusk falls, windows glow with warm interior light, rooftops twinkle with string lights, chimneys drift smoke into the moonlit sky, and moths flutter around streetlamps.
 >
-> SEASONS AND WEATHER
-> • Decorations follow the calendar: Christmas lights, Halloween pumpkins, Bonfire Night, Easter, May Day, Valentine's Day, St Patrick's Day and weekend bunting.
-> • Live local weather with ten types, from drizzle and thunderstorms to hail and snow that settles on the rooftops.
-> • The sun follows the real time and date, from long winter shadows to lamplit evenings.
+> SPATIAL CITY SOUNDSCAPE
+> • Turn on City Sounds to hear the town breathe — distant traffic hum, plaza café murmur, rushing fountains, wind gusts, rain patter, birdsong, evening crickets, passing steam trains and hourly cathedral chimes.
+> • Sound shifts naturally with camera height, distance, time of day and weather.
 >
-> PLAY WITH IT
-> • Set an alarm and wake up to a street party, with a bandstand rising in the square.
-> • Ride in the cab of a steam train or take the wheel of any car or bus.
-> • Walk the town at street level.
-> • Tap anyone to follow them and see their day.
+> LIVE WEATHER & SEASONS
+> • Syncs to real local weather anywhere in the world — sunshine, drizzle, raindrop ripples, thunderstorms, hail, fog, summer fireflies and winter snow that settles on rooftops and builds park snowmen.
+> • Seasonal tree canopies and calendar festivals throughout the year: Christmas lights, Halloween pumpkins, Bonfire Night, Easter, May Day, Valentine's Day, St Patrick's Day and weekend market bunting.
+>
+> EXPLORE, PLAY & UNWIND
+> • Set an alarm and wake up to a full street party with a rising bandstand in the square.
+> • Ride in the cab of a steam train, take the wheel of any car or bus, or stroll the streets at eye level.
+> • Tap any person or vehicle to follow their day, scrub through 24 hours of light, or switch on Auto-Tour and Wallpaper Mode (H) for a distraction-free ambient display.
 >
 > CALM BY DESIGN
-> City Clock 3D keeps your screen awake, so it makes a lovely desk clock, an ambient display for your iPad or a window on your Mac.
+> Keeps your screen awake as a bedside clock, iPad desk companion or Mac ambient window.
 >
 > • No adverts
 > • No accounts or sign-in
 > • No tracking or data collection
-> • Works offline (live weather needs a connection)
-
-**Keywords** (100): `ambient,screensaver,nightstand,bedside,alarm,simulation,miniature,diorama,railway,train,weather,zen`
+> • Works offline (live weather uses a lightweight connection)
 
 **Support URL:** https://digitalurban.org/city-clock-3d/app/#support
 **Marketing URL:** https://digitalurban.org/city-clock-3d/app/
 **Privacy Policy URL:** https://digitalurban.org/city-clock-3d/app/privacy.html
 
-**Category:** Entertainment (secondary: Simulation)
+**Primary Category:** Entertainment *(or Lifestyle / Utilities if you want less competition in Desk Clock searches)*
+**Secondary Category:** Simulation
 **Age rating:** 4+ (no objectionable content)
 **App Privacy:** Data Not Collected
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
-**Version:** 1.0 (build 1)
-**Price:** your choice; nothing in the app depends on it
+**Version:** 1.0 (Build 22)
 
 ## Screenshots (in `app/screens/store/`)
 
-Taken from the app's own page at each device's screen size, with a caption above each one.
+Rendered from Build 22 at each device's exact App Store Connect resolution, framed with high-contrast headers:
 
 | Device | Size (landscape) | Files |
 |---|---|---|
@@ -64,9 +65,14 @@ Taken from the app's own page at each device's screen size, with a caption above
 | iPad 13" | 2752 × 2064 | `ipad-1…7.jpg` |
 | Mac | 2880 × 1800 | `mac-1…7.jpg` |
 
-Order: the people clock, Christmas in the square, market day, the alarm street party, snow, a lamplit evening, the
-steam train cab. App Store Connect scales the 6.9" and 13" sets down for smaller devices. The Mac set goes under the
-macOS platform, which appears in App Store Connect once a Mac Catalyst build has been uploaded.
+Order:
+1. **The city tells the time** — 140 residents spelling the time in Market Square (daylight)
+2. **Moonlit nights & glowing windows** — Build 22 moonlit rooftops, warm Market Square & backlit cathedral clock
+3. **Live weather, snow & festivals** — Christmas square, settling snow, park snowmen & smoking chimneys
+4. **Wake up to a street party** — Alarm bandstand rising in the square with dancing crowd
+5. **Ride the steam train** — Driver's cab view on the City Loop
+6. **A living miniature town** — Canal lift bridge, narrowboats, cafés & bustling streets
+7. **Spatial sound & ambient calm** — Golden-hour panorama in Wallpaper mode
 
 ## App previews (in `app/preview/`)
 
@@ -74,11 +80,12 @@ macOS platform, which appears in App Store Connect once a Mac Catalyst build has
 |---|---|---|
 | iPhone 6.9" | 1920 × 886 | `city-clock-preview-iphone.mp4` |
 | iPad 13" | 1600 × 1200 | `city-clock-preview-ipad.mp4` |
+| Mac | 1920 × 1080 | `city-clock-preview-mac.mp4` |
 
-29.5 seconds, 30 fps, H.264 High with a stereo AAC track (the film's soundtrack), within Apple's 15 to 30 second
-limit. Rendered from the app itself, using the showcase film's shots: the title, the people clock forming, the
-steam train, the town at night and the end card. Set the poster frame to a moment with the clock formed (around 0:10).
-To remake them: `tools/make-app-preview.sh <music.mp3>` with the local server running.
+29.5 seconds, 30 fps, H.264 High with a stereo AAC track (orchestral soundtrack), within Apple's 15–30 second limit. Set the poster frame to a moment with the people clock formed (around 0:08–0:10).
+
+## Promotional Header (in `app/screens/store/`)
+- `city-clock-header-5244x2950.png` — 16:9 ultra-high-res promotional banner rendered from Build 22.
 
 ## Review notes
 
@@ -86,7 +93,7 @@ To remake them: `tools/make-app-preview.sh <music.mp3>` with the local server ru
 >
 > How to review:
 > • The people clock forms in the central square during the first 25 seconds of every minute. Double-tap (double-click on Mac) to show the time at any moment.
-> • Tap the ⚙ button for City Options: the alarm, decorations, weather, sound, population and walk mode.
+> • Tap the ⚙ button for City Options: Auto-tour camera, Wallpaper mode, Preview time slider, decorations, live weather, spatial City sounds, hourly chimes, alarm and walk mode.
 > • Tap any person or vehicle to follow it; vehicles and trains offer a driver's view.
 >
 > Network use: only for live weather. The default location is London. If the user types a place name in City Options, that name is sent to the Open-Meteo geocoding API, and the coordinates to the Open-Meteo forecast API. The app does not use Location Services, and nothing is stored off the device.
