@@ -55,8 +55,10 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 1.0.1 (Build 29)
+## What's New in 1.0.1 (Build 30)
 
+> • New: seasonal events, with a maypole, a summer fête, a ploughing match and carol singers round the tree
+> • New: allotments, a post office with its mail van, and a fire station whose engine turns out to real calls
 > • New: a greengrocer, a clockmaker whose clocks all tell the right time, and a brewery with a horse-drawn dray
 > • New: a school, where children walk in each morning, play at break and go home at quarter past three
 > • New: farmland all round the city, with crops that change month by month, tractors, combines, farm hands, sheep and cows

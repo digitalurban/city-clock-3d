@@ -295,6 +295,7 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit{display:none
   <div class="onote">Sets the city's time, weather and daylight.</div>
   <div class="orow"><span>Lighting</span><button class="tg" id="dnBtn">◐ Auto</button></div>
   <div class="orow"><span>Season</span><select id="seasonSel" class="tg"><option value="auto">Auto</option><option value="spring">🌱 Spring</option><option value="summer">🌾 Summer</option><option value="autumn">🍂 Autumn</option><option value="winter">❄️ Winter</option></select></div>
+  <div class="orow"><span>Event</span><select id="eventSel" class="tg"><option value="auto">By the calendar</option><option value="off">Off</option><option value="maypole">🎀 Maypole dancing</option><option value="fete">🎪 Summer fête</option><option value="plough">🚜 Ploughing match</option><option value="carols">🎶 Carol singers</option></select></div>
   <div class="orow"><span>Decorations</span><select id="decoSel" class="tg"></select></div>
   <div class="orow col"><span>Traffic <b id="trafficV">100%</b></span><input type="range" id="trafficR" min="25" max="200" step="5" value="100"></div>
   <div class="orow col"><span>People <b id="peopleV">100%</b></span><input type="range" id="peopleR" min="30" max="100" step="5" value="100"></div>
@@ -901,13 +902,14 @@ sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky); scene.backgrou
 
 /* ---- the farm: which crop grows where, in a ring round the town (x0, x1, z0, z1). Fields nearest the usual views come first */
 const FARM = { name: 'Station Farm', x: 116, z: 199, fields: [
-  ['beet', 134, 176, 184, 214], ['wheat', 180, 222, 184, 214], ['rape', 226, 270, 184, 214], ['potato', 60, 98, 184, 214], ['pasture', 16, 56, 184, 214], ['barley', -30, 12, 184, 214],
+  ['beet', 134, 176, 184, 214], ['wheat', 180, 222, 184, 214], ['potato', 60, 98, 184, 214], ['pasture', 16, 56, 184, 214], ['barley', -30, 12, 184, 214],
   ['wheat', -16, 15, -64, -30], ['wheat', 57, 86, -64, -30], ['beet', 96, 136, -62, -29], ['lavender', 140, 184, -62, -29], ['barley', 188, 232, -62, -29], ['pasture', 236, 272, -62, -29],
   ['rape', -70, -28, -20, 22], ['potato', -70, -28, 26, 66], ['pasture', -70, -28, 70, 110], ['wheat', -70, -28, 114, 156],
   ['lavender', 279, 319, -20, 22], ['wheat', 279, 319, 26, 66], ['pasture', 279, 319, 70, 110], ['meadow', 279, 319, 114, 156],
   ['meadow', 34, 98, 218, 252], ['wheat', 136, 190, 218, 252], ['potato', 194, 250, 218, 252], ['rape', 323, 365, 20, 66], ['barley', 323, 365, 70, 116], ['beet', -116, -74, 40, 86],
 ].map(([crop, x0, x1, z0, z1], i) => ({ i, crop, x0, x1, z0, z1 })) };
-const inFarm = (x, z, m = 2.5) => FARM.fields.some(F => x > F.x0 - m && x < F.x1 + m && z > F.z0 - m && z < F.z1 + m) || (Math.abs(x - FARM.x) < 17 && z > 182 && z < 216) || (Math.abs(x - FARM.x) < 3 && z > 210 && z < 330);
+const ALLOT = { name: 'Railway Allotments', x: 248, z: 199, x0: 226, x1: 270, z0: 184, z1: 214, r: 14, h: 5, dist: 44, cols: 5, rows: 3 };
+const inFarm = (x, z, m = 2.5) => (x > ALLOT.x0 - m && x < ALLOT.x1 + m && z > ALLOT.z0 - m && z < ALLOT.z1 + m) || FARM.fields.some(F => x > F.x0 - m && x < F.x1 + m && z > F.z0 - m && z < F.z1 + m) || (Math.abs(x - FARM.x) < 17 && z > 182 && z < 216) || (Math.abs(x - FARM.x) < 3 && z > 210 && z < 330);
 
 /* ---- countryside: a patchwork of fields and hedgerows, copses, and low hills fading into the haze */
 {
@@ -1502,12 +1504,42 @@ function genBuildings(b, F, canalEdges) {
 // one residential block becomes the school. The houses it would have had are still made and then thrown away, so the
 // random numbers, and with them the rest of the town, come out exactly as before
 const schoolBlock = blocks.filter(b => b.type === 'residential' && b.area > 420 && b.area < 1500).sort((p, q) => (Math.hypot(p.cx - PCX, p.cz - PCZ) + (p.cx > PCX ? 25 : 0)) - (Math.hypot(q.cx - PCX, q.cz - PCZ) + (q.cx > PCX ? 25 : 0)))[0];
+const fireBlock = blocks.filter(b => b !== schoolBlock && b.type === 'residential' && b.area > 170 && b.area < 760).sort((p, q) => (Math.abs(p.area - 330) * 0.12 + Math.hypot(p.cx - PCX, p.cz - PCZ)) - (Math.abs(q.area - 330) * 0.12 + Math.hypot(q.cx - PCX, q.cz - PCZ))).find(b => fireSite(b));
 for (const b of blocks) {
-  if (b !== schoolBlock) { genBlock(b); continue; }
+  if (b !== schoolBlock && b !== fireBlock) { genBlock(b); continue; }
   const keep = [...walls, roofs, details, greens, trees, homes, workplaces, houseChimneys, roostSpots, townFronts, terraceLights, washingLines].map(a => [a, a.length]);
   genBlock(b);
   for (const [a, n] of keep) { if (a === washingLines) a.slice(n).forEach(w => w.items.forEach(it => scene.remove(it.m))); a.length = n; }
-  buildSchool(b);
+  (b === schoolBlock ? buildSchool : buildFireStation)(b);
+}
+// a place to stop on the nearest street, for a vehicle calling at (x, z)
+function nearStop(x, z) {
+  let best = null; for (const q of carSegs) for (const [A, B, a, b] of [[q.A, q.B, q.a, q.b], [q.B, q.A, q.b, q.a]]) {
+    const L = edgeLen(a, b); if (L < 15) continue; const dx = (B.x - A.x) / L, dz = (B.z - A.z) / L, s = clamp((x - A.x) * dx + (z - A.z) * dz, HR + 4.5, L - 7), D = Math.hypot(A.x + dx * s + dz * 0.9 - x, A.z + dz * s - dx * 0.9 - z);
+    if (!best || D < best.D) best = { D, a, b, s, road: q.name };
+  } return best;
+}
+// where a two-bay fire station fits on a block: a frontage on a street with room for the engine to pull out
+function fireSite(b) {
+  const F = b.foot, n = F.length; let best = null;
+  for (let i = 0; i < n; i++) {
+    const a = F[i], c = F[(i + 1) % n], len = Math.hypot(c.x - a.x, c.z - a.z); if (len < 14) continue;
+    const ux = (c.x - a.x) / len, uz = (c.z - a.z) / len, nx = -uz, nz = ux, mx = (a.x + c.x) / 2, mz = (a.z + c.z) / 2, at = (u, d) => ({ x: mx + ux * u + nx * d, z: mz + uz * u + nz * d });
+    if (![-5.3, 5.3].every(u => [2.4, 9].every(d => { const p = at(u, d); return pip(F, p.x, p.z); }))) continue;
+    const st = nearStop(mx - nx, mz - nz); if (!st || st.D > 3.5) continue;
+    const score = -nx * -0.5 + -nz * 0.85; if (!best || score > best.score) best = { score, at, ux, uz, nx, nz, ry: Math.atan2(-uz, ux), st };
+  }
+  return best;
+}
+function buildFireStation(b) {
+  b.court = b.yard = null; const S = fireSite(b), { at, ry, nx, nz } = S, brick = '#a34a38', trim = '#eadfca', add = (w, h, d, u, y, dd, col) => { const k = at(u, dd); details.push(box(w, h, d, k.x, y, k.z, col, ry)); };
+  greens.push(flatPoly(inset(b.foot, 1.2), 0.18, 0.03, '#a3bf82')); add(11, 0.05, 2.4, 0, 0.2, 1.25, '#8a9095'); add(9.6, 0.05, 6.4, 0, 0.21, 5.7, '#767b80');
+  for (const u of [-4.7, -1.5, 1.7, 4.7]) add(u === -4.7 || u === 4.7 ? 0.5 : 0.45, 3.1, 6.6, u, 1.73, 5.7, brick); add(9.9, 3.1, 0.35, 0, 1.73, 8.85, brick); add(3.2, 3.1, 0.35, 3.2, 1.73, 2.6, brick); add(9.9, 0.5, 0.5, 0, 3.05, 2.6, trim);
+  add(0.9, 1.9, 0.12, 2.5, 1.15, 2.38, '#2f4a3a'); add(1.1, 1.0, 0.1, 3.8, 1.6, 2.4, '#5b7a92'); add(1.3, 0.1, 0.2, 3.8, 1.05, 2.36, trim);
+  { const p = at(0, 5.7); walls[2].push(rotBldBox(9.9, 2.5, 6.8, p.x, 3.3, p.z, brick, brick, ry)); roofs.push(prism(10.3, 7.4, 1.9, p.x, 5.8, p.z, '#5d6670', ry)); }
+  { const p = at(-4.1, 7.4); walls[0].push(rotBldBox(2.0, 9.6, 2.0, p.x, 0.18, p.z, brick, brick, ry)); details.push(box(2.3, 0.25, 2.3, p.x, 9.9, p.z, trim, ry)); roofs.push(colorize(new THREE.ConeGeometry(1.6, 1.5, 4).rotateY(Math.PI / 4 + ry).translate(p.x, 10.75, p.z), '#5d6670')); }
+  for (const u of [-3.1, 0.1]) for (const q of [-1.1, 1.1]) add(0.1, 0.02, 1.9, u + q, 0.24, 1.3, '#f2c94c');
+  const c = at(0, 5.7), bay = at(-3.1, 5.4); SHOPS.fire = { name: 'Fire Station', x: c.x, z: c.z, r: 7, h: 12.6, dist: 40, at, ry, bay, out: { x: -nx, z: -nz }, road: S.st.road }; STOPS.fire = S.st;
 }
 // a Victorian board school: brick hall with a bell turret at the back, railings, a gate and a marked-out playground in front
 function buildSchool(b) {
@@ -2227,7 +2259,27 @@ function dijkstraTo(t) {
     details.push(cyl(0.42, 0.6, 5.6, 10, cx, top - 2.8, cz, '#9a4f3c'), cyl(0.52, 0.5, 0.3, 10, cx, top, cz, '#5b3a2f'), cyl(0.6, 0.6, 0.16, 10, cx, top - 1.1, cz, '#d8c9ad'));
     { const [kx, , kz] = w.P(w.W * 0.22, -w.D * 0.7, 0), ky = 0.18 + w.top + 1.5; details.push(cyl(0.75, 0.75, 1.1, 14, kx, ky, kz, '#c47a4a'), colorize(new THREE.SphereGeometry(0.76, 14, 6, 0, 7, 0, Math.PI / 2).translate(kx, ky + 0.55, kz), '#d88f5c'), cyl(0.09, 0.09, 1.1, 8, kx, ky + 1.6, kz, '#c47a4a')); }
   }
+  if (SHOPS.fire) obstacles.push({ cx: SHOPS.fire.x, cz: SHOPS.fire.z, r: 4 });
   if (SHOPS.school) obstacles.push({ cx: SHOPS.school.x, cz: SHOPS.school.z, r: 3 });
+  const po = pickFront(t => toSquare(t) + (facing(t) > 0.4 ? 0 : 40) + hidden(t) + (townFronts.some(q => [7, 10, 13].some(k => Math.hypot(q.x - t.x - t.ox * k, q.z - t.z - t.oz * k) < 4)) ? 12 : 0));
+  if (po) { SHOPS.post = dress(po, 'Post Office', '#b3202a', null, '#7d1620'); STOPS.post = po; const [px, , pz] = po.P(-po.W * 0.44, 0.75, 0); details.push(cyl(0.24, 0.24, 1.15, 14, px, 0.76, pz, '#c3202c'), cyl(0.28, 0.28, 0.1, 14, px, 1.38, pz, '#c3202c'), cyl(0.27, 0.27, 0.14, 14, px, 0.25, pz, '#23262a'), box(0.24, 0.05, 0.05, px + po.ox * 0.23, 1.12, pz + po.oz * 0.23, '#23262a', po.ry)); }
+  STOPS.station = nearStop(PCX - 5, RAIL_Z0); STOPS.station.door = { x: PCX - 5, z: RAIL_Z0 + 0.2 };
+  // the allotments: fenced plots with sheds, greenhouses, compost bins and water butts, and grass paths between
+  { const A = ALLOT, ar = mulberry32(333), ap = a => a[Math.floor(ar() * a.length)], W = (A.x1 - A.x0) / A.cols, D = (A.z1 - A.z0) / A.rows; A.plots = [];
+    details.push(box(A.x1 - A.x0, 0.12, A.z1 - A.z0, A.x, -0.2, A.z, '#9dba7c'));
+    for (const [w, d, x, z] of [[A.x1 - A.x0, 0.06, A.x, A.z1], [A.x1 - A.x0, 0.06, A.x, A.z0], [0.06, A.z1 - A.z0, A.x0, A.z], [0.06, A.z1 - A.z0, A.x1, A.z]]) for (const y of [0.12, 0.5]) details.push(box(w, 0.06, d, x, y, z, '#8a7a64'));
+    for (let i = 0; i <= 22; i++) for (const z of [A.z0, A.z1]) details.push(box(0.1, 0.9, 0.1, A.x0 + i * 2, 0.2, z, '#7c6c57')); for (let i = 1; i < 15; i++) for (const x of [A.x0, A.x1]) details.push(box(0.1, 0.9, 0.1, x, 0.2, A.z0 + i * 2, '#7c6c57'));
+    for (let j = 0; j < A.rows; j++) for (let i = 0; i < A.cols; i++) {
+      const cx = A.x0 + (i + 0.5) * W, cz = A.z0 + (j + 0.5) * D, col = ap(['#7f9f8a', '#8d6a48', '#6f8fae', '#a3805a', '#b5655a', '#c9b26a', '#5f7a5a']); A.plots.push({ cx, cz });
+      details.push(box(1.7, 1.35, 1.4, cx + W / 2 - 1.5, 0.52, cz - D / 2 + 1.35, col), box(0.55, 1.0, 0.05, cx + W / 2 - 1.5, 0.36, cz - D / 2 + 2.07, shade(col, -0.16)), box(0.4, 0.35, 0.04, cx + W / 2 - 1.0, 0.75, cz - D / 2 + 2.07, '#cfe0ea')); roofs.push(prism(1.95, 1.7, 0.5, cx + W / 2 - 1.5, 1.2, cz - D / 2 + 1.35, ap(['#5f625f', '#6b4a3a', '#4f5a52'])));
+      details.push(cyl(0.3, 0.3, 0.7, 10, cx + W / 2 - 2.75, 0.2, cz - D / 2 + 0.9, '#2f5a4a'), box(0.8, 0.55, 0.8, cx + W / 2 - 1.0, 0.12, cz + D / 2 - 1.1, '#7a5f43'), box(0.65, 0.1, 0.65, cx + W / 2 - 1.0, 0.42, cz + D / 2 - 1.1, '#5b4636'));
+      for (let b = 0; b < 3; b++) details.push(box(1.3, 0.16, D - 2.6, cx - W / 2 + 1.35 + b * 1.6, -0.1, cz + 0.1, '#6b5039'));
+      if (ar() < 0.33) { const gx = cx + W / 2 - 1.4, gz = cz + 0.7; for (const [w, d, ox, oz] of [[1.8, 0.06, 0, -1.1], [1.8, 0.06, 0, 1.1], [0.06, 2.2, -0.9, 0], [0.06, 2.2, 0.9, 0]]) details.push(box(w, 0.07, d, gx + ox, 1.15, gz + oz, '#f4f1ea')); for (const ox of [-0.9, 0.9]) for (const oz of [-1.1, 1.1]) details.push(box(0.07, 1.3, 0.07, gx + ox, 0.5, gz + oz, '#f4f1ea')); (A.glass = A.glass || []).push([gx, gz]); }
+      else if (ar() < 0.5) details.push(box(1.2, 0.08, 0.4, cx + W / 2 - 1.4, 0.3, cz + 0.6, '#9a7550'), box(0.08, 0.35, 0.36, cx + W / 2 - 1.9, 0.1, cz + 0.6, '#6b4a32'), box(0.08, 0.35, 0.36, cx + W / 2 - 0.9, 0.1, cz + 0.6, '#6b4a32'));
+    }
+    const p = A.plots[6], sx = p.cx - W / 2 + 2.15, sz = p.cz + 2.2; details.push(box(0.09, 1.5, 0.09, sx, 0.6, sz, '#7c6c57'), box(1.2, 0.09, 0.09, sx, 1.0, sz, '#7c6c57'), box(0.5, 0.6, 0.22, sx, 0.9, sz, '#8a4a5a'), colorize(new THREE.IcosahedronGeometry(0.2, 1).translate(sx, 1.42, sz), '#e6d2a0'), cyl(0.32, 0.32, 0.04, 10, sx, 1.55, sz, '#5b4636'), cyl(0.16, 0.2, 0.2, 10, sx, 1.66, sz, '#5b4636'));   // a scarecrow
+    trees.push({ x: A.x0 - 1.8, z: A.z1 + 1, y: -0.2, s: 1.1, ry: 1 }, { x: A.x1 + 1.6, z: A.z0 + 9, y: -0.2, s: 0.9, ry: 2 });
+  }
   // where vehicles stop: behind The Local for the dray, and the way out of town for the farm van
   const pub = VENUES.find(v => v.name === 'The Local'); let pb = null;
   for (const q of carSegs) for (const [A, B, a, b] of [[q.A, q.B, q.a, q.b], [q.B, q.A, q.b, q.a]]) {
@@ -2873,6 +2925,7 @@ const CAR_TYPES = {
   ambulance: { len: 2.3, w: 1.0, h: 1.0, cab: [0.36, 0.34, 0.86, 0.98], color: '#f2d33a' },
   fire: { len: 3.3, w: 1.08, h: 0.95, cab: [0.7, 0.4, 0.78, 1.0], color: '#c8221c' },
   bin: { len: 3.0, w: 1.06, h: 1.1, cab: [0.55, 0.3, 0.8, 1.0], color: '#2f6b4f' },
+  mail: { len: 2.2, w: 0.98, h: 0.88, cab: [0.36, 0.34, 0.86, 0.98], color: '#c3202c' },
   dray: { len: 3.7, w: 1.05, h: 0.5, cab: [0.5, 0.4, 0, 1], color: '#5b2d24' },
   flour: { len: 3.0, w: 1.08, h: 0.52, cab: [0.72, 0.52, 0.66, 0.98], color: '#2f6f9f' },
   milk: { len: 2.25, w: 0.96, h: 0.44, cab: [0.68, 0.52, 0.62, 0.96], color: '#f7f4ec' },
@@ -2963,6 +3016,7 @@ const SVC_NAME = { police: () => 'Police · Unit ' + (10 + Math.floor(R() * 80))
 function asType(c, type, color) { const T = CAR_TYPES[type]; Object.assign(c, { type, len: T.len, w: T.w, h: T.h, cab: T.cab, color: color || T.color || pick(CAR_COLORS, R) }); }
 function restoreCar(c) { if (c.orig) { asType(c, c.orig.type, c.orig.color); c.vmax = c.orig.vmax; c.plate = c.orig.plate; } c.svc = null; c.siren = false; c.dropT = 0; }
 function sendService(type, anywhere) {
+  if (type === 'fire' && SHOPS.fire) return fireCall();
   const c = cars.find(c => !c.active && !c.svc && !c.flour); if (!c) return null;
   c.orig = c.orig || { type: c.type, color: c.color, vmax: c.vmax, plate: c.plate };
   asType(c, type); c.svc = type; c.siren = type !== 'bin' && type !== 'milk'; c.vmax = c.siren ? 5.4 : type === 'milk' ? 1.85 : 2.4; c.plate = SVC_NAME[type]();
@@ -3004,7 +3058,7 @@ function updateCars(dt) {
   if (active < target && R() < dt * 3) { const c = cars.find(c => !c.active && !c.flour); if (c) spawnCar(c, true); }
   if (active > target && R() < dt * 0.6) { const c = cars.find(c => c.active && !c.flour && !c.leaving && R() < 0.1); if (c) c.leaving = true; }
   carEdges.clear();
-  for (const c of cars) if (c.active && !c.off && !(c.turn && c.turn.toMill)) {
+  for (const c of cars) if (c.active && !c.off && !(c.engine && c.engine.state === 'in') && !(c.turn && c.turn.toMill)) {
     const key = c.turn ? c.b * 1000 + c.next : c.a * 1000 + c.b;
     let a = carEdges.get(key); if (!a) carEdges.set(key, a = []);
     if (c.turn) c._s = HR - (1 - c.turn.t) * c.turn.len; else c._s = c.s;
@@ -3018,6 +3072,7 @@ function updateCars(dt) {
   for (const c of cars) {
     if (!c.active) continue;
     if (c.scale < 1) c.scale = Math.min(1, c.scale + dt * 2.5);
+    if (c.engine && c.engine.state !== 'road') { driveEngine(c, dt); continue; }   // in the fire station, or pulling out or backing in
     if (c.off) { driveDrove(c, dt); continue; }   // a flour lorry on Mill Drove or in the mill yard
     let vt = c.vmax * (WB === 'rain' || WB === 'snow' ? 0.78 : 1);
     vt = Math.min(vt, Math.sqrt(2 * 5 * Math.max(0, c.gap - 0.9)));
@@ -3026,7 +3081,7 @@ function updateCars(dt) {
       if (c.dropT > 0) { c.dropT -= dt; vt = 0; c.status = c.type === 'bin' ? 'Collecting bins' : c.type === 'milk' ? 'Delivering milk' : 'Making a delivery'; if (c.dropT <= 0) c.status = 'Moving'; }
       else if (!c.cleared && c.s > HR + 3 && edgeLen(c.a, c.b) - c.s > 6 && R() < dt / (c.type === 'bin' ? 12 : c.type === 'milk' ? 10 : 70)) c.dropT = c.type === 'milk' ? 3 + R() * 3 : c.type === 'bin' ? 4 + R() * 4 : 5 + R() * 7;
     }
-    if (c.flour && !c.turn) vt = Math.min(vt, c.visit ? visitStop(c, dt) : flourAtBakery(c, dt));
+    if (c.flour && !c.turn) vt = Math.min(vt, c.engine ? engineStop(c, dt) : c.visit ? visitStop(c, dt) : flourAtBakery(c, dt));
     // hold traffic cleanly before the canal lift bridge while barriers are down / leaves are raised
     if (liftBridge && !c.turn && (liftBridge.open || liftBridge.angle > 0.03 || liftBridge.barrier > 0.08)) {
       const A = cnodes[c.a], B = cnodes[c.b];
@@ -3181,16 +3236,50 @@ function flourAtBakery(c, dt) {
 }
 // ---- the farm van (greengrocer, then barley to the brewery) and the brewery dray (barrels to The Local)
 const TRADE = { crates: 0.7, barley: 9, barrels: 8, pub: 5, brewT: 0 }, visits = [];
-if (SHOPS.grocer && SHOPS.brewery) for (const [k, type, name, col, vmax, plan] of [[3, 'van', 'Farm van', '#5f8f4a', 3.2, ['grocer', 'brewery', 'out']], [4, 'dray', 'Brewery dray', null, 2.0, ['pub', 'brewery']]]) {
-  const c = cars[MAX_CARS - k]; asType(c, type, col); Object.assign(c, { flour: true, active: false, plate: name, vmax, goal: plan[0], svc: null, orig: null }); c.visit = { plan, i: 0, wait: type === 'dray' ? 4 : 12, dwell: 0, fade: 0 }; visits.push(c);
+if (SHOPS.grocer && SHOPS.brewery) for (const [k, type, name, col, vmax, plan] of [[3, 'van', 'Farm van', '#5f8f4a', 3.2, ['grocer', 'brewery', 'out']], [4, 'dray', 'Brewery dray', null, 2.0, ['pub', 'brewery']], ...(SHOPS.post ? [[5, 'mail', 'Mail van', null, 3.4, ['station', 'post']]] : [])]) {
+  const c = cars[MAX_CARS - k]; asType(c, type, col); Object.assign(c, { flour: true, active: false, plate: name, vmax, goal: plan[0], svc: null, orig: null }); c.visit = { plan, i: 0, wait: type === 'dray' ? 4 : type === 'mail' ? 20 : 12, dwell: 0, fade: 0, home: { dray: 'brewery', mail: 'post' }[type] }; visits.push(c);
 }
-const DWELL_T = { grocer: 16, brewery: 13, pub: 17, out: 0 }, visitDoing = { 'van grocer': 'Unloading vegetables', 'van brewery': 'Unloading barley', 'dray pub': 'Delivering barrels', 'dray brewery': 'Back at the brewery', 'van out': 'Heading home' };
+// ---- the fire engine: parked in its bay until a call comes, out through the doors, there and back again
+const engine = SHOPS.fire ? cars[MAX_CARS - 6] : null;
+if (engine) {
+  const S = STOPS.fire, F = SHOPS.fire; asType(engine, 'fire'); Object.assign(engine, { flour: true, active: true, scale: 1, leaving: false, svc: null, siren: false, plate: 'Fire engine · Red Watch', vmax: 5.2, a: S.a, b: S.b, s: S.s, next: cnodes[S.b].adj[0], v: 0, goal: 'fire', x: F.bay.x, z: F.bay.z });
+  const p2 = lanePos(S.a, S.b, S.s), d = dirOf(cnodes[S.a], cnodes[S.b]); engine.engine = { state: 'in', t: 0, door: 0, calls: 0, call: null, dwell: 0, T: { p0: F.bay, c1: { x: F.bay.x + F.out.x * 4.6, z: F.bay.z + F.out.z * 4.6 }, c2: { x: p2.x - d.x * 3.4, z: p2.z - d.z * 3.4 }, p2 } };
+}
+function fireCall() {
+  const E = engine && engine.engine; if (!E || E.state !== 'in' || E.call || !houseChimneys.length) return null;
+  for (let k = 0; k < 40; k++) {
+    const cat = R() < 0.3, q = cat ? pick(trees.filter(t => t.z > 4 && t.z < CH - 4 && t.x > 4 && t.x < CW - 4), R) : pick(houseChimneys, R), D = Math.hypot(q.x - SHOPS.fire.x, q.z - SHOPS.fire.z); if (D < 26 || D > 105) continue;
+    const st = nearStop(q.x, q.z); if (!st || st.D > (cat ? 7 : 9)) continue; STOPS.blaze = st; delete flourMaps.blaze;
+    if (!flourMap('blaze').has(STOPS.fire.a * 1000 + STOPS.fire.b)) continue;
+    E.call = { x: q.x, y: cat ? 1.9 * (q.s || 1) : q.y, z: q.z, cat, text: cat ? `Cat up a tree, ${st.road}` : `Chimney fire, ${st.road}`, heat: cat ? 0 : 1 }; E.calls++; pushAlert('🚒', E.call.text); return engine;
+  } return null;
+}
+function driveEngine(c, dt) {
+  const E = c.engine, F = SHOPS.fire, S = STOPS.fire, spd = 1.9;
+  if (E.state === 'in') {
+    c.x = F.bay.x; c.z = F.bay.z; c.y = 0.21; c.rot = Math.atan2(-F.out.z, F.out.x); c.v = 0; c.siren = !!E.call; c.status = E.call ? 'Crew turning out' : 'Standing by';
+    if (E.call && E.door > 0.95 && !edgeList(S.a, S.b).some(o => Math.abs(o._s - S.s) < 6)) { E.state = 'out'; E.t = 0; c.goal = 'blaze'; }
+    return;
+  }
+  const out = E.state === 'out'; E.t = clamp(E.t + (out ? 1 : -1) * dt / (out ? 3.0 : 5.5), 0, 1); const u = smooth(E.t), q = bez3(E.T, u); c.x = q.x; c.z = q.z; c.y = 0.21 * (1 - smooth(clamp((u - 0.3) * 3, 0, 1))); c.a = S.a; c.b = S.b; c.s = S.s; c.v = 0; c.dist += (out ? 1 : -1) * dt * spd; c.status = out ? 'Pulling out' : 'Backing in';
+  if (Math.hypot(q.tx, q.tz) > 1e-3) c.rot = Math.atan2(-q.tz, q.tx);
+  if (out && E.t >= 1) { E.state = 'road'; c.v = 1.5; c.y = 0; c.cleared = false; c.turn = null; c.hd = c.rot; c.next = flourNext(c.a, c.b, 'blaze'); E.wail = false; } else if (!out && E.t <= 0) { E.state = 'in'; E.call = null; c.goal = 'fire'; }
+}
+function engineStop(c, dt) {
+  const E = c.engine, S = STOPS[c.goal]; if (c.siren && !E.wail && window.playSfx) { const d = Math.hypot(c.x - controls.target.x, c.z - controls.target.z); if (d < 55) { E.wail = true; playSfx('siren', 0.45 * (1 - d / 55)); } }
+  if (c.a !== S.a || c.b !== S.b) return Infinity; const to = S.s - c.s; if (to < -0.6) return Infinity; if (to > 0.15) return Math.sqrt(2 * 4.5 * to);
+  if (c.goal === 'fire') { E.state = 'back'; E.t = 1; return 0; }
+  E.dwell += dt; c.dropT = 0.2; c.status = E.call.cat ? 'Rescuing the cat' : E.call.heat > 0.05 ? 'Putting out the fire' : 'Damping down'; E.call.heat = Math.max(0, E.call.heat - dt / 17);
+  if (E.dwell > 24) { E.dwell = 0; c.dropT = 0; c.siren = false; c.goal = 'fire'; c.next = flourNext(c.a, c.b, 'fire'); pushAlert('🚒', E.call.cat ? 'The cat is down safely' : 'The fire is out'); }
+  return 0;
+}
+const DWELL_T = { grocer: 16, brewery: 13, pub: 17, out: 0, station: 18, post: 0 }, visitDoing = { 'van grocer': 'Unloading vegetables', 'van brewery': 'Unloading barley', 'dray pub': 'Delivering barrels', 'dray brewery': 'Back at the brewery', 'van out': 'Heading home', 'mail station': 'Collecting mailbags off the train', 'mail post': 'Back at the Post Office' };
 function visitStop(c, dt) {
-  const V = c.visit, S = STOPS[c.goal]; if (V.fade > 0) { V.fade += dt; c.scale = Math.max(0.01, 1 - V.fade * 1.6); if (V.fade > 0.65) { c.active = false; V.fade = 0; V.wait = c.type === 'dray' ? 45 + R() * 50 : 60 + R() * 70; V.i = 0; c.goal = V.plan[0]; } return 0; }
-  if (V.load > 0) { V.load -= dt; c.status = 'Loading barrels'; c.dropT = 0; return 0; }
+  const V = c.visit, S = STOPS[c.goal]; if (V.fade > 0) { V.fade += dt; c.scale = Math.max(0.01, 1 - V.fade * 1.6); if (V.fade > 0.65) { c.active = false; V.fade = 0; V.wait = c.type === 'dray' ? 45 + R() * 50 : c.type === 'mail' ? 80 + R() * 110 : 60 + R() * 70; V.i = 0; c.goal = V.plan[0]; } return 0; }
+  if (V.load > 0) { V.load -= dt; c.status = c.type === 'mail' ? 'Loading parcels' : 'Loading barrels'; c.dropT = 0; return 0; }
   if (c.a !== S.a || c.b !== S.b) return Infinity; const to = S.s - c.s; if (to < -0.6) return Infinity; if (to > 0.15) return Math.sqrt(2 * 4 * to);
   c.status = visitDoing[c.type + ' ' + c.goal]; V.dwell += dt;
-  if (V.dwell >= DWELL_T[c.goal] || (c.type === 'dray' && c.goal === 'brewery')) {
+  if (V.dwell >= DWELL_T[c.goal] || c.goal === V.home) {
     V.dwell = 0; if (c.goal === 'grocer') TRADE.crates = 1; if (c.goal === 'brewery' && c.type === 'van') TRADE.barley = Math.min(24, TRADE.barley + 10); if (c.goal === 'pub') TRADE.pub += 4;
     V.i++; if (V.i >= V.plan.length) V.fade = 0.01; else { c.goal = V.plan[V.i]; c.next = flourNext(c.a, c.b, c.goal); c.status = 'Moving'; }
   }
@@ -3201,8 +3290,8 @@ function updateVisits(dt) {
     const V = c.visit; if (c.active || (V.wait -= dt) > 0) continue; V.wait = 1.5;
     if (c.type === 'van') { if (nowHour < 6.5 || nowHour >= 17.5 || !spawnCar(c, true)) continue; c.goal = V.plan[0]; c.next = flourNext(c.a, c.b, c.goal); }
     else {   // the dray comes out of the brewery yard, if the street outside is clear
-      const S = STOPS.brewery; if (nowHour < 8 || nowHour >= 18 || TRADE.barrels < 4 || TRADE.pub > 14 || edgeList(S.a, S.b).some(o => Math.abs(o._s - S.s) < 6.5)) continue;
-      TRADE.barrels -= 4; Object.assign(c, { active: true, a: S.a, b: S.b, s: S.s, v: 0, cleared: false, turn: null, lock: null, leaving: false, scale: 0.01, snapRot: true, goal: 'pub' }); V.i = 0; V.load = 11; c.next = flourNext(c.a, c.b, 'pub');
+      const S = STOPS[V.home]; if ((c.type === 'mail' ? nowHour < 5.5 || nowHour >= 18.5 : nowHour < 8 || nowHour >= 18 || TRADE.barrels < 4 || TRADE.pub > 14) || edgeList(S.a, S.b).some(o => Math.abs(o._s - S.s) < 6.5)) continue;
+      if (c.type === 'dray') TRADE.barrels -= 4; Object.assign(c, { active: true, a: S.a, b: S.b, s: S.s, v: 0, cleared: false, turn: null, lock: null, leaving: false, scale: 0.01, snapRot: true, goal: V.plan[0] }); V.i = 0; V.load = c.type === 'mail' ? 8 : 11; c.next = flourNext(c.a, c.b, c.goal);
     }
   }
 }
@@ -3917,6 +4006,8 @@ function updateCityAdditions(dt) {
   // 6. morning postman walking door-to-door along residential sidewalks (7:30–11:30 am)
   const postOn = (window.lifeTest && window.lifeTest.postman != null) ? !!window.lifeTest.postman : (!isWeekend && nowHour >= 7.5 && nowHour < 11.5);
   postman.g.visible = postOn && homes.length > 1;
+  if (postOn && !postman.out && SHOPS.post) { const q = SHOPS.post.door; let bn = 0, bd = Infinity; pnodes.forEach((n, i) => { const D = Math.hypot(n.x - q.x, n.z - q.z); if (D < bd) { bd = D; bn = i; } }); Object.assign(postman, { node: bn, x: pnodes[bn].x, z: pnodes[bn].z, path: null, pauseT: 2.5 }); }   // the round starts at the Post Office
+  postman.out = postOn;
   if (postman.g.visible) {
     if (postman.pauseT > 0) {
       postman.pauseT -= dt;
@@ -4295,7 +4386,7 @@ function heartGeo(s) {
   return new THREE.ExtrudeGeometry(sh, { depth: s * 0.35, bevelEnabled: false }).translate(0, 0, -s * 0.17);
 }
 function updateDecor(dt) {
-  const want = (window.decoPref || 'auto') === 'auto' ? holidayFor(nowD) : window.decoPref === 'off' ? null : window.decoPref;
+  const want = window.eventDeco ? window.eventDeco : (window.decoPref || 'auto') === 'auto' ? holidayFor(nowD) : window.decoPref === 'off' ? null : window.decoPref;
   if (want !== decoKey) buildDecor(want);
   if (!decoFx || !decoKey) return;
   const n = nightF;
@@ -4743,11 +4834,11 @@ function updateEnvironment(dt) {
   const WXc = WX[weather.mode] || WX.clear, wxDim = WB === 'rain' ? (WXc.dark ? 0.24 : WXc.rain < 0.4 ? 0.5 : 0.35) : WB === 'fog' ? 0.45 : WB === 'snow' ? 0.55 : WB === 'cloudy' ? 0.42 : 1;
   _c1.copy(PAL.sunDay).lerp(PAL.sunGold, gold * 0.8); sun.color.copy(_c1).lerp(PAL.moon, n);
   const sunBoost = fx.polish ? 1.12 : 1.0;
-  sun.intensity = lerp(3.0 * sunBoost * wxDim * (0.66 + 0.34 * Math.min(1, Math.max(0, elDeg) / 25)), fx.polish ? 0.92 : 0.65, n);
+  sun.intensity = lerp(3.0 * lerp(1, 0.86, clamp((elDeg - 20) / 35, 0, 1)) * sunBoost * wxDim * (0.66 + 0.34 * Math.min(1, Math.max(0, elDeg) / 25)), fx.polish ? 0.92 : 0.65, n);
   hemi.color.copy(PAL.daySky).lerp(PAL.nightSky, n); hemi.groundColor.copy(PAL.dayGnd).lerp(PAL.nightGnd, n);
   if (fx.polish && n < 0.35) { hemi.color.multiplyScalar(0.97); hemi.groundColor.multiplyScalar(0.88); }
   // stronger key-to-fill ratio by day, rich moonlit slate-blue architecture by night (no crushed black roofs)
-  const dayHemi = (fx.polish ? 1.28 : 1.05) + (1 - wxDim) * 0.4;
+  const dayHemi = (fx.polish ? lerp(1.28, 0.74, clamp((elDeg - 18) / 34, 0, 1)) : 1.05) + (1 - wxDim) * 0.4;
   const nightHemi = fx.polish ? 0.74 : 0.62;
   hemi.intensity = lerp(dayHemi, nightHemi, n) + flash * 2.2;
   plazaNightGlow.intensity = fx.polish ? n * 26 : n * 10;
@@ -5099,13 +5190,15 @@ function setCell(F, row, seg, st) {
   const x = F.long ? F.x0 + 1 + along : F.x0 + 1 + across, z = F.long ? F.z0 + 1 + across : F.z0 + 1 + along;
   putBox(cropIM, k, x, -0.14, z, F.long ? F.cell + 0.02 : w, h, F.long ? w : F.cell + 0.02, farmR(row, F.i + 3) < 0.5 ? S[0] : S[1]);
 }
+let eventField = null;   // [field, stage] while a fête or ploughing match has it
 const farmMachines = [], bales = [], farmhands = [], livestock = [];
 function refreshFarm() {
   farmMonth = seasonMonth(nowD); cropN = 0; bales.length = 0; let hg = 0;
   const hedge = farmMonth >= 10 || farmMonth <= 1 ? '#6b7349' : farmMonth >= 8 ? '#7d8147' : '#5d8245', busy = [];
   for (const F of FARM.fields) {
     const [from, rest] = CROPS[F.crop][1].split(' ')[farmMonth].split('>'), [to, job] = rest ? rest.split(':') : [from, null];
-    F.from = from; F.to = to; F.job = job; F.machine = null; F.w = F.x1 - F.x0 - 2; F.d = F.z1 - F.z0 - 2; F.long = F.w >= F.d; F.len = F.long ? F.w : F.d; F.wide = F.long ? F.d : F.w;
+    if (eventField && eventField[0] === F) { F.from = F.to = eventField[1]; F.job = null; } else { F.from = from; F.to = to; F.job = job; }
+    F.machine = null; F.w = F.x1 - F.x0 - 2; F.d = F.z1 - F.z0 - 2; F.long = F.w >= F.d; F.len = F.long ? F.w : F.d; F.wide = F.long ? F.d : F.w;
   }
   // one machine to each different job first, then a second pair of hands on the nearest fields
   for (const F of FARM.fields) if (F.job && busy.length < 4 && !busy.some(q => q.job === F.job && q.crop === F.crop)) busy.push(F);
@@ -5118,7 +5211,7 @@ function refreshFarm() {
     const X = (F.x0 + F.x1) / 2, Z = (F.z0 + F.z1) / 2, W = F.x1 - F.x0, D = F.z1 - F.z0, gz = Math.abs(Z - PCZ) > 90 ? (Z > PCZ ? F.z0 : F.z1) : null;
     for (const z of [F.z0, F.z1]) if (z === gz) for (const o of [-1, 1]) putBox(hedgeIM, hg++, X + o * (W / 4 + 1.1), -0.25, z, W / 2 - 2.2, 0.85, 0.6, hedge); else putBox(hedgeIM, hg++, X, -0.25, z, W + 0.6, 0.85, 0.6, hedge);
     for (const x of [F.x0, F.x1]) putBox(hedgeIM, hg++, x, -0.25, Z, D + 0.6, 0.85, 0.6, hedge, Math.PI / 2);
-    if (F.from === 'stubble' || F.from === 'mown') for (let k = 0; k < 9; k++) bales.push([F.x0 + 4 + farmR(k, F.i) * (W - 8), F.z0 + 4 + farmR(k + 9, F.i) * (D - 8), farmR(k, 5) * 3]);
+    if ((F.from === 'stubble' || F.from === 'mown') && !(eventField && eventField[0] === F)) for (let k = 0; k < 9; k++) bales.push([F.x0 + 4 + farmR(k, F.i) * (W - 8), F.z0 + 4 + farmR(k + 9, F.i) * (D - 8), farmR(k, 5) * 3]);
   }
   for (let i = cropN; i < NCROP; i++) cropIM.setMatrixAt(i, HIDE); for (; hg < NF * 6; hg++) hedgeIM.setMatrixAt(hg, HIDE); cropIM.count = Math.max(1, cropN);
   for (const m of [cropIM, soilIM, hedgeIM]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
@@ -5391,8 +5484,144 @@ function updateSchool(dt) {
   }
   for (const m of [kidBody, kidHead, kidHair, kidBag]) m.instanceMatrix.needsUpdate = true;
 }
+// ---- allotments: beds that follow the gardening year. One mark per month: . bare, 1 to 3 growing, f in fruit or flower
+const VEG = {
+  leeks: ['332...112233', 0.5, '#7fa58a'], sprouts: ['331..1122333', 0.7, '#6a9a62', '#8fbf6a'], beans: ['....123f3...', 1.5, '#5f9a45', '#d9583f'], lettuces: ['...12f2f2...', 0.24, '#9ccc5a'], onions: ['..11223f....', 0.36, '#8db36a', '#c98a4a'], pumpkins: ['....1223ff..', 0.36, '#6f9a4a', '#ee8a2c'],
+  strawberries: ['111123f22211', 0.22, '#5f9a4a', '#dc2f3c'], dahlias: ['....1123ff1.', 0.8, '#5a8a4a', '#d0568f'], daffodils: ['.1ff1.......', 0.32, '#8fbf5a', '#f2d23a'], potatoes: ['...1233f....', 0.46, '#6d9259', '#f0f0e6'], rhubarb: ['.123f3222...', 0.52, '#7fae4a', '#c8506a'], sunflowers: ['....123ff...', 1.7, '#6a9a48', '#f2c230'],
+}, VEGK = Object.keys(VEG), allotIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 0).translate(0, 0.42, 0), clay({ color: '#ffffff' }), 1100); allotIM.frustumCulled = false; allotIM.castShadow = allotIM.receiveShadow = true; scene.add(allotIM);
+let allotMonth = -1; const diggers = [];
+{ const g = []; for (const [x, z] of ALLOT.glass || []) g.push(new THREE.BoxGeometry(1.76, 1.25, 2.16).translate(x, 0.5, z)); if (g.length) { const m = new THREE.Mesh(mergeGeometries(g), M.glass); scene.add(m); }
+  for (let i = 0; i < 9; i++) { const coat = ['#6b7a3f', '#8a4a5a', '#4d6a86', '#c98a3c', '#5a6b5a'][i % 5], hat = i % 3 === 2 ? '#5a5245' : '#e0c98a', h = { g: new THREE.Group(), i, t: R() * 8, bend: 0, plot: (i * 7 + 2) % 15, bed: i % 3, u: 0.3 + (i % 4) * 0.15 }; farmMesh([cyl(0.17, 0.23, 0.6, 8, 0, 0.42, 0, coat), cyl(0.2, 0.2, 0.16, 8, 0, 0.1, 0, '#3f5a46'), colorize(new THREE.IcosahedronGeometry(0.16, 1).translate(0, 0.86, 0), SKIN[(i * 2) % SKIN.length]), cyl(0.28, 0.28, 0.03, 10, 0, 0.96, 0, hat), cyl(0.13, 0.15, 0.12, 8, 0, 1.02, 0, hat), ...(i % 2 ? [box(0.035, 1.1, 0.035, 0.28, 0.5, 0.05, '#8a6a46'), box(0.05, 0.24, 0.18, 0.28, 0.02, 0.05, '#8d9399')] : [cyl(0.14, 0.11, 0.22, 9, 0.34, 0.12, 0.1, '#6f8f9f')])], h.g); scene.add(h.g); diggers.push(h); } }
+function plantAllotments() {
+  allotMonth = seasonMonth(nowD); let k = 0; const now = new Set(), W = (ALLOT.x1 - ALLOT.x0) / ALLOT.cols, D = (ALLOT.z1 - ALLOT.z0) / ALLOT.rows;
+  ALLOT.plots.forEach((p, pi) => { for (let b = 0; b < 3; b++) for (let half = 0; half < 2; half++) {
+    const kind = VEGK[Math.floor(farmR(pi * 3 + b, half + 11) * VEGK.length)], [marks, h, col, fruit] = VEG[kind], m = marks[allotMonth]; if (m === '.') continue; if (m === 'f' || m === '3') now.add(kind);
+    const grow = m === '1' ? 0.4 : m === '2' ? 0.72 : 1, tall = h > 1, nz = tall ? 3 : 4; for (let a = 0; a < 2; a++) for (let c = 0; c < nz; c++) { const x = p.cx - W / 2 + 1.35 + b * 1.6 + (a - 0.5) * 0.62, z = p.cz + 0.1 + (half ? 0.25 : -(D - 2.6) / 2 + 0.25) + (c + 0.5) * ((D - 2.6) / 2 - 0.5) / nz, w = (tall ? 0.42 : 0.56) * (0.55 + grow * 0.5), hh = Math.max(0.12, h * grow) * (0.85 + farmR(k, 4) * 0.3);
+      _q.setFromAxisAngle(_Y, k); _v.set(x, -0.04, z); _s.set(w, hh, w); allotIM.setMatrixAt(k, _m4.compose(_v, _q, _s)); allotIM.setColorAt(k++, _col.set(col).offsetHSL(0, 0, (farmR(k, 6) - 0.5) * 0.07));
+      if (m === 'f' && fruit && k < 1090) { const low = kind === 'pumpkins' || kind === 'onions' || kind === 'strawberries', fs = kind === 'pumpkins' ? 0.5 : tall ? 0.34 : 0.24; _v.set(x + 0.14, low ? 0.02 : hh * 0.72, z + 0.12); _s.set(fs, fs * 0.8, fs); allotIM.setMatrixAt(k, _m4.compose(_v, _q, _s)); allotIM.setColorAt(k++, _col.set(fruit)); } } } });
+  ALLOT.now = [...now]; allotIM.count = Math.max(1, k); if (!k) { allotIM.setMatrixAt(0, HIDE); allotIM.setColorAt(0, _col.set('#ffffff')); } allotIM.instanceMatrix.needsUpdate = allotIM.instanceColor.needsUpdate = true;
+}
+let bonfireT = 0;
+function updateAllotments(dt) {
+  if (allotMonth !== seasonMonth(nowD)) plantAllotments(); const day = nowHour >= 9 && nowHour < (allotMonth >= 3 && allotMonth <= 8 ? 19 : 16) && !farmWet(), n = !day ? 0 : isWeekend ? 9 : 5; ALLOT.busy = n; const W = (ALLOT.x1 - ALLOT.x0) / ALLOT.cols;
+  for (const h of diggers) { h.g.visible = h.i < n; if (!h.g.visible) continue; h.t += dt; const cyc = h.t % 11, move = cyc > 9.4, p = ALLOT.plots[h.plot]; if (move) { h.u += dt * 0.09 * (h.i % 2 ? 1 : -1); if (h.u > 0.9 || h.u < 0.1) { h.u = clamp(h.u, 0.12, 0.88); h.bed = (h.bed + 1) % 3; if (h.bed === 0 && R() < 0.4) h.plot = (h.plot + 4) % 15; } } h.bend += ((move ? 0 : 0.55 + Math.sin(h.t * (h.i % 2 ? 3.2 : 1.6)) * 0.22) - h.bend) * Math.min(1, dt * 5); h.g.position.set(p.cx - W / 2 + 2.15 + h.bed * 1.6, -0.13, p.cz - 3 + h.u * 6); h.g.rotation.set(0, Math.PI, -h.bend, 'YXZ'); }
+  if (day && (allotMonth === 9 || allotMonth === 10 || allotMonth === 2) && (bonfireT -= dt) < 0) { bonfireT = 1.1; const p = ALLOT.plots[12]; emitPuff(p.cx + 2.6, 0.5, p.cz + 1, 0.55); }
+}
+ALLOT.card = () => ({ ic: '🥬', sub: '15 plots by the railway', status: ALLOT.busy ? `${ALLOT.busy} gardeners at work` : farmWet() ? 'Everyone is in the shed' : 'Quiet', rows: { 'Ready now': (ALLOT.now || []).slice(0, 5).join(', ') || 'Nothing yet', 'Busiest': 'Weekends', 'Watch for': 'The scarecrow' } });
+SHOPS.allot = ALLOT;
+// ---- fire station doors, crew and hoses
+const fireDoors = [], crew = [], jetIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.09, 0), new THREE.MeshBasicMaterial({ color: '#d8efff', transparent: true, opacity: 0.85 }), 26); jetIM.frustumCulled = false; scene.add(jetIM); for (let i = 0; i < 26; i++) jetIM.setMatrixAt(i, HIDE);
+if (engine) {
+  const F = SHOPS.fire; for (const u of [-3.1, 0.1]) { const g = new THREE.Group(), p = F.at(u, 2.5); g.position.set(p.x, 1.5, p.z); g.rotation.y = F.ry; farmMesh([box(2.8, 2.6, 0.08, 0, 0, 0, '#c3202c'), ...[-0.9, 0, 0.9].map(q => box(0.62, 0.5, 0.1, q, 0.55, 0, '#dcecf5')), box(2.8, 0.05, 0.1, 0, -0.2, 0, '#8f1720'), box(2.8, 0.05, 0.1, 0, -0.8, 0, '#8f1720')], g); scene.add(g); fireDoors.push(g); }
+  for (let i = 0; i < 3; i++) { const g = porter('#23304a'); g.sack.visible = false; const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 5, 0, 7, 0, 1.5), clay({ color: '#f2c230' })); helmet.position.y = 0.9; g.add(helmet); const band = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.24, 0.08, 10), clay({ color: '#e8e04a' })); band.position.y = 0.3; g.add(band); crew.push(g); }
+  const lab = textSprite('Fire Station', { h: 1.1, accent: '#c3202c' }); lab.position.set(F.x, 9.2, F.z); scene.add(lab); const hb = new THREE.Mesh(new THREE.BoxGeometry(9, 7, 9), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(F.x, 3.5, F.z); hb.rotation.y = F.ry; hb.userData = { kind: 'place', ref: F }; scene.add(hb); pickables.push(hb);
+  F.card = () => { const E = engine.engine; return { ic: '🚒', sub: `Red Watch · ${F.road}`, status: E.call ? E.call.text : 'Standing by', rows: { 'Engine': E.state === 'in' ? (E.call ? 'Turning out' : 'In its bay') : engine.goal === 'blaze' ? engine.status : 'On the way home', 'Calls so far': E.calls, 'Last job': E.last || 'None yet today' } }; };
+}
+let smokeT = 0;
+function updateFireStation(dt) {
+  if (!engine) return; const E = engine.engine, F = SHOPS.fire, airing = E.state === 'in' && nowHour >= 9 && nowHour < 17 && !farmWet(), open = E.call && E.state === 'in' || E.state === 'out' || E.state === 'back' || (E.state === 'road' && (engine.goal === 'fire' || E.dwell === 0 && engine.goal === 'blaze' && E.door > 0.5 && Math.hypot(engine.x - F.x, engine.z - F.z) < 14)) || airing; E.door += clamp((open ? 1 : 0) - E.door, -dt * 0.5, dt * 0.9);
+  fireDoors[0].position.y = 1.5 + E.door * 2.25; fireDoors[0].scale.y = 1 - E.door * 0.72; fireDoors[0].position.y = 1.5 + E.door * 1.3;
+  const C = E.call, there = C && E.state === 'road' && engine.goal === 'blaze' && E.dwell > 0; if (C) E.last = C.text;
+  if (C && !C.cat && C.heat > 0.02 && (smokeT -= dt) < 0) { smokeT = 0.28 + (1 - C.heat) * 0.5; emitPuff(C.x + (R() - 0.5) * 0.4, C.y + 0.3, C.z + (R() - 0.5) * 0.4, 0.5 + C.heat * 0.9); }
+  for (let i = 0; i < 26; i++) { if (!there || C.cat || C.heat < 0.03) { jetIM.setMatrixAt(i, HIDE); continue; } const u = ((simT * 0.9 + i / 26) % 1), x0 = engine.x - Math.cos(engine.rot) * 0.9, z0 = engine.z + Math.sin(engine.rot) * 0.9; _q.identity(); _v.set(lerp(x0, C.x, u), lerp(1.5, C.y + 0.2, u) + Math.sin(u * Math.PI) * 2.2, lerp(z0, C.z, u)); _s.setScalar(0.7 + u); jetIM.setMatrixAt(i, _m4.compose(_v, _q, _s)); } jetIM.instanceMatrix.needsUpdate = true;
+  crew.forEach((g, i) => { if (there) { g.visible = true; const dx = C.x - engine.x, dz = C.z - engine.z, L = Math.hypot(dx, dz) || 1, o = 1.2 + i * 0.35 + (C.cat && i === 0 ? Math.min(L - 1.6, E.dwell * 0.4) : 0); g.position.set(engine.x + dx / L * o - dz / L * (i - 1) * 0.8, 0.14, engine.z + dz / L * o + dx / L * (i - 1) * 0.8); g.rotation.y = Math.atan2(dx, dz); } else { g.visible = E.state === 'in' && !E.call && airing && i < 2; const p = F.at(-0.6 + i * 1.3, 1.5 + Math.sin(simT * 0.3 + i) * 0.3); g.position.set(p.x, 0.21, p.z); g.rotation.y = Math.atan2(F.out.x, F.out.z) + Math.sin(simT * 0.5 + i * 2) * 0.6; } g.sack.visible = false; });
+}
+// ---- post office: a queue at the counter, longest in December
+const poQueue = SHOPS.post ? ['#4d6a86', '#9b3434', '#6b7a3f', '#7b4a6f', '#c98a3c', '#35624a'].map((c, i) => { const g = porter(c); g.sack.geometry = new THREE.BoxGeometry(0.34, 0.26, 0.26); g.sack.material = clay({ color: ['#b58a5a', '#c3202c', '#b58a5a', '#2e8b57'][i % 4] }); g.sack.position.set(0, 0.45, 0.3); g.children.forEach(m => { if (m.material.color.getHexString() === 'ffffff') m.material = clay({ color: ['#5a5245', '#8a4a2a', '#2b2824'][i % 3] }); }); return g; }) : [];
+const mailHand = porter('#c3202c');
+if (SHOPS.post) { signForPost(); SHOPS.post.card = () => ({ ic: '📮', sub: `Post Office · ${SHOPS.post.road}`, status: nowHour >= 9 && nowHour < 17.5 && nowD.getDay() ? 'Open until 17:30' : 'Closed · opens 09:00', rows: { 'Queue': poQueue.filter(g => g.visible).length, 'Mail van': (c => c && c.active ? c.goal === 'station' ? (c.visit.dwell > 0 ? 'Meeting the train' : 'Off to the station') : 'Coming back with the post' : 'In the yard')(visits.find(c => c.type === 'mail')), 'Postman': postman.g.visible ? 'Out on his round' : nowHour < 7.5 ? 'Sorting the letters' : 'Finished for the day' } }); }
+function signForPost() { const B = SHOPS.post, tx = canvasTex(512, 64, g => { g.fillStyle = '#b3202a'; g.fillRect(0, 0, 512, 64); g.fillStyle = '#ffe9a8'; g.font = '700 42px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('POST OFFICE', 256, 34); }), sw = Math.min(B.w - 0.7, 4.4), m = new THREE.Mesh(new THREE.PlaneGeometry(sw, sw / 8), new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: '#ffffff', emissiveIntensity: 0.12, roughness: 0.8 })); m.position.set(...B.P(0, 0.15, 2.3)); m.rotation.y = Math.atan2(B.ox, B.oz); scene.add(m); shopSigns.push(m.material); const l = textSprite(B.name, { h: 0.95, accent: '#c3202c' }); l.position.set(...B.P(0, 2.4, 4.4)); scene.add(l); const hb = new THREE.Mesh(new THREE.BoxGeometry(B.w, 4, 1.6), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(...B.P(0, 0.4, 2)); hb.rotation.y = B.ry; hb.userData = { kind: 'place', ref: B }; scene.add(hb); pickables.push(hb); }
+function updatePost(dt) {
+  if (!SHOPS.post) return; const B = SHOPS.post, open = nowHour >= 9 && nowHour < 17.5 && nowD.getDay(), n = !open ? 0 : nowD.getMonth() === 11 && nowD.getDate() < 25 ? 6 : 1 + Math.floor(farmR(Math.floor(simT / 25), 8) * 3);
+  poQueue.forEach((g, i) => { g.visible = i < n; if (!g.visible) return; const [x, , z] = B.P(B.w * 0.3 - 0.35 - i * 0.58, 0.62 + (i % 2) * 0.12, 0); g.position.set(x, 0.18, z); g.rotation.y = Math.atan2(B.ux, B.uz) + Math.sin(simT * 0.4 + i * 1.7) * 0.35; g.sack.visible = i % 3 !== 2; });
+  const v = visits.find(c => c.type === 'mail'); if (!v) return; const S = STOPS.station, st = v.active && v.goal === 'station' && v.visit.dwell > 0.3 && v.visit.dwell < 17, ld = v.active && v.visit.load > 1, side = d => ({ x: v.x + (d.x - v.x) * 0.3, z: v.z + (d.z - v.z) * 0.3 });
+  carry(mailHand, st || ld, st ? S.door : B.door, st ? side(S.door) : side(B.door), 0.15, dt);
+}
+// ---- seasonal events: dancing round the maypole, a summer fête, a ploughing match and carols round the tree
+const EVENTS = {
+  maypole: { name: 'Maypole dancing', ic: '🎀', when: 'Early May, 11:00 to 17:00', x: DECO_SPOTS.sw.x, z: DECO_SPOTS.sw.z, d: 30, az: -0.7, po: 0.95, deco: 'mayday' },
+  fete: { name: 'Summer fête', ic: '🎪', when: 'Summer weekends, 11:00 to 17:30', x: 66, z: 235, d: 58, az: 0.35, po: 0.98, crop: [34, 'grass'] },
+  plough: { name: 'Ploughing match', ic: '🚜', when: 'October weekends, 09:30 to 16:00', x: 163, z: 235, d: 54, az: 0.3, po: 0.95, crop: [136, 'stubble'] },
+  carols: { name: 'Carols round the tree', ic: '🎶', when: '10 to 24 December, from 16:00', x: DECO_SPOTS.nw.x - 3, z: DECO_SPOTS.nw.z + 0.5, d: 27, az: -0.75, po: 1.0, deco: 'christmas' },
+};
+let eventOn = null, eventG = null, eventFx = {}; const NCROWD = 96, crowd = [];
+const crowdIM = [new THREE.InstancedMesh(new THREE.CylinderGeometry(0.13, 0.2, 0.5, 8).translate(0, 0.3, 0), clay({ color: '#ffffff' }), NCROWD), new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.16, 1).translate(0, 0.68, 0), clay({ color: '#ffffff' }), NCROWD), new THREE.InstancedMesh(new THREE.SphereGeometry(0.175, 8, 5, 0, 7, 0, 1.5).translate(0, 0.7, 0), clay({ color: '#ffffff' }), NCROWD)];
+for (const m of crowdIM) { m.frustumCulled = false; m.castShadow = true; scene.add(m); } for (let i = 0; i < NCROWD; i++) { crowdIM[0].setColorAt(i, _col.set(PED_COLORS[(i * 7) % PED_COLORS.length])); crowdIM[1].setColorAt(i, _col.set(SKIN[(i * 5) % SKIN.length])); crowdIM[2].setColorAt(i, _col.set(['#3a2618', '#6b4426', '#c99a4a', '#1f1a17', '#d9bf78', '#8a4a2a'][(i * 3) % 6])); for (const m of crowdIM) m.setMatrixAt(i, HIDE); }
+function eventDue() {
+  const pickd = prefs.event || 'auto'; if (pickd === 'off') return null; if (EVENTS[pickd]) return nowHour >= 8 && nowHour < 22 ? pickd : null; if (farmWet() && WB === 'rain') return null;
+  const m = nowD.getMonth(), d = nowD.getDate(), h = nowHour, sm = seasonMonth(nowD); if (m === 11 && d >= 10 && d <= 24 && monthPick == null && h >= (isWeekend ? 12 : 16) && h < 20.5) return 'carols';
+  if (sm === 4 && (d <= 7 || (isWeekend && d <= 14)) && h >= 11 && h < 17) return 'maypole'; if (sm >= 5 && sm <= 7 && isWeekend && h >= 11 && h < 17.5) return 'fete'; if (sm === 9 && isWeekend && h >= 9.5 && h < 16) return 'plough'; return null;
+}
+const horseTeam = () => { const g = new THREE.Group(), p = [], legs = []; for (const z of [-0.36, 0.36]) { const H = z < 0 ? '#5b3a26' : '#8a5a38'; p.push(box(1.0, 0.52, 0.42, 1.4, 1.02, z, H), box(0.34, 0.62, 0.28, 1.97, 1.35, z, H), box(0.46, 0.24, 0.22, 2.2, 1.62, z, H), box(0.3, 0.62, 0.07, 1.85, 1.42, z, '#2b1c12'), box(0.12, 0.64, 0.46, 1.71, 1.08, z, '#2b2824'), box(1.6, 0.04, 0.04, 0.4, 0.62, z, '#6b4a32')); for (const [x, q] of [[1.77, 0.12], [1.77, -0.12], [1.03, 0.12], [1.03, -0.12]]) { const l = new THREE.Group(); l.position.set(x, 0.8, z + q); farmMesh([box(0.12, 0.62, 0.12, 0, -0.3, 0, H), box(0.17, 0.22, 0.17, 0, -0.66, 0, '#f1ece0')], l); g.add(l); legs.push(l); } }
+  p.push(box(1.5, 0.08, 0.1, -0.9, 0.42, 0, '#3d342f'), box(0.5, 0.42, 0.08, -0.9, 0.22, 0.05, '#aeb4b8'), box(0.7, 0.05, 0.05, -1.7, 0.75, 0.2, '#8a6a46'), box(0.7, 0.05, 0.05, -1.7, 0.75, -0.2, '#8a6a46'), cyl(0.17, 0.23, 0.6, 8, -2.2, 0.42, 0, '#6b7a3f'), colorize(new THREE.IcosahedronGeometry(0.16, 1).translate(-2.2, 0.86, 0), '#e0ac69'), cyl(0.25, 0.25, 0.04, 10, -2.2, 0.97, 0, '#5a5245'), cyl(0.14, 0.16, 0.1, 9, -2.2, 1.02, 0, '#5a5245')); farmMesh(p, g); g.legs = legs; return g; };
+function startEvent(key) {
+  if (eventG) { scene.remove(eventG); eventG.traverse(o => { if (o.geometry) o.geometry.dispose(); }); eventG = null; } crowd.length = 0; eventFx = {}; for (const m of crowdIM) { for (let i = 0; i < NCROWD; i++) m.setMatrixAt(i, HIDE); m.instanceMatrix.needsUpdate = true; }
+  eventOn = key; const E = EVENTS[key], had = eventField; eventField = E && E.crop ? [FARM.fields.find(F => F.x0 === E.crop[0] && F.z0 === 218), E.crop[1]] : null; if (had || eventField) refreshFarm();
+  window.eventDeco = E && EVENTS[prefs.event] && E.deco || null; const btn = document.querySelector('#areas [data-a="event"]'); if (btn) { btn.classList.toggle('hidden', !E); if (E) btn.textContent = `${E.ic} ${E.name}`; } if (!E) return; Object.assign(AREAS.event, { x: E.x, z: E.z, d: E.d, az: E.az, po: E.po });
+  pushAlert(E.ic, `${E.name} is on`); eventG = new THREE.Group(); scene.add(eventG); const P = [], put = (...a) => P.push(...a), man = o => crowd.push({ ph: R() * 6, sz: 1.22, y: -0.14, hd: 0, ...o }), face = (o, x, z) => ({ ...o, hd: Math.atan2(-(z - o.z), x - o.x) });
+  const stripes = (x, z, w, d, y, c, h = 0.9) => { const n = Math.round(w / 0.6); for (let i = 0; i < n; i++) put(prism(d, w / n, 0.001, x, y, z, '#fff')); };
+  const bunting = (x0, z0, x1, z1, y) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 0.55), a = Math.atan2(-(z1 - z0), x1 - x0); put(cyl(0.05, 0.06, y + 0.5, 6, x0, y / 2 - 0.2, z0, '#e8e2d6'), cyl(0.05, 0.06, y + 0.5, 6, x1, y / 2 - 0.2, z1, '#e8e2d6')); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, sag = Math.sin(t * Math.PI) * L * 0.045, g = new THREE.ConeGeometry(0.15, 0.32, 3); g.rotateX(Math.PI); g.scale(1, 1, 0.2); g.rotateY(a); g.translate(lerp(x0, x1, t), y - sag - 0.14, lerp(z0, z1, t)); put(colorize(g, RAINBOW[i % RAINBOW.length])); } };
+  const stall = (x, z, c, goods, ry = 0) => { const g = []; g.push(box(2.6, 0.8, 0.7, 0, 0.3, 0.5, '#e9dcc4')); for (const q of [-1.25, 1.25]) for (const w of [-0.7, 0.8]) g.push(box(0.07, 2.1, 0.07, q, 0.9, w, '#f4f1ea')); for (let i = 0; i < 6; i++) { const b = new THREE.BoxGeometry(0.46, 0.06, 2.0); b.rotateX(0.22); b.translate(-1.15 + i * 0.46, 2.0, 0.1); g.push(colorize(b, i % 2 ? '#f6f1e7' : c)); } for (let i = 0; i < 7; i++) g.push(colorize(new THREE.IcosahedronGeometry(0.13, 0).translate(-1 + i * 0.33, 0.8, 0.5), goods[i % goods.length])); for (const q of g) { q.rotateY(ry); q.translate(x, -0.14, z); put(q); } };
+  if (key === 'fete') {
+    put(box(12, 2.6, 7, 50, 1.1, 226, '#f4f1ea')); for (let i = 0; i < 8; i++) put(prism(1.5, 7.6, 2.2, 44.75 + i * 1.5, 2.4, 226, i % 2 ? '#f6f1e7' : '#c3202c')); put(box(3, 2.2, 0.1, 50, 1, 229.55, '#5b4636'), cyl(0.05, 0.05, 1.6, 6, 50, 5.2, 226, '#e8e2d6'), box(0.9, 0.5, 0.04, 50.45, 5.7, 226, '#3f7fd0'));
+    for (let i = 0; i < 9; i++) put(cyl(lerp(1.75, 1.0, (i + 1) / 9), lerp(1.75, 1.0, i / 9), 0.95, 16, 88, 0.33 + i * 0.95, 227, i % 2 ? '#f6f1e7' : '#c3202c')); put(colorize(new THREE.ConeGeometry(1.5, 1.7, 14).translate(88, 9.5, 227), '#3f7fd0')); for (let i = 0; i < 74; i++) { const t = i / 74, a = t * 15.5, y = 7.8 * (1 - t) + 0.15, q = lerp(1.45, 2.35, t); put(box(0.46, 0.09, 0.75, 88 + Math.cos(a) * q, y, 227 + Math.sin(a) * q, '#f2c94c', -a), box(0.1, 0.3, 0.46, 88 + Math.cos(a) * (q + 0.36), y + 0.12, 227 + Math.sin(a) * (q + 0.36), '#d9a93a', -a)); }
+    put(cyl(3, 3.1, 0.5, 18, 68, 0.1, 227.5, '#a9835a'), colorize(new THREE.ConeGeometry(3.4, 1.5, 12).translate(68, 4.1, 227.5), '#4f8f7a')); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; put(cyl(0.07, 0.07, 3.1, 6, 68 + Math.cos(a) * 2.7, 1.85, 227.5 + Math.sin(a) * 2.7, '#f4f1ea')); } for (let i = 0; i < 6; i++) { const a = 0.3 + i / 5 * 2.55; man({ x: 68 + Math.cos(a) * 1.7, z: 227.5 + Math.sin(a) * 1.4, y: 0.36, hd: -1.57, mode: 'sway' }); put(box(0.3, 0.3, 0.12, 68 + Math.cos(a) * 1.7, 0.95, 227.8 + Math.sin(a) * 1.4, i % 2 ? '#c9a24a' : '#8a4a2a')); }
+    for (let i = 0; i < 12; i++) { const q = i % 6, w = i > 5 ? 1.9 : 0; put(colorize(new THREE.CylinderGeometry(0.36, 0.36, 1.2, 10).rotateZ(Math.PI / 2).translate(63.6 + q * 1.75, 0.2, 232.8 + w), '#dcc27a')); if (i % 4 !== 3) man({ x: 63.4 + q * 1.75, z: 232.8 + w, y: 0.22, hd: 1.57, mode: 'sway' }); }
+    [['#c3202c', ['#d64f8a', '#f4d44e']], ['#3f7fd0', ['#c98a4a', '#e0b070']], ['#4f8f4a', ['#5aa03a', '#ec7a3c']], ['#e8a33d', ['#8b5bc7', '#f4f1ea']], ['#8a4a8a', ['#dc2f3c', '#fbf6e8']], ['#2f8f8a', ['#f2c94c', '#3f7fd0']]].forEach(([c, g], i) => stall(41 + i * 8.2, 247.5, c, g, Math.PI));
+    for (const a of [[36, 220, 62, 220], [62, 220, 96, 220], [36, 220, 36, 250], [96, 220, 96, 250], [36, 250, 66, 250], [66, 250, 96, 250], [56, 231, 78, 243], [78, 231, 56, 243]]) bunting(...a, 3.1);
+    const mg = new THREE.Group(); mg.position.set(47, 0, 239); eventG.add(mg); const mp = [cyl(3.1, 3.2, 0.3, 20, 0, 0.05, 0, '#e9dcc4'), cyl(0.5, 0.6, 3, 12, 0, 1.6, 0, '#f2c94c')]; for (let i = 0; i < 12; i++) { const g = new THREE.CylinderGeometry(0.2, 3.5, 1.2, 1, 1, true, i / 12 * 6.283, 6.283 / 12); g.translate(0, 3.6, 0); mp.push(colorize(g, i % 2 ? '#f6f1e7' : '#d0567a')); } mg.horses = []; farmMesh(mp, mg); for (let i = 0; i < 8; i++) { const h = new THREE.Group(), a = i / 8 * 6.283, c = ['#f4f1ea', '#8a5a38', '#3f7fd0', '#e8c25a'][i % 4]; h.position.set(Math.cos(a) * 2.3, 0.6, Math.sin(a) * 2.3); h.rotation.y = -a - Math.PI / 2; farmMesh([box(0.85, 0.34, 0.28, 0, 0.3, 0, c), box(0.2, 0.46, 0.2, 0.42, 0.6, 0, c), box(0.32, 0.18, 0.17, 0.56, 0.82, 0, c), cyl(0.04, 0.04, 2.6, 6, 0, 0.9, 0, '#d9b75a'), cyl(0.13, 0.17, 0.4, 7, -0.08, 0.65, 0, PED_COLORS[i * 2]), colorize(new THREE.IcosahedronGeometry(0.13, 1).translate(-0.08, 0.97, 0), SKIN[i % 6])], h); mg.add(h); mg.horses.push(h); } eventFx.round = mg;
+    put(box(8.4, 0.06, 0.06, 78, 0.42, 238.5, '#d9bf8a'), box(0.1, 0.5, 0.3, 78, 0.3, 238.5, '#c3202c')); for (let i = 0; i < 8; i++) man({ x: 78 + (i < 4 ? -1 : 1) * (1.2 + (i % 4) * 0.85), z: 238.5, hd: i < 4 ? 0 : Math.PI, mode: 'tug', side: i < 4 ? -1 : 1 });
+    eventFx.slider = new THREE.Group(); farmMesh([cyl(0.14, 0.2, 0.4, 7, 0, 0.3, 0, '#3f7fd0'), colorize(new THREE.IcosahedronGeometry(0.15, 1).translate(0, 0.62, 0), '#f1c9a5'), box(0.6, 0.06, 0.4, 0, 0.06, 0, '#b58a5a')], eventFx.slider); eventG.add(eventFx.slider);
+    E.spots = []; for (let i = 0; i < 6; i++) E.spots.push({ x: 41 + i * 8.2, z: 245.3 }, { x: 42.5 + i * 8.2, z: 244.6 }); E.spots.push({ x: 51, z: 239 }, { x: 47, z: 243.2 }, { x: 50, z: 231 }, { x: 84.5, z: 230 }, { x: 87, z: 231.5 }, { x: 73, z: 241 }, { x: 80, z: 241.5 }, { x: 62, z: 237 }, { x: 66, z: 240 }, { x: 58, z: 234 }, { x: 70, z: 237.5 }); for (let i = 0; i < 58; i++) { const p = E.spots[i % E.spots.length]; man({ x: p.x + R() * 2 - 1, z: p.z + R() * 2 - 1, mode: 'roam', sz: i % 3 ? 1.22 : 0.85 }); }
+  }
+  if (key === 'plough') {
+    eventFx.lanes = []; const cols = ['#8d9399', '#2f6f9f', null, '#b8452f', '#4f7d4a', null]; for (let i = 0; i < 6; i++) { const x0 = 140 + i * 8, g = cols[i] ? buildTractor(cols[i]).g : horseTeam(); let tr = null; if (cols[i]) { scene.remove(g); g.children.forEach(c => { if (c.type === 'Group' && !c.visible) c.userData.tool = true; }); const tools = g.children.filter(c => c.userData.tool); if (tools[0]) tools[0].visible = true; } eventG.add(g); eventFx.lanes.push({ g, x0, p: Math.floor(farmR(i, 3) * 3), t: farmR(i, 4), horse: !cols[i], v: cols[i] ? 1.35 : 0.95, i });
+      put(cyl(0.05, 0.05, 1.7, 6, x0 - 0.6, 0.6, 221.4, '#e8e2d6'), box(0.6, 0.42, 0.04, x0 - 0.3, 1.25, 221.4, ['#c3202c', '#3f7fd0', '#f2c94c', '#4f8f4a', '#8a4a8a', '#e8a33d'][i])); }
+    eventFx.soil = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), clay({ color: '#5f4632' }), 60); eventFx.soil.frustumCulled = false; eventFx.soil.receiveShadow = true; eventG.add(eventFx.soil); for (let i = 0; i < 60; i++) eventFx.soil.setMatrixAt(i, HIDE);
+    for (let i = 0; i < 26; i++) put(cyl(0.035, 0.035, 1, 5, 138 + i * 2, 0.35, 248.4, '#e8e2d6')); put(box(50, 0.04, 0.04, 163, 0.75, 248.4, '#f4f1ea'));
+    put(box(5, 2.2, 3.4, 144, 0.95, 250.2, '#f4f1ea')); for (let i = 0; i < 5; i++) put(prism(1, 4, 1.4, 142 + i, 2.05, 250.2, i % 2 ? '#f6f1e7' : '#4f8f4a')); stall(182, 249.8, '#e8a33d', ['#c98a4a', '#fbf6e8'], Math.PI); stall(174, 249.8, '#c3202c', ['#e0b070', '#8a4a2a'], Math.PI); bunting(148, 250.4, 172, 250.4, 2.6);
+    for (let i = 0; i < 44; i++) man({ x: 148 + (i % 22) * 1.35 + R() * 0.5, z: 249 + Math.floor(i / 22) * 0.8 + R() * 0.3, hd: 1.57 + (R() - 0.5) * 0.7, mode: 'sway', sz: i % 5 ? 1.22 : 0.85 }); for (let i = 0; i < 3; i++) man({ x: 152 + i * 8, z: 226, mode: 'judge' }); 
+  }
+  if (key === 'carols') {
+    const cx = E.x - 2.4, cz = E.z + 1.5; for (let i = 0; i < 13; i++) { const row = i > 6 ? 1 : 0, a = -0.75 + (row ? (i - 6.5) / 5 : (i) / 6 - 0) * 1.5 + 2.36, q = 2.1 + row * 0.75; const o = { x: cx - Math.cos(a) * -q * 1, z: cz - Math.sin(a) * q, y: 0.22 + row * 0.22, mode: 'sing' }; man({ ...face(o, cx, cz), sz: i % 4 === 1 ? 0.95 : 1.22 }); if (!row) { const h = Math.atan2(-(cz - o.z), cx - o.x); put(box(0.05, 0.24, 0.34, o.x + Math.cos(h) * 0.3, 0.72, o.z - Math.sin(h) * 0.3, '#fbf6e8', h)); } }
+    man({ ...face({ x: cx, z: cz, y: 0.22 }, cx + 1.5, cz - 1.5), mode: 'conduct' }); eventFx.lamps = []; for (const [ox, oz] of [[-1.4, -2.6], [2.7, 0.7], [0.4, -3.4], [2.9, -1.6]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.28, 0.2), new THREE.MeshBasicMaterial({ color: '#ffd98a' })); l.position.set(cx + ox, 1.5, cz + oz); eventG.add(l); put(cyl(0.03, 0.03, 1.35, 5, cx + ox, 0.85, cz + oz, '#2b2824'), box(0.26, 0.05, 0.26, cx + ox, 1.67, cz + oz, '#2b2824')); const h = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: '#ffca7a', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); h.position.set(cx + ox, 0.27, cz + oz); eventG.add(h); eventFx.lamps.push(h.material); }
+    for (let i = 0; i < 22; i++) { const a = 2.75 + (i % 11) / 10 * 1.9 - 0.4, q = 3.0 + Math.floor(i / 11) * 0.85 + R() * 0.3, o = { x: cx + Math.cos(a) * q, z: cz + Math.sin(a) * q * -1 * -1, y: 0.22 }; man({ ...face(o, cx + 1, cz - 1), mode: 'sway', sz: i % 4 ? 1.22 : 0.85 }); }
+  }
+  if (key === 'maypole') { for (let i = 0; i < 10; i++) man({ mode: 'dance', a: i / 10 * 6.283, y: 0.22, sz: 0.9 }); for (let i = 0; i < 26; i++) { const a = 1.2 + i / 26 * 4.0, q = 4.0 + (i % 2) * 0.7, o = { x: E.x + Math.cos(a) * q, z: E.z + Math.sin(a) * q, y: 0.22 }; man({ ...face(o, E.x, E.z), mode: 'clap', sz: i % 4 ? 1.22 : 0.85 }); } for (let i = 0; i < 3; i++) man({ x: E.x - 3.4 + i * 0.8, z: E.z + 3.2, y: 0.22, hd: 1.0, mode: 'sway' }); }
+  if (P.length) farmMesh(P.map(g => { if (!g.attributes.uv) { const n = ni(g); n.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n.attributes.position.count * 2), 2)); return n; } return g; }), eventG);
+}
+// "Good King Wenceslas": the tune is a spring carol printed in 1582. Semitones from the key note, and beats
+const CAROL = [[0, 1], [0, 1], [0, 1], [2, 1], [0, 1], [0, 1], [-5, 2], [-3, 1], [-5, 1], [-3, 1], [-1, 1], [0, 2], [0, 2]], CAROL2 = [[7, 1], [5, 1], [4, 1], [2, 1], [4, 1], [2, 1], [0, 2], [-3, 1], [-5, 1], [-3, 1], [-1, 1], [0, 2], [0, 2], [-5, 1], [-5, 1], [-3, 1], [-1, 1], [0, 1], [0, 1], [2, 2], [7, 1], [5, 1], [4, 1], [2, 1], [0, 2], [5, 2], [0, 4]];
+let carolT = 3;
+function singCarol() {
+  const ctx = AUD.ctx; if (!ctx || ctx.state !== 'running') return 30; const out = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1150; out.gain.value = 0.16; lp.connect(out).connect(ctx.destination); let t = ctx.currentTime + 0.1; const beat = 0.46;
+  for (const [n, b] of [...CAROL, ...CAROL, ...CAROL2]) { for (const [oct, det, g] of [[0, -5, 0.3], [0, 6, 0.3], [-12, 0, 0.34], [-5, 3, 0.12]]) { const o = ctx.createOscillator(), a = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = 392 * Math.pow(2, (n + oct) / 12); o.detune.value = det; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + 0.07); a.gain.setValueAtTime(g, t + b * beat - 0.09); a.gain.linearRampToValueAtTime(0, t + b * beat); o.connect(a).connect(lp); o.start(t); o.stop(t + b * beat + 0.02); } t += b * beat; } return t - ctx.currentTime + 9;
+}
+function updateEvents(dt) {
+  const due = eventDue(); if (due !== eventOn) startEvent(due); if (!eventOn) return; const E = EVENTS[eventOn], fx2 = eventFx, near = shopNear(E, 90);
+  if (eventOn === 'carols') { for (const m of fx2.lamps) m.opacity = nightF * 0.75; if ((carolT -= dt) < 0) carolT = AUD.on && !party && shopNear(E, 55) ? singCarol() : 2; }
+  if (fx2.round) { fx2.round.rotation.y -= dt * 0.55; fx2.round.horses.forEach((h, i) => { h.position.y = 0.62 + Math.sin(simT * 2.1 + i * 1.6) * 0.24; }); }
+  if (fx2.slider) { const t = (simT * 0.13) % 1.25, u = Math.min(1, t), a = u * 15.5, q = lerp(1.45, 2.35, u); fx2.slider.visible = t < 1.08; fx2.slider.position.set(88 + Math.cos(a) * q, 7.8 * (1 - u) + 0.2, 227 + Math.sin(a) * q); fx2.slider.rotation.y = -a - Math.PI / 2; }
+  if (fx2.lanes) { let k = 0; for (const L of fx2.lanes) {
+    const Z0 = 223, Z1 = 246, len = Z1 - Z0, on = L.p < 8; if (on) { L.t += L.v * dt / len; if (L.t >= 1) { L.t = 0; L.p++; } } else { L.rest = (L.rest || 0) + dt; if (L.rest > 70) { L.rest = 0; L.p = 0; } } const p = Math.min(7, L.p), down = p % 2 === 0, t = on ? L.t : 1, z = down ? lerp(Z0, Z1, t) : lerp(Z1, Z0, t); L.g.position.set(L.x0 + 0.5 + p * 0.78, -0.12, z); L.g.rotation.y = down ? -Math.PI / 2 : Math.PI / 2; if (L.horse) L.g.legs.forEach((l, i) => { l.rotation.z = on ? Math.sin(simT * 5 + [0, 3.14, 3.14, 0][i % 4]) * 0.4 : 0; });
+    for (let q = 0; q < 8; q++, k++) { const f = q < L.p ? 1 : q === L.p && on ? L.t : 0; if (f < 0.02) { fx2.soil.setMatrixAt(k, HIDE); continue; } const c = q % 2 === 0 ? Z0 + len * f / 2 : Z1 - len * f / 2; _q.identity(); _v.set(L.x0 + 0.5 + q * 0.78, -0.12, c); _s.set(0.8, 0.2, len * f); fx2.soil.setMatrixAt(k, _m4.compose(_v, _q, _s)); } } fx2.soil.instanceMatrix.needsUpdate = true; }
+  if (!near && Math.floor(simT * 10) % 10) return;   // nobody close enough to see the crowd move
+  const pull = Math.sin(simT * 0.7) * 0.5;
+  crowd.forEach((p, i) => {
+    let y = p.y, lean = 0, x = p.x, z = p.z, hd = p.hd;
+    if (p.mode === 'roam') { if (p.rest > 0) p.rest -= dt; else { if (!p.goal) { const g = E.spots[Math.floor(R() * E.spots.length)]; p.goal = { x: g.x + R() * 2.4 - 1.2, z: g.z + R() * 1.6 - 0.8 }; } const dx = p.goal.x - p.x, dz = p.goal.z - p.z, D = Math.hypot(dx, dz); if (D < 0.3) { p.goal = null; p.rest = 4 + R() * 12; p.hd = 1.57 + (R() - 0.5) * 2; } else { const v = p.sz < 1 ? 1.5 : 0.95; p.x += dx / D * v * dt; p.z += dz / D * v * dt; p.hd = Math.atan2(-dz, dx); y += Math.abs(Math.sin(simT * 8 + p.ph)) * 0.06; } } x = p.x; z = p.z; hd = p.hd; }
+    else if (p.mode === 'dance') { const dir = Math.sin(simT * 0.16) > 0 ? 1 : -1; p.a += dir * dt * 0.75; const q = 1.95 + (i % 2 ? 0.28 : -0.2) * Math.sin(simT * 1.5); x = E.x + Math.cos(p.a) * q; z = E.z + Math.sin(p.a) * q; hd = -p.a - dir * Math.PI / 2; y += Math.abs(Math.sin(simT * 5.5 + p.ph)) * 0.16; }
+    else if (p.mode === 'tug') { x += pull; lean = 0.42 + Math.sin(simT * 5 + p.ph) * 0.06; }
+    else if (p.mode === 'judge') { x = p.x + Math.sin(simT * 0.08 + i) * 9; z = p.z + Math.cos(simT * 0.11 + i * 2) * 3; hd = simT * 0.1 + i; }
+    else if (p.mode === 'conduct') { hd += Math.sin(simT * 3.4) * 0.25; y += Math.abs(Math.sin(simT * 3.4)) * 0.05; }
+    else if (p.mode === 'sing') { hd += Math.sin(simT * 1.1 + p.ph) * 0.12; y += Math.abs(Math.sin(simT * 3.4)) * 0.035; lean = Math.sin(simT * 1.7 + p.ph * 0.2) * 0.05; }
+    else { hd += Math.sin(simT * 0.5 + p.ph) * 0.3; if (p.mode === 'clap') y += Math.abs(Math.sin(simT * 5.5 + p.ph)) * 0.05; }
+    _eul.set(0, hd, lean); _q.setFromEuler(_eul); _v.set(x, y, z); _s.setScalar(p.sz); _m4.compose(_v, _q, _s); for (const m of crowdIM) m.setMatrixAt(i, _m4);
+  }); for (const m of crowdIM) m.instanceMatrix.needsUpdate = true;
+}
 let steamT = 0;
 function updateShops(dt) {
+  updateAllotments(dt); updateFireStation(dt); updatePost(dt); updateEvents(dt);
   for (const m of shopSigns) m.emissiveIntensity = 0.12 + nightF * 0.6;
   if (SHOPS.grocer) updateStall(dt);
   if (clockWin) {
@@ -5431,6 +5660,8 @@ const AREAS = {
   oldtown: { label: 'West End', x: 46, z: PCZ, d: 92, az: 0.5, po: 0.92 },
   ...(SHOPS.school ? { school: { label: 'School', x: (SHOPS.school.x + SHOPS.school.gateIn.x) / 2, z: (SHOPS.school.z + SHOPS.school.gateIn.z) / 2, d: 46, az: Math.atan2(SHOPS.school.gateOut.x - SHOPS.school.x, SHOPS.school.gateOut.z - SHOPS.school.z) + 0.3, po: 0.72 } } : {}),
   farm: { label: 'Farm', x: FARM.x + 12, z: FARM.z + 1, d: 70, az: 0.42, po: 1.12 },
+  allot: { label: 'Allotments', x: ALLOT.x, z: ALLOT.z + 1, d: 48, az: 0.3, po: 0.95 },
+  event: { label: 'Event', x: PCX, z: PCZ, d: 40, az: 0, po: 0.9 },
   mill: { label: 'Windmill', x: MILL.x + 1, z: MILL.z + 5, d: 80, az: -0.4, po: 1.29 },
   city: { label: 'Overview', x: PCX, z: PCZ - 30, d: 300, az: 0.38, po: 1.33 },
 };
@@ -5599,6 +5830,8 @@ function getTourStops() {
     { tx: PCX, tz: RAIL_Z0 + 5, r: 48, h: 30, a0: 0.25 },                                               // Central Station
   ];
   if (cathedral) stops.push({ tx: cathedral.x, tz: cathedral.z, r: 46, h: 34, a0: -0.6 });              // Cathedral Spire
+  if (eventOn) { const a = AREAS.event; stops.push({ tx: a.x, tz: a.z, r: a.d * Math.sin(a.po), h: a.d * Math.cos(a.po), a0: a.az - 0.3 }); }
+  stops.push({ tx: ALLOT.x, tz: ALLOT.z, r: 32, h: 22, a0: -0.1 });   // Allotments
   if (SHOPS.school) stops.push({ tx: SHOPS.school.gateIn.x, tz: SHOPS.school.gateIn.z, r: 34, h: 26, a0: AREAS.school.az - 0.4 });   // School
   if (SHOPS.brewery) stops.push({ tx: SHOPS.brewery.x, tz: SHOPS.brewery.z, r: 27, h: 19, a0: Math.atan2(SHOPS.brewery.ox, SHOPS.brewery.oz) - 0.5 });   // Brewery
   stops.push({ tx: FARM.x + 14, tz: FARM.z + 2, r: 56, h: 27, a0: 0.15 });                               // Farm
@@ -5717,6 +5950,7 @@ function closeMenus() { document.querySelectorAll('.menu').forEach(m => m.classL
 document.addEventListener('click', closeMenus);
 // areas
 $('areas').innerHTML = Object.entries(AREAS).map(([k, a]) => `<button data-a="${k}" class="${k === 'plaza' ? 'on' : ''}">${a.label}</button>`).join('');
+document.querySelector('#areas [data-a="event"]').classList.add('hidden');
 $('areas').onclick = e => { const b = e.target.closest('button'); if (b) flyArea(b.dataset.a); };
 // weather menu
 // wind in mph for UK and US English, km/h elsewhere
@@ -5784,6 +6018,8 @@ function renderDecoSel() {
 }
 $('decoSel').onchange = e => { window.decoPref = e.target.value; prefs.deco = e.target.value; savePrefs(); };
 renderDecoSel();
+$('eventSel').value = prefs.event || 'auto';
+$('eventSel').onchange = e => { prefs.event = e.target.value; savePrefs(); if (EVENTS[prefs.event]) { startEvent(eventDue()); if (eventOn) flyArea('event'); } };
 // season: trees, crops and farm work, from the calendar or picked here
 $('seasonSel').value = prefs.season || 'auto';
 $('seasonSel').onchange = e => { prefs.season = e.target.value; savePrefs(); monthPick = { spring: 4, summer: 7, autumn: 9, winter: 11 }[e.target.value] ?? null; window.refreshTreeSeason(); };
@@ -6107,7 +6343,7 @@ $('gatherBtn').onclick = () => $('holdBtn').click();
 $('holdBtn').onclick = () => { clockHold = !clockHold; updateHoldBtn(); if (clockHold && curArea !== 'plaza') flyArea('plaza'); };
 // search
 function searchItems() {
-  return [...Object.values(SHOPS).filter(p => p.card).map(p => [p.name, { kind: 'place', ref: p }]), ...visits.map(c => [c.plate, { kind: 'car', ref: c }]), [FARM.name, { kind: 'farm', ref: FARM }], ...farmMachines.map(m => [`Tractor ${m.id + 1}`, { kind: 'tractor', ref: m }]), [MILL.name, { kind: 'mill', ref: MILL }], ...(MILL.bakery ? [[MILL.bakery.name, { kind: 'bakery', ref: MILL.bakery }]] : []), ...FLOUR.lorries.map(c => [c.plate, { kind: 'car', ref: c }]), ...VENUES.map(v => [v.name, { kind: 'venue', ref: v }]), ...STATIONS.map(st => [st.name, { kind: 'station', ref: st }]), ...trains.map(t => [t.name, { kind: 'train', ref: t }]), ...boats.map(b => [`NB ${b.name}`, { kind: 'boat', ref: b }]), ...peds.map(p => [p.name, { kind: 'ped', ref: p }])];
+  return [...Object.values(SHOPS).filter(p => p.card).map(p => [p.name, { kind: 'place', ref: p }]), ...visits.map(c => [c.plate, { kind: 'car', ref: c }]), ...(engine ? [['Fire engine', { kind: 'car', ref: engine }]] : []), [FARM.name, { kind: 'farm', ref: FARM }], ...farmMachines.map(m => [`Tractor ${m.id + 1}`, { kind: 'tractor', ref: m }]), [MILL.name, { kind: 'mill', ref: MILL }], ...(MILL.bakery ? [[MILL.bakery.name, { kind: 'bakery', ref: MILL.bakery }]] : []), ...FLOUR.lorries.map(c => [c.plate, { kind: 'car', ref: c }]), ...VENUES.map(v => [v.name, { kind: 'venue', ref: v }]), ...STATIONS.map(st => [st.name, { kind: 'station', ref: st }]), ...trains.map(t => [t.name, { kind: 'train', ref: t }]), ...boats.map(b => [`NB ${b.name}`, { kind: 'boat', ref: b }]), ...peds.map(p => [p.name, { kind: 'ped', ref: p }])];
 }
 $('searchList').innerHTML = searchItems().map(([n]) => `<option value="${n}">`).join('');
 $('search').addEventListener('change', e => { const q = e.target.value.trim().toLowerCase(); const it = searchItems().find(([n]) => n.toLowerCase() === q) || searchItems().find(([n]) => n.toLowerCase().includes(q)); if (it) { select(it[1]); e.target.value = ''; e.target.blur(); } });
@@ -6147,10 +6383,10 @@ function renderDetail(force) {
     o['Steps today'] = Math.floor(r.steps).toLocaleString(); o['Coffees today'] = r.coffees; o['Speed'] = r.moving ? `${(r.curSpeed * 1.15 * 3.6).toFixed(1)} km/h` : '—';
     body = rows(o);
   } else if (sel.kind === 'car') {
-    ic = { bus: '🚌', van: '🚐', taxi: '🚕', car: '🚗', police: '🚓', ambulance: '🚑', fire: '🚒', bin: '🚛', milk: '🥛', flour: '🚚', dray: '🐴' }[r.type]; sub = { car: 'Private car', taxi: 'Black-cab-style taxi', van: 'Delivery van', bus: 'City bus', police: 'Police car · on a call', ambulance: 'Ambulance · on blue lights', fire: 'Fire engine · on a shout', bin: 'Bin lorry · collection round', milk: 'Milk float · dawn round', flour: 'Windmill to bakery' }[r.type]; status = r.status;
+    ic = { bus: '🚌', van: '🚐', taxi: '🚕', car: '🚗', police: '🚓', ambulance: '🚑', fire: '🚒', bin: '🚛', milk: '🥛', flour: '🚚', dray: '🐴', mail: '📮' }[r.type]; sub = { car: 'Private car', taxi: 'Black-cab-style taxi', van: 'Delivery van', bus: 'City bus', police: 'Police car · on a call', ambulance: 'Ambulance · on blue lights', fire: 'Fire engine · on a shout', bin: 'Bin lorry · collection round', milk: 'Milk float · dawn round', flour: 'Windmill to bakery' }[r.type]; status = r.status;
     const A = cnodes[r.turn ? r.b : r.a], B = cnodes[r.turn ? r.next : r.b], d = dirOf(A, B), road = ENAME.get(A.id * 1000 + B.id) || 'Street';
-    if (r.visit) sub = r.type === 'dray' ? 'Shire horse and dray · Ringway Brewery' : 'Station Farm · town deliveries';
-    body = r.visit ? rows({ 'Road': road, 'Speed': `${kmh(r.v)} km/h`, 'Carrying': r.type === 'dray' ? (r.goal === 'pub' ? 'Four full barrels' : 'Empties') : r.goal === 'grocer' ? 'Vegetables and barley' : r.goal === 'brewery' ? 'Barley' : 'Empty crates', 'Going to': { grocer: SHOPS.grocer.name, brewery: SHOPS.brewery.name, pub: 'The Local', out: FARM.name }[r.goal] }) : r.flour ? rows({ 'Road': r.off ? 'Mill Drove' : road, 'Speed': `${kmh(r.v)} km/h`, 'Carrying': r.load ? `${r.load} sacks of flour` : 'Empty', 'Going to': r.off && !r.off.loaded ? 'The granary' : r.goal === 'bakery' ? MILL.bakery.name : MILL.name }) : rows({ 'Road': road, 'Heading': Math.abs(d.x) > 0.5 ? (d.x > 0 ? 'East' : 'West') : (d.z > 0 ? 'South' : 'North'), 'Speed': `${kmh(r.v)} km/h`, 'Next junction': r.turn ? 'Turning now' : (cnodes[r.b].signal ? `Signals (${sig(r.b, cnodes[r.b].phase[r.a])})` : 'Give way'), 'Driven today': `${(r.dist * UNIT_M / 1000).toFixed(1)} km` });
+    if (r.visit) sub = r.type === 'dray' ? 'Shire horse and dray · Ringway Brewery' : r.type === 'mail' ? 'Royal red · Post Office to the station' : 'Station Farm · town deliveries'; if (r.engine) { sub = 'Fire engine · Fire Station'; status = r.status; }
+    body = r.engine ? rows({ 'Road': r.engine.state === 'in' ? 'In the station' : road, 'Speed': `${kmh(r.v)} km/h`, 'Call': r.engine.call ? r.engine.call.text : 'None', 'Calls so far': r.engine.calls }) : r.visit ? rows({ 'Road': road, 'Speed': `${kmh(r.v)} km/h`, 'Carrying': r.type === 'mail' ? (r.goal === 'station' ? 'Outgoing parcels' : 'Mailbags') : r.type === 'dray' ? (r.goal === 'pub' ? 'Four full barrels' : 'Empties') : r.goal === 'grocer' ? 'Vegetables and barley' : r.goal === 'brewery' ? 'Barley' : 'Empty crates', 'Going to': { grocer: SHOPS.grocer.name, brewery: SHOPS.brewery.name, pub: 'The Local', out: FARM.name, station: 'Central Station', post: 'Post Office' }[r.goal] }) : r.flour ? rows({ 'Road': r.off ? 'Mill Drove' : road, 'Speed': `${kmh(r.v)} km/h`, 'Carrying': r.load ? `${r.load} sacks of flour` : 'Empty', 'Going to': r.off && !r.off.loaded ? 'The granary' : r.goal === 'bakery' ? MILL.bakery.name : MILL.name }) : rows({ 'Road': road, 'Heading': Math.abs(d.x) > 0.5 ? (d.x > 0 ? 'East' : 'West') : (d.z > 0 ? 'South' : 'North'), 'Speed': `${kmh(r.v)} km/h`, 'Next junction': r.turn ? 'Turning now' : (cnodes[r.b].signal ? `Signals (${sig(r.b, cnodes[r.b].phase[r.a])})` : 'Give way'), 'Driven today': `${(r.dist * UNIT_M / 1000).toFixed(1)} km` });
     r.speedHist = r.speedHist || []; spark = sparkSVG(r.speedHist, Math.max(...r.speedHist, 4));
   } else if (sel.kind === 'train') {
     const pass = r.kind === 'pass'; ic = '🚂';
@@ -6521,7 +6757,8 @@ if (SAVER) {
   setShade(); setInterval(setShade, 5000);
   if (macSaver) setTimeout(() => macSaver.postMessage({ ready: true }), 500);
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
-window.cityClock = { SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, DROVE, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
+window.cityClock = { engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, DROVE, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>
