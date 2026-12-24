@@ -55,8 +55,10 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 1.0.1 (Build 28)
+## What's New in 1.0.1 (Build 29)
 
+> • New: a greengrocer, a clockmaker whose clocks all tell the right time, and a brewery with a horse-drawn dray
+> • New: a school, where children walk in each morning, play at break and go home at quarter past three
 > • New: farmland all round the city, with crops that change month by month, tractors, combines, farm hands, sheep and cows
 > • Choose the season in City Options to see the farm and trees change
 > • Mac: a new Screen Saver menu lets the city take over the screen when you step away

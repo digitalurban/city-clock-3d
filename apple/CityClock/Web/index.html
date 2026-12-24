@@ -1209,7 +1209,7 @@ const AWNINGS = ['#9B3434', '#2F6B4F', '#2E3552', '#E8A33D', '#6B4A2E', '#4E7C8A
 function flatPoly(P, y0, h, color) { const sh = new THREE.Shape(P.map(p => new THREE.Vector2(p.x, p.z))); const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, y0 + h, 0); return colorize(g, color); }
 function rotBldBox(w, h, d, x, y0, z, color, roofColor, ry) { const g = bldBox(w, h, d, 0, 0, 0, color, roofColor); g.translate(0, -h / 2, 0); g.rotateY(ry); g.translate(x, y0 + h / 2, z); return g; }
 let houseNo = 1;
-const townFronts = [];
+const townFronts = [], STOPS = {}, SHOPS = {};   // shop fronts, delivery stops ({ a, b, s } along a street) and the named shops
 const styleAt = (x, z, opts) => opts[Math.abs(Math.floor(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453)) % opts.length];
 // keep every building inside its block: on wedge-shaped blocks and sharp corners a rectangle laid
 // along one street can poke its back corners out over the next street. Trim it until it fits.
@@ -1273,8 +1273,8 @@ function buildingRaw(b, i, style, ta, tb, fr) {
       }
     }
     details.push(box(Math.max(0.5, w - 0.7), 1.05, 0.06, fx - nx * 0.03, 0.18 + 0.7, fz - nz * 0.03, '#3c4a55', ry));
-    if (rand() < 0.35) details.push(box(Math.max(0.5, w - 0.9), 0.06, 0.9, fx - nx * 0.45, 0.18 + 1.45, fz - nz * 0.45, pick(AWNINGS), ry));
-    townFronts.push({ x: fx, z: fz, ox: -nx, oz: -nz, ux, uz, ry, w, h, D });
+    const awn = rand() < 0.35; if (awn) details.push(box(Math.max(0.5, w - 0.9), 0.06, 0.9, fx - nx * 0.45, 0.18 + 1.45, fz - nz * 0.45, pick(AWNINGS), ry));
+    townFronts.push({ awn, top: h, x: fx, z: fz, ox: -nx, oz: -nz, ux, uz, ry, w, h, D });
     workplaces.push({ node, name: `${pick(BIZ)}, ${street}`, h });
     if (rand() < 0.4) homes.push({ node, name: `Flat ${1 + Math.floor(rand() * 9)}, ${houseNo++} ${street}` });
   } else if (style.kind === 'house') {
@@ -1499,7 +1499,53 @@ function genBuildings(b, F, canalEdges) {
   }
   b.court = back;
 }
-for (const b of blocks) genBlock(b);
+// one residential block becomes the school. The houses it would have had are still made and then thrown away, so the
+// random numbers, and with them the rest of the town, come out exactly as before
+const schoolBlock = blocks.filter(b => b.type === 'residential' && b.area > 420 && b.area < 1500).sort((p, q) => (Math.hypot(p.cx - PCX, p.cz - PCZ) + (p.cx > PCX ? 25 : 0)) - (Math.hypot(q.cx - PCX, q.cz - PCZ) + (q.cx > PCX ? 25 : 0)))[0];
+for (const b of blocks) {
+  if (b !== schoolBlock) { genBlock(b); continue; }
+  const keep = [...walls, roofs, details, greens, trees, homes, workplaces, houseChimneys, roostSpots, townFronts, terraceLights, washingLines].map(a => [a, a.length]);
+  genBlock(b);
+  for (const [a, n] of keep) { if (a === washingLines) a.slice(n).forEach(w => w.items.forEach(it => scene.remove(it.m))); a.length = n; }
+  buildSchool(b);
+}
+// a Victorian board school: brick hall with a bell turret at the back, railings, a gate and a marked-out playground in front
+function buildSchool(b) {
+  b.court = b.yard = null; const F = b.foot, n = F.length, far = (x, z) => { let m = Infinity; if (!pip(F, x, z)) return -1; for (let i = 0; i < n; i++) m = Math.min(m, distSeg(x, z, F[i], F[(i + 1) % n])); return m; };
+  let best = null;
+  for (let i = 0; i < n; i++) {
+    const a = F[i], c = F[(i + 1) % n], len = Math.hypot(c.x - a.x, c.z - a.z); if (len < 13) continue;
+    const ux = (c.x - a.x) / len, uz = (c.z - a.z) / len, nx = -uz, nz = ux, mx = (a.x + c.x) / 2, mz = (a.z + c.z) / 2, at = (u, d) => ({ x: mx + ux * u + nx * d, z: mz + uz * u + nz * d });
+    for (let W = 19; W >= 9; W -= 1) for (let d = 34; d > 9; d -= 0.5) for (const o of [0, -3, 3]) {
+      if (![-1, 1].every(p => [-3.1, 3.1].every(q => { const k = at(o + p * W / 2, d + q); return far(k.x, k.z) > 1.7; }))) continue;
+      const score = W * 1.6 + Math.min(d, 20) + (nx * 0.45 - nz * 0.9) * 9; if (!best || score > best.score) best = { score, i, W, d, o, at, ux, uz, nx, nz, len, ry: Math.atan2(-uz, ux) }; d = 0;
+    }
+  }
+  if (!best) return;
+  const { at, W, d, o, ry, nx, nz } = best, H = 4.3, Y = 0.21, brick = '#a4553d', trim = '#e9dcc2', add = (w, h, dp, u, y, dd, col) => { const k = at(u, dd); details.push(box(w, h, dp, k.x, y, k.z, col, ry)); };
+  const yard = inset(F, 1.15); details.push(flatPoly(yard, 0.18, 0.03, '#8a9095'));
+  const c = at(o, d); walls[2].push(rotBldBox(W, H, 5.6, c.x, 0.18, c.z, brick, brick, ry)); roofs.push(prism(W + 0.5, 6.3, 2.5, c.x, 0.18 + H, c.z, '#5d6670', ry));
+  { const g = at(o, d - 3.1); walls[2].push(rotBldBox(4.6, H + 0.5, 1.6, g.x, 0.18, g.z, brick, brick, ry)); roofs.push(prism(2.0, 5.1, 2.2, g.x, 0.68 + H, g.z, '#5d6670', ry + Math.PI / 2)); }
+  add(1.5, 2.0, 0.12, o, 1.2, d - 3.96, '#2f5a4a'); add(1.9, 0.2, 0.3, o, 2.3, d - 4.0, trim); add(3.4, 0.55, 0.1, o, 3.3, d - 3.96, trim); add(W + 0.1, 0.16, 5.72, o, 2.25, d, '#c9b48f');
+  { const t = at(o, d), y = 0.18 + H + 2.2; details.push(box(1.3, 1.1, 1.3, t.x, y + 0.3, t.z, trim, ry)); for (const p of [-0.5, 0.5]) for (const q of [-0.5, 0.5]) { const k = at(o + p, d + q); details.push(box(0.14, 1.0, 0.14, k.x, y + 1.3, k.z, trim, ry)); } details.push(colorize(new THREE.SphereGeometry(0.3, 10, 6).scale(1, 1.15, 1).translate(t.x, y + 1.3, t.z), '#c9a24a')); roofs.push(colorize(new THREE.ConeGeometry(1.05, 1.5, 4).rotateY(Math.PI / 4 + ry).translate(t.x, y + 2.5, t.z), '#5d6670')); }
+  // railings with a gate in the middle of the front
+  for (let i = 0; i < n; i++) {
+    const p = yard[i], q = yard[(i + 1) % n], L = Math.hypot(q.x - p.x, q.z - p.z), k = Math.max(1, Math.round(L / 1.1)), a2 = Math.atan2(-(q.z - p.z), q.x - p.x), gate = at(0, 1.15);
+    for (let j = 0; j < k; j++) { const t0 = j / k, t1 = (j + 1) / k, x0 = lerp(p.x, q.x, t0), z0 = lerp(p.z, q.z, t0), x1 = lerp(p.x, q.x, t1), z1 = lerp(p.z, q.z, t1), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; if (i === best.i && Math.hypot(mx - gate.x, mz - gate.z) < 1.5) continue;
+      details.push(box(0.09, 1.05, 0.09, x0, 0.72, z0, '#2f4a3a')); for (const y of [0.5, 1.12]) details.push(box(L / k, 0.05, 0.05, mx, y, mz, '#2f4a3a', a2)); }
+  }
+  for (const u of [-1.35, 1.35]) { add(0.34, 1.6, 0.34, u, 0.98, 1.15, brick); add(0.44, 0.14, 0.44, u, 1.84, 1.15, trim); }
+  // playground: a pitch, hopscotch, a climbing frame, benches and trees, wherever they fit
+  const front = d - 4.6, inYard = (u, dd, m) => { const k = at(u, dd); return far(k.x, k.z) > 1.5 + m && !(Math.abs(u - o) < W / 2 + 0.5 + m && dd > front - m); }, line = (w, dp, u, dd) => { if ([-1, 1].every(p => inYard(u + p * w / 2, dd, 0) && inYard(u, dd + p * dp / 2, 0))) add(w, 0.012, dp, u, Y + 0.008, dd, '#eef0ea'); };
+  const pu = 4.6, pd = (front + 2) / 2, pl = 8.4, pw = Math.max(3.4, Math.min(5.4, front - 3.4)); for (const q of [-1, 1]) { line(pl, 0.08, pu, pd + q * pw / 2); line(0.08, pw, pu + q * pl / 2, pd); } line(0.08, pw, pu, pd);
+  for (let q = 0; q < 6; q++) if (inYard(-3.2, 2.6 + q * 0.72, 0.3)) add(q % 2 ? 1.3 : 0.62, 0.012, 0.62, -3.2, Y + 0.008, 2.6 + q * 0.72, ['#f2c94c', '#e27fb0', '#8ab4d8'][q % 3]);
+  if (inYard(-7.4, pd, 1.2)) { for (const p of [-1, 1]) for (const q of [-0.7, 0.7]) add(0.1, 1.7, 0.1, -7.4 + p, Y + 0.85, pd + q, '#d9483b'); for (const q of [-0.7, 0.7]) add(2.1, 0.1, 0.1, -7.4, Y + 1.7, pd + q, '#3f7fd0'); for (let p = -0.8; p <= 0.81; p += 0.4) add(0.06, 0.06, 1.4, -7.4 + p, Y + 1.7, pd, '#f2c94c'); }
+  const sr = mulberry32(77); for (let q = 0, t = 0; q < 5 && t < 200; t++) { const u = (sr() - 0.5) * 40, dd = 2 + sr() * 30; if (inYard(u, dd, 0.7) && (Math.abs(u) > 9 || dd > d)) { const k = at(u, dd); if (trees.some(e => Math.hypot(e.x - k.x, e.z - k.z) < 3)) continue; trees.push({ x: k.x, z: k.z, y: Y, s: 0.9 + sr() * 0.3, ry: sr() * 3 }); q++; } }
+  const spots = []; for (let t = 0; t < 900 && spots.length < 70; t++) { const u = (sr() - 0.5) * 40, dd = 2 + sr() * 30; if (inYard(u, dd, 0.6) && dd < d) spots.push(at(u, dd)); }
+  const out = at(0, 0.5), gi = nearestRingEdge(b, out.x, out.z), mid = at(o, d);
+  SHOPS.school = { name: 'Market Street School', x: mid.x, z: mid.z, r: 9, h: 9.6, dist: 52, W, spots, gateOut: at(0, 0.3), gateIn: at(0, 2.2), door: at(o, d - 4.3), pitch: at(pu, pd), node: addRingNode(b, gi, ringT(b, gi, out.x, out.z)), b };
+  SHOPS.school.name = `${b.streets[best.i]} School`;
+}
 // a cathedral spire in the courtyard of the biggest town block: the landmark that names the ring
 // furnish the courtyards: fenced back gardens with sheds, vegetable beds and patios behind the houses; planters,
 // bins, crates and a small green behind the town houses. It has its own random numbers so the rest of the town stays as it was
@@ -2147,6 +2193,51 @@ function dijkstraTo(t) {
   }
 }
 
+/* ------------------------------------------------ more shops: greengrocer, clockmaker and brewery, on ordinary town fronts */
+{
+  const used = MILL.bakery ? [MILL.bakery] : [];
+  // a front with room for a vehicle to stop outside; lowest score wins
+  const pickFront = (score, awnings = false) => {   // awnings: may already have one
+    let best = null;
+    for (const t of townFronts) {
+      if (t.w < 3.6 || (t.awn && !awnings) || used.some(q => Math.hypot(q.x - t.x, q.z - t.z) < 7)) continue;
+      const base = score(t); if (base == null || (best && base >= best.score)) continue;
+      for (const g of carSegs) for (const [A, B, a, b] of [[g.A, g.B, g.a, g.b], [g.B, g.A, g.b, g.a]]) {
+        const L = edgeLen(a, b), dx = (B.x - A.x) / L, dz = (B.z - A.z) / L, sx = (t.x - A.x) * dx + (t.z - A.z) * dz, side = (t.x - A.x) * dz - (t.z - A.z) * dx;
+        if (side > 1.5 && side < 5 && sx > HR + 4.5 && sx < L - 8.5) best = { ...t, score: base, a, b, s: sx, road: g.name };
+      }
+    }
+    if (best) used.push(best); return best;
+  };
+  const toSquare = t => Math.hypot(t.x - PCX, t.z - PCZ), facing = t => t.ox * -0.7 + t.oz * 0.7, hidden = t => VENUES.some(v => [4, 8, 12].some(k => Math.hypot(v.x - (t.x - k * 0.7), v.z - (t.z + k * 0.7)) < 4.6)) ? 40 : 0;
+  const dress = (B, name, board, cols, door) => {
+    const P = (u, o, y) => [B.x + B.ux * u + B.ox * o, y, B.z + B.uz * u + B.oz * o], W = B.w - 0.5; Object.assign(B, { name, P, W, r: 3.4, h: 5.2, dist: 26 }); { const q = P(B.w * 0.3, 0.3, 0); B.door = { x: q[0], z: q[2] }; }
+    if (cols) for (let i = 0; i < 8; i++) { const g = new THREE.BoxGeometry(W / 8, 0.06, 1.15); g.rotateX(0.38); g.rotateY(Math.atan2(B.ox, B.oz)); g.translate(...P(-W / 2 + W / 8 * (i + 0.5), 0.62, 1.72)); details.push(colorize(g, cols[i % 2])); }
+    details.push(box(W, 0.62, 0.1, ...P(0, 0.08, 2.3), board, B.ry), box(0.62, 1.25, 0.1, ...P(B.w * 0.3, 0.07, 0.8), door, B.ry)); return B;
+  };
+  const g = pickFront(t => toSquare(t) + (facing(t) > 0.5 ? 0 : 60) + hidden(t) - t.w, true);
+  if (g) { SHOPS.grocer = dress(g, 'Green & Sons', '#2f5a3f', ['#f6f1e7', '#4f8f4a'], '#2f5a3f'); STOPS.grocer = g; for (let i = 0; i < 5; i++) for (const row of [0, 1]) details.push(box(g.W * 0.15, 0.2, 0.42, ...g.P(-g.W / 2 + g.W * (0.09 + i * 0.145), 0.34 + row * 0.42, 0.62 - row * 0.2), '#a0784e', g.ry), box(g.W * 0.15, 0.34 - row * 0.2, 0.36, ...g.P(-g.W / 2 + g.W * (0.09 + i * 0.145), 0.34 + row * 0.42, 0.36 - row * 0.1), '#7d5c3c', g.ry)); }
+  const c = pickFront(t => toSquare(t) + (facing(t) > 0.5 ? 0 : 60) + hidden(t) * 1.5 + (townFronts.some(q => [7, 10, 13].some(k => Math.hypot(q.x - t.x - t.ox * k, q.z - t.z - t.oz * k) < 4)) ? 30 : 0));   // with open space opposite
+  if (c) { SHOPS.clocks = dress(c, 'Tempus & Daughter', '#27324a', null, '#27324a'); details.push(box(0.09, 0.09, 1.15, ...c.P(-c.W * 0.46, 0.55, 4.0), '#2b2824', c.ry), box(0.05, 0.3, 0.05, ...c.P(-c.W * 0.46, 1.0, 3.88), '#2b2824', c.ry)); }
+  const w = pickFront(t => { const D = toSquare(t); return D < 34 ? null : D + (facing(t) > 0.3 ? 0 : 30) - t.w * 3; });
+  if (w) {
+    SHOPS.brewery = dress(w, 'Ringway Brewery', '#5b2d24', null, '#6b4a2e'); STOPS.brewery = w; w.h = 7; w.dist = 34;
+    details.push(box(1.7, 1.45, 0.12, ...w.P(-w.W * 0.2, 0.06, 0.92), '#6b4a2e', w.ry), box(0.06, 1.45, 0.14, ...w.P(-w.W * 0.2, 0.07, 0.92), '#2b2824', w.ry));
+    const [cx, , cz] = w.P(-w.W * 0.25, -w.D * 0.75, 0), top = 0.18 + w.top + 5.2; w.stack = { x: cx, y: top + 0.3, z: cz };
+    details.push(cyl(0.42, 0.6, 5.6, 10, cx, top - 2.8, cz, '#9a4f3c'), cyl(0.52, 0.5, 0.3, 10, cx, top, cz, '#5b3a2f'), cyl(0.6, 0.6, 0.16, 10, cx, top - 1.1, cz, '#d8c9ad'));
+    { const [kx, , kz] = w.P(w.W * 0.22, -w.D * 0.7, 0), ky = 0.18 + w.top + 1.5; details.push(cyl(0.75, 0.75, 1.1, 14, kx, ky, kz, '#c47a4a'), colorize(new THREE.SphereGeometry(0.76, 14, 6, 0, 7, 0, Math.PI / 2).translate(kx, ky + 0.55, kz), '#d88f5c'), cyl(0.09, 0.09, 1.1, 8, kx, ky + 1.6, kz, '#c47a4a')); }
+  }
+  if (SHOPS.school) obstacles.push({ cx: SHOPS.school.x, cz: SHOPS.school.z, r: 3 });
+  // where vehicles stop: behind The Local for the dray, and the way out of town for the farm van
+  const pub = VENUES.find(v => v.name === 'The Local'); let pb = null;
+  for (const q of carSegs) for (const [A, B, a, b] of [[q.A, q.B, q.a, q.b], [q.B, q.A, q.b, q.a]]) {
+    const L = edgeLen(a, b), dx = (B.x - A.x) / L, dz = (B.z - A.z) / L, sx = clamp((pub.x - A.x) * dx + (pub.z - A.z) * dz, HR + 4.5, Math.max(HR + 4.5, L - 7)), D = Math.hypot(A.x + dx * sx + dz * 0.9 - pub.x, A.z + dz * sx - dx * 0.9 - pub.z);
+    if (L > 16 && (!pb || D < pb.D)) pb = { D, a, b, s: sx };
+  }
+  STOPS.pub = Object.assign(pb, { x: pub.x, z: pub.z, door: { x: pub.x, z: pub.z - 2 } });
+  { const N = cnodes.filter(q => q.z > CH - 0.5 && q.adj.length > 2).sort((p, q) => Math.abs(p.x - FARM.x - 40) - Math.abs(q.x - FARM.x - 40)).find(q => q.adj.some(p => edgeLen(p, q.id) > 12)), a = N.adj.filter(p => edgeLen(p, N.id) > 12)[0]; STOPS.out = { a, b: N.id, s: edgeLen(a, N.id) - 5 }; }
+}
+
 /* ------------------------------------------------ merge static geometry */
 for (const b of blocks) if (b.court || b.yard) dressCourt(b);
 mergeMesh(slabs, M.ground, false, true);
@@ -2782,6 +2873,7 @@ const CAR_TYPES = {
   ambulance: { len: 2.3, w: 1.0, h: 1.0, cab: [0.36, 0.34, 0.86, 0.98], color: '#f2d33a' },
   fire: { len: 3.3, w: 1.08, h: 0.95, cab: [0.7, 0.4, 0.78, 1.0], color: '#c8221c' },
   bin: { len: 3.0, w: 1.06, h: 1.1, cab: [0.55, 0.3, 0.8, 1.0], color: '#2f6b4f' },
+  dray: { len: 3.7, w: 1.05, h: 0.5, cab: [0.5, 0.4, 0, 1], color: '#5b2d24' },
   flour: { len: 3.0, w: 1.08, h: 0.52, cab: [0.72, 0.52, 0.66, 0.98], color: '#2f6f9f' },
   milk: { len: 2.25, w: 0.96, h: 0.44, cab: [0.68, 0.52, 0.62, 0.96], color: '#f7f4ec' },
 };
@@ -2871,7 +2963,7 @@ const SVC_NAME = { police: () => 'Police · Unit ' + (10 + Math.floor(R() * 80))
 function asType(c, type, color) { const T = CAR_TYPES[type]; Object.assign(c, { type, len: T.len, w: T.w, h: T.h, cab: T.cab, color: color || T.color || pick(CAR_COLORS, R) }); }
 function restoreCar(c) { if (c.orig) { asType(c, c.orig.type, c.orig.color); c.vmax = c.orig.vmax; c.plate = c.orig.plate; } c.svc = null; c.siren = false; c.dropT = 0; }
 function sendService(type, anywhere) {
-  const c = cars.find(c => !c.active && !c.svc); if (!c) return null;
+  const c = cars.find(c => !c.active && !c.svc && !c.flour); if (!c) return null;
   c.orig = c.orig || { type: c.type, color: c.color, vmax: c.vmax, plate: c.plate };
   asType(c, type); c.svc = type; c.siren = type !== 'bin' && type !== 'milk'; c.vmax = c.siren ? 5.4 : type === 'milk' ? 1.85 : 2.4; c.plate = SVC_NAME[type]();
   c.svcT = c.siren ? 70 + R() * 50 : 300; c.sirenPlayed = false; c.dropT = 0;
@@ -2907,9 +2999,9 @@ function canEnter(car) {
 }
 function updateCars(dt) {
   // despawn/spawn to match time-of-day density
-  serviceTick(dt);
+  serviceTick(dt); updateVisits(dt);
   const target = carTarget(); let active = 0; for (const c of cars) if (c.active) active++;
-  if (active < target && R() < dt * 3) { const c = cars.find(c => !c.active); if (c) spawnCar(c, true); }
+  if (active < target && R() < dt * 3) { const c = cars.find(c => !c.active && !c.flour); if (c) spawnCar(c, true); }
   if (active > target && R() < dt * 0.6) { const c = cars.find(c => c.active && !c.flour && !c.leaving && R() < 0.1); if (c) c.leaving = true; }
   carEdges.clear();
   for (const c of cars) if (c.active && !c.off && !(c.turn && c.turn.toMill)) {
@@ -2930,11 +3022,11 @@ function updateCars(dt) {
     let vt = c.vmax * (WB === 'rain' || WB === 'snow' ? 0.78 : 1);
     vt = Math.min(vt, Math.sqrt(2 * 5 * Math.max(0, c.gap - 0.9)));
     // delivery vans, bin lorries and dawn milk floats pull up now and then mid-street
-    if ((c.type === 'van' || c.type === 'bin' || c.type === 'milk') && !c.turn) {
+    if (!c.flour && (c.type === 'van' || c.type === 'bin' || c.type === 'milk') && !c.turn) {
       if (c.dropT > 0) { c.dropT -= dt; vt = 0; c.status = c.type === 'bin' ? 'Collecting bins' : c.type === 'milk' ? 'Delivering milk' : 'Making a delivery'; if (c.dropT <= 0) c.status = 'Moving'; }
       else if (!c.cleared && c.s > HR + 3 && edgeLen(c.a, c.b) - c.s > 6 && R() < dt / (c.type === 'bin' ? 12 : c.type === 'milk' ? 10 : 70)) c.dropT = c.type === 'milk' ? 3 + R() * 3 : c.type === 'bin' ? 4 + R() * 4 : 5 + R() * 7;
     }
-    if (c.flour && !c.turn) vt = Math.min(vt, flourAtBakery(c, dt));
+    if (c.flour && !c.turn) vt = Math.min(vt, c.visit ? visitStop(c, dt) : flourAtBakery(c, dt));
     // hold traffic cleanly before the canal lift bridge while barriers are down / leaves are raised
     if (liftBridge && !c.turn && (liftBridge.open || liftBridge.angle > 0.03 || liftBridge.barrier > 0.08)) {
       const A = cnodes[c.a], B = cnodes[c.b];
@@ -2997,7 +3089,7 @@ function updateCars(dt) {
   carBeamMat.opacity = beamVis ? clamp((nightF - 0.12) / 0.45, 0, 1) * (0.42 + wetAmt * 0.24) : 0;
   carBeam.visible = beamVis;
   for (const c of cars) {
-    if (!c.active) { for (const m of [carBody, carCab, carBase, carHead, carTail, carBeam, carBeaconA, carBeaconB, carExtra]) m.setMatrixAt(c.id, HIDE); for (let k = 0; k < 4; k++) carWheel.setMatrixAt(c.id * 4 + k, HIDE); continue; }
+    if (!c.active || c.mesh) { for (const m of [carBody, carCab, carBase, carHead, carTail, carBeam, carBeaconA, carBeaconB, carExtra]) m.setMatrixAt(c.id, HIDE); for (let k = 0; k < 4; k++) carWheel.setMatrixAt(c.id * 4 + k, HIDE); continue; }
     const sc = c.scale, y = c.y || 0;
     _q.setFromAxisAngle(_Y, c.rot);
     const cos = Math.cos(c.rot), sin = -Math.sin(c.rot);
@@ -3060,7 +3152,7 @@ const flourHours = () => nowHour >= 5 && nowHour < 18.5;
 const flourMaps = {};
 function flourMap(goal) {
   if (flourMaps[goal]) return flourMaps[goal];
-  const D = new Map(), B = MILL.bakery, todo = goal === 'mill' ? cnodes[MILL.node].adj.map(p => [0, p, MILL.node]) : [[0, B.a, B.b]];
+  const D = new Map(), B = goal === 'bakery' ? MILL.bakery : STOPS[goal], todo = goal === 'mill' ? cnodes[MILL.node].adj.map(p => [0, p, MILL.node]) : [[0, B.a, B.b]];
   while (todo.length) {
     let m = 0; for (let i = 1; i < todo.length; i++) if (todo[i][0] < todo[m][0]) m = i;
     const [d, a, b] = todo.splice(m, 1)[0], k = a * 1000 + b; if (D.has(k)) continue; D.set(k, d);
@@ -3086,6 +3178,33 @@ function flourAtBakery(c, dt) {
   const want = Math.max(0, Math.round(FLOUR.LOAD * (1 - c.unloadT / 17))); if (want < c.load) { FLOUR.bakery += c.load - want; c.load = want; }
   if (c.unloadT > 18.5) { c.unloadT = 0; c.dropT = 0; c.goal = 'mill'; c.status = 'Moving'; FLOUR.trips++; c.next = flourNext(c.a, c.b, 'mill'); }
   return 0;
+}
+// ---- the farm van (greengrocer, then barley to the brewery) and the brewery dray (barrels to The Local)
+const TRADE = { crates: 0.7, barley: 9, barrels: 8, pub: 5, brewT: 0 }, visits = [];
+if (SHOPS.grocer && SHOPS.brewery) for (const [k, type, name, col, vmax, plan] of [[3, 'van', 'Farm van', '#5f8f4a', 3.2, ['grocer', 'brewery', 'out']], [4, 'dray', 'Brewery dray', null, 2.0, ['pub', 'brewery']]]) {
+  const c = cars[MAX_CARS - k]; asType(c, type, col); Object.assign(c, { flour: true, active: false, plate: name, vmax, goal: plan[0], svc: null, orig: null }); c.visit = { plan, i: 0, wait: type === 'dray' ? 4 : 12, dwell: 0, fade: 0 }; visits.push(c);
+}
+const DWELL_T = { grocer: 16, brewery: 13, pub: 17, out: 0 }, visitDoing = { 'van grocer': 'Unloading vegetables', 'van brewery': 'Unloading barley', 'dray pub': 'Delivering barrels', 'dray brewery': 'Back at the brewery', 'van out': 'Heading home' };
+function visitStop(c, dt) {
+  const V = c.visit, S = STOPS[c.goal]; if (V.fade > 0) { V.fade += dt; c.scale = Math.max(0.01, 1 - V.fade * 1.6); if (V.fade > 0.65) { c.active = false; V.fade = 0; V.wait = c.type === 'dray' ? 45 + R() * 50 : 60 + R() * 70; V.i = 0; c.goal = V.plan[0]; } return 0; }
+  if (V.load > 0) { V.load -= dt; c.status = 'Loading barrels'; c.dropT = 0; return 0; }
+  if (c.a !== S.a || c.b !== S.b) return Infinity; const to = S.s - c.s; if (to < -0.6) return Infinity; if (to > 0.15) return Math.sqrt(2 * 4 * to);
+  c.status = visitDoing[c.type + ' ' + c.goal]; V.dwell += dt;
+  if (V.dwell >= DWELL_T[c.goal] || (c.type === 'dray' && c.goal === 'brewery')) {
+    V.dwell = 0; if (c.goal === 'grocer') TRADE.crates = 1; if (c.goal === 'brewery' && c.type === 'van') TRADE.barley = Math.min(24, TRADE.barley + 10); if (c.goal === 'pub') TRADE.pub += 4;
+    V.i++; if (V.i >= V.plan.length) V.fade = 0.01; else { c.goal = V.plan[V.i]; c.next = flourNext(c.a, c.b, c.goal); c.status = 'Moving'; }
+  }
+  return 0;
+}
+function updateVisits(dt) {
+  for (const c of visits) {
+    const V = c.visit; if (c.active || (V.wait -= dt) > 0) continue; V.wait = 1.5;
+    if (c.type === 'van') { if (nowHour < 6.5 || nowHour >= 17.5 || !spawnCar(c, true)) continue; c.goal = V.plan[0]; c.next = flourNext(c.a, c.b, c.goal); }
+    else {   // the dray comes out of the brewery yard, if the street outside is clear
+      const S = STOPS.brewery; if (nowHour < 8 || nowHour >= 18 || TRADE.barrels < 4 || TRADE.pub > 14 || edgeList(S.a, S.b).some(o => Math.abs(o._s - S.s) < 6.5)) continue;
+      TRADE.barrels -= 4; Object.assign(c, { active: true, a: S.a, b: S.b, s: S.s, v: 0, cleared: false, turn: null, lock: null, leaving: false, scale: 0.01, snapRot: true, goal: 'pub' }); V.i = 0; V.load = 11; c.next = flourNext(c.a, c.b, 'pub');
+    }
+  }
 }
 const CROSS = { s: [pathA.project(MILL.x, -HR - LOOP_A_OFF), pathB.project(MILL.x, -HR - LOOP_B_OFF)], shut: false, k: 0 };
 // is a train on the crossing, or due within this many seconds?
@@ -5145,6 +5264,163 @@ function updateFarm(dt) {
   sheepIM.instanceMatrix.needsUpdate = cowIM.instanceMatrix.needsUpdate = true;
 }
 
+/* ===================================================================== SHOPS AND SCHOOL — the parts that move */
+const shopNear = (p, d) => Math.hypot(controls.target.x - p.x, controls.target.z - p.z) < d;
+const shopSigns = [], GOODS = SHOPS.grocer && new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.105, 1), clay({ color: '#ffffff' }), 120);
+{
+  const signFor = (B, text, bg, fg) => {
+    const tx = canvasTex(512, 64, g => { g.fillStyle = bg; g.fillRect(0, 0, 512, 64); g.fillStyle = fg; g.font = '700 38px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 34, 490); });
+    const sw = Math.min(B.w - 0.7, 4.4), m = new THREE.Mesh(new THREE.PlaneGeometry(sw, sw / 8), new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: '#ffffff', emissiveIntensity: 0.12, roughness: 0.8 }));
+    m.position.set(...B.P(0, 0.15, 2.3)); m.rotation.y = Math.atan2(B.ox, B.oz); scene.add(m); shopSigns.push(m.material);
+  };
+  const place = (B, accent, y) => { const l = textSprite(B.name, { h: 0.95, accent }); l.position.set(...B.P(0, 2.4, y)); scene.add(l); const hb = new THREE.Mesh(new THREE.BoxGeometry(B.w, 4, 1.6), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(...B.P(0, 0.4, 2)); hb.rotation.y = B.ry; hb.userData = { kind: 'place', ref: B }; scene.add(hb); pickables.push(hb); };
+  if (SHOPS.grocer) { signFor(SHOPS.grocer, 'GREEN & SONS · GREENGROCERS', '#2f5a3f', '#f6f1dc'); place(SHOPS.grocer, '#4f8f4a', 4.3); GOODS.frustumCulled = false; GOODS.castShadow = true; scene.add(GOODS); }
+  if (SHOPS.clocks) { signFor(SHOPS.clocks, 'TEMPUS & DAUGHTER · CLOCKMAKERS', '#27324a', '#f3d98f'); place(SHOPS.clocks, '#e8c25a', 5.0); }
+  if (SHOPS.brewery) { signFor(SHOPS.brewery, 'RINGWAY BREWERY', '#5b2d24', '#f3d9a4'); place(SHOPS.brewery, '#b5633f', 5.2); }
+  if (SHOPS.school) { const S = SHOPS.school, l = textSprite(S.name, { h: 1.1, accent: '#3f7fd0' }); l.position.set(S.x, 11.4, S.z); scene.add(l); const hb = new THREE.Mesh(new THREE.BoxGeometry(S.W * 0.8, 6, S.W * 0.8), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(S.x, 3, S.z); hb.userData = { kind: 'place', ref: S }; scene.add(hb); pickables.push(hb); }
+}
+// ---- greengrocer: what's on the stall follows the month, sells through the day and is topped up by the farm van
+const PRODUCE = { potato: '#b99a6b', carrot: '#ec7a3c', cabbage: '#7fae5a', leek: '#c9d8a0', beetroot: '#7a2f4a', sprout: '#5f8f45', parsnip: '#ead9b0', apple: '#c9382f', pear: '#b8bf4f', onion: '#c98a4a', strawberry: '#dc2f3c', pea: '#6fb04a', tomato: '#e0452f', courgette: '#4d7d3b', plum: '#6b3a6f', pumpkin: '#ee8a2c', asparagus: '#8fae5a', rhubarb: '#d0567a', lettuce: '#9ccc5a', clementine: '#f29a2e' };
+const STALL = ['parsnip leek cabbage carrot potato', 'leek cabbage carrot beetroot potato', 'rhubarb leek cabbage carrot potato', 'rhubarb asparagus lettuce carrot onion', 'asparagus lettuce rhubarb pea potato', 'strawberry pea lettuce asparagus potato', 'strawberry tomato pea courgette potato', 'tomato courgette plum lettuce potato', 'plum apple tomato beetroot potato', 'pumpkin apple pear beetroot potato', 'pumpkin apple leek parsnip potato', 'sprout clementine parsnip carrot potato'];
+let stallKey = '';
+function updateStall(dt) {
+  const B = SHOPS.grocer, open = nowHour >= 7 && nowHour < 18; if (open) TRADE.crates = Math.max(0.15, TRADE.crates - dt / 420);
+  const full = open ? Math.ceil(TRADE.crates * 6) : 0, key = farmMonth + '|' + full; if (key === stallKey) return; stallKey = key;
+  const kinds = STALL[farmMonth].split(' '); B.kinds = kinds; let k = 0;
+  for (let i = 0; i < 5; i++) for (const row of [0, 1]) for (let j = 0; j < 12; j++, k++) {
+    if (j >= full * 2) { GOODS.setMatrixAt(k, HIDE); continue; }
+    const big = kinds[i] === 'pumpkin' || kinds[i] === 'cabbage', u = -B.W / 2 + B.W * (0.09 + i * 0.145) + ((j % 4) - 1.5) * B.W * 0.034, o = 0.34 + row * 0.42 + (Math.floor(j / 4) - 1) * 0.12;
+    _q.setFromAxisAngle(_Y, j); _v.set(...B.P(u, o, 0.75 - row * 0.2 + (j % 3) * 0.02)); const q = big ? 1.35 : kinds[i] === 'strawberry' || kinds[i] === 'sprout' || kinds[i] === 'pea' ? 0.7 : 1; _s.set(q, q * 0.9, q); GOODS.setMatrixAt(k, _m4.compose(_v, _q, _s)); GOODS.setColorAt(k, _col.set(PRODUCE[kinds[i]]).offsetHSL(0, 0, (farmR(k, 1) - 0.5) * 0.08));
+  }
+  GOODS.instanceMatrix.needsUpdate = GOODS.instanceColor.needsUpdate = true;
+}
+// ---- clockmaker: a window of little clocks that all tell the right time, a clock over the door, and a cuckoo on the hour
+const clockWin = SHOPS.clocks && (() => {
+  const B = SHOPS.clocks, cv = document.createElement('canvas'); cv.width = 768; cv.height = 256; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const w = B.W * 0.66, m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 3), new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: '#ffffff', emissiveIntensity: 0.25, roughness: 0.6 })); m.position.set(...B.P(-B.W * 0.14, 0.11, 1.02)); m.rotation.y = Math.atan2(B.ox, B.oz); scene.add(m);
+  const [cx, cy, cz] = B.P(-B.W * 0.46, 1.0, 3.3), hang = new THREE.Group(); hang.position.set(cx, cy, cz); hang.rotation.y = B.ry; scene.add(hang);
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.2, 24).rotateZ(Math.PI / 2), clay({ color: '#c9a24a' })); rim.castShadow = true; hang.add(rim); for (const q of [-1, 1]) { const fc = new THREE.Mesh(new THREE.CircleGeometry(0.5, 28), clockFaceMat); fc.position.x = q * 0.105; fc.rotation.y = q * Math.PI / 2; hang.add(fc); }
+  const ck = new THREE.Group(); ck.position.set(...B.P(B.W * 0.3, 0.06, 3.0)); ck.rotation.y = Math.atan2(B.ox, B.oz); scene.add(ck); farmMesh([box(0.6, 0.55, 0.26, 0, 0, 0.1, '#7a4a2b'), colorize(new THREE.ConeGeometry(0.56, 0.36, 4).rotateY(Math.PI / 4).scale(1, 1, 0.62).translate(0, 0.44, 0.12), '#4a2f1f'), box(0.2, 0.2, 0.03, 0, 0.1, 0.24, '#1d1712'), box(0.06, 0.3, 0.05, -0.12, -0.42, 0.14, '#4a2f1f'), box(0.06, 0.22, 0.05, 0.12, -0.38, 0.14, '#4a2f1f')], ck);
+  const bird = new THREE.Group(); farmMesh([colorize(new THREE.IcosahedronGeometry(0.1, 1), '#3f7fd0'), box(0.04, 0.03, 0.09, 0, 0, 0.12, '#e8a33d')], bird); bird.position.y = 0.1; ck.add(bird);
+  return { cv, t, m, bird, last: -1 };
+})();
+function drawClockWindow() {
+  const g = clockWin.cv.getContext('2d'), h = (nowD.getHours() % 12 + nowD.getMinutes() / 60) / 6 * Math.PI, mi = (nowD.getMinutes() + nowD.getSeconds() / 60) / 30 * Math.PI, se = nowD.getSeconds() / 30 * Math.PI;
+  g.fillStyle = '#3a2f2a'; g.fillRect(0, 0, 768, 256); const gl = g.createLinearGradient(0, 0, 0, 256); gl.addColorStop(0, 'rgba(255,214,140,.55)'); gl.addColorStop(1, 'rgba(255,190,110,.12)'); g.fillStyle = gl; g.fillRect(0, 0, 768, 256); g.fillStyle = '#6b4a30'; g.fillRect(0, 124, 768, 8); g.fillRect(0, 246, 768, 10);
+  const C = [[60, 66, 44, 0, '#c9a24a'], [165, 74, 36, 1, '#7a4a2b'], [262, 62, 48, 2, '#2e5a8a'], [368, 74, 36, 0, '#9b3434'], [470, 64, 46, 3, '#c9a24a'], [580, 74, 36, 1, '#35624a'], [692, 64, 48, 2, '#5b3a6f'], [70, 194, 40, 4, '#7a4a2b'], [178, 192, 44, 0, '#35624a'], [288, 196, 36, 3, '#b5562f'], [396, 190, 48, 4, '#4a2f1f'], [508, 196, 36, 0, '#2e5a8a'], [606, 192, 42, 1, '#c9a24a'], [706, 194, 40, 4, '#7a4a2b']];
+  for (const [x, y, r, k, c] of C) {
+    g.fillStyle = c; if (k === 1) g.fillRect(x - r, y - r, r * 2, r * 2); else if (k === 4) { g.beginPath(); g.moveTo(x - r, y + r); g.lineTo(x - r, y - r * 0.5); g.lineTo(x, y - r * 1.35); g.lineTo(x + r, y - r * 0.5); g.lineTo(x + r, y + r); g.fill(); } else if (k === 3) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + 0.39; g.lineTo(x + Math.cos(a) * r * 1.05, y + Math.sin(a) * r * 1.05); } g.fill(); } else { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+    if (k === 2) { g.fillStyle = '#d9b75a'; for (const q of [-1, 1]) { g.beginPath(); g.arc(x + q * r * 0.6, y - r * 0.95, r * 0.28, 0, 7); g.fill(); } }
+    const R1 = r * 0.8; g.fillStyle = '#fbf6e8'; g.beginPath(); g.arc(x, y, R1, 0, 7); g.fill(); g.strokeStyle = '#2b2824'; g.lineWidth = 2; for (let i = 0; i < 12; i++) { const a = i / 6 * Math.PI; g.beginPath(); g.moveTo(x + Math.sin(a) * R1 * 0.82, y - Math.cos(a) * R1 * 0.82); g.lineTo(x + Math.sin(a) * R1 * 0.95, y - Math.cos(a) * R1 * 0.95); g.stroke(); }
+    const hand = (a, l, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * R1 * l, y - Math.cos(a) * R1 * l); g.stroke(); }; hand(h, 0.5, 5, '#2b2824'); hand(mi, 0.78, 3.5, '#2b2824'); hand(se, 0.84, 1.5, '#d23b2f');
+  }
+  g.fillStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.moveTo(90, 0); g.lineTo(230, 0); g.lineTo(60, 256); g.lineTo(0, 256); g.lineTo(0, 170); g.fill(); clockWin.t.needsUpdate = true;
+}
+// ---- the dray: a Shire horse, a cart with four barrels and its driver
+const dray = visits.find(c => c.type === 'dray'), drayG = new THREE.Group(), drayLegs = [], drayWheels = []; let drayBarrels = null; scene.add(drayG); drayG.visible = false;
+if (dray) {
+  dray.mesh = drayG; const H = '#8a5a38', D2 = '#3a2618';
+  farmMesh([box(1.0, 0.52, 0.46, 1.05, 1.02, 0, H), box(0.34, 0.62, 0.3, 1.62, 1.35, 0, H), box(0.46, 0.24, 0.24, 1.86, 1.62, 0, H), box(0.12, 0.2, 0.25, 2.06, 1.58, 0, '#f1ece0'), box(0.3, 0.66, 0.08, 1.5, 1.42, 0, D2), box(0.08, 0.5, 0.12, 0.52, 0.95, 0, D2), box(0.12, 0.66, 0.52, 1.36, 1.08, 0, '#2b2824'), box(1.5, 0.05, 0.05, 0.75, 0.85, 0.32, '#5b3a22'), box(1.5, 0.05, 0.05, 0.75, 0.85, -0.32, '#5b3a22')], drayG);
+  for (const [x, z] of [[1.42, 0.15], [1.42, -0.15], [0.68, 0.15], [0.68, -0.15]]) { const l = new THREE.Group(); l.position.set(x, 0.8, z); farmMesh([box(0.13, 0.62, 0.13, 0, -0.3, 0, H), box(0.18, 0.24, 0.18, 0, -0.66, 0, '#f1ece0')], l); drayG.add(l); drayLegs.push(l); }
+  farmMesh([box(2.2, 0.12, 1.0, -0.95, 0.78, 0, '#7a2f24'), box(0.3, 0.5, 0.95, 0.02, 1.02, 0, '#7a2f24'), box(2.1, 0.06, 0.06, -0.95, 1.12, 0.5, '#d9b75a'), box(2.1, 0.06, 0.06, -0.95, 1.12, -0.5, '#d9b75a'), cyl(0.16, 0.22, 0.6, 8, 0.05, 1.55, 0, '#3f4a5a'), colorize(new THREE.IcosahedronGeometry(0.16, 1).translate(0.05, 2.0, 0), '#e0ac69'), cyl(0.2, 0.2, 0.12, 9, 0.05, 2.14, 0, '#2b2824')], drayG);
+  for (const x of [-0.3, -1.6]) { const a = new THREE.Group(); a.position.set(x, 0.44, 0); const p = []; for (const z of [-0.56, 0.56]) { p.push(wheel(0.44, 0.1, 0, 0, z, '#d9b75a'), wheel(0.36, 0.12, 0, 0, z, '#7a2f24')); for (const q of [0, 1, 2]) { const sp = box(0.8, 0.07, 0.14, 0, 0, z, '#d9b75a'); sp.rotateZ(0); if (q) { sp.translate(0, 0, -z); sp.rotateZ(q * Math.PI / 3); sp.translate(0, 0, z); } p.push(sp); } } farmMesh(p, a); drayG.add(a); drayWheels.push(a); }
+  drayBarrels = new THREE.Group(); farmMesh([[-0.55, 0.24], [-0.55, -0.24], [-1.35, 0.24], [-1.35, -0.24]].flatMap(([x, z]) => [cyl(0.23, 0.23, 0.62, 12, x, 1.15, z, '#9a6a3c'), cyl(0.245, 0.245, 0.07, 12, x, 0.98, z, '#4a4d50'), cyl(0.245, 0.245, 0.07, 12, x, 1.32, z, '#4a4d50')]), drayBarrels); drayG.add(drayBarrels);
+}
+const barrelIM = SHOPS.brewery && instancedBarrels(); function instancedBarrels() { const m = new THREE.InstancedMesh(mergeGeometries([cyl(0.23, 0.23, 0.6, 12, 0, 0.3, 0, '#9a6a3c'), cyl(0.245, 0.245, 0.06, 12, 0, 0.14, 0, '#4a4d50'), cyl(0.245, 0.245, 0.06, 12, 0, 0.46, 0, '#4a4d50')].map(ni)), M.vc, 20); m.frustumCulled = false; m.castShadow = true; scene.add(m); return m; }
+const grocerHand = porter('#4f8f4a'), brewHand = porter('#6b4a2e'), pubHand = porter('#7B2D3B'); for (const g of [brewHand, pubHand]) { g.sack.geometry = new THREE.CylinderGeometry(0.2, 0.2, 0.46, 10).rotateX(Math.PI / 2); g.sack.material = clay({ color: '#9a6a3c' }); }
+grocerHand.sack.geometry = new THREE.BoxGeometry(0.5, 0.26, 0.36); grocerHand.sack.material = clay({ color: '#7fae5a' });
+// ---- the school day
+const SCHOOL = SHOPS.school, kids = [], NKID = 30, NADULT = 7;
+const schoolDay = () => nowD.getDay() % 6 !== 0 && !(nowD.getMonth() === 11 && (nowD.getDate() === 25 || nowD.getDate() === 26)) && !(nowD.getMonth() === 0 && nowD.getDate() === 1);
+const schoolNow = () => { const h = nowHour; if (!schoolDay()) return ['Closed today', null]; if (h < 8.3) return ['Opens at 08:30', 'home']; if (h < 8.83) return ['Children arriving', 'yard']; if (h < 10.5) return ['Morning lessons', 'in']; if (h < 10.75) return ['Morning break', 'yard']; if (h < 12) return ['Lessons', 'in']; if (h < 12.9) return ['Lunchtime', 'yard']; if (h < 15.25) return ['Afternoon lessons', 'in']; if (h < 15.7) return ['Home time', 'home']; return ['Closed until morning', 'home']; };
+const kidBody = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.13, 0.2, 0.5, 8).translate(0, 0.3, 0), clay({ color: '#ffffff' }), NKID + NADULT), kidHead = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.16, 1).translate(0, 0.68, 0), clay({ color: '#ffffff' }), NKID + NADULT), kidHair = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 8, 5, 0, 7, 0, 1.5).translate(0, 0.7, 0), clay({ color: '#ffffff' }), NKID + NADULT), kidBag = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.24, 0.22).translate(-0.2, 0.42, 0), clay({ color: '#ffffff' }), NKID);
+const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 1), clay({ color: '#f4f1ea' })); ball.castShadow = true; ball.visible = false; scene.add(ball); const ballP = { x: 0, z: 0, gx: 0, gz: 0, t: 0 };
+let lolly = null, schoolHour = -1;
+if (SCHOOL) {
+  for (const m of [kidBody, kidHead, kidHair, kidBag]) { m.frustumCulled = false; m.castShadow = true; scene.add(m); }
+  const near = homes.map(h => h.node).filter(id => { const n = pnodes[id], D = Math.hypot(n.x - SCHOOL.gateOut.x, n.z - SCHOOL.gateOut.z); return D > 16 && D < 62 && Number.isFinite(dijkstraTo(SCHOOL.node).dist[id]); }), kr = mulberry32(515);
+  for (let i = 0; i < NKID && near.length; i++) kids.push({ i, home: near[Math.floor(kr() * near.length)], f: kr(), at: 'home', x: 0, z: 0, hd: 0, path: null, pi: 0, goal: null, wait: 0, ph: kr() * 6, sz: 0.72 + kr() * 0.22, cross: null });
+  for (let i = 0; i < NKID + NADULT; i++) { kidBody.setColorAt(i, _col.set(i < NKID ? ['#9b2f3a', '#9b2f3a', '#3f7fd0', '#e8c25a', '#4f8f4a', '#d0762e'][i % 6] : ['#4d6a86', '#8a6a3c', '#7b4a6f', '#5a5d61', '#9b3434', '#35624a', '#f2ee3a'][i - NKID])); kidHead.setColorAt(i, _col.set(SKIN[(i * 5) % SKIN.length])); kidHair.setColorAt(i, _col.set(i === NKID + 6 ? '#2b2824' : ['#3a2618', '#6b4426', '#c99a4a', '#1f1a17', '#8a4a2a'][(i * 3) % 5])); if (i < NKID) kidBag.setColorAt(i, _col.set(['#2e5a8a', '#d0567a', '#f2c94c', '#35624a'][i % 4])); }
+  // the crossing most of them use gets a lollipop person
+  const use = new Map(); for (const k of kids) { const T = dijkstraTo(SCHOOL.node); let u = k.home, g = 0; while (u !== SCHOOL.node && g++ < 90) { const e = pedges[T.nedge[u]]; if (e.kind === 'cross' && e.cross.node >= 0) use.set(T.nedge[u], (use.get(T.nedge[u]) || 0) + 1); u = T.next[u]; } }
+  const top = [...use].sort((a, b) => b[1] - a[1])[0];
+  if (top) { const e = pedges[top[0]], A = pnodes[e.a], B = pnodes[e.b], near2 = Math.hypot(A.x - SCHOOL.gateOut.x, A.z - SCHOOL.gateOut.z) < Math.hypot(B.x - SCHOOL.gateOut.x, B.z - SCHOOL.gateOut.z) ? [A, B] : [B, A], g = new THREE.Group(); farmMesh([box(0.05, 1.7, 0.05, 0, 0.85, 0, '#e9e6de'), box(0.05, 0.5, 0.05, 0, 0.35, 0, '#2b2824'), colorize(new THREE.CylinderGeometry(0.36, 0.36, 0.05, 20).rotateZ(Math.PI / 2).translate(0, 1.85, 0), '#f2c230'), colorize(new THREE.CylinderGeometry(0.29, 0.29, 0.07, 20).rotateZ(Math.PI / 2).translate(0, 1.85, 0), '#23262a')], g); scene.add(g); lolly = { key: e.cross.key, e: top[0], A: near2[0], B: near2[1], g, k: 0, x: near2[0].x, z: near2[0].z }; }
+}
+function kidWalk(k, from, to) {   // way-points along the pavements; crossings are marked so traffic is held
+  const T = dijkstraTo(to), P = []; let u = from, g = 0; while (u !== to && g++ < 120) { const e = T.nedge[u], v = T.next[u]; if (v < 0) break; P.push({ x: pnodes[v].x, z: pnodes[v].z, e, c: pedges[e].kind === 'cross' ? pedges[e].cross : null }); u = v; } return P;
+}
+function kidFree(k) { if (k.cross) { crossOcc[k.cross]--; k.cross = null; } }
+function updateSchool(dt) {
+  if (!SCHOOL || !kids.length) return; const [, now] = schoolNow(), wet = farmWet(), jump = Math.abs(nowHour - schoolHour) > 0.02; schoolHour = nowHour; const spot = () => SCHOOL.spots[Math.floor(R() * SCHOOL.spots.length)];
+  if (ball.visible = now === 'yard' && !wet && kids.some(k => k.at === 'yard')) { ballP.t -= dt; if (ballP.t <= 0) { ballP.t = 1.3 + R() * 1.8; ballP.gx = SCHOOL.pitch.x + (R() - 0.5) * 5; ballP.gz = SCHOOL.pitch.z + (R() - 0.5) * 5; if (!ballP.x) { ballP.x = ballP.gx; ballP.z = ballP.gz; } } const q = Math.min(1, dt * 1.9); ballP.x += (ballP.gx - ballP.x) * q; ballP.z += (ballP.gz - ballP.z) * q; ball.position.set(ballP.x, 0.34 + Math.abs(Math.sin(ballP.t * 5)) * 0.22, ballP.z); }
+  let crossing = false;
+  for (const k of kids) {
+    let want = now || 'home'; if (now === 'yard' && nowHour < 8.6 && nowHour < 8.3 + k.f * 0.28) want = 'home'; if (now === 'home' && nowHour > 15 && nowHour < 15.25 + k.f * 0.09) want = 'in'; if (want === 'yard' && wet && nowHour > 8.83) want = 'in';
+    if (jump) { kidFree(k); k.path = null; k.at = want; k.goal = null; if (want === 'yard') { const p = spot(); k.x = p.x; k.z = p.z; } }
+    if (!k.path && k.at !== want) {   // set off
+      if (k.at === 'home') { const n = pnodes[k.home]; k.x = n.x; k.z = n.z; k.path = [...kidWalk(k, k.home, SCHOOL.node), { ...SCHOOL.gateOut }, { ...SCHOOL.gateIn }, want === 'in' ? { ...SCHOOL.door } : { ...spot() }]; }
+      else if (want === 'home') { if (k.at === 'in') { k.x = SCHOOL.door.x; k.z = SCHOOL.door.z; } k.path = [{ ...SCHOOL.gateIn }, { ...SCHOOL.gateOut }, { x: pnodes[SCHOOL.node].x, z: pnodes[SCHOOL.node].z }, ...kidWalk(k, SCHOOL.node, k.home)]; }
+      else if (want === 'in') k.path = [{ ...SCHOOL.door }]; else { k.x = SCHOOL.door.x; k.z = SCHOOL.door.z; k.path = [{ ...spot() }]; }
+      k.to = want; k.pi = 0; k.wait = k.at === 'home' ? 0 : k.f * 9; k.shown = k.at === 'yard';
+    }
+    let speed = 0, tx, tz;
+    if (k.path) {
+      if (k.wait > 0) k.wait -= dt; else {
+        k.shown = true; const w = k.path[k.pi]; tx = w.x; tz = w.z; speed = k.path.length < 2 ? 1.7 : 1.05;
+        if (w.c && !k.cross) { k.cross = w.c.key; crossOcc[k.cross] = (crossOcc[k.cross] || 0) + 1; k.hold = 0.7; }
+        if (w.c && k.hold > 0) { k.hold -= dt; speed = 0; if (k.hold <= 0 && cars.some(c => c.active && c.v > 0.25 && Math.hypot(c.x - w.c.mx, c.z - w.c.mz) < 3.4)) k.hold = 0.3; }
+        if (lolly && k.cross === lolly.key) crossing = true;
+        if (Math.hypot(tx - k.x, tz - k.z) < 0.18) { kidFree(k); if (++k.pi >= k.path.length) { k.path = null; k.at = k.to; k.goal = null; speed = 0; } }
+      }
+    } else if (k.at === 'yard') {   // play: some chase the ball, the rest run about
+      if (k.i < 7) { const br = 0.5 + (k.i % 4) * 0.55; tx = ballP.x + Math.cos(k.i * 2.4) * br; tz = ballP.z + Math.sin(k.i * 2.4) * br; speed = Math.hypot(tx - k.x, tz - k.z) > 0.35 ? 1.75 : 0; }
+      else { if (!k.goal) { k.goal = spot(); k.rest = R() < 0.55 ? R() * 4 : 0; k.run = 1 + R() * 1.1; } if (k.rest > 0) k.rest -= dt; else { tx = k.goal.x; tz = k.goal.z; speed = k.run; if (Math.hypot(tx - k.x, tz - k.z) < 0.3) k.goal = null; } }
+    }
+    if (speed && tx != null) { const dx = tx - k.x, dz = tz - k.z, D = Math.hypot(dx, dz) || 1, st = Math.min(D, speed * dt); k.x += dx / D * st; k.z += dz / D * st; let dr = Math.atan2(-dz, dx) - k.hd; dr -= Math.round(dr / 6.2832) * 6.2832; k.hd += dr * Math.min(1, dt * 9); }
+    const show = k.path ? k.shown : k.at === 'yard';
+    if (!show) { for (const m of [kidBody, kidHead, kidHair, kidBag]) m.setMatrixAt(k.i, HIDE); continue; }
+    const y = Math.max(0.2, heightAt(k.x, k.z)) * (k.cross ? 0.2 : 1) + (speed ? Math.abs(Math.sin(simT * (5 + speed * 3) + k.ph)) * 0.05 * speed : k.at === 'yard' && k.i % 5 === 2 ? Math.abs(Math.sin(simT * 5 + k.ph)) * 0.25 : 0);
+    _q.setFromAxisAngle(_Y, k.hd); _v.set(k.x, y, k.z); _s.setScalar(k.sz); _m4.compose(_v, _q, _s); for (const m of [kidBody, kidHead, kidHair]) m.setMatrixAt(k.i, _m4); kidBag.setMatrixAt(k.i, k.path && k.path.length > 1 ? _m4 : HIDE);
+  }
+  // grown-ups: five waiting at the gate, a teacher in the yard, and the lollipop person
+  const gateTime = now && ((nowHour > 8.35 && nowHour < 8.8) || (nowHour > 15.1 && nowHour < 15.38)), lollyTime = lolly && now && ((nowHour > 8.25 && nowHour < 8.8) || (nowHour > 15.2 && nowHour < 15.55)), gx = SCHOOL.gateOut.x - SCHOOL.gateIn.x, gz = SCHOOL.gateOut.z - SCHOOL.gateIn.z, gl = Math.hypot(gx, gz);
+  for (let i = 0; i < NADULT; i++) {
+    let x, z, hd, on; if (i < 5) { const o = (i < 2 ? -2.6 - i * 0.7 : 1.7 + (i - 2) * 0.75); x = SCHOOL.gateOut.x + gz / gl * o; z = SCHOOL.gateOut.z - gx / gl * o; hd = Math.atan2(gz, -gx) + Math.sin(simT * 0.4 + i * 2) * 0.5; on = gateTime; } else if (i === 5) { x = SCHOOL.gateIn.x - gx / gl * 2.2; z = SCHOOL.gateIn.z - gz / gl * 2.2; hd = simT * 0.25; on = now === 'yard' && !wet; } else if (lolly) { lolly.k += ((crossing ? 1 : 0) - lolly.k) * Math.min(1, dt * 2.2); x = lerp(lolly.A.x, (lolly.A.x + lolly.B.x) / 2, lolly.k); z = lerp(lolly.A.z, (lolly.A.z + lolly.B.z) / 2, lolly.k); hd = Math.atan2(-(lolly.B.z - lolly.A.z), lolly.B.x - lolly.A.x) + Math.PI / 2; on = lollyTime; lolly.g.visible = on; lolly.g.position.set(x + Math.cos(hd) * 0.34, lerp(0.18, 0.02, lolly.k) + lolly.k * 0.12, z - Math.sin(hd) * 0.34); lolly.g.rotation.y = hd; }
+    if (!on) { for (const m of [kidBody, kidHead, kidHair]) m.setMatrixAt(NKID + i, HIDE); continue; }
+    _q.setFromAxisAngle(_Y, hd); _v.set(x, i === 6 ? lerp(0.18, 0.02, lolly.k) : 0.2, z); _s.setScalar(1.28); _m4.compose(_v, _q, _s); for (const m of [kidBody, kidHead, kidHair]) m.setMatrixAt(NKID + i, _m4);
+  }
+  for (const m of [kidBody, kidHead, kidHair, kidBag]) m.instanceMatrix.needsUpdate = true;
+}
+let steamT = 0;
+function updateShops(dt) {
+  for (const m of shopSigns) m.emissiveIntensity = 0.12 + nightF * 0.6;
+  if (SHOPS.grocer) updateStall(dt);
+  if (clockWin) {
+    const sec = Math.floor(nowD.getTime() / 1000), near = shopNear(SHOPS.clocks, 60); if (sec !== clockWin.last && (near || sec % 30 === 0 || clockWin.last < 0 || Math.abs(sec - clockWin.last) > 30)) { clockWin.last = sec; drawClockWindow(); }
+    clockWin.m.material.emissiveIntensity = 0.25 + nightF * 0.75; const s = nowD.getMinutes() === 0 ? nowD.getSeconds() + nowD.getMilliseconds() / 1000 : 99, out = s < 12 ? Math.max(0, Math.sin(s * Math.PI)) : 0; clockWin.bird.position.z = 0.1 + out * 0.4; clockWin.bird.visible = out > 0.02;
+  }
+  if (SHOPS.brewery) {
+    const B = SHOPS.brewery, brewing = nowHour >= 5.5 && nowHour < 17 && TRADE.barley > 0; B.brewing = brewing;
+    if (brewing) { if ((steamT -= dt) < 0) { steamT = 0.75; emitPuff(B.stack.x, B.stack.y, B.stack.z, 0.75); } TRADE.brewT += dt; if (TRADE.brewT > 26 && TRADE.barrels < 14) { TRADE.brewT = 0; TRADE.barley--; TRADE.barrels++; } }
+    if (nowHour >= 11 && nowHour < 23 && TRADE.pub > 0) { TRADE.pubT = (TRADE.pubT || 0) + dt; if (TRADE.pubT > 48) { TRADE.pubT = 0; TRADE.pub--; } }
+    for (let i = 0; i < 20; i++) { const n = Math.min(12, TRADE.barrels); if (i >= n) { barrelIM.setMatrixAt(i, HIDE); continue; } const lay = i >= 8 ? 1 : 0, j = lay ? i - 8 : i; _q.setFromAxisAngle(_Y, i); _v.set(...B.P(-B.W / 2 + 0.1 + (lay ? 0.25 : 0) + (j % 4) * 0.5 - (j % 4 > 1 ? -B.W + 1.7 : 0), 0.35 + (lay ? 0.2 : Math.floor(j / 4) * 0.5), 0.18 + lay * 0.6)); _s.set(1, 1, 1); barrelIM.setMatrixAt(i, _m4.compose(_v, _q, _s)); } barrelIM.instanceMatrix.needsUpdate = true;
+  }
+  if (dray) {
+    drayG.visible = dray.active; if (dray.active) { drayG.position.set(dray.x, 0.02, dray.z); drayG.rotation.y = dray.rot; drayG.scale.setScalar(Math.max(0.01, dray.scale)); const p = dray.dist * 3.1, a = Math.min(1, dray.v) * 0.5; drayLegs.forEach((l, i) => { l.rotation.z = Math.sin(p + [0, Math.PI, Math.PI, 0][i]) * a; }); drayWheels.forEach(w => { w.rotation.z = -dray.dist / 0.44; }); drayBarrels.visible = dray.goal === 'pub'; }
+    const van = visits.find(c => c.type === 'van'), side = (c, S) => ({ x: c.x + (S.door.x - c.x) * 0.3, z: c.z + (S.door.z - c.z) * 0.3 }), on = (c, g) => c.active && c.goal === g && c.visit.dwell > 0.3 && c.visit.dwell < DWELL_T[g] - 1;
+    carry(grocerHand, on(van, 'grocer'), on(van, 'grocer') ? side(van, SHOPS.grocer) : SHOPS.grocer.door, SHOPS.grocer.door, 0.18, dt);
+    const ld = dray.active && dray.visit.load > 1; if (ld) carry(brewHand, true, SHOPS.brewery.door, side(dray, SHOPS.brewery), 0.18, dt); else carry(brewHand, on(van, 'brewery'), on(van, 'brewery') ? side(van, SHOPS.brewery) : SHOPS.brewery.door, SHOPS.brewery.door, 0.18, dt);
+    carry(pubHand, on(dray, 'pub'), on(dray, 'pub') ? side(dray, STOPS.pub) : STOPS.pub.door, STOPS.pub.door, 0.2, dt);
+  }
+  updateSchool(dt);
+}
+// what each place says on its card
+const eta = goal => { const c = visits.find(c => c.active && c.goal === goal && (goal !== 'brewery' || c.type === 'van')); return c ? (c.visit.dwell > 0 ? 'At the door now' : 'On its way') : nowHour >= 6.5 && nowHour < 17.5 ? 'Later today' : 'Tomorrow'; };
+if (SHOPS.grocer) SHOPS.grocer.card = () => ({ ic: '🥕', sub: `Greengrocer · ${SHOPS.grocer.road}`, status: nowHour >= 7 && nowHour < 18 ? 'Open until 18:00' : 'Closed · opens 07:00', rows: { 'In season': (SHOPS.grocer.kinds || []).filter(k => k !== 'potato').map(k => k + (/s$|o$/.test(k) ? '' : '')).join(', '), 'Stall': `${Math.round(TRADE.crates * 100)}% full`, 'Farm van': eta('grocer'), 'Grown at': FARM.name } });
+if (SHOPS.clocks) SHOPS.clocks.card = () => ({ ic: '🕰️', sub: `Clockmaker · ${SHOPS.clocks.road}`, status: `Every clock says ${pad(nowD.getHours())}:${pad(nowD.getMinutes())}`, rows: { 'In the window': '14 clocks', 'Cuckoo': `Calls in ${60 - nowD.getMinutes()} min`, 'Running late': 'None, ever' } });
+if (SHOPS.brewery) SHOPS.brewery.card = () => ({ ic: '🍺', sub: `Brewery · ${SHOPS.brewery.road}`, status: SHOPS.brewery.brewing ? 'Brewing' : TRADE.barley > 0 ? 'Quiet until morning' : 'Waiting for barley', rows: { 'Barley': `${TRADE.barley} sacks`, 'Barrels ready': TRADE.barrels, 'Next barley': eta('brewery'), 'The dray': dray && dray.active ? dray.status === 'Moving' ? (dray.goal === 'pub' ? 'Off to The Local' : 'Coming home') : dray.status : 'In the yard', 'The Local has': `${TRADE.pub} barrels` } });
+if (SCHOOL) SCHOOL.card = () => ({ ic: '🏫', sub: 'Primary school', status: schoolNow()[0], rows: { 'In class': kids.filter(k => k.at === 'in' && !k.path).length, 'In the playground': kids.filter(k => k.at === 'yard' && !k.path).length, 'On the pavement': kids.filter(k => k.path && k.path.length > 2).length, 'School day': '08:50 to 15:15' } });
+
 /* ===================================================================== CAMERA, SELECTION */
 const AREAS = {
   plaza: { label: 'Plaza', x: PCX + 1, z: PCZ - 1.5, d: 110, az: -0.78, po: 0.86 },   // diagonal view from the south-west, the default on load
@@ -5153,6 +5429,7 @@ const AREAS = {
   wharf: { label: 'Wharfside', x: 228, z: PCZ, d: 96, az: 0.38, po: 0.9 },
   park: { label: 'Park', x: (blocks.find(b => b.type === 'park') || plazaRect).cx ?? PCX, z: (blocks.find(b => b.type === 'park') || plazaRect).cz ?? PCZ, d: 58, az: 0.55, po: 0.9 },
   oldtown: { label: 'West End', x: 46, z: PCZ, d: 92, az: 0.5, po: 0.92 },
+  ...(SHOPS.school ? { school: { label: 'School', x: (SHOPS.school.x + SHOPS.school.gateIn.x) / 2, z: (SHOPS.school.z + SHOPS.school.gateIn.z) / 2, d: 46, az: Math.atan2(SHOPS.school.gateOut.x - SHOPS.school.x, SHOPS.school.gateOut.z - SHOPS.school.z) + 0.3, po: 0.72 } } : {}),
   farm: { label: 'Farm', x: FARM.x + 12, z: FARM.z + 1, d: 70, az: 0.42, po: 1.12 },
   mill: { label: 'Windmill', x: MILL.x + 1, z: MILL.z + 5, d: 80, az: -0.4, po: 1.29 },
   city: { label: 'Overview', x: PCX, z: PCZ - 30, d: 300, az: 0.38, po: 1.33 },
@@ -5193,6 +5470,7 @@ function selPos(s) {
     case 'venue': return new THREE.Vector3(r.x, 0.25, r.z);
     case 'station': return new THREE.Vector3(r.cx, 0.4, r.cz);
     case 'fountain': return new THREE.Vector3(PCX, 0.25, PCZ);
+    case 'place': return new THREE.Vector3(r.x + (r.ox || 0) * 0.4, 0.2, r.z + (r.oz || 0) * 0.4);
     case 'farm': return new THREE.Vector3(r.x, 0.1, r.z);
     case 'tractor': return new THREE.Vector3(r.x, 0, r.z);
     case 'mill': return new THREE.Vector3(r.x, 0.12, r.z);
@@ -5206,7 +5484,7 @@ function select(s, flyIn = true) {
   sel = s; following = !!s && ['ped', 'car', 'train', 'boat', 'tractor'].includes(s.kind);
   ringSel.visible = !!s;
   if (s && flyIn) {
-    const p = selPos(s), d = { ped: 26, car: 34, train: 46, boat: 34, venue: 34, station: 60, fountain: 40, mill: 62, bakery: 26, farm: 64, tractor: 24 }[s.kind] || 40;
+    const p = selPos(s), d = { ped: 26, car: 34, train: 46, boat: 34, venue: 34, station: 60, fountain: 40, mill: 62, bakery: 26, farm: 64, tractor: 24, place: s.ref.dist }[s.kind] || 40;
     const dir = camera.position.clone().sub(controls.target).normalize();
     flyTo(p.clone().setY(0), p.clone().setY(0).addScaledVector(dir, d), 1.1);
   }
@@ -5321,6 +5599,8 @@ function getTourStops() {
     { tx: PCX, tz: RAIL_Z0 + 5, r: 48, h: 30, a0: 0.25 },                                               // Central Station
   ];
   if (cathedral) stops.push({ tx: cathedral.x, tz: cathedral.z, r: 46, h: 34, a0: -0.6 });              // Cathedral Spire
+  if (SHOPS.school) stops.push({ tx: SHOPS.school.gateIn.x, tz: SHOPS.school.gateIn.z, r: 34, h: 26, a0: AREAS.school.az - 0.4 });   // School
+  if (SHOPS.brewery) stops.push({ tx: SHOPS.brewery.x, tz: SHOPS.brewery.z, r: 27, h: 19, a0: Math.atan2(SHOPS.brewery.ox, SHOPS.brewery.oz) - 0.5 });   // Brewery
   stops.push({ tx: FARM.x + 14, tz: FARM.z + 2, r: 56, h: 27, a0: 0.15 });                               // Farm
   stops.push({ tx: MILL.x, tz: MILL.z + 4, r: 66, h: 19, a0: -0.95 });                                  // Windmill
   if (parkList.length) { const pk = parkList[0]; stops.push({ tx: pk.cx, tz: pk.cz, r: 38, h: 26, a0: 0.5 }); } // Park
@@ -5371,9 +5651,9 @@ function updateSelectionFx(time) {
   if (!sel || driving) { lab.style.display = 'none'; ringSel.visible = !!sel && !driving; return; }   // no name tag over the view when riding
   ringSel.visible = true;
   const p = selPos(sel); if (!p) return;
-  const s = SEL_SIZE[sel.kind] * (1 + Math.sin(time * 4) * 0.06);
+  const s = (sel.ref.card ? sel.ref.r : SEL_SIZE[sel.kind]) * (1 + Math.sin(time * 4) * 0.06);
   ringSel.position.set(p.x, p.y + 0.04, p.z); ringSel.scale.set(s, s, s);
-  const h = { ped: 1.3, car: 1.6, train: 3.2, boat: 1.4, venue: 5.0, station: 15, fountain: 2.5, mill: 13.5, bakery: 5.2, farm: 8.5, tractor: 2.9 }[sel.kind];
+  const h = { ped: 1.3, car: 1.6, train: 3.2, boat: 1.4, venue: 5.0, station: 15, fountain: 2.5, mill: 13.5, bakery: 5.2, farm: 8.5, tractor: 2.9, place: sel.ref.h }[sel.kind];
   _v.set(p.x, p.y + h, p.z).project(camera);
   if (_v.z > 1) { lab.style.display = 'none'; return; }
   lab.style.display = 'block'; lab.style.left = ((_v.x + 1) / 2 * innerWidth) + 'px'; lab.style.top = ((1 - _v.y) / 2 * innerHeight - 6) + 'px';
@@ -5381,7 +5661,7 @@ function updateSelectionFx(time) {
 }
 function selName(s) {
   const r = s.ref;
-  return { ped: () => r.name, car: () => r.type === 'bus' ? r.plate.replace('Route', 'Bus') : r.plate, train: () => `${r.name} · ${r.code}`, boat: () => `NB ${r.name}`, venue: () => r.name, station: () => r.name, fountain: () => 'Clock fountains', mill: () => r.name, bakery: () => r.name, farm: () => r.name, tractor: () => r.name }[s.kind]();
+  return { ped: () => r.name, car: () => r.type === 'bus' ? r.plate.replace('Route', 'Bus') : r.plate, train: () => `${r.name} · ${r.code}`, boat: () => `NB ${r.name}`, venue: () => r.name, station: () => r.name, fountain: () => 'Clock fountains', mill: () => r.name, bakery: () => r.name, place: () => r.name, farm: () => r.name, tractor: () => r.name }[s.kind]();
 }
 // picking
 const raycaster = new THREE.Raycaster();
@@ -5827,7 +6107,7 @@ $('gatherBtn').onclick = () => $('holdBtn').click();
 $('holdBtn').onclick = () => { clockHold = !clockHold; updateHoldBtn(); if (clockHold && curArea !== 'plaza') flyArea('plaza'); };
 // search
 function searchItems() {
-  return [[FARM.name, { kind: 'farm', ref: FARM }], ...farmMachines.map(m => [`Tractor ${m.id + 1}`, { kind: 'tractor', ref: m }]), [MILL.name, { kind: 'mill', ref: MILL }], ...(MILL.bakery ? [[MILL.bakery.name, { kind: 'bakery', ref: MILL.bakery }]] : []), ...FLOUR.lorries.map(c => [c.plate, { kind: 'car', ref: c }]), ...VENUES.map(v => [v.name, { kind: 'venue', ref: v }]), ...STATIONS.map(st => [st.name, { kind: 'station', ref: st }]), ...trains.map(t => [t.name, { kind: 'train', ref: t }]), ...boats.map(b => [`NB ${b.name}`, { kind: 'boat', ref: b }]), ...peds.map(p => [p.name, { kind: 'ped', ref: p }])];
+  return [...Object.values(SHOPS).filter(p => p.card).map(p => [p.name, { kind: 'place', ref: p }]), ...visits.map(c => [c.plate, { kind: 'car', ref: c }]), [FARM.name, { kind: 'farm', ref: FARM }], ...farmMachines.map(m => [`Tractor ${m.id + 1}`, { kind: 'tractor', ref: m }]), [MILL.name, { kind: 'mill', ref: MILL }], ...(MILL.bakery ? [[MILL.bakery.name, { kind: 'bakery', ref: MILL.bakery }]] : []), ...FLOUR.lorries.map(c => [c.plate, { kind: 'car', ref: c }]), ...VENUES.map(v => [v.name, { kind: 'venue', ref: v }]), ...STATIONS.map(st => [st.name, { kind: 'station', ref: st }]), ...trains.map(t => [t.name, { kind: 'train', ref: t }]), ...boats.map(b => [`NB ${b.name}`, { kind: 'boat', ref: b }]), ...peds.map(p => [p.name, { kind: 'ped', ref: p }])];
 }
 $('searchList').innerHTML = searchItems().map(([n]) => `<option value="${n}">`).join('');
 $('search').addEventListener('change', e => { const q = e.target.value.trim().toLowerCase(); const it = searchItems().find(([n]) => n.toLowerCase() === q) || searchItems().find(([n]) => n.toLowerCase().includes(q)); if (it) { select(it[1]); e.target.value = ''; e.target.blur(); } });
@@ -5867,9 +6147,10 @@ function renderDetail(force) {
     o['Steps today'] = Math.floor(r.steps).toLocaleString(); o['Coffees today'] = r.coffees; o['Speed'] = r.moving ? `${(r.curSpeed * 1.15 * 3.6).toFixed(1)} km/h` : '—';
     body = rows(o);
   } else if (sel.kind === 'car') {
-    ic = { bus: '🚌', van: '🚐', taxi: '🚕', car: '🚗', police: '🚓', ambulance: '🚑', fire: '🚒', bin: '🚛', milk: '🥛', flour: '🚚' }[r.type]; sub = { car: 'Private car', taxi: 'Black-cab-style taxi', van: 'Delivery van', bus: 'City bus', police: 'Police car · on a call', ambulance: 'Ambulance · on blue lights', fire: 'Fire engine · on a shout', bin: 'Bin lorry · collection round', milk: 'Milk float · dawn round', flour: 'Windmill to bakery' }[r.type]; status = r.status;
+    ic = { bus: '🚌', van: '🚐', taxi: '🚕', car: '🚗', police: '🚓', ambulance: '🚑', fire: '🚒', bin: '🚛', milk: '🥛', flour: '🚚', dray: '🐴' }[r.type]; sub = { car: 'Private car', taxi: 'Black-cab-style taxi', van: 'Delivery van', bus: 'City bus', police: 'Police car · on a call', ambulance: 'Ambulance · on blue lights', fire: 'Fire engine · on a shout', bin: 'Bin lorry · collection round', milk: 'Milk float · dawn round', flour: 'Windmill to bakery' }[r.type]; status = r.status;
     const A = cnodes[r.turn ? r.b : r.a], B = cnodes[r.turn ? r.next : r.b], d = dirOf(A, B), road = ENAME.get(A.id * 1000 + B.id) || 'Street';
-    body = r.flour ? rows({ 'Road': r.off ? 'Mill Drove' : road, 'Speed': `${kmh(r.v)} km/h`, 'Carrying': r.load ? `${r.load} sacks of flour` : 'Empty', 'Going to': r.off && !r.off.loaded ? 'The granary' : r.goal === 'bakery' ? MILL.bakery.name : MILL.name }) : rows({ 'Road': road, 'Heading': Math.abs(d.x) > 0.5 ? (d.x > 0 ? 'East' : 'West') : (d.z > 0 ? 'South' : 'North'), 'Speed': `${kmh(r.v)} km/h`, 'Next junction': r.turn ? 'Turning now' : (cnodes[r.b].signal ? `Signals (${sig(r.b, cnodes[r.b].phase[r.a])})` : 'Give way'), 'Driven today': `${(r.dist * UNIT_M / 1000).toFixed(1)} km` });
+    if (r.visit) sub = r.type === 'dray' ? 'Shire horse and dray · Ringway Brewery' : 'Station Farm · town deliveries';
+    body = r.visit ? rows({ 'Road': road, 'Speed': `${kmh(r.v)} km/h`, 'Carrying': r.type === 'dray' ? (r.goal === 'pub' ? 'Four full barrels' : 'Empties') : r.goal === 'grocer' ? 'Vegetables and barley' : r.goal === 'brewery' ? 'Barley' : 'Empty crates', 'Going to': { grocer: SHOPS.grocer.name, brewery: SHOPS.brewery.name, pub: 'The Local', out: FARM.name }[r.goal] }) : r.flour ? rows({ 'Road': r.off ? 'Mill Drove' : road, 'Speed': `${kmh(r.v)} km/h`, 'Carrying': r.load ? `${r.load} sacks of flour` : 'Empty', 'Going to': r.off && !r.off.loaded ? 'The granary' : r.goal === 'bakery' ? MILL.bakery.name : MILL.name }) : rows({ 'Road': road, 'Heading': Math.abs(d.x) > 0.5 ? (d.x > 0 ? 'East' : 'West') : (d.z > 0 ? 'South' : 'North'), 'Speed': `${kmh(r.v)} km/h`, 'Next junction': r.turn ? 'Turning now' : (cnodes[r.b].signal ? `Signals (${sig(r.b, cnodes[r.b].phase[r.a])})` : 'Give way'), 'Driven today': `${(r.dist * UNIT_M / 1000).toFixed(1)} km` });
     r.speedHist = r.speedHist || []; spark = sparkSVG(r.speedHist, Math.max(...r.speedHist, 4));
   } else if (sel.kind === 'train') {
     const pass = r.kind === 'pass'; ic = '🚂';
@@ -5894,6 +6175,7 @@ function renderDetail(force) {
     ic = '⛲'; sub = 'The colon between hours and minutes'; status = clockOn ? `Clock showing ${clockStr.slice(0, 2)}:${clockStr.slice(2)}` : `Next clock in ${60 - nowD.getSeconds()} s`;
     body = rows({ 'Clock regulars': NCLOCK, 'Per segment': 5, 'Clocks formed today': stats.clocks, 'Display time': '25 s each minute' });
   }
+  else if (sel.kind === 'place') { const k = r.card(); ic = k.ic; sub = k.sub; status = k.status; body = rows(k.rows); }
   else if (sel.kind === 'farm') {
     const jobs = [...new Set(farmMachines.filter(m => m.F).map(m => JOB[m.F.job]))], o = {}; ic = '🚜'; sub = `Arable and livestock · ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][farmMonth]} in the fields`;
     status = farmWorking() ? (jobs[0] || 'Quiet in the fields') : farmWet() ? 'Stopped by the weather' : 'Finished for the day';
@@ -6203,7 +6485,7 @@ function frame() {
   let dt = Math.min(0.05, (now - last) / 1000); last = now; simT += dt;
   updateTime();
   updateEnvironment(dt);
-  updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateStage(dt); updateDecor(dt); updateLife(dt); updateSmoke(dt); updateCityAdditions(dt); updateMill(dt); updateFarm(dt); updateWeatherFx(dt); updateAmbience(dt);
+  updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateStage(dt); updateDecor(dt); updateLife(dt); updateSmoke(dt); updateCityAdditions(dt); updateMill(dt); updateFarm(dt); updateShops(dt); updateWeatherFx(dt); updateAmbience(dt);
   updateCamera(dt); if (!driving && !walking && !window.__cine) controls.update();
   renderPeds(); renderSignals(); updateSelectionFx(simT);
   uiT += dt; slowT += dt;
@@ -6239,7 +6521,7 @@ if (SAVER) {
   setShade(); setInterval(setShade, 5000);
   if (macSaver) setTimeout(() => macSaver.postMessage({ ready: true }), 500);
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
-window.cityClock = { FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, DROVE, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, DROVE, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>
