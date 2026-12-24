@@ -4809,7 +4809,7 @@ const C = (h) => new THREE.Color(h);
 const PAL = { dayBg: C('#ece7df'), goldBg: C('#f0d6bc'), nightBg: C('#1b2131'), rainBg: C('#a9adb2'), fogBg: C('#d9dadb'), snowBg: C('#e3e7ec'),
   skyTop: C('#3a78cc'), skyHor: C('#a9c9ea'), goldTop: C('#5a6fae'), goldHor: C('#f6a96a'), nightTop: C('#050916'), nightHor: C('#1c2540'),
   rainTop: C('#69717b'), rainHor: C('#aab0b6'), cloudTop: C('#8b98a8'), cloudHor: C('#d9dde2'), fogSky: C('#d4d6d8'), snowTop: C('#a9b4c2'), snowHor: C('#e2e6eb'),
-  daySky: C('#e2ebf8'), nightSky: C('#5e76b2'), dayGnd: C('#cdb99a'), nightGnd: C('#2c3650'), sunDay: C('#fff1dc'), sunGold: C('#ffb36b'), moon: C('#b8cbff'), flash: C('#e8e6ff'), road: C('#8e9296'), wetRoad: C('#6c7075') };
+  daySky: C('#e2ebf8'), nightSky: C('#5e76b2'), dayGnd: C('#cdb99a'), nightGnd: C('#2c3650'), bounce: C('#ffe3c4'), goldSky: C('#c6cfea'), sunDay: C('#fff1dc'), sunGold: C('#ffb36b'), moon: C('#b8cbff'), flash: C('#e8e6ff'), road: C('#8e9296'), wetRoad: C('#6c7075') };
 const _c1 = new THREE.Color(), _c2 = new THREE.Color(), _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _st = new THREE.Vector3();
 function updateEnvironment(dt) {
   let { el, az } = sunPos(sunNow());
@@ -4834,15 +4834,24 @@ function updateEnvironment(dt) {
   const WXc = WX[weather.mode] || WX.clear, wxDim = WB === 'rain' ? (WXc.dark ? 0.24 : WXc.rain < 0.4 ? 0.5 : 0.35) : WB === 'fog' ? 0.45 : WB === 'snow' ? 0.55 : WB === 'cloudy' ? 0.42 : 1;
   _c1.copy(PAL.sunDay).lerp(PAL.sunGold, gold * 0.8); sun.color.copy(_c1).lerp(PAL.moon, n);
   const sunBoost = fx.polish ? 1.12 : 1.0;
-  sun.intensity = lerp(3.0 * lerp(1, 0.86, clamp((elDeg - 20) / 35, 0, 1)) * sunBoost * wxDim * (0.66 + 0.34 * Math.min(1, Math.max(0, elDeg) / 25)), fx.polish ? 0.92 : 0.65, n);
+  sun.intensity = lerp(3.0 * lerp(1, 0.86, clamp((elDeg - 20) / 35, 0, 1)) * sunBoost * wxDim * (0.84 + 0.16 * Math.min(1, Math.max(0, elDeg) / 25)), fx.polish ? 0.92 : 0.65, n);
   hemi.color.copy(PAL.daySky).lerp(PAL.nightSky, n); hemi.groundColor.copy(PAL.dayGnd).lerp(PAL.nightGnd, n);
-  if (fx.polish && n < 0.35) { hemi.color.multiplyScalar(0.97); hemi.groundColor.multiplyScalar(0.88); }
+  if (fx.polish) hemi.color.lerp(PAL.goldSky, gold * 0.4 * (1 - n));   // blue shade against the orange light at sunrise and sunset
   // stronger key-to-fill ratio by day, rich moonlit slate-blue architecture by night (no crushed black roofs)
   const dayHemi = (fx.polish ? lerp(1.28, 0.74, clamp((elDeg - 18) / 34, 0, 1)) : 1.05) + (1 - wxDim) * 0.4;
   const nightHemi = fx.polish ? 0.74 : 0.62;
   hemi.intensity = lerp(dayHemi, nightHemi, n) + flash * 2.2;
   plazaNightGlow.intensity = fx.polish ? n * 26 : n * 10;
-  bounceFill.visible = false;
+  // sunlight bounced off the paving and the walls opposite: low, warm and from the far side to the sun, so walls in
+  // shade keep their colour and shape. It casts no shadow and hardly touches roofs or the ground
+  bounceFill.position.set(sun.target.position.x - ld.x * 200, 34, sun.target.position.z - ld.z * 200); bounceFill.target = sun.target;
+  bounceFill.color.copy(PAL.bounce).lerp(PAL.sunGold, gold * 0.35);
+  bounceFill.intensity = fx.polish ? (1 - n) * 0.62 * (0.35 + 0.65 * wxDim) : 0;
+  // the eye adapts: open up as the sun sinks and under cloud, close down a little for snow and high summer sun
+  if (fx.polish) {
+    const lowSun = 1 - clamp((elDeg - 2) / 38, 0, 1);
+    renderer.toneMappingExposure = lerp(lerp(1.14, 1.42, lowSun * lowSun) * lerp(1.12, 1, wxDim) * (1 - 0.13 * snowU.value), 1.14, n);
+  }
   // under cloud the shadows go soft and pale; in sun they're crisp
   // shadows stay at full strength: weakening them lit shaded slopes more than slopes facing away from the sun,
   // so roof ends turned darker than anything in shadow. The dimmer sun and brighter sky make overcast soft instead
@@ -4884,7 +4893,7 @@ function updateEnvironment(dt) {
     k.v.isOpen = o; k.openG.visible = o; k.shutter.visible = !o; k.inMat.emissiveIntensity = 0.3 + n * 1.1;
     if (k.spillMat) k.spillMat.opacity = (o && fx.polish) ? n * 0.68 : 0;
   }
-  document.body.classList.toggle('night', n > 0.5);
+  if (document.body.classList.contains('night') !== n > 0.5) { document.body.classList.toggle('night', n > 0.5); renderWxMenu(); }   // the weather icon has a moon at night
   // cloud shadows
   const nClouds = { clear: 6, cloudy: 30, rain: 30, snow: 24, fog: 0 }[WB] ?? 6;
   const camY = camera.position.y, cp = camera.position;
@@ -5966,7 +5975,7 @@ function renderWxMenu() {
   renderWxMore();
   const items = [['live', '📡', `Live · ${placeName}`, weather.temp != null ? `${Math.round(weather.temp)}°C` : ''], ...Object.entries(WX).map(([k, w]) => [k, w.icon, w.label, ''])];
   $('wxMenu').innerHTML = items.map(([k, i, l, s]) => `<div class="mi ${(weather.live ? 'live' : weather.mode) === k ? 'on' : ''}" data-w="${k}"><span>${i}</span>${l}<small>${s}</small></div>`).join('');
-  const W = WX[weather.mode]; $('wxIcon').textContent = W.icon; $('wxLabel').textContent = weather.live ? `${W.label}${weather.temp != null ? ' · ' + Math.round(weather.temp) + '°' : ''}` : W.label;
+  const W = WX[weather.mode]; $('wxIcon').textContent = nightF > 0.5 && weather.mode === 'clear' ? '🌙' : nightF > 0.5 && weather.mode === 'cloudy' ? '☁️' : W.icon; $('wxLabel').textContent = weather.live ? `${W.label}${weather.temp != null ? ' · ' + Math.round(weather.temp) + '°' : ''}` : W.label;
 }
 $('wxBtn').onclick = e => { e.stopPropagation(); const m = $('wxMenu'); const o = !m.classList.contains('open'); closeMenus(); if (o) m.classList.add('open'); };
 $('wxMenu').onclick = e => { e.stopPropagation(); const it = e.target.closest('.mi'); if (!it) return; const w = it.dataset.w; const prev = weather.mode; if (w === 'live') { weather.live = true; fetchWeather(); } else { weather.live = false; weather.mode = w; } if (weather.mode !== prev) pushAlert(WX[weather.mode].icon, `Weather: ${WX[weather.mode].label}`); renderWxMenu(); closeMenus(); };
@@ -6580,7 +6589,7 @@ const tiltPasses = [HorizontalTiltShiftShader, VerticalTiltShiftShader, Horizont
 const [tiltH, tiltV] = tiltPasses;
 // lightweight filmic contrast, rich shadow depth & soft radial vignette pass (runs after OutputPass in [0..1] sRGB space)
 const gradePass = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uNight: { value: 0 }, uVig: { value: 0.22 } },
+  uniforms: { tDiffuse: { value: null }, uNight: { value: 0 }, uVig: { value: 0.12 } },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `uniform sampler2D tDiffuse; uniform float uNight, uVig; varying vec2 vUv;
     void main() {
@@ -6588,12 +6597,12 @@ const gradePass = new ShaderPass({
       vec3 c = clamp(tex.rgb, 0.0, 1.0);
       // gentle filmic S-curve by day; ease off at night so roofs keep rich moonlit detail instead of crushing to black
       vec3 sc = c * c * (3.0 - 2.0 * c);
-      c = mix(c, sc, mix(0.22, 0.04, uNight));
+      c = mix(c, sc, mix(0.17, 0.04, uNight));
       float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c += vec3(0.014, 0.019, 0.032) * uNight * (1.0 - luma);
       c = mix(vec3(luma), c, mix(1.08, 1.06, uNight));
       vec3 warmHi = vec3(1.02, 0.995, 0.95);
-      vec3 coolSh = mix(vec3(0.91, 0.95, 1.03), vec3(0.92, 0.96, 1.06), uNight);
+      vec3 coolSh = mix(vec3(0.965, 0.985, 1.05), vec3(0.92, 0.96, 1.06), uNight);
       c *= mix(coolSh, warmHi, smoothstep(0.08, 0.75, luma));
       vec2 d = (vUv - 0.5) * vec2(1.25, 1.0);
       c *= 1.0 - dot(d, d) * mix(uVig, uVig * 0.65, uNight);
@@ -6623,7 +6632,7 @@ function applyPolish() {
   const on = fx.polish;
   for (const o of POLISH_SHOW) o.visible = on;
   for (const o of POLISH_HIDE) o.visible = !on;
-  renderer.toneMappingExposure = on ? 0.96 : 1.06;
+  if (!on) renderer.toneMappingExposure = 1.06;   // with polish on, updateEnvironment sets it for the hour and the weather
   // recessed facade bump relief + glossy sun-catching window panes (without omnidirectional IBL wash)
   for (const bm of BLD_MATS) {
     bm.roughnessMap = on ? bm.userData.polishRoughMap : null;
@@ -6656,7 +6665,6 @@ function applyPolish() {
   // billowy clustered train steam puffs
   steam.geometry = on ? steamGeoPolish : steamGeoClassic;
   steam.material.opacity = on ? 0.72 : 0.86;
-  bounceFill.visible = false;
   gradePass.enabled = on;
 }
 function applyFx() { aoPass.enabled = fx.ao; for (const p of tiltPasses) p.enabled = fx.tilt; heatPlane.visible = fx.heat; if (fx.heat) heatTex.needsUpdate = true; applyPolish(); }

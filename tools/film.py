@@ -31,15 +31,15 @@ SHOTS = [
  ('hose',    3.6, '2027,4,12,11,10,0',  'clear', 1, "cityFire();for(let i=0;i<900&&!/Putting|Rescuing/.test(cityClock.engine.status);i++)__step(5,false);__step(50,false);{const n=cityClock.engine,k=n.engine.call;window.P=[(n.x+k.x)/2,(n.z+k.z)/2,Math.atan2(n.x-k.x,n.z-k.z)]}", "look(P[0],P[1],mix(24,20,e),P[2]+mix(.75,.5,e),mix(.8,.88,e),2)", 'Every street has a story', 'The fire engine turns out to real calls'),
  ('train',   4.8, '2027,5,12,17,35,0',  'clear', 1, "__step(600,false);for(let i=0;i<1500;i++){const t=cityClock.trains.find(t=>t.kind!=='goods'&&t.state==='run'&&t.v>4&&t.cars[0].z>150&&t.cars[0].x>40&&t.cars[0].x<190);if(t){window.t=t;break}__step(5,false)}window.t=window.t||cityClock.trains[0];window.D=0;window.x0=t.cars[0].x;__step(3,false);D=Math.sign(t.cars[0].x-x0)||1;", "{const c=t.cars[0];look(c.x-D*mix(3,6,e),c.z-2,mix(20,26,e),mix(.7,.25,e)*D,1.24,1.7)}", 'Steam trains all day long', 'Ride in the cab, or follow anyone you like'),
  ('fete',    4.8, '2027,6,17,14,20,0',  'clear', 1, "__step(700,false);" + EVENT % 'fete', "look(E.x+mix(4,6,e),E.z-1,mix(52,45,e),mix(.5,.15,e),mix(1.05,1.12,e),1.5)", 'Events through the year', 'May Day, the summer fête and the ploughing match'),
- ('snow',    4.8, '2026,11,19,11,59,30', 'heavysnow', 1, "cityFx.snowU.value=.9;cityFx.holdClock(true);__step(900,false);snapClock();", "cityFx.snowU.value=.9;look(125,76,mix(70,86,e),mix(-.42,-.16,e),.9)", 'Your own weather', 'Live conditions, with snow that settles on every roof'),
- ('carols',  6.0, '2026,11,19,17,40,0', 'clear', 1, "__step(700,false);" + EVENT % 'carols', "look(E.x+mix(.5,1.5,e),E.z+mix(0,-1,e),mix(22,30,e),mix(1.25,.85,e),mix(1.2,1.08,e),mix(1.8,1.4,e))", 'Carols around the tree', 'From the 10th to the 24th of December'),
- ('end',     8.4, '2026,11,19,20,24,30', 'clear', 1, "cityFx.holdClock(true);__step(900,false);snapClock();", "look(mix(126,125,e),mix(77,50,e),mix(76,250,e),mix(-.2,.34,e),mix(.88,1.24,e),mix(0,6,e))", None, None),
+ ('snow',    4.8, '2027,0,19,11,59,30', 'heavysnow', 1, "cityFx.snowU.value=.9;cityFx.holdClock(true);__step(900,false);snapClock();", "cityFx.snowU.value=.9;look(125,76,mix(70,86,e),mix(-.42,-.16,e),.9)", 'Your own weather', 'Live conditions, with snow that settles on every roof'),
+ ('dusk',    6.0, '2027,0,19,18,30,0',  'clear', 1, "__step(700,false);", "look(mix(114.5,114,e),mix(59.5,62,e),mix(15,25,e),mix(.55,.05,e),mix(1.22,1.1,e),mix(1.8,1.3,e))", 'Warm windows after dark', 'Real sun and moon, lamplight and candlelit cafés'),
+ ('end',     8.4, '2027,0,19,20,24,30', 'clear', 1, "cityFx.holdClock(true);__step(900,false);snapClock();", "look(mix(126,125,e),mix(77,50,e),mix(76,250,e),mix(-.2,.34,e),mix(.88,1.24,e),mix(0,6,e))", None, None),
 ]
 SEASONS = {'winter': 'Winter', 'spring': 'Spring', 'summer': 'Summer', 'autumn': 'Autumn'}
 n_frames = lambda s: round(s[1] * FPS)
 # the previews (28.8 s; cuts stay on the beat, 0.6 s): shot, from, seconds
 PREVIEW = [('open', .9, 2.4), ('clock', 2.4, 4.8), ('mill', 1.2, 3.6), ('harvest', .9, 2.4), ('winter', .3, 1.2), ('spring', .3, 1.2), ('summer', .3, 1.2), ('autumn', .3, 1.2),
-           ('fire', 0, 3.6), ('snow', .6, 2.4), ('carols', .6, 2.4), ('end', 6, 2.4)]
+           ('fire', 0, 3.6), ('snow', .6, 2.4), ('dusk', .6, 2.4), ('end', 6, 2.4)]
 JS = "(([f,n])=>{let u=n>1?f/(n-1):0;const mix=(a,b,t)=>a+(b-a)*t,e=.5-.5*Math.cos(Math.PI*u);%s})"
 
 def frames(st, s, size, dsf, which, out, draft=False):

@@ -3,7 +3,7 @@
     python3 tools/film-score.py        -> /tmp/cityfilm/film.wav and /tmp/cityfilm/preview.wav
 
 100 beats a minute, so every cut in tools/film.py (all multiples of 0.6 s) falls on a beat. Each shot has its own
-orchestration; the carols shot plays Good King Wenceslas (traditional). Sound effects sit underneath.
+orchestration, and sound effects sit underneath.
 """
 import os, subprocess, sys, wave
 import numpy as np
@@ -67,14 +67,13 @@ TUNE = [[(0, 78, 1), (1, 81, .5), (1.5, 78, .5), (2, 74, 1.5), (3.5, 76, .5)], [
 LAYERS = {  # what plays in each shot
  'open': 'pad harp', 'clock': 'pad tick glock bass', 'shops': 'pad pizz bass reed shaker', 'mill': 'pad pizz bass reed shaker', 'harvest': 'pad pizz bass reed glock drum shaker',
  'winter': 'pad harp glock', 'spring': 'pad harp glock bass', 'summer': 'pad pizz glock bass drum', 'autumn': 'pad pizz reed bass drum shaker', 'fire': 'pad drive bass drum shaker', 'hose': 'pad drive bass drum shaker reed',
- 'train': 'pad drive bass drum reed shaker', 'fete': 'oompah brass drum glock', 'snow': 'pad harp glock', 'carols': 'carol', 'end': 'pad harp bass'}
-KING = [(74, 1)] * 3 + [(76, 1), (74, 1), (74, 1), (69, 2), (71, 1), (69, 1), (71, 1), (73, 1), (74, 2), (74, 2)]
+ 'train': 'pad drive bass drum reed shaker', 'fete': 'oompah brass drum glock', 'snow': 'pad harp glock', 'dusk': 'pad harp bass reed glock', 'end': 'pad harp bass'}
 
 def score(plan, path):
     cuts, t = [], 0
     for shot, f0, n in plan: cuts.append((shot, t, t + n / film.FPS)); t += n / film.FPS
     M = Mix(t); last = cuts[-1]; at = lambda x: next((c for c in cuts if c[1] <= x + 1e-6 < c[2]), last)
-    music_end = next((c[1] for c in cuts if c[0] == 'carols'), last[1])
+    music_end = last[1]
     for bar in range(int(np.ceil(music_end / (4 * BEAT)))):
         t0 = bar * 4 * BEAT; c = CH[bar % len(CH)]
         d = min(4 * BEAT, music_end - t0)
@@ -104,14 +103,7 @@ def score(plan, path):
             if 'glock' in L: M.add(M.glock(m + 12), x, .05, .25, .7)
             if 'brass' in L: M.add(M.horn(m - 12, d * BEAT * .85), x, .12, .05, .35)
     for shot, a, b in cuts:
-        d = b - a; q = d / 16 if d > 5 else BEAT
-        if shot == 'carols':   # Good King Wenceslas, one line, with quiet voices beneath
-            x = a
-            for m, n in KING:
-                if x > b - .05: break
-                M.add(M.glock(m + 12, 2), x, .085, .1, .8); M.add(M.reed(m, n * q * .95), x, .05, -.2, .8); M.add(M.reed(m - 12, n * q * .95), x, .045, .2, .8)
-                M.add(M.strings(m - (3 if m in (74, 69) else 4), n * q * .8), x, .02, 0, .8); x += n * q
-            for k, m in enumerate((50, 57)): M.add(M.strings(m, d), a, .035, (-.4, .4)[k], .7)
+        d = b - a
         if shot == 'end':
             for y, c in ((a, G), (a + min(2.4, d * .3), A), (a + min(4.8, d * .5), D)):
                 nx = a + d + .5 if c is D else y + 2.4
@@ -126,7 +118,7 @@ def score(plan, path):
         d = b - a + .3
         if shot in ('open', 'mill', 'harvest', 'spring', 'summer', 'fete'): bed(M.birds(d), a, b, .010, .3)
         if shot in ('open', 'mill', 'winter', 'snow', 'end'): bed(M.wind(d), a, b, .014)
-        if shot in ('clock', 'shops', 'fete', 'carols', 'snow'): bed(M.crowd(d), a, b, .016 if shot == 'fete' else .009)
+        if shot in ('clock', 'shops', 'fete', 'dusk', 'snow'): bed(M.crowd(d), a, b, .016 if shot == 'fete' else .009)
         if shot in ('harvest', 'autumn'): bed(M.engine(d, 41), a, b, .022, -.2)
         if shot == 'clock': [M.add(M.bell(m), a + i * BEAT * 1.0 + BEAT * 4, .035, -.4, .8) for i, m in enumerate((76, 72, 74, 67)) if d > 5.5]
         if shot == 'fire':
@@ -136,7 +128,6 @@ def score(plan, path):
         if shot == 'train':
             for i in range(int(d / .3)): M.add(M.chuff(), a + i * .3, .22 if i % 2 == 0 else .14, -.4 + .8 * i * .3 / d, .15)
             M.add(sfx('sfx-train.mp3')[:int(d * SR)] * np.linspace(1, .2, min(int(d * SR), len(sfx('sfx-train.mp3')))), a + .3, .12, -.2, .3)
-        if shot == 'carols': [M.add(M.glock(98 + (i % 3), .3), a + i * .3, .008, .5, .3) for i in range(int(d / .3))]
     n = int(2.2 * SR); e = np.exp(-np.arange(n) / SR * 2.9); r = np.random.default_rng(9); L, R = (sosfilt(butter(1, [180, 6500], 'bp', fs=SR, output='sos'), r.standard_normal(n)) * e for _ in 'LR'); L /= np.sqrt((L ** 2).sum()); R /= np.sqrt((R ** 2).sum())
     w = wetm + M.wet; rev = np.stack([fftconvolve(w[:, 0], L)[:M.n], fftconvolve(w[:, 1], R)[:M.n]], 1)
     x = music + M.dry + rev * .8; tt = np.arange(M.n) / SR

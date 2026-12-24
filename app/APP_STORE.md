@@ -29,7 +29,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 >
 > LIVE WEATHER & SEASONS
 > • Syncs to real local weather anywhere in the world — sunshine, drizzle, raindrop ripples, thunderstorms, hail, fog, summer fireflies and winter snow that settles on rooftops and builds park snowmen.
-> • Seasonal tree canopies and calendar festivals throughout the year: Christmas lights, Halloween pumpkins, Bonfire Night, Easter, May Day, Valentine's Day, St Patrick's Day and weekend market bunting.
+> • Seasonal tree canopies and calendar festivals throughout the year: Valentine's Day, St Patrick's Day, Easter, May Day, Halloween pumpkins, Bonfire Night, Christmas lights and weekend market bunting.
 >
 > EXPLORE, PLAY & UNWIND
 > • Set an alarm and, with the app open, wake up to a full street party with a rising bandstand in the square.
@@ -55,9 +55,9 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 1.0.1 (Build 30)
+## What's New in 1.0.1 (Build 31)
 
-> • New: seasonal events, with a maypole, a summer fête, a ploughing match and carol singers round the tree
+> • New: seasonal events, with a maypole, a summer fête and a ploughing match
 > • New: allotments, a post office with its mail van, and a fire station whose engine turns out to real calls
 > • New: a greengrocer, a clockmaker whose clocks all tell the right time, and a brewery with a horse-drawn dray
 > • New: a school, where children walk in each morning, play at break and go home at quarter past three
@@ -67,6 +67,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 > • New: a working windmill that turns to face the live wind, grinds corn and sends flour by lorry to the Windmill Bakery
 > • The city now keeps the local time of the place you set, along with its weather and daylight
 > • The alarm always rings on your own time, and sends a notification if the app is closed
+> • Brighter, richer light at every hour: glowing sunrises and sunsets, clear winter days and colour in the shade
 > • Tiled roofs, furnished gardens and courtyards, softer clouds, clearer windows and brighter days
 > • Clouds part so you can always read the time
 > • All four digits fit on an upright iPhone
@@ -75,7 +76,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 
 ## Screenshots (in `app/screens/store/`)
 
-Rendered from Build 30 by `python3 tools/store-shots.py` at each device's exact App Store Connect resolution, framed with a headline. Ten per device, which is Apple's maximum:
+Rendered from Build 31 by `python3 tools/store-shots.py` at each device's exact App Store Connect resolution, framed with a headline. Ten per device, which is Apple's maximum:
 
 | Device | Size (landscape) | Files |
 |---|---|---|
@@ -87,7 +88,7 @@ Order (the first three show in search results):
 1. **The city tells the time** — 09:25 spelled out in Market Square
 2. **Farms that follow the seasons** — the combine at work in August
 3. **A windmill that turns to the wind** — the mill with a flour lorry loading
-4. **Carols around the tree** — a December evening
+4. **Something for every season** — maypole dancing in May
 5. **The whole town turns out** — the summer fête
 6. **Warm windows after dark** — 20:25 in lamplight
 7. **Every street has a story** — the fire engine turning out
@@ -103,7 +104,7 @@ Order (the first three show in search results):
 | iPad 13" | 1600 × 1200 | `city-clock-preview-ipad.mp4` |
 | Mac | 1920 × 1080 | `city-clock-preview-mac.mp4` |
 
-28.8 seconds, 30 fps, H.264 High with a stereo AAC track, within Apple's 15–30 second limit. Cut from the release film by `tools/film.py`, with an original score from `tools/film-score.py`. Suggested poster frames: 0:06 (the people clock) or 0:25 (carols).
+28.8 seconds, 30 fps, H.264 High with a stereo AAC track, within Apple's 15–30 second limit. Cut from the release film by `tools/film.py`, with an original score from `tools/film-score.py`. Suggested poster frames: 0:06 (the people clock) or 0:09 (the windmill).
 
 ## Release film
 
