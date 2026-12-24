@@ -55,7 +55,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 1.0.1 (Build 26)
+## What's New in 1.0.1 (Build 27)
 
 > • Mac: a new Screen Saver menu lets the city take over the screen when you step away
 > • New: a working windmill that turns to face the live wind, grinds corn and sends flour by lorry to the Windmill Bakery

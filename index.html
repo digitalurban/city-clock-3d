@@ -460,7 +460,7 @@ controls.zoomToCursor = true; controls.screenSpacePanning = false;
 const hemi = new THREE.HemisphereLight('#fff6ea', '#c9bfae', 1.25); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff1dc', 2.4);
 sun.castShadow = true;
-{ const sm = isMobile ? 2048 : HIQ ? Math.min(6144, renderer.capabilities.maxTextureSize) : 4096; sun.shadow.mapSize.set(sm, sm); }
+{ const sm = isMobile ? 2048 : HIQ && !SAVER ? Math.min(6144, renderer.capabilities.maxTextureSize) : 4096; sun.shadow.mapSize.set(sm, sm); }
 Object.assign(sun.shadow.camera, { left: -125, right: 125, top: 125, bottom: -125, near: 1, far: 480 });
 sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.intensity = 0.82;

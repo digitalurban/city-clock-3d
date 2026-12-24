@@ -19,6 +19,7 @@ final class SaverController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
         static let powerOnly = "saverPowerOnly"
         static let dimLate = "saverDimLate"
         static let sleepHours = "saverSleepHours"    // let the display sleep after this long, 0 = never
+        static let lastEnd = "saverLastEnd"          // why it last ended, shown in the menu
     }
 
     /// The city in the ordinary window, paused while the screen saver is up so only one city is drawn.
@@ -32,7 +33,8 @@ final class SaverController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
     private var watchTimer: Timer?
     private var awake: NSObjectProtocol?
     private var startedAt = Date.distantPast
-    private var lastIdle = 0.0
+    private var mouseAnchor: NSPoint?
+    private var webRestarts = 0
     private var cityWindowOpen = false
     private var displayMaySleep = false
     private var unavailable = false      // locked, asleep, or macOS's own screen saver is running
@@ -44,15 +46,15 @@ final class SaverController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
         UserDefaults.standard.register(defaults: [Key.minutes: 0, Key.powerOnly: true, Key.dimLate: true, Key.sleepHours: 2])
         Timer.scheduledTimer(timeInterval: 5, target: self, selector: #selector(checkIdle), userInfo: nil, repeats: true)
         let work = NSWorkspace.shared.notificationCenter
-        work.addObserver(self, selector: #selector(becameUnavailable), name: NSWorkspace.screensDidSleepNotification, object: nil)
-        work.addObserver(self, selector: #selector(becameAvailable), name: NSWorkspace.screensDidWakeNotification, object: nil)
-        work.addObserver(self, selector: #selector(becameUnavailable), name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
-        work.addObserver(self, selector: #selector(becameAvailable), name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
+        work.addObserver(self, selector: #selector(becameUnavailable(_:)), name: NSWorkspace.screensDidSleepNotification, object: nil)
+        work.addObserver(self, selector: #selector(becameAvailable(_:)), name: NSWorkspace.screensDidWakeNotification, object: nil)
+        work.addObserver(self, selector: #selector(becameUnavailable(_:)), name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        work.addObserver(self, selector: #selector(becameAvailable(_:)), name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
         let all = DistributedNotificationCenter.default()
-        all.addObserver(self, selector: #selector(becameUnavailable), name: Notification.Name("com.apple.screenIsLocked"), object: nil)
-        all.addObserver(self, selector: #selector(becameAvailable), name: Notification.Name("com.apple.screenIsUnlocked"), object: nil)
-        all.addObserver(self, selector: #selector(becameUnavailable), name: Notification.Name("com.apple.screensaver.didstart"), object: nil)
-        all.addObserver(self, selector: #selector(becameAvailable), name: Notification.Name("com.apple.screensaver.didstop"), object: nil)
+        all.addObserver(self, selector: #selector(becameUnavailable(_:)), name: Notification.Name("com.apple.screenIsLocked"), object: nil)
+        all.addObserver(self, selector: #selector(becameAvailable(_:)), name: Notification.Name("com.apple.screenIsUnlocked"), object: nil)
+        all.addObserver(self, selector: #selector(becameUnavailable(_:)), name: Notification.Name("com.apple.screensaver.didstart"), object: nil)
+        all.addObserver(self, selector: #selector(becameAvailable(_:)), name: Notification.Name("com.apple.screensaver.didstop"), object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
     }
 
@@ -74,10 +76,21 @@ final class SaverController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
 
     // MARK: When to start
 
-    /// Seconds since the last key, click or movement anywhere on the Mac.
+    /// What a person does, by name. Asking for "any event" also counts events the system sends itself in the background,
+    /// which ended the screen saver with nobody there.
+    private static let presses: [(CGEventType, String)] = [
+        (.keyDown, "a key was pressed"), (.flagsChanged, "a key was pressed"), (.leftMouseDown, "a click"),
+        (.rightMouseDown, "a click"), (.otherMouseDown, "a click"), (.scrollWheel, "a scroll"),
+    ]
+
+    private func seconds(since type: CGEventType) -> Double {
+        CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: type)
+    }
+
+    /// Seconds since the last key, click, scroll or movement anywhere on the Mac.
     private func idleSeconds() -> Double {
-        guard let anyEvent = CGEventType(rawValue: ~0) else { return 0 }
-        return CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: anyEvent)
+        let moves: [CGEventType] = [.mouseMoved, .leftMouseDragged, .rightMouseDragged]
+        return (Self.presses.map { $0.0 } + moves).map { seconds(since: $0) }.min() ?? 0
     }
 
     @objc private func checkIdle() {
@@ -142,7 +155,8 @@ final class SaverController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { (_: NSEvent) -> NSEvent? in nil }
 
         startedAt = Date()
-        lastIdle = 0
+        mouseAnchor = nil
+        webRestarts = 0
         updateAwake()
         watchTimer = Timer.scheduledTimer(timeInterval: 0.15, target: self, selector: #selector(watch), userInfo: nil, repeats: true)
         Timer.scheduledTimer(timeInterval: 15, target: self, selector: #selector(raiseCurtain), userInfo: nil, repeats: false)
@@ -185,9 +199,12 @@ final class SaverController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
 
     /// Several times a second: has anything been touched? Also lets the display sleep once the city has been up long enough.
     @objc private func watch() {
-        let idle = idleSeconds(), running = Date().timeIntervalSince(startedAt)
-        defer { lastIdle = idle }
-        if running > 1.5, idle < lastIdle { stop(); return }      // the count went back to zero: a key, click or movement
+        let running = Date().timeIntervalSince(startedAt), grace = 1.5      // time to let go of the menu, keys and mouse
+        guard running > grace else { return }
+        if let press = Self.presses.first(where: { seconds(since: $0.0) < running - grace }) { stop(press.1); return }
+        let mouse = NSEvent.mouseLocation
+        guard let anchor = mouseAnchor else { mouseAnchor = mouse; return }
+        if hypot(mouse.x - anchor.x, mouse.y - anchor.y) > 5 { stop("the mouse moved"); return }     // ignores a nudge of the desk
         let hours = UserDefaults.standard.integer(forKey: Key.sleepHours)
         if hours > 0, running > Double(hours) * 3600, !displayMaySleep {
             displayMaySleep = true
@@ -195,8 +212,10 @@ final class SaverController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
         }
     }
 
-    func stop() {
+    func stop(_ reason: String) {
         guard isRunning else { return }
+        let ran = Int(Date().timeIntervalSince(startedAt))
+        UserDefaults.standard.set("\(reason), after \(ran / 60) min \(ran % 60) s", forKey: Key.lastEnd)
         watchTimer?.invalidate()
         watchTimer = nil
         if let monitor = keyMonitor { NSEvent.removeMonitor(monitor) }
@@ -220,9 +239,18 @@ final class SaverController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
         mainWeb?.evaluateJavaScript("window.cityPause && window.cityPause(\(paused))", completionHandler: nil)
     }
 
-    @objc private func becameUnavailable() { unavailable = true; stop() }
-    @objc private func becameAvailable() { unavailable = false }
-    @objc private func screensChanged() { stop() }
+    @objc private func becameUnavailable(_ note: Notification) {
+        unavailable = true
+        // macOS's own screen saver simply covers ours; a locked or sleeping screen has no use for it
+        if note.name.rawValue != "com.apple.screensaver.didstart" { stop("the screen locked or slept") }
+    }
+    @objc private func becameAvailable(_ note: Notification) { unavailable = false }
+    /// Sent for brightness and colour changes too, so end only if a screen was really added, removed or resized.
+    @objc private func screensChanged() {
+        guard isRunning else { return }
+        let now = NSScreen.screens.map { $0.frame }, ours = windows.map { $0.frame }
+        if now.count != ours.count || now.contains(where: { !ours.contains($0) }) { stop("the displays changed") }
+    }
 
     // MARK: Messages from the page
 
@@ -232,7 +260,12 @@ final class SaverController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
         if body["ready"] != nil { raiseCurtain() }   // the screen saver's own city is built and drawing
     }
 
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { stop() }
+    /// The Mac ran short of memory and closed the city: build it again, twice at most.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard isRunning, webView === saverWeb else { return }
+        webRestarts += 1
+        if webRestarts > 2 { stop("the Mac ran short of memory") } else { webView.reload() }
+    }
 }
 
 /// Borderless windows refuse the keyboard unless told otherwise.
@@ -260,6 +293,7 @@ struct SaverCommands: Commands {
     @AppStorage(SaverController.Key.powerOnly) private var powerOnly = true
     @AppStorage(SaverController.Key.dimLate) private var dimLate = true
     @AppStorage(SaverController.Key.sleepHours) private var sleepHours = 2
+    @AppStorage(SaverController.Key.lastEnd) private var lastEnd = ""
 
     private var opensAtLogin: Binding<Bool> {
         Binding(get: { SMAppService.mainApp.status == .enabled },
@@ -289,6 +323,10 @@ struct SaverCommands: Commands {
             Toggle("Only on Mains Power", isOn: $powerOnly)
             Toggle("Dim Late at Night", isOn: $dimLate)
             Toggle("Open City Clock at Login", isOn: opensAtLogin)
+            if !lastEnd.isEmpty {
+                Divider()
+                Text("Last ended: \(lastEnd)")
+            }
         }
     }
 }
