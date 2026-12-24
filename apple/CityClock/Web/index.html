@@ -441,7 +441,7 @@ const GFX = new URLSearchParams(location.search).get('gfx');   // ?gfx=tablet or
 const HIQ = GFX ? GFX === 'high' : !isMobile && navigator.maxTouchPoints === 0 && Math.min(screen.width, screen.height) >= 700;
 // ?saver=1: the Mac app's screen saver. No controls, the auto-tour, 30 frames a second, and silent apart from the alarm
 const SAVER = new URLSearchParams(location.search).get('saver') === '1', SAVER_DIM = new URLSearchParams(location.search).get('dim') === '1';
-let cityPaused = false; window.cityPause = on => { cityPaused = !!on; };   // the app stops the city in its window while the screen saver is up
+let cityPaused = false; window.cityPause = on => { cityPaused = !!on; if (on) hushCity(); };   // the app stops the city in its window while the screen saver is up
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, SAVER ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.shadowMap.enabled = true;
@@ -3210,7 +3210,7 @@ function serviceTick(dt) {
   if (milkTime && R() < dt * 0.08 && cars.filter(c => c.active && c.svc === 'milk').length < 2) sendService('milk');
   for (const c of cars) if (c.active && c.svc) {
     c.svcT -= dt; if (c.svcT <= 0) c.leaving = true;
-    if (c.siren && !c.sirenPlayed && window.playSfx) { const d = Math.hypot(c.x - controls.target.x, c.z - controls.target.z); if (d < 55) { c.sirenPlayed = true; playSfx('siren', 0.45 * (1 - d / 55)); } }
+    if (c.siren && !c.sirenPlayed && window.playSfx) { if (hear(c, 22, 150).d < 130) { c.sirenPlayed = true; playAt('siren', 0.5, () => c, { ref: 22, max: 150 }); } }
   }
 }
 function bez3(T, t) {
@@ -3442,7 +3442,7 @@ function driveEngine(c, dt) {
   if (out && E.t >= 1) { E.state = 'road'; c.v = 1.5; c.y = 0; c.cleared = false; c.turn = null; c.hd = c.rot; c.next = flourNext(c.a, c.b, 'blaze'); E.wail = false; } else if (!out && E.t <= 0) { E.state = 'in'; E.call = null; c.goal = 'fire'; }
 }
 function engineStop(c, dt) {
-  const E = c.engine, S = STOPS[c.goal]; if (c.siren && !E.wail && window.playSfx) { const d = Math.hypot(c.x - controls.target.x, c.z - controls.target.z); if (d < 55) { E.wail = true; playSfx('siren', 0.45 * (1 - d / 55)); } }
+  const E = c.engine, S = STOPS[c.goal]; if (c.siren && !E.wail && window.playSfx) { if (hear(c, 22, 150).d < 130) { E.wail = true; playAt('siren', 0.5, () => c, { ref: 22, max: 150 }); } }
   if (c.a !== S.a || c.b !== S.b) return Infinity; const to = S.s - c.s; if (to < -0.6) return Infinity; if (to > 0.15) return Math.sqrt(2 * 4.5 * to);
   if (c.goal === 'fire') { E.state = 'back'; E.t = 1; return 0; }
   E.dwell += dt; c.dropT = 0.2; c.status = E.call.cat ? 'Rescuing the cat' : E.call.heat > 0.05 ? 'Putting out the fire' : 'Damping down'; E.call.heat = Math.max(0, E.call.heat - dt / 17);
@@ -3641,7 +3641,7 @@ function updateTrains(dt) {
         if (T.doors && T.t < 2) closeDoors(T);
         if (T.t <= 0) {
           T.state = 'run'; T.last = T.at; T.at = null; T.depT = 8; T.puffAcc = 1.5;
-          if (window.playSfx) { const d = Math.hypot(T.cars[0].x - controls.target.x, T.cars[0].z - controls.target.z); if (d < 120) playSfx('train', 0.7 * (1 - d / 120)); }
+          if (window.playSfx) { playAt('train', 0.8, () => T.cars[0], { ref: 30, max: 220 }); }
           for (const p of peds) if (p.state === 'walk' && p.onArrive === 'board' && p.boardT === T) { p.state = 'platform'; p.path = null; p.plat = T.last; p.boardT = null; }
         }
       } else {
@@ -4000,7 +4000,7 @@ function playBellTone(delaySec = 0) {
       const osc = AUD.ctx.createOscillator(), g = AUD.ctx.createGain();
       osc.type = 'sine'; osc.frequency.setValueAtTime(freq, t0);
       g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(gain, t0 + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      osc.connect(g); g.connect(AUD.ctx.destination); osc.start(t0); osc.stop(t0 + dur + 0.05);
+      osc.connect(g); g.connect(bellSpot().in); osc.start(t0); osc.stop(t0 + dur + 0.05);
     }
   } catch (e) {}
 }
@@ -4771,7 +4771,7 @@ function updateLife(dt) {
   }
   // ice-cream van
   van.on = lifeWant('van', mo >= 3 && mo <= 8 && h >= 12 && h < 18 && !isWet());
-  if (van.on && !vanWasOn && window.playSfx && van.k === 0) { const d = Math.hypot(VAN.x - controls.target.x, VAN.z - controls.target.z); if (d < 160) playSfx('icecream', 0.6 * (1 - d / 160)); }
+  if (van.on && !vanWasOn && window.playSfx && van.k === 0) { playAt('icecream', 0.55, () => VAN, { ref: 20, max: 170 }); }
   vanWasOn = van.on;
   if (pop(van)) {
     van.inMat.emissiveIntensity = 0.4 + n * 1.2;
@@ -5823,12 +5823,12 @@ function startEvent(key) {
 const CAROL = [[0, 1], [0, 1], [0, 1], [2, 1], [0, 1], [0, 1], [-5, 2], [-3, 1], [-5, 1], [-3, 1], [-1, 1], [0, 2], [0, 2]], CAROL2 = [[7, 1], [5, 1], [4, 1], [2, 1], [4, 1], [2, 1], [0, 2], [-3, 1], [-5, 1], [-3, 1], [-1, 1], [0, 2], [0, 2], [-5, 1], [-5, 1], [-3, 1], [-1, 1], [0, 1], [0, 1], [2, 2], [7, 1], [5, 1], [4, 1], [2, 1], [0, 2], [5, 2], [0, 4]];
 let carolT = 3;
 function singCarol() {
-  const ctx = AUD.ctx; if (!ctx || ctx.state !== 'running') return 30; const out = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1150; out.gain.value = 0.16; lp.connect(out).connect(ctx.destination); let t = ctx.currentTime + 0.1; const beat = 0.46;
-  for (const [n, b] of [...CAROL, ...CAROL, ...CAROL2]) { for (const [oct, det, g] of [[0, -5, 0.3], [0, 6, 0.3], [-12, 0, 0.34], [-5, 3, 0.12]]) { const o = ctx.createOscillator(), a = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = 392 * Math.pow(2, (n + oct) / 12); o.detune.value = det; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + 0.07); a.gain.setValueAtTime(g, t + b * beat - 0.09); a.gain.linearRampToValueAtTime(0, t + b * beat); o.connect(a).connect(lp); o.start(t); o.stop(t + b * beat + 0.02); } t += b * beat; } return t - ctx.currentTime + 9;
+  const ctx = AUD.ctx; if (!ctx || ctx.state !== 'running') return 5; const out = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1150; out.gain.value = 0.2; lp.connect(out).connect(spot({ x: EVENTS.carols.x, y: 1, z: EVENTS.carols.z }, { ref: 14, max: 100, life: 50 }).in); let t = ctx.currentTime + 0.1; const beat = 0.46;
+  for (const [n, b] of [...CAROL, ...CAROL, ...CAROL2]) { for (const [oct, det, g] of [[0, -5, 0.3], [0, 6, 0.3], [-12, 0, 0.34], [-5, 3, 0.12]]) { const o = ctx.createOscillator(), a = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = 392 * Math.pow(2, (n + oct) / 12); o.detune.value = det; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + 0.07); a.gain.setValueAtTime(g, t + b * beat - 0.09); a.gain.linearRampToValueAtTime(0, t + b * beat); o.connect(a).connect(lp); o.start(t); o.stop(t + b * beat + 0.02); } t += b * beat; } return t - ctx.currentTime + 150 + Math.random() * 120;   // then a rest of a few minutes: sung over and over it wears thin
 }
 function updateEvents(dt) {
   const due = eventDue(); if (due !== eventOn) startEvent(due); if (!eventOn) return; const E = EVENTS[eventOn], fx2 = eventFx, near = shopNear(E, 90);
-  if (eventOn === 'carols') { for (const m of fx2.lamps) m.opacity = nightF * 0.75; if ((carolT -= dt) < 0) carolT = AUD.on && !party && shopNear(E, 55) ? singCarol() : 2; }
+  if (eventOn === 'carols') { for (const m of fx2.lamps) m.opacity = nightF * 0.75; if ((carolT -= dt) < 0) carolT = AUD.on && AMB.master && !party && hear(E, 14, 100).d < 70 ? singCarol() : 2; }
   if (fx2.round) { fx2.round.rotation.y -= dt * 0.55; fx2.round.horses.forEach((h, i) => { h.position.y = 0.62 + Math.sin(simT * 2.1 + i * 1.6) * 0.24; }); }
   if (fx2.slider) { const t = (simT * 0.13) % 1.25, u = Math.min(1, t), a = u * 15.5, q = lerp(1.45, 2.35, u); fx2.slider.visible = t < 1.08; fx2.slider.position.set(88 + Math.cos(a) * q, 7.8 * (1 - u) + 0.2, 227 + Math.sin(a) * q); fx2.slider.rotation.y = -a - Math.PI / 2; }
   if (fx2.lanes) { let k = 0; for (const L of fx2.lanes) {
@@ -6282,6 +6282,28 @@ function playBuf(k, vol, loop) {
   src.connect(g).connect(AUD.ctx.destination); src.start(); return src;
 }
 window.playSfx = (k, vol = 1) => AUD.on ? playBuf(k, vol, false) : null;
+// Sounds with a place in the city. They fade and dull with distance from the camera, and come from the side they are on.
+// at: { x, y, z } or a function giving one, for something that moves. Heard at half strength from `ref` away, not at all from `max`.
+const hear = (q, ref, max, floor = 0) => {
+  const dx = q.x - camera.position.x, dy = (q.y || 0) - camera.position.y, dz = q.z - camera.position.z, d = Math.hypot(dx, dy, dz) || 0.01, m = camera.matrixWorld.elements;
+  const g = d >= max ? 0 : 1 / (1 + (d / ref) ** 2) * Math.min(1, (max - d) / (max * 0.3));
+  return { d, g: Math.max(floor, g), pan: clamp((dx * m[0] + dy * m[1] + dz * m[2]) / d, -1, 1) * 0.85 * Math.min(1, d / 6), cut: Math.max(700, 16000 * Math.exp(-d / (ref * 2.2))) };
+};
+const spots = new Set();
+function spot(at, { ref = 16, max = 110, life = 0, floor = 0, out = null } = {}) {
+  const ctx = AUD.ctx, lp = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null, to = out || AMB.master || ctx.destination;
+  lp.type = 'lowpass'; lp.connect(g); if (p) { g.connect(p); p.connect(to); } else g.connect(to);
+  const S = { in: lp, set(k) { const h = hear(typeof at === 'function' ? at() : at, ref, max, floor), t = ctx.currentTime; for (const [a, v] of [[g.gain, h.g], [lp.frequency, h.cut], ...(p ? [[p.pan, h.pan]] : [])]) k ? a.setTargetAtTime(v, t, k) : a.setValueAtTime(v, t); }, end: life ? ctx.currentTime + life : Infinity, off() { (p || g).disconnect(); spots.delete(S); } };
+  S.set(0); spots.add(S); return S;
+}
+function playAt(k, vol, at, o) {
+  const ctx = AUD.ctx; if (!AUD.on || !ctx || !AMB.master || !AUD.bufs[k]) return null;
+  const S = spot(at, { ...o, life: AUD.bufs[k].duration + 1 }), src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = AUD.bufs[k]; g.gain.value = vol; src.connect(g).connect(S.in); src.start(); return src;
+}
+const towerAt = () => cathedral ? { x: cathedral.x, y: 14, z: cathedral.z } : { x: PCX, y: 6, z: PCZ };
+let towerSpot = null; const bellSpot = () => towerSpot || (towerSpot = spot(towerAt, { ref: 45, max: 500, floor: 0.35, out: AUD.ctx.destination }));   // the clock is meant to be heard all over town, so it never fades out
+const hushCity = () => { if (AMB.master) AMB.master.gain.setTargetAtTime(0, AUD.ctx.currentTime, 0.1); };
+addEventListener('visibilitychange', () => { if (document.hidden) hushCity(); });
 function renderSound() { $('soundBtn').textContent = AUD.on ? '🔊 On' : '🔇 Off'; $('soundBtn').classList.toggle('on', AUD.on); }
 $('soundBtn').onclick = () => { AUD.on = !AUD.on; prefs.sound = AUD.on; savePrefs(); audioInit(); renderSound(); };
 renderSound();
@@ -6311,8 +6333,8 @@ function initAmbience() {
     const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
     const flt = ctx.createBiquadFilter(); flt.type = type; flt.frequency.value = freq; flt.Q.value = q;
     const g = ctx.createGain(); g.gain.value = 0;
-    src.connect(flt).connect(g).connect(master); src.start();
-    return { flt, g };
+    const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null; src.connect(flt).connect(g); if (p) { g.connect(p); p.connect(master); } else g.connect(master); src.start();
+    return { flt, g, pan: v => { if (p) p.pan.setTargetAtTime(v, ctx.currentTime, 0.2); } };
   };
   const traffic = mkBed(pinkBuf, 'lowpass', 140, 0.7);
   const crowd = mkBed(pinkBuf, 'bandpass', 680, 1.35);
@@ -6325,12 +6347,10 @@ function initAmbience() {
   lfo.connect(lfoG).connect(crowd.flt.frequency); lfo.start();
   AMB.beds = { traffic, crowd, water, wind, rain, whiteBuf };
 }
-function playBirdChirp(vol = 0.06, pan = 0) {
+function playBirdChirp(vol = 0.06, at) {
   const ctx = AUD.ctx; if (!ctx || !AMB.master) return;
   const now = ctx.currentTime, f0 = 2700 + Math.random() * 1900, notes = 2 + Math.floor(Math.random() * 3);
-  const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-  if (p) { p.pan.value = clamp(pan, -0.8, 0.8); p.connect(AMB.master); }
-  const dst = p || AMB.master;
+  const dst = spot(at, { ref: 40, max: 200, floor: 0.12, life: 1.5 }).in;
   for (let i = 0; i < notes; i++) {
     const t = now + i * (0.11 + Math.random() * 0.05), dur = 0.06 + Math.random() * 0.05;
     const o = ctx.createOscillator(), g = ctx.createGain();
@@ -6341,12 +6361,10 @@ function playBirdChirp(vol = 0.06, pan = 0) {
     o.connect(g).connect(dst); o.start(t); o.stop(t + dur + 0.02);
   }
 }
-function playCricket(vol = 0.024, pan = 0) {
+function playCricket(vol = 0.024, at) {
   const ctx = AUD.ctx; if (!ctx || !AMB.master) return;
   const now = ctx.currentTime, f = 4150 + Math.random() * 350;
-  const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-  if (p) { p.pan.value = clamp(pan, -0.8, 0.8); p.connect(AMB.master); }
-  const dst = p || AMB.master;
+  const dst = spot(at, { ref: 40, max: 200, floor: 0.12, life: 1.5 }).in;
   for (let i = 0; i < 4; i++) {
     const t = now + i * 0.055;
     const o = ctx.createOscillator(), g = ctx.createGain();
@@ -6355,22 +6373,22 @@ function playCricket(vol = 0.024, pan = 0) {
     o.connect(g).connect(dst); o.start(t); o.stop(t + 0.045);
   }
 }
-function playTrainChuff(vol = 0.08) {
+function playTrainChuff(vol, at) {
   const ctx = AUD.ctx; if (!ctx || !AMB.beds) return;
   const now = ctx.currentTime, src = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
   src.buffer = AMB.beds.whiteBuf;
   flt.type = 'bandpass'; flt.frequency.value = 650 + Math.random() * 250; flt.Q.value = 1.4;
   g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol, now + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
-  src.connect(flt).connect(g).connect(AMB.master); src.start(now, Math.random() * 3, 0.16);
+  src.connect(flt).connect(g).connect(spot(at, { ref: 30, max: 130, life: 0.5 }).in); src.start(now, Math.random() * 3, 0.16);
 }
-function playBridgeDing(vol = 0.04) {
+function playBridgeDing(vol, at) {
   const ctx = AUD.ctx; if (!ctx || !AMB.master) return;
-  const now = ctx.currentTime;
+  const now = ctx.currentTime, dst = spot(at, { ref: 25, max: 130, life: 1 }).in;
   for (const [f, a] of [[1180, 1], [2360, 0.4]]) {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(f, now);
     g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol * a, now + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
-    o.connect(g).connect(AMB.master); o.start(now); o.stop(now + 0.48);
+    o.connect(g).connect(dst); o.start(now); o.stop(now + 0.48);
   }
 }
 function playCafeClink(vol = 0.025) {
@@ -6381,10 +6399,12 @@ function playCafeClink(vol = 0.025) {
   g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol, now + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
   o.connect(g).connect(AMB.master); o.start(now); o.stop(now + 0.14);
 }
+const someTree = () => ({ x: controls.target.x + (Math.random() - 0.5) * 60, y: 4, z: controls.target.z + (Math.random() - 0.5) * 60 });
 function updateAmbience(dt) {
   const ctx = AUD.ctx; if (!ctx || !AMB.ready || ctx.state !== 'running') return;
   const active = AUD.on && !document.hidden;
   const now = ctx.currentTime;
+  for (const S of spots) { if (now > S.end) S.off(); else S.set(0.08); }   // everything placed in the city follows the camera
   AMB.master.gain.setTargetAtTime(active ? 1.0 : 0.0, now, 0.25);
   if (!active) return;
   const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
@@ -6399,13 +6419,13 @@ function updateAmbience(dt) {
   // 2. plaza crowd & café murmur (swells near Market Square, hushes late at night)
   const plazaProx = clamp(1 - dPlaza / 95, 0, 1) * clamp(1 - cy / 85, 0.15, 1);
   const crowdTarget = plazaProx * lerp(0.18, 0.045, nightF) * (WB === 'rain' ? 0.55 : 1);
-  AMB.beds.crowd.g.gain.setTargetAtTime(crowdTarget, now, 0.35);
+  AMB.beds.crowd.g.gain.setTargetAtTime(crowdTarget, now, 0.35); AMB.beds.crowd.pan(hear({ x: PCX, y: 1, z: PCZ }, 30, 200).pan);
   // 3. fountain splash & canal water lapping
   const fProx = clamp(1 - Math.hypot(cx - PCX, cy - 6, cz - PCZ) / 36, 0, 1);
   const cProx = clamp(1 - Math.hypot(dCanal, cy - 6) / 38, 0, 1);
   const waterTarget = Math.max(fProx * 0.075, cProx * 0.045);
   AMB.beds.water.flt.frequency.setTargetAtTime(fProx >= cProx ? 1850 : 540, now, 0.3);
-  AMB.beds.water.g.gain.setTargetAtTime(waterTarget, now, 0.3);
+  AMB.beds.water.g.gain.setTargetAtTime(waterTarget, now, 0.3); AMB.beds.water.pan(hear(fProx >= cProx ? { x: PCX, y: 1, z: PCZ } : { x: CANAL_CX, y: 0, z: cz }, 30, 200).pan);
   // 4. wind bed (follows live wind speed + altitude gusts)
   const wSpd = weather.wind == null ? 10 : weather.wind;
   const gust = 0.75 + 0.25 * Math.sin(simT * 0.45) + 0.15 * Math.sin(simT * 1.13);
@@ -6422,30 +6442,30 @@ function updateAmbience(dt) {
     AMB.birdT -= dt;
     if (AMB.birdT <= 0) {
       AMB.birdT = 1.6 + Math.random() * 3.2;
-      playBirdChirp((0.022 + 0.028 * lowK) * (1 - nightF * 1.6), (Math.random() - 0.5) * 1.4);
+      playBirdChirp((0.022 + 0.028 * lowK) * (1 - nightF * 1.6) * 1.5, someTree());
     }
   } else if (nightF > 0.45 && !isCold && WB !== 'rain' && WB !== 'snow') {
     AMB.crickT -= dt;
     if (AMB.crickT <= 0) {
       AMB.crickT = 1.4 + Math.random() * 2.8;
-      playCricket(0.018 * lowK, (Math.random() - 0.5) * 1.4);
+      playCricket(0.027 * lowK, someTree());
     }
   }
   // 7. steam train rhythmic chuffs when a moving locomotive is nearby
-  let bestTr = null, bestD = 78;
+  let bestTr = null, bestD = 120, bestP = null;
   for (const T of trains) {
     if (T.v < 0.35) continue;
     const lp = T.path.at(T.s), d = Math.hypot(lp.x - cx, lp.z - cz);
-    if (d < bestD) { bestD = d; bestTr = T; }
+    if (d < bestD) { bestD = d; bestTr = T; bestP = { x: lp.x, y: 1.5, z: lp.z }; }
   }
   if (bestTr) {
     AMB.chuffT -= dt * (1.8 + bestTr.v * 0.42);
-    if (AMB.chuffT <= 0) { AMB.chuffT = 1; playTrainChuff((1 - bestD / 78) * 0.085); }
+    if (AMB.chuffT <= 0) { AMB.chuffT = 1; playTrainChuff(0.1, bestP); }
   }
   // 8. canal lift bridge warning bell while barriers are down & camera is near the canal
   if (liftBridge && (liftBridge.open || liftBridge.angle > 0.05) && dCanal < 75) {
     AMB.bridgeT -= dt;
-    if (AMB.bridgeT <= 0) { AMB.bridgeT = 1.15; playBridgeDing((1 - dCanal / 75) * 0.032); }
+    if (AMB.bridgeT <= 0) { AMB.bridgeT = 1.15; playBridgeDing(0.04, { x: CANAL_CX, y: 2, z: liftBridge.z }); }
   }
   // 9. subtle café glass clink when zoomed close to Market Square cafés
   if (plazaProx > 0.55 && nowHour >= 8 && nowHour < 23 && WB !== 'rain') {
@@ -6457,7 +6477,7 @@ function updateAmbience(dt) {
 // ---- the clock tower: a four-note chime and one strike per hour, a single soft strike at half past (own switch, on by default)
 function bell(freq, at, vol = 0.5, dur = 4.5) {
   const ctx = AUD.ctx; if (!ctx || ctx.state !== 'running') return;
-  const out = ctx.createGain(); out.gain.value = vol; out.connect(ctx.destination);
+  const out = ctx.createGain(); out.gain.value = vol; out.connect(bellSpot().in);
   // bell partials: hum, prime, minor third, fifth, nominal and a little shimmer above
   for (const [r, a, d] of [[0.5, 0.35, 1], [1, 1, 0.8], [1.19, 0.45, 0.6], [1.5, 0.3, 0.5], [2, 0.5, 0.45], [2.74, 0.18, 0.3], [3.76, 0.1, 0.22]]) {
     const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = freq * r;
@@ -7081,6 +7101,7 @@ if (SAVER) {
   if (macSaver) setTimeout(() => macSaver.postMessage({ ready: true }), 500);
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
+window.cityAudio = { AUD, AMB, spots, hear };
 window.cityClock = { livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, DROVE, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
