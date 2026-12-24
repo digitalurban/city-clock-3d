@@ -542,23 +542,26 @@ vec3 rmView(vec2 f, vec2 id, vec3 v, float D, float shop, vec2 size, vec4 who, o
     if (q.x > x0 && q.x < x0 + w && q.y < h) { c = shop > 0.5 ? (q.y > h - 0.05 ? vec3(0.62, 0.50, 0.36) : vec3(0.34, 0.22, 0.14)) : rmPal(fract(r1 + 0.45)) * (q.y > h - 0.07 ? 1.05 : 0.75); z = zf; }
     vec2 l = q - vec2(0.5, 0.80); if (abs(l.x) < 0.07 - l.y * 0.35 && abs(l.y) < 0.055) { c = vec3(0.60, 0.52, 0.40); z = zf; glow = 1.0; } else if (abs(l.x) < 0.007 && l.y > 0.0) { c = vec3(0.12); z = zf; }
   }
-  float me = 0.0;
-  // whoever is in, pottering about near the window
+  // whoever is in has the run of the room: towards the back mostly, over by the shelves, behind the sofa, now and then
+  // nearer the window or out of sight, each in their own time. Shop staff keep behind the counter
   if (who.a > 0.0) {
-    float zp = shop > 0.5 ? 0.16 : 0.13, tp = zp / v.z, code = floor(who.a * 255.0 + 0.5) - 1.0; vec3 pc, cloth = pow(who.rgb, vec3(2.2));
-    if (tp < t) {
-      vec2 q = f + v.xy * tp; float ph = r1 * 40.0 + r3 * 9.0;
-      if (code >= 64.0) {   // a class: three in a row, each in their own colour
-        float u = (q.x - 0.22) / 0.56 * 3.0, k = floor(u); vec2 b = vec2((fract(u) - 0.5) / 3.0 * 0.56 * size.x + 0.03 * sin(wTime * 0.7 + k * 2.1 + ph), q.y * size.y - 0.40 - 0.03 * abs(sin(wTime * 0.5 + k * 1.7 + ph))) / 0.92;        float kc = code - 64.0 + k * 11.0; if (k >= 0.0 && k < 3.0 && rmBody(b, k < 0.5 ? cloth : k < 1.5 ? cloth.brg : cloth.gbr, mod(kc, 48.0), pc)) { c = pc; z = zp; me = 1.0; }
-      } else {
-        float x = 0.5 + (0.10 * sin(wTime * 0.21 + ph) + 0.05 * sin(wTime * 0.53 + ph * 1.7)) * (shop > 0.5 ? 2.0 : 1.0);
-        if (rmBody(vec2((q.x - x) * size.x, q.y * size.y - (shop > 0.5 ? 0.02 : 0.42)) / (shop > 0.5 ? 0.92 : 1.12), cloth, code, pc)) { c = pc; z = zp; glow = 0.0; me = 1.0; }
+    float code = floor(who.a * 255.0 + 0.5) - 1.0, staff = step(128.0, code); code -= staff * 128.0; vec3 pc, cloth = pow(who.rgb, vec3(2.2));
+    if (code >= 64.0) {   // a class, at desks in two rows
+      for (int row = 0; row < 2; row++) {
+        float zp = row == 0 ? 0.42 : 0.80; if (zp >= z) continue; vec2 q = f + v.xy * (zp / v.z);
+        float u = (q.x - 0.14) / 0.72 * 3.0 + float(row) * 0.45, k = floor(u), kk = k + float(row) * 3.0; vec2 b = vec2((fract(u) - 0.5) / 3.0 * 0.72 * size.x + 0.03 * sin(wTime * 0.7 + kk * 2.1 + r1 * 40.0), q.y * size.y - 0.16 - 0.02 * abs(sin(wTime * 0.5 + kk * 1.7 + r1 * 40.0)));
+        if (k >= 0.0 && k < 3.0 && rmBody(b / 0.92, kk < 0.5 ? cloth : kk < 1.5 ? cloth.brg : kk < 2.5 ? cloth.gbr : kk < 3.5 ? cloth.grb : cloth.bgr, mod(code - 64.0 + kk * 11.0, 48.0), pc)) { c = pc; z = zp; }
       }
+    } else {
+      float beat = wTime / (15.0 + 14.0 * r3) + r1 * 31.0, n0 = floor(beat), e = smoothstep(0.0, 0.28, fract(beat));   // a few steps, then a while in one place
+      vec2 a = vec2(rmH(id + n0 * 1.7 + 3.3), rmH(id + n0 * 2.3 + 8.1)), b = vec2(rmH(id + (n0 + 1.0) * 1.7 + 3.3), rmH(id + (n0 + 1.0) * 2.3 + 8.1));
+      vec2 at = mix(a, b, e); float zp = staff > 0.5 ? D * 0.64 : shop > 0.5 ? D * (0.12 + 0.24 * at.y) : D * (0.90 - 0.55 * at.y * at.y), x = staff > 0.5 ? 0.18 + 0.52 * at.x : 0.08 + 0.84 * at.x;
+      if (zp < z) { vec2 q = f + v.xy * (zp / v.z); if (rmBody(vec2((q.x - x) * size.x, q.y * size.y - 0.02 - 0.015 * abs(sin(wTime * 5.0)) * step(0.001, e) * step(e, 0.999)) / (shop > 0.5 ? 0.95 : 1.15), cloth, code, pc)) { c = pc; z = zp; glow = 0.0; } }
     }
   }
   vec3 hit = vec3(f + v.xy * (z / v.z), z); if (z == p.z) hit = p;
   vec3 dl = hit - vec3(0.5, 0.74, zf); lamp = 1.35 / (1.0 + 3.2 * dot(dl, dl)) + glow * 1.6;
-  day = mix(1.0, 0.24, clamp(hit.z / D, 0.0, 1.0)) * (0.75 + 0.35 * (1.0 - hit.y)) + me * 1.1; lamp += me * 0.25;   // full daylight on anyone at the glass
+  day = mix(1.0, 0.24, clamp(hit.z / D, 0.0, 1.0)) * (0.75 + 0.35 * (1.0 - hit.y));
   return max(c, 0.02);
 }
 // what the pane reflects: sky, the roofs and walls opposite, and the street
@@ -574,7 +577,7 @@ vec3 rmMirror(vec3 R) {
 vec3 rmPane(vec2 cell, vec2 size, vec3 P, vec3 N, float D, float shop, vec3 lit) {
   vec3 d = normalize(P - cameraPosition); vec2 id = floor(cell), f = fract(cell), fw = fwidth(cell);
   vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N)); float co = clamp(-dot(d, N), 0.0, 1.0), near = smoothstep(0.42, 0.10, max(fw.x, fw.y));
-  float day = 0.55, lamp = 0.8; vec3 c = vec3(0.40, 0.35, 0.29); vec4 who = rmWho(); if (who.a > 0.0 && shop < 0.5) lit = max(lit, vec3(1.0, 0.74, 0.42) * wEve);   // someone's in, so the light's on
+  float day = 0.55, lamp = 0.8; vec3 c = vec3(0.40, 0.35, 0.29); vec4 who = rmWho(); if (who.a > 0.0 && shop < 0.5) lit = max(lit, vec3(1.0, 0.74, 0.42) * max(wEve, 0.30));   // someone's in, so there's a light on, if only a lamp by day
   if (near > 0.0) { float a, b; vec3 k = rmView(f, id, vec3(dot(d, T) / size.x, d.y / size.y, max(co, 0.03) / size.x), D, shop, size, who, a, b); c = mix(c, k, near); day = mix(day, a, near); lamp = mix(lamp, b, near); }
   vec3 room = c * (day * wDay + lit * lamp * 2.1);
   vec3 tilt = (vec3(rmH(id + 3.1), rmH(id + 5.7), rmH(id + 9.2)) - 0.5) * 0.05;   // old glass never sits quite true
@@ -908,8 +911,8 @@ function ni(g) { return g.index ? g.toNonIndexed() : g; }
 function box(w, h, d, x, y, z, color, ry = 0) { const g = new THREE.BoxGeometry(w, h, d); if (ry) g.rotateY(ry); g.translate(x, y, z); return colorize(g, color); }
 function cyl(rt, rb, h, seg, x, y, z, color) { const g = new THREE.CylinderGeometry(rt, rb, h, seg); g.translate(x, y, z); return colorize(g, color); }
 // building box with tiled window UVs on walls and a flat-coloured roof face
-function bldBox(w, h, d, x, y0, z, color, roofColor) {
-  const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, MW = 2.2, MH = 1.8, T = 8;
+function bldBox(w, h, d, x, y0, z, color, roofColor, rows = 0) {   // rows: stretch the windows a little to fit this many whole floors
+  const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, MW = 2.2, MH = rows ? h / (rows - 0.001) : 1.8, T = 8;
   const ox = Math.floor(rand() * 8), oy = Math.floor(rand() * 8);
   for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) {
     const i = f * 4 + k; let u = uv.getX(i), v = uv.getY(i);
@@ -1334,9 +1337,9 @@ const TOWN_COLORS = ['#e8d5b0', '#e3c9a3', '#d9b48f', '#efe2c6', '#cfd6c4', '#e6
 const BRICKS = ['#9a4f3c', '#874436', '#a85a40', '#8c5a44', '#b06a4c'];
 const AWNINGS = ['#9B3434', '#2F6B4F', '#2E3552', '#E8A33D', '#6B4A2E', '#4E7C8A'];
 function flatPoly(P, y0, h, color) { const sh = new THREE.Shape(P.map(p => new THREE.Vector2(p.x, p.z))); const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, y0 + h, 0); return colorize(g, color); }
-function rotBldBox(w, h, d, x, y0, z, color, roofColor, ry) {
-  const g = bldBox(w, h, d, 0, 0, 0, color, roofColor), rm = g.attributes.aRoom; g.translate(0, -h / 2, 0); g.rotateY(ry); g.translate(x, y0 + h / 2, z);
-  for (const [k, a] of [[16, ry], [20, ry + Math.PI]]) { const n = facade(x + Math.sin(a) * d / 2, y0, z + Math.cos(a) * d / 2, a, w, h, 2.2, 1.8); for (let i = k; i < k + 4; i++) rm.setX(i, n); if (n) { facades[n - 1].cell = g.userData.cell; (g.userData.fac ||= []).push(n); } }
+function rotBldBox(w, h, d, x, y0, z, color, roofColor, ry, rows = 0) {
+  const g = bldBox(w, h, d, 0, 0, 0, color, roofColor, rows), rm = g.attributes.aRoom; g.translate(0, -h / 2, 0); g.rotateY(ry); g.translate(x, y0 + h / 2, z);
+  for (const [k, a] of [[16, ry], [20, ry + Math.PI]]) { const n = facade(x + Math.sin(a) * d / 2, y0, z + Math.cos(a) * d / 2, a, w, h, 2.2, rows ? h / rows : 1.8); for (let i = k; i < k + 4; i++) rm.setX(i, n); if (n) { facades[n - 1].cell = g.userData.cell; (g.userData.fac ||= []).push(n); } }
   return g;
 }
 let houseNo = 1;
@@ -1664,9 +1667,9 @@ function fireSite(b) {
 function buildFireStation(b) {
   b.court = b.yard = null; const S = fireSite(b), { at, ry, nx, nz } = S, brick = '#a34a38', trim = '#eadfca', add = (w, h, d, u, y, dd, col) => { const k = at(u, dd); details.push(box(w, h, d, k.x, y, k.z, col, ry)); };
   greens.push(flatPoly(inset(b.foot, 1.2), 0.18, 0.03, '#a3bf82')); add(11, 0.05, 2.4, 0, 0.2, 1.25, '#8a9095'); add(9.6, 0.05, 6.4, 0, 0.21, 5.7, '#767b80');
-  for (const u of [-4.7, -1.5, 1.7, 4.7]) add(u === -4.7 || u === 4.7 ? 0.5 : 0.45, 3.1, 6.6, u, 1.73, 5.7, brick); add(9.9, 3.1, 0.35, 0, 1.73, 8.85, brick); add(3.2, 3.1, 0.35, 3.2, 1.73, 2.6, brick); add(9.9, 0.5, 0.5, 0, 3.05, 2.6, trim);
+  for (const u of [-4.7, -1.5, 1.7, 4.7]) add(u === -4.7 || u === 4.7 ? 0.5 : 0.45, 3.1, 6.6, u, 1.73, 5.7, brick); add(9.9, 3.1, 0.35, 0, 1.73, 8.85, brick); add(3.2, 3.1, 0.35, 3.2, 1.73, 2.6, brick); add(10.06, 0.5, 0.56, 0, 3.05, 2.6, trim);
   add(0.9, 1.9, 0.12, 2.5, 1.15, 2.38, '#2f4a3a'); add(1.1, 1.0, 0.1, 3.8, 1.6, 2.4, '#5b7a92'); add(1.3, 0.1, 0.2, 3.8, 1.05, 2.36, trim);
-  { const p = at(0, 5.7); facadeTag = 'fire'; walls[2].push(rotBldBox(9.9, 2.5, 6.8, p.x, 3.3, p.z, brick, brick, ry)); facadeTag = ''; roofs.push(prism(10.3, 7.4, 1.9, p.x, 5.8, p.z, '#5d6670', ry)); }
+  { const p = at(0, 5.7); facadeTag = 'fire'; walls[2].push(rotBldBox(9.9, 2.5, 6.8, p.x, 3.3, p.z, brick, brick, ry, 1)); facadeTag = ''; roofs.push(prism(10.3, 7.4, 1.9, p.x, 5.8, p.z, '#5d6670', ry)); }
   { const p = at(-4.1, 7.4); walls[0].push(rotBldBox(2.0, 9.6, 2.0, p.x, 0.18, p.z, brick, brick, ry)); details.push(box(2.3, 0.25, 2.3, p.x, 9.9, p.z, trim, ry)); roofs.push(colorize(new THREE.ConeGeometry(1.6, 1.5, 4).rotateY(Math.PI / 4 + ry).translate(p.x, 10.75, p.z), '#5d6670')); }
   for (const u of [-3.1, 0.1]) for (const q of [-1.1, 1.1]) add(0.1, 0.02, 1.9, u + q, 0.24, 1.3, '#f2c94c');
   const c = at(0, 5.7), bay = at(-3.1, 5.4); SHOPS.fire = { name: 'Fire Station', x: c.x, z: c.z, r: 7, h: 12.6, dist: 40, at, ry, bay, out: { x: -nx, z: -nz }, road: S.st.road }; STOPS.fire = S.st;
@@ -1686,8 +1689,8 @@ function buildSchool(b) {
   if (!best) return;
   const { at, W, d, o, ry, nx, nz } = best, H = 4.3, Y = 0.21, brick = '#a4553d', trim = '#e9dcc2', add = (w, h, dp, u, y, dd, col) => { const k = at(u, dd); details.push(box(w, h, dp, k.x, y, k.z, col, ry)); };
   const yard = inset(F, 1.15); details.push(flatPoly(yard, 0.18, 0.03, '#8a9095'));
-  facadeTag = 'school'; const c = at(o, d); walls[2].push(rotBldBox(W, H, 5.6, c.x, 0.18, c.z, brick, brick, ry)); roofs.push(prism(W + 0.5, 6.3, 2.5, c.x, 0.18 + H, c.z, '#5d6670', ry));
-  { const g = at(o, d - 3.1); walls[2].push(rotBldBox(4.6, H + 0.5, 1.6, g.x, 0.18, g.z, brick, brick, ry)); roofs.push(prism(2.0, 5.1, 2.2, g.x, 0.68 + H, g.z, '#5d6670', ry + Math.PI / 2)); facadeTag = ''; }
+  facadeTag = 'school'; const c = at(o, d); walls[2].push(rotBldBox(W, H, 5.6, c.x, 0.18, c.z, brick, brick, ry, 2)); roofs.push(prism(W + 0.5, 6.3, 2.5, c.x, 0.18 + H, c.z, '#5d6670', ry));
+  { const g = at(o, d - 3.1); walls[2].push(rotBldBox(4.6, H + 0.5, 1.6, g.x, 0.18, g.z, brick, brick, ry, 2)); roofs.push(prism(2.0, 5.1, 2.2, g.x, 0.68 + H, g.z, '#5d6670', ry + Math.PI / 2)); facadeTag = ''; }
   add(1.5, 2.0, 0.12, o, 1.2, d - 3.96, '#2f5a4a'); add(1.9, 0.2, 0.3, o, 2.3, d - 4.0, trim); add(3.4, 0.55, 0.1, o, 3.3, d - 3.96, trim); add(W + 0.1, 0.16, 5.72, o, 2.25, d, '#c9b48f');
   { const t = at(o, d), y = 0.18 + H + 2.2; details.push(box(1.3, 1.1, 1.3, t.x, y + 0.3, t.z, trim, ry)); for (const p of [-0.5, 0.5]) for (const q of [-0.5, 0.5]) { const k = at(o + p, d + q); details.push(box(0.14, 1.0, 0.14, k.x, y + 1.3, k.z, trim, ry)); } details.push(colorize(new THREE.SphereGeometry(0.3, 10, 6).scale(1, 1.15, 1).translate(t.x, y + 1.3, t.z), '#c9a24a')); roofs.push(colorize(new THREE.ConeGeometry(1.05, 1.5, 4).rotateY(Math.PI / 4 + ry).translate(t.x, y + 2.5, t.z), '#5d6670')); }
   // railings with a gate in the middle of the front
@@ -2484,7 +2487,7 @@ mergeMesh(details, M.vc, true, true);
   };
   // soft contact shadow under each tree
   const tShGeo = new THREE.PlaneGeometry(2.3, 2.3); tShGeo.rotateX(-Math.PI / 2);
-  const tShMat = new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, opacity: 0.72 });
+  const tShMat = new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false, opacity: 0.72, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 });
   const treeShadows = instanced(tShGeo, tShMat, trees.map(t => ({ x: t.x, z: t.z, y: t.y + 0.02, sx: t.s, sy: 1, sz: t.s })), false, false);
   treeShadows.renderOrder = 1; POLISH_SHOW.push(treeShadows);
   const bench = mergeGeometries([colorize(new THREE.BoxGeometry(1.5, 0.08, 0.45).translate(0, 0.42, 0), '#8a6446'), colorize(new THREE.BoxGeometry(1.5, 0.4, 0.07).translate(0, 0.62, -0.2), '#8a6446'), colorize(new THREE.BoxGeometry(0.08, 0.4, 0.4).translate(-0.65, 0.2, 0), '#3d3f42'), colorize(new THREE.BoxGeometry(0.08, 0.4, 0.4).translate(0.65, 0.2, 0), '#3d3f42')].map(ni));
@@ -2504,7 +2507,9 @@ mergeMesh(details, M.vc, true, true);
   const lh = new THREE.BoxGeometry(0.34, 0.16, 0.34); lh.translate(0, 2.78, 0);
   instanced(lh, M.lampHead, lamps.map(l => ({ x: l.x, y: l.y, z: l.z })), false, false);
   const gp = new THREE.PlaneGeometry(1, 1); gp.rotateX(-Math.PI / 2);
-  instanced(gp, M.glow, lamps.map(l => ({ x: l.x, z: l.z, y: l.y + 0.03, sx: 5.2, sy: 1, sz: 5.2 })), false, false);
+  // lifted clear of every surface it can fall on (the school yard and some lawns were at exactly the old height, and
+  // flickered), and drawn first of the see-through things so glass canopies always tint it the same way
+  instanced(gp, M.glow, lamps.map(l => ({ x: l.x, z: l.z, y: l.y + 0.085, sx: 5.2, sy: 1, sz: 5.2 })), false, false).renderOrder = -1;
 }
 
 /* ===================================================================== PEOPLE */
@@ -5464,10 +5469,24 @@ function placeHands() {
     else { h.mode = 'walk'; h.F = { x0: FARM.x - 4, x1: FARM.x + 6, z0: FARM.z + 2, z1: FARM.z + 11 }; h.x = FARM.x; h.z = FARM.z + 5; h.goal = null; }
   });
 }
-// ---- sheep and cows
-const sheepGeo = () => mergeGeometries([colorize(new THREE.IcosahedronGeometry(0.36, 1).scale(1.35, 0.92, 0.95).translate(0, 0.55, 0), '#f3efe4'), box(0.26, 0.26, 0.2, 0.52, 0.66, 0, '#35302c'), ...[-0.24, 0.24].flatMap(x => [-0.14, 0.14].map(z => box(0.07, 0.34, 0.07, x, 0.17, z, '#35302c')))].map(ni));
-const cowGeo = () => mergeGeometries([box(1.25, 0.6, 0.56, 0, 0.88, 0, '#f1ece0'), box(0.5, 0.62, 0.575, -0.15, 0.885, 0, '#3a2c26'), box(0.24, 0.45, 0.57, 0.5, 0.95, 0, '#3a2c26'), box(0.42, 0.34, 0.32, 0.82, 1.08, 0, '#3a2c26'), box(0.12, 0.2, 0.26, 1.02, 1.02, 0, '#e3b8a4'), ...[-0.46, 0.46].flatMap(x => [-0.19, 0.19].map(z => box(0.13, 0.6, 0.13, x, 0.3, z, '#f1ece0')))].map(ni));
-const vcMat = clay({ vertexColors: true }), sheepIM = new THREE.InstancedMesh(sheepGeo(), vcMat, 44), cowIM = new THREE.InstancedMesh(cowGeo(), vcMat, 14);
+// ---- sheep and cows. Legs, heads and tails are bent in the shader from four numbers per animal, so a whole flock is one draw
+const limb = (g, kind, px = 0, py = 0) => { g = ni(g); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = kind; a[i * 3 + 1] = px; a[i * 3 + 2] = py; } g.setAttribute('aLimb', new THREE.BufferAttribute(a, 3)); return g; };   // kind: 0 body, 1 and -1 legs in step, 2 head, 3 tail
+const sheepGeo = () => mergeGeometries([limb(colorize(new THREE.IcosahedronGeometry(0.36, 1).scale(1.35, 0.92, 0.95).translate(0, 0.55, 0), '#f3efe4'), 0), limb(box(0.24, 0.2, 0.2, 0.42, 0.66, 0, '#f3efe4'), 2, 0.34, 0.62), limb(box(0.26, 0.22, 0.19, 0.58, 0.68, 0, '#35302c'), 2, 0.34, 0.62), ...[-1, 1].map(z => limb(box(0.07, 0.05, 0.13, 0.5, 0.76, z * 0.14, '#35302c'), 2, 0.34, 0.62)), limb(box(0.16, 0.08, 0.08, -0.52, 0.6, 0, '#e9e3d4'), 3, -0.44, 0.6),
+  ...[-0.24, 0.24].flatMap(x => [-0.14, 0.14].map(z => limb(box(0.07, 0.36, 0.07, x, 0.18, z, '#35302c'), x * z > 0 ? 1 : -1, x, 0.36)))]);
+const cowGeo = () => mergeGeometries([limb(box(1.25, 0.6, 0.56, 0, 0.88, 0, '#f1ece0'), 0), limb(box(0.5, 0.62, 0.575, -0.15, 0.885, 0, '#3a2c26'), 0), limb(box(0.24, 0.45, 0.57, 0.5, 0.95, 0, '#3a2c26'), 0), limb(box(0.42, 0.34, 0.32, 0.82, 1.08, 0, '#3a2c26'), 2, 0.6, 1.05), limb(box(0.12, 0.2, 0.26, 1.02, 1.02, 0, '#e3b8a4'), 2, 0.6, 1.05), ...[-1, 1].map(z => limb(box(0.06, 0.1, 0.16, 0.74, 1.2, z * 0.22, '#3a2c26'), 2, 0.6, 1.05)), limb(box(0.05, 0.6, 0.05, -0.65, 0.82, 0, '#3a2c26'), 3, -0.63, 1.1),
+  ...[-0.46, 0.46].flatMap(x => [-0.19, 0.19].map(z => limb(box(0.13, 0.62, 0.13, x, 0.31, z, '#f1ece0'), x * z > 0 ? 1 : -1, x, 0.62)))]);
+const limbs = sh => {
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+    attribute vec3 aLimb; attribute vec4 aMove;   // aMove: stride, how far the legs swing, head down (0 to 1), tail
+    mat2 limbTurn() { float a = 0.0; if (abs(aLimb.x) == 1.0) a = aMove.y * sin(aMove.x + (aLimb.x < 0.0 ? 3.1416 : 0.0)); else if (aLimb.x == 2.0) a = -aMove.z; float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }`)
+    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal.xy = limbTurn() * objectNormal.xy;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+    transformed.xy = aLimb.yz + limbTurn() * (transformed.xy - aLimb.yz);
+    if (aLimb.x == 3.0) transformed.z += aMove.w * length(transformed.xy - aLimb.yz);`);
+};
+const vcMat = clay({ vertexColors: true }), flockShadow = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); vcMat.onBeforeCompile = limbs; flockShadow.onBeforeCompile = limbs; vcMat.customProgramCacheKey = flockShadow.customProgramCacheKey = () => 'flock';
+const herd = (geo, n) => { const g = geo(); g.setAttribute('aMove', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4)); const m = new THREE.InstancedMesh(g, vcMat, n); m.customDepthMaterial = flockShadow; return m; };
+const sheepIM = herd(sheepGeo, 44), cowIM = herd(cowGeo, 14);
 for (const m of [sheepIM, cowIM]) { m.frustumCulled = false; m.castShadow = m.receiveShadow = true; scene.add(m); }
 { const past = FARM.fields.filter(F => F.crop === 'pasture'); past.forEach((F, k) => { const cow = k % 2 === 1; for (let i = 0; i < (cow ? 7 : 22); i++) livestock.push({ cow, lamb: !cow && i >= 15, F, x: F.x0 + 3 + R() * (F.x1 - F.x0 - 6), z: F.z0 + 3 + R() * (F.z1 - F.z0 - 6), hd: R() * 6, t: R() * 12, v: 0, im: cow ? cowIM : sheepIM }); }); let a = 0, b = 0; for (const l of livestock) l.k = l.cow ? a++ : b++; for (let i = a; i < 14; i++) cowIM.setMatrixAt(i, HIDE); for (let i = b; i < 44; i++) sheepIM.setMatrixAt(i, HIDE); }
 // ---- gulls behind the plough
@@ -5524,10 +5543,26 @@ function updateFarm(dt) {
   const night = nightF > 0.6, cows = farmMonth >= 3 && farmMonth <= 9, lambs = farmMonth >= 2 && farmMonth <= 5;
   for (const l of livestock) {
     if ((l.cow && !cows) || (l.lamb && !lambs)) { l.im.setMatrixAt(l.k, HIDE); continue; }
-    l.t -= dt; if (l.t <= 0) { l.t = 4 + R() * 12; l.v = !night && R() < 0.45 ? (l.lamb ? 0.7 : 0.3) : 0; if (l.v) l.hd += (R() - 0.5) * 2.4; }
-    if (l.v) { const nx = l.x + Math.cos(l.hd) * l.v * dt, nz = l.z - Math.sin(l.hd) * l.v * dt; if (nx > l.F.x0 + 2 && nx < l.F.x1 - 2 && nz > l.F.z0 + 2 && nz < l.F.z1 - 2) { l.x = nx; l.z = nz; } else l.hd += Math.PI * 0.7; }
-    const sc = l.lamb ? 0.55 : 1; _eul.set(0, l.hd, l.v || night ? 0 : -0.05 + Math.sin(simT * 1.1 + l.k) * 0.03); _q.setFromEuler(_eul); _v.set(l.x, -0.14 - (night ? 0.22 * (l.cow ? 1.6 : 1) : 0) + (l.lamb && l.v ? Math.abs(Math.sin(simT * 9 + l.k)) * 0.14 : 0), l.z); _s.set(sc, sc, sc); l.im.setMatrixAt(l.k, _m4.compose(_v, _q, _s));
+    if (l.want == null) Object.assign(l, { want: l.hd, does: 'graze', go: 0, head: 1, low: 0, step: R() * 6 });
+    // what next: mostly grazing with a shuffle forward, a look round, a walk to join another, a lie down; lambs race about
+    l.t -= dt; if (l.t <= 0) {
+      const q = R(), mate = livestock[Math.floor(R() * livestock.length)]; l.does = night ? 'lie' : l.lamb && q < 0.5 ? 'play' : q < 0.55 ? 'graze' : q < 0.7 ? 'look' : q < 0.92 ? 'walk' : 'lie';
+      l.t = l.does === 'play' ? 2 + R() * 3 : l.does === 'lie' ? 15 + R() * 25 : 4 + R() * 9;
+      l.want = l.hd + (R() - 0.5) * (l.does === 'play' ? 3.5 : 1.6); if (l.does !== 'graze' && mate !== l && mate.F === l.F && !night && Math.hypot(mate.x - l.x, mate.z - l.z) > 3) l.want = Math.atan2(-(mate.z - l.z), mate.x - l.x);
+    }
+    if (!l.cow && sheepdog.visible && !night) { const dx = l.x - sheepdog.position.x, dz = l.z - sheepdog.position.z; if (dx * dx + dz * dz < 9) { l.does = 'run'; l.t = 0.8 + (l.k % 5) * 0.15; l.want = Math.atan2(-dz, dx); } }   // keep clear of the dog
+    const pace = { graze: l.cow ? 0.07 : 0.09, look: 0, lie: 0, walk: l.cow ? 0.38 : 0.5, run: 1.7, play: 1.9 }[l.does], ease = Math.min(1, dt * 3);
+    l.go += (pace - l.go) * ease; let turn = l.want - l.hd; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); l.hd += turn * Math.min(1, dt * (l.go > 1 ? 5 : 1.6)) * (l.does === 'lie' ? 0 : 1);
+    if (l.go > 0.02) { const nx = l.x + Math.cos(l.hd) * l.go * dt, nz = l.z - Math.sin(l.hd) * l.go * dt; if (nx > l.F.x0 + 2 && nx < l.F.x1 - 2 && nz > l.F.z0 + 2 && nz < l.F.z1 - 2) { l.x = nx; l.z = nz; } else l.want = Math.atan2(l.z - (l.F.z0 + l.F.z1) / 2, (l.F.x0 + l.F.x1) / 2 - l.x); }
+    for (const o of livestock) if (o !== l && o.F === l.F && !(o.lamb && !lambs)) { const dx = l.x - o.x, dz = l.z - o.z, d2 = dx * dx + dz * dz, m = l.cow ? 1.5 : 0.95; if (d2 < m * m && d2 > 1e-5) { const k = (m - Math.sqrt(d2)) * Math.min(1, dt * 2) / Math.sqrt(d2); l.x += dx * k; l.z += dz * k; } }
+    const ph = l.k * 2.4, chew = Math.sin(simT * 5 + ph), sc = l.lamb ? 0.55 : 1, down = l.cow ? 1.15 : 1.25;
+    const head = l.does === 'graze' ? down + (Math.sin(simT * 0.9 + ph) > 0.93 ? -0.7 : 0) + chew * 0.05 : l.does === 'lie' ? (Math.sin(simT * 0.11 + ph) > 0.2 ? 0.05 : 0.55) + chew * 0.025 : l.does === 'look' ? -0.18 + Math.sin(simT * 0.8 + ph) * 0.12 : Math.sin(l.step * 2) * 0.06;
+    l.head += (head - l.head) * Math.min(1, dt * 3.5); l.low += ((l.does === 'lie' ? 1 : 0) - l.low) * Math.min(1, dt * 1.8); l.step += l.go * dt * (l.cow ? 5.2 : l.go > 1 ? 7 : 9.5) / (l.lamb ? 0.7 : 1);
+    const hop = l.go > 1 ? Math.abs(Math.sin(l.step)) * (l.lamb ? 0.2 : 0.08) : 0, mv = l.im.geometry.attributes.aMove.array, o = l.k * 4;
+    mv[o] = l.step; mv[o + 1] = Math.min(0.75, l.go * (l.cow ? 1.0 : 1.1)) * (1 - l.low); mv[o + 2] = l.head; mv[o + 3] = Math.sin(simT * (l.cow ? 1.7 : l.go > 1 ? 14 : 3) + ph) * (Math.sin(simT * 0.35 + ph) > 0.2 || l.go > 1 ? 0.7 : 0.05);
+    _eul.set(0, l.hd, hop ? Math.cos(l.step) * 0.12 : 0); _q.setFromEuler(_eul); _v.set(l.x, -0.14 - l.low * 0.22 * (l.cow ? 1.6 : 1) * sc + hop, l.z); _s.set(sc, sc, sc); l.im.setMatrixAt(l.k, _m4.compose(_v, _q, _s));
   }
+  sheepIM.geometry.attributes.aMove.needsUpdate = cowIM.geometry.attributes.aMove.needsUpdate = true;
   sheepIM.instanceMatrix.needsUpdate = cowIM.instanceMatrix.needsUpdate = true;
 }
 
@@ -6524,7 +6559,7 @@ $('searchList').innerHTML = searchItems().map(([n]) => `<option value="${n}">`).
 $('search').addEventListener('change', e => { const q = e.target.value.trim().toLowerCase(); const it = searchItems().find(([n]) => n.toLowerCase() === q) || searchItems().find(([n]) => n.toLowerCase().includes(q)); if (it) { select(it[1]); e.target.value = ''; e.target.blur(); } });
 
 const PHASE_LABEL = { sleeping: 'Asleep', commuting_to_work: 'Morning commute', working: 'Working', lunch_break: 'Lunch break', commuting_back: 'Back to work', working_afternoon: 'Working', commuting_evening: 'Evening commute', evening_out: 'Evening out', going_home: 'Heading home', leisure: 'Weekend' };
-const atWindow = p => p.win ? `, at a ${['ground', 'first', 'second', 'third'][p.win.row]}-floor window` : '';
+const atWindow = p => p.win ? `, on the ${['ground', 'first', 'second', 'third'][p.win.row]} floor` : '';
 function pedStatus(p) {
   if (p.kind === 'clock') { if (p.state === 'stand') return `Standing in the clock (digit ${p.slot.d + 1}, ${SEG_NAMES[p.slot.s]})`; if (p.cst === 'go') return 'Hurrying to form the clock'; }
   if (p.state === 'inside') return p.at === 'home' ? (phaseOf(p) === 'sleeping' ? 'Asleep at home, lights out' : `At home${atWindow(p)}`) : `At work${atWindow(p)} · ${p.work.name}`;
@@ -6853,6 +6888,8 @@ function updateFx() {
   aoPass.blendIntensity = lerp(fx.polish ? 0.95 : 0.85, fx.polish ? 0.62 : 0.5, n);
   gradePass.uniforms.uNight.value = n;
 }
+// light and shadow laid on the ground: always win against the surface beneath, whatever the graphics chip's rounding
+for (const m of [M.glow, poolMat, carBeamMat, candleHaloMat, pedShadows.material, clockDiscs.material, ...kioskShopGlass.map(k => k.spillMat)]) if (m) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -6; }
 applyFx();
 // sharpest texture filtering on every textured surface (most visible on paving and roads seen at a low angle)
 { const maxA = Math.min(renderer.capabilities.getMaxAnisotropy(), HIQ ? 16 : 8); scene.traverse((o) => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap']) if (m[k] && m[k].anisotropy < maxA) { m[k].anisotropy = maxA; m[k].needsUpdate = true; } }); }
@@ -6902,7 +6939,7 @@ function watchPace(ms) {
   if (pace.level === 1) { fx.ao = false; aoPass.enabled = false; }
   else { sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
 }
-// ---- people indoors. Whoever is at home and awake, or at work, takes a window of that very building and stays at it;
+// ---- people indoors. Whoever is at home and awake, or at work, takes a room of that very building and stays in it;
 // when they go to bed the light goes out. Shops, the school, the fire station and the farm fill up by their own hours
 const _wc = new THREE.Color(); let indoorT = 0; const indoor = { shown: 0 };
 const cellPos = (F, c, k = 0.5) => { const u = -F.w / 2 + ((c & 7) + 0.5) * F.cw; return { x: F.x + F.ux * u + F.ox * k, y: F.y + ((c >> 3) + 0.5) * F.ch, z: F.z + F.uz * u + F.oz * k, ox: F.ox, oz: F.oz, row: c >> 3 }; };
@@ -6930,7 +6967,7 @@ function updateIndoors(dt) {
   }
   indoorT -= dt; if (indoorT > 0) return; indoorT = 0.5;
   roomData.fill(0); const taken = new Set(); indoor.shown = 0;
-  const seat = (F, c, col, skin, hair, group = false) => { const k = F.i * 32 + c; if (taken.has(k)) return false; taken.add(k); _wc.set(col); const o = k * 4, h = _wc.getHex(); roomData[o] = h >> 16; roomData[o + 1] = h >> 8 & 255; roomData[o + 2] = h & 255; roomData[o + 3] = 1 + (group ? 64 : 0) + skin * 8 + hair; indoor.shown++; return true; };
+  const seat = (F, c, col, skin, hair, group = false, staff = false) => { const k = F.i * 32 + c; if (taken.has(k)) return false; taken.add(k); _wc.set(col); const o = k * 4, h = _wc.getHex(); roomData[o] = h >> 16; roomData[o + 1] = h >> 8 & 255; roomData[o + 2] = h & 255; roomData[o + 3] = 1 + (group ? 64 : 0) + (staff ? 128 : 0) + skin * 8 + hair; indoor.shown++; return true; };
   const free = (F, start) => { for (let i = 0; i < F.cells.length; i++) { const c = F.cells[(start + i) % F.cells.length]; if (!taken.has(F.i * 32 + c)) return c; } return -1; };
   const inside = [];
   for (const p of peds) {
@@ -6953,8 +6990,8 @@ function updateIndoors(dt) {
   const turn = Math.floor(simT / 45), staff = new Map(SHOP_STAFF.map(q => [q.F, q]));
   for (const F of shopWalls) {
     const S = staff.get(F), a = S ? S.a : 8 + (F.i % 3) * 0.5, b = S ? S.b : 17 + (F.i % 4) * 0.5; if (nowHour < a || nowHour >= b || (!S && isWeekend && F.i % 3 === 0)) continue;
-    const at = Math.floor(ihash(F.i, 3) * F.cols); seat(F, at, S ? S.col : PED_COLORS[F.i % PED_COLORS.length], F.i % 6, S ? S.hair : F.i % 7);
-    for (let c = 0; c < F.cols; c++) if (c !== at && ihash(F.i * 9 + c, turn + (F.i % 5)) < (S ? 0.42 : 0.24)) seat(F, c, PED_COLORS[Math.floor(ihash(F.i + c, turn) * PED_COLORS.length)], Math.floor(ihash(c, F.i + turn) * 6), Math.floor(ihash(c + 5, F.i + turn) * 7));
+    const at = Math.floor(ihash(F.i, 3) * F.cols); seat(F, at, S ? S.col : PED_COLORS[F.i % PED_COLORS.length], F.i % 6, S ? S.hair : F.i % 7, false, true);
+    for (let c = 0; c < F.cols; c++) if (c !== at && ihash(F.i * 9 + c, turn + (F.i % 5)) < (S ? 0.34 : 0.13)) seat(F, c, PED_COLORS[Math.floor(ihash(F.i + c, turn) * PED_COLORS.length)], Math.floor(ihash(c, F.i + turn) * 6), Math.floor(ihash(c + 5, F.i + turn) * 7));
   }
   // the school: as many faces at the windows as there are children in class
   const sch = tagged('school').flatMap(F => F.cells.map(c => [F, c])), inClass = kids.filter(k => k.at === 'in' && !k.path).length;
@@ -7020,7 +7057,7 @@ if (SAVER) {
   if (macSaver) setTimeout(() => macSaver.postMessage({ ready: true }), 500);
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
-window.cityClock = { VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, DROVE, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, DROVE, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>
