@@ -1859,21 +1859,40 @@ const obstacles = []; // {x0,x1,z0,z1} or {cx,cz,r}
 const kioskShopGlass = [];
 const marketVegItems = [];   // produce meshes on Market & weekend veg stall that deplete as stats.veg drops
 // painted shelves for each kind of kiosk, seen through the open hatch
-function kioskInterior(g, kind, color) {
-  g.fillStyle = '#f2dcb2'; g.fillRect(0, 0, 256, 96);
-  g.fillStyle = 'rgba(255,240,200,.9)'; for (const x of [50, 128, 206]) { g.beginPath(); g.arc(x, 6, 7, 0, Math.PI); g.fill(); }
-  g.fillStyle = '#8a6446'; for (const y of [34, 64]) g.fillRect(8, y, 240, 4);
-  const pal = { cafe: ['#6b4a2e', '#f4f1ea', '#c9742a', '#e8c39e'], pub: ['#c98a2e', '#3f6b3a', '#7a2a2a', '#e0b84a'], bar: ['#2e3552', '#9b3434', '#d4b04c', '#5aa0b8'],
-    restaurant: ['#c0502f', '#f4f1ea', '#e0a23a', '#5a8a3a'], books: ['#35624a', '#9b3434', '#2e5a8a', '#d4b04c', '#6b4a2e'], flowers: ['#d64f8a', '#f4d44e', '#ec7a3c', '#8b5bc7', '#4f9a5a'], grocer: ['#d64f2a', '#f4d44e', '#5aa03a', '#ec7a3c', '#8b5bc7'], shop: ['#2f6b4f', '#d4b04c'] }[kind] || ['#999'];
-  for (const y of [14, 44, 74]) for (let x = 14; x < 244;) {
-    const c = pal[Math.floor(Math.random() * pal.length)]; g.fillStyle = c;
-    if (kind === 'books') { const w = 4 + Math.random() * 5, h = 14 + Math.random() * 6; g.fillRect(x, y + 20 - h, w, h); x += w + 1; }
-    else if (kind === 'pub' || kind === 'bar') { g.fillRect(x, y + 4, 6, 16); g.fillRect(x + 1.5, y, 3, 5); x += 10; }
-    else if (kind === 'flowers' || kind === 'grocer') { g.beginPath(); g.arc(x + 5, y + 12, 6, 0, 7); g.fill(); x += 11; }
-    else { g.fillRect(x, y + 6, 10, 14); x += 14; }
+// Inside a kiosk: a real room, seen through the hatch and the side windows. Lined walls, shelves of stock, whatever the
+// trade needs, and hanging lamps, all in one mesh whose own colours glow a little so it reads as lit from within
+const roomMat = () => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, color: '#8a8a8a', roughness: 0.9, emissive: '#fff0d8', emissiveIntensity: 0.3 }); m.userData.snow = true;   // no snow indoors
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor;'); }; m.customProgramCacheKey = () => 'kiosk-room'; return m; };
+const glowing = (g, k) => { const c = g.attributes.color; for (let i = 0; i < c.array.length; i++) c.array[i] *= k; return g; };
+function kioskRoom(kind, color, seed) {
+  const r = mulberry32(900 + seed * 31), P = [], b = (w, h, d, x, y, z, c) => P.push(box(w, h, d, x, y, z, c)), one = a => a[Math.floor(r() * a.length)];
+  const cy = (a, c2, h, x, y, z, c, n = 8) => P.push(cyl(a, c2, h, n, x, y, z, c)), ball = (q, x, y, z, c) => P.push(colorize(new THREE.IcosahedronGeometry(q, 0).translate(x, y, z), c));
+  const wall = { cafe: '#ead9ba', pub: '#7a4b30', bar: '#3c4468', restaurant: '#e8cfa6', books: '#5c7a66', flowers: '#dfe6d2', grocer: '#dccba4' }[kind] || '#ead9ba', wood = kind === 'bar' ? '#2b2f45' : '#8a6446', side = shade(wall, -0.1);
+  b(5.36, 1.95, 0.04, 0, 1.45, -1.36, wall); for (const x of [-2.68, 2.68]) { b(0.04, 0.55, 2.76, x, 0.72, 0, side); b(0.04, 0.55, 2.76, x, 2.13, 0, side); for (const z of [-1.04, 1.04]) b(0.04, 0.9, 0.68, x, 1.42, z, side); }
+  b(5.36, 0.04, 2.76, 0, 0.45, 0, kind === 'cafe' || kind === 'restaurant' ? '#c9b08a' : '#7b5638'); for (let k = 0; k < 6; k++) b(5.3, 0.005, 0.03, 0, 0.475, -1.1 + k * 0.42, '#4f3724'); b(5.36, 0.04, 2.76, 0, 2.38, 0, '#efe6d2');
+  // shelves along the back, and what's on them
+  const pal = { cafe: ['#6b4a2e', '#f4f1ea', '#c9742a', '#e8c39e'], pub: ['#c98a2e', '#3f6b3a', '#7a2a2a', '#e0b84a'], bar: ['#4f7fd0', '#c0405a', '#d4b04c', '#5ab0b8'], restaurant: ['#c0502f', '#f4f1ea', '#e0a23a', '#5a8a3a'], books: ['#c9584a', '#9b3434', '#2e5a8a', '#d4b04c', '#e2d8c0', '#4f8f7a'],
+    flowers: ['#d64f8a', '#f4d44e', '#ec7a3c', '#8b5bc7', '#f4f1ea'], grocer: ['#d64f2a', '#f4d44e', '#5aa03a', '#ec7a3c', '#8b5bc7'] }[kind] || ['#6b4a2e', '#f4f1ea', '#c9742a'];
+  const x0 = -2.45, x1 = kind === 'restaurant' ? 0.5 : kind === 'cafe' ? 0.9 : 2.45;
+  for (const y of kind === 'books' ? [0.78, 1.16, 1.54, 1.92] : [1.05, 1.45, 1.85]) {
+    b(x1 - x0 + 0.1, 0.05, 0.34, (x0 + x1) / 2, y, -1.18, wood);
+    for (let x = x0 + 0.1; x < x1 - 0.05;) { const c = one(pal), h = 0.14 + r() * 0.12;
+      if (kind === 'books') { const w = 0.05 + r() * 0.05; b(w, h + 0.06, 0.22, x, y + 0.03 + (h + 0.06) / 2, -1.16, c); x += w + 0.012; }
+      else if (kind === 'pub' || kind === 'bar') { cy(0.045, 0.05, h, x, y + 0.03 + h / 2, -1.14, c, 7); cy(0.016, 0.02, 0.09, x, y + 0.07 + h, -1.14, c, 6); x += 0.15; }
+      else if (kind === 'flowers') { cy(0.08, 0.06, 0.14, x, y + 0.1, -1.14, '#a9674a', 7); ball(0.1, x, y + 0.24, -1.12, c); x += 0.3; }
+      else if (kind === 'grocer') { b(0.3, 0.09, 0.26, x + 0.1, y + 0.07, -1.14, '#a0784e'); for (let q = 0; q < 3; q++) ball(0.06, x + 0.02 + q * 0.09, y + 0.15, -1.12, c); x += 0.42; }
+      else { if (r() < 0.5) cy(0.06, 0.05, 0.11, x, y + 0.08, -1.12, c, 8); else b(0.15, h, 0.16, x, y + 0.03 + h / 2, -1.14, c); x += 0.22; } }
   }
-  g.fillStyle = color; g.fillRect(0, 90, 256, 6);
+  if (kind === 'cafe') { b(1.3, 0.62, 0.03, 1.75, 1.85, -1.33, '#2b2f2c'); for (let k = 0; k < 4; k++) b(0.7 + r() * 0.3, 0.03, 0.01, 1.7, 2.04 - k * 0.12, -1.31, '#e8e4d8'); b(1.4, 0.5, 0.5, 1.75, 0.72, -1.08, wood); b(0.7, 0.42, 0.4, 1.6, 1.18, -1.08, '#c4c8cc'); b(0.6, 0.06, 0.3, 1.6, 1.42, -1.08, '#8c2f2a'); }
+  if (kind === 'pub') for (const x of [-1.9, -1.2]) { const g = new THREE.CylinderGeometry(0.26, 0.26, 0.55, 12); g.rotateX(Math.PI / 2); g.translate(x, 0.76, -0.95); P.push(colorize(g, '#8a5a30')); }
+  if (kind === 'restaurant') { P.push(colorize(new THREE.SphereGeometry(0.62, 12, 8, 0, 6.283, 0, 1.571).translate(1.6, 0.95, -0.95), '#b5573a')); b(1.35, 0.5, 0.85, 1.6, 0.72, -0.95, '#c9b9a0'); P.push(glowing(box(0.5, 0.26, 0.05, 1.6, 1.08, -0.42, '#ff9a3c'), 1.9)); }
+  if (kind === 'flowers') for (let k = 0; k < 7; k++) { const x = -2.2 + k * 0.72; cy(0.13, 0.1, 0.3, x, 0.62, -0.75, '#5b7f96', 8); for (let q = 0; q < 4; q++) ball(0.1, x + (r() - 0.5) * 0.22, 0.88 + r() * 0.12, -0.75 + (r() - 0.5) * 0.2, pal[k % pal.length]); }
+  if (kind === 'books') { b(1.1, 0.06, 0.6, -1.2, 0.95, -0.3, wood); b(0.08, 0.48, 0.5, -1.2, 0.7, -0.3, wood); for (let k = 0; k < 5; k++) b(0.2, 0.05 + r() * 0.1, 0.26, -1.6 + k * 0.2, 1.03, -0.3, one(pal)); }
+  if (kind === 'bar') P.push(glowing(box(4.6, 0.03, 0.03, 0, 2.12, -1.28, '#c06ad0'), 1.8));
+  for (const x of [-1.3, 1.3]) { cy(0.012, 0.012, 0.36, x, 2.18, 0.35, '#2b2824', 5); P.push(glowing(colorize(new THREE.ConeGeometry(0.17, 0.16, 10, 1, true).translate(x, 1.96, 0.35), '#ffd79a'), 1.7), glowing(colorize(new THREE.IcosahedronGeometry(0.07, 1).translate(x, 1.9, 0.35), '#fff3d6'), 2.4)); }
+  return mergeGeometries(P.map(ni), false);
 }
+const kioskStaff = [];   // whoever is serving, and someone busy at the shelves
 // a few things out on the counter
 function kioskGoods(kind, addO) {
   if (kind === 'cafe') { for (const x of [-1.5, -1.15, -0.8]) addO(new THREE.CylinderGeometry(0.07, 0.06, 0.14, 8), '#f4f1ea', x, 1.1, 1.85); addO(new THREE.CylinderGeometry(0.22, 0.24, 0.12, 10), '#c9742a', -0.1, 1.09, 1.82); addO(new THREE.BoxGeometry(0.4, 0.45, 0.3), '#3d3f42', 1.6, 1.25, 1.72); }
@@ -1892,7 +1911,13 @@ VENUES.forEach((v, vi) => {
   const ry = Math.atan2(f[0], f[1]);
   const grp = new THREE.Group(); grp.position.set(cx, 0.22, cz); grp.rotation.y = ry; scene.add(grp);
   const add = (geo, mat, x, y, z, cast = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; grp.add(m); return m; };
-  const body = add(new THREE.BoxGeometry(5.6, 2.6, 3), clay({ color: '#efe6d6' }), 0, 1.3, 0);
+  const shell = [[5.6, 2.6, 0.1, 0, 1.3, -1.45], [5.6, 0.36, 0.1, 0, 0.18, 1.45], [5.6, 0.75, 0.1, 0, 2.225, 1.45], [0.8, 1.49, 0.1, -2.4, 1.105, 1.45], [0.8, 1.49, 0.1, 2.4, 1.105, 1.45], [5.6, 0.1, 3, 0, 2.55, 0], [5.4, 0.4, 2.8, 0, 0.2, 0]];
+  for (const x of [-2.75, 2.75]) shell.push([0.1, 1.0, 2.8, x, 0.5, 0], [0.1, 0.72, 2.8, x, 2.24, 0], [0.1, 0.88, 0.7, x, 1.44, -1.05], [0.1, 0.88, 0.7, x, 1.44, 1.05]);
+  add(mergeGeometries(shell.map(q => new THREE.BoxGeometry(q[0], q[1], q[2]).translate(q[3], q[4], q[5]))), clay({ color: '#efe6d6' }), 0, 0, 0);
+  const frame = []; for (const x of [-2.81, 2.81]) { for (const y of [1.0, 1.88]) frame.push(new THREE.BoxGeometry(0.06, 0.07, 1.5).translate(x, y, 0)); for (const z of [-0.72, 0, 0.72]) frame.push(new THREE.BoxGeometry(0.06, 0.9, z ? 0.07 : 0.045).translate(x, 1.44, z)); }
+  add(mergeGeometries(frame), clay({ color: shade(v.color, -0.12) }), 0, 0, 0);
+  { const g = mergeGeometries([-2.76, 2.76].map(x => new THREE.BoxGeometry(0.02, 0.86, 1.4).translate(x, 1.44, 0))), m = new THREE.Mesh(g, M.glass); grp.add(m); }
+  const body = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.6, 3), M.white); body.position.y = 1.3; body.visible = false; grp.add(body);
   add(new THREE.BoxGeometry(5.72, 0.5, 3.08), clay({ color: v.color }), 0, 2.35, 0);
   add(new THREE.BoxGeometry(6.0, 0.16, 3.3), clay({ color: shade(v.color, -0.12) }), 0, 2.68, 0);
   // roof parapet trim, skylight & vent so kiosk tops read as crafted architecture from above (Visual polish)
@@ -1911,15 +1936,14 @@ VENUES.forEach((v, vi) => {
   // serving hatch: when open, a lit, stocked interior with a counter, goods and someone serving;
   // when closed, a roller shutter comes down over it
   const kind = v.name === 'Books & Co' ? 'books' : v.name === 'Flowers' ? 'flowers' : v.name === 'Market' ? 'grocer' : v.type;
-  const inTex = canvasTex(256, 96, (g) => kioskInterior(g, kind, v.color));
-  const inMat = new THREE.MeshStandardMaterial({ map: inTex, emissiveMap: inTex, emissive: '#ffffff', emissiveIntensity: 0.25, roughness: 0.9 });
+  const inMat = roomMat(), room = new THREE.Mesh(kioskRoom(kind, v.color, vi), inMat); room.receiveShadow = true; grp.add(room);
   const openG = new THREE.Group(); grp.add(openG);
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 1.5), inMat); back.position.set(0, 1.1, 1.505); openG.add(back);
   const addO = (geo, color, x, y, z, cast = true) => { const m = new THREE.Mesh(geo, clay({ color })); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; openG.add(m); return m; };
   addO(new THREE.BoxGeometry(4.3, 0.1, 0.55), '#e9dcc4', 0, 0.98, 1.78);            // counter top
   addO(new THREE.BoxGeometry(4.2, 0.92, 0.06), shade(v.color, 0.1), 0, 0.47, 2.03);   // counter front
-  addO(new THREE.CylinderGeometry(0.2, 0.26, 0.6, 8), pick(PED_COLORS, R), 0.9, 1.05, 1.58);   // the person serving
-  addO(new THREE.IcosahedronGeometry(0.17, 1), pick(SKIN, R), 0.9, 1.5, 1.58);
+  { const cloth = pick(PED_COLORS, R), skin = pick(SKIN, R), hr = mulberry32(400 + vi), hair = ['#2c221c', '#7a5230', '#b88b4a', '#9ea3a8'];
+    const who = (c, sk, x, z) => { const m = new THREE.Mesh(mergeGeometries([cyl(0.17, 0.24, 0.62, 9, 0, 0.31, 0, c), box(0.3, 0.34, 0.06, 0, 0.3, 0.19, '#f4f1ea'), colorize(new THREE.IcosahedronGeometry(0.165, 1).translate(0, 0.79, 0), sk), colorize(new THREE.SphereGeometry(0.172, 10, 6, 0, 6.283, 0, 1.35).translate(0, 0.81, -0.015), hair[Math.floor(hr() * 4)])].map(ni), false), inMat); m.position.set(x, 0.47, z); m.castShadow = true; openG.add(m); return m; };
+    kioskStaff.push({ a: who(cloth, skin, 0.9, 1.0), b: who(PED_COLORS[(vi * 7 + 3) % PED_COLORS.length], SKIN[(vi * 5 + 1) % SKIN.length], -0.8, -0.55), ph: vi * 2.7 }); }
   kioskGoods(kind, addO);
   const shTex = canvasTex(128, 64, (g) => { g.fillStyle = '#9aa0a6'; g.fillRect(0, 0, 128, 64); for (let y = 0; y < 64; y += 5) { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, y, 128, 2); } g.fillStyle = v.color; g.fillRect(0, 54, 128, 10); });
   const shutter = add(new THREE.BoxGeometry(4.1, 1.5, 0.06), new THREE.MeshStandardMaterial({ map: shTex, roughness: 0.7, metalness: 0.2 }), 0, 1.1, 1.53, false);
@@ -1928,8 +1952,8 @@ VENUES.forEach((v, vi) => {
   spill.rotation.x = -Math.PI / 2; spill.position.set(0, 0.025, 3.0); grp.add(spill);
   kioskShopGlass.push({ v, openG, shutter, inMat, spillMat });
   const stripe = canvasTex(128, 32, (g) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#f6f1e7' : v.color; g.fillRect(i * 16, 0, 16, 32); } }, true);
-  const aw = add(new THREE.BoxGeometry(5.6, 0.05, 1.5), new THREE.MeshStandardMaterial({ map: stripe, roughness: .8 }), 0, 2.05, 2.15);
-  aw.rotation.x = 0.38;
+  const aw = add(new THREE.BoxGeometry(5.6, 0.05, 1.5), new THREE.MeshStandardMaterial({ map: stripe, roughness: .8 }), 0, 2.17, 2.12);
+  aw.rotation.x = 0.2;
   body.userData = { kind: 'venue', ref: v }; pickables.push(body);
   if (v.name === 'Market') {
     // dynamic produce crates arrayed along the shopfront: visibly deplete as stats.veg drops
@@ -1949,7 +1973,7 @@ VENUES.forEach((v, vi) => {
   const lab = textSprite(v.name, { h: 0.95, accent: v.color }); lab.position.set(0, 3.9, 0); grp.add(lab);
   v.idx = vi; v.served = 0; v.x = cx; v.z = cz; v.seats = [];
   const toW = (lx, lz) => ({ x: cx + lx * Math.cos(ry) + lz * Math.sin(ry), z: cz - lx * Math.sin(ry) + lz * Math.cos(ry) });
-  for (const tx of [-1.5, 1.5]) {
+  for (const tx of [-2.2, 2.2]) {   // either side, so the hatch can be seen between the parasols
     const T = toW(tx, 4.0); tables.push({ x: T.x, z: T.z, y: 0.22 }); umbrellasStatic.push({ x: T.x, z: T.z, y: 0.22, color: v.color });
     if (v.name === 'Bistro' || v.name === 'Night Owl' || v.name === 'The Local') candleTables.push({ x: T.x, z: T.z, y: 0.22 + 0.72, venue: v });
     for (const sx of [-0.62, 0.62]) {
@@ -4591,17 +4615,19 @@ const NEWS = { x: PCX - 8.5, z: PCZ - 9.6 };
 const news = (() => {
   const P = lifePiece(NEWS.x, NEWS.z, 0, []), g = P.g; g.visible = true; P.k = 1;
   obstacles.push({ x0: NEWS.x - 1.2, x1: NEWS.x + 1.2, z0: NEWS.z - 0.8, z1: NEWS.z + 1.3 });
-  lifeAdd(g, new THREE.BoxGeometry(1.9, 2.1, 1.3), '#2f5d46', 0, 1.05, 0);
+  lifeAdd(g, mergeGeometries([[1.9, 2.1, 0.08, 0, 1.05, -0.61], [0.08, 2.1, 1.22, -0.91, 1.05, 0], [0.08, 2.1, 1.22, 0.91, 1.05, 0], [1.9, 0.94, 0.08, 0, 0.47, 0.61], [1.9, 0.14, 0.08, 0, 2.03, 0.61], [0.15, 1.03, 0.08, -0.875, 1.45, 0.61], [0.15, 1.03, 0.08, 0.875, 1.45, 0.61]].map(q => new THREE.BoxGeometry(q[0], q[1], q[2]).translate(q[3], q[4], q[5]))), '#2f5d46', 0, 0, 0);
   lifeAdd(g, new THREE.BoxGeometry(2.3, 0.14, 1.75), '#24493a', 0, 2.17, 0.1);
   const sign = canvasTex(160, 40, c => { c.fillStyle = '#f4f1ea'; c.fillRect(0, 0, 160, 40); c.fillStyle = '#9b3434'; c.font = 'bold 30px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('NEWS', 80, 22); });
   lifeAdd(g, new THREE.BoxGeometry(1.6, 0.4, 0.08), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.8 }), 0, 2.5, 0.2);
-  const rack = canvasTex(128, 80, c => { c.fillStyle = '#5a4632'; c.fillRect(0, 0, 128, 80); const cols = ['#f4f1ea', '#e8c84a', '#d64f2a', '#3f7fd0', '#f4f1ea', '#8b5bc7', '#46a35d']; for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) { c.fillStyle = cols[(r * 6 + i) % 7]; c.fillRect(4 + i * 20, 4 + r * 25, 17, 21); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(6 + i * 20, 8 + r * 25, 13, 3); } });
-  P.inMat = new THREE.MeshStandardMaterial({ map: rack, emissiveMap: rack, emissive: '#ffffff', emissiveIntensity: 0.3, roughness: 0.9 });
+  P.inMat = roomMat();
+  { const q = mulberry32(77), cols = ['#f4f1ea', '#e8c84a', '#d64f2a', '#3f7fd0', '#f4f1ea', '#8b5bc7', '#46a35d'], G = [box(1.74, 1.6, 0.03, 0, 1.25, -0.55, '#7a5f44'), box(0.03, 1.6, 1.14, -0.86, 1.25, 0, '#6b5139'), box(0.03, 1.6, 1.14, 0.86, 1.25, 0, '#6b5139'), box(1.74, 0.03, 1.14, 0, 0.5, 0, '#5a4632'), box(1.74, 0.03, 1.14, 0, 2.05, 0, '#d8cba8')];
+    for (let k = 0; k < 4; k++) { const y = 0.86 + k * 0.3; G.push(box(1.7, 0.03, 0.14, 0, y, -0.47, '#4a3826')); for (let i = 0; i < 8; i++) { const m = new THREE.BoxGeometry(0.17, 0.23, 0.015).rotateX(-0.2); m.translate(-0.74 + i * 0.211, y + 0.13, -0.45); G.push(colorize(m, cols[Math.floor(q() * 7)])); } }
+    for (const x of [-0.8, 0.8]) for (let k = 0; k < 3; k++) for (let i = 0; i < 3; i++) G.push(box(0.03, 0.22, 0.17, x, 1.0 + k * 0.32, -0.25 + i * 0.24, cols[Math.floor(q() * 7)]));
+    G.push(glowing(colorize(new THREE.IcosahedronGeometry(0.07, 1).translate(0, 1.95, 0.2), '#fff3d6'), 2.4)); const m = new THREE.Mesh(mergeGeometries(G.map(ni), false), P.inMat); m.receiveShadow = true; g.add(m); }
   P.openG = new THREE.Group(); g.add(P.openG);
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.0), P.inMat); back.position.set(0, 1.45, 0.66); P.openG.add(back);
   lifeAdd(P.openG, new THREE.BoxGeometry(1.8, 0.08, 0.45), '#e9dcc4', 0, 0.95, 0.95);
   for (let i = 0; i < 4; i++) lifeAdd(P.openG, new THREE.BoxGeometry(0.3, 0.05 + (i % 2) * 0.04, 0.22), i % 2 ? '#f4f1ea' : '#e8e2d0', -0.6 + i * 0.4, 1.02, 0.98);
-  const v = lifePerson(P.openG, pick(PED_COLORS, R), 0.35, 0.8); v.position.y = 0.35;
+  const v = lifePerson(P.openG, pick(PED_COLORS, R), 0.3, 0.22); v.position.y = 0.62;
   // an A-board with today's headline
   for (const s of [-1, 1]) { const b = lifeAdd(P.openG, new THREE.BoxGeometry(0.55, 0.75, 0.04), '#f4f1ea', 1.4, 0.38, 0.95 + s * 0.12); b.rotation.x = s * 0.18; }
   const shTex = canvasTex(128, 64, c => { c.fillStyle = '#8f969c'; c.fillRect(0, 0, 128, 64); for (let y = 0; y < 64; y += 5) { c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, y, 128, 2); } });
@@ -4713,7 +4739,7 @@ function updateLife(dt) {
   }
   // newspaper stand
   const nOpen = lifeWant('news', h >= 6 && h < 13);
-  news.openG.visible = nOpen; news.shutter.visible = !nOpen; news.inMat.emissiveIntensity = 0.3 + n * 1.1;
+  news.openG.visible = nOpen; news.shutter.visible = !nOpen; news.inMat.emissiveIntensity = nOpen ? 0.42 + n * 0.45 : 0.02;
   news.buyT -= dt; if (news.buyT <= 0) news.buyT = 6 + R() * 14;
   news.buyer.visible = nOpen && news.buyT < 6;
   // busker
@@ -5029,7 +5055,7 @@ function updateEnvironment(dt) {
   M.paving.color.setScalar(lerp(1, 0.7, wetAmt));   // wet stone darkens
   for (const k of kioskShopGlass) {
     const o = nowHour >= k.v.open[0] && nowHour < k.v.open[1];
-    k.v.isOpen = o; k.openG.visible = o; k.shutter.visible = !o; k.inMat.emissiveIntensity = 0.3 + n * 1.1;
+    k.v.isOpen = o; k.openG.visible = o; k.shutter.visible = !o; k.inMat.emissiveIntensity = o ? 0.42 + n * 0.45 : 0.02;
     if (k.spillMat) k.spillMat.opacity = (o && fx.polish) ? n * 0.68 : 0;
   }
   if (document.body.classList.contains('night') !== n > 0.5) { document.body.classList.toggle('night', n > 0.5); renderWxMenu(); }   // the weather icon has a moon at night
@@ -6897,6 +6923,11 @@ const shopWalls = townFronts.map(t => facades.find(q => q.shop && q.ox * t.ox + 
 const tagged = tag => facades.filter(q => q.tag === tag);
 const SHOP_STAFF = [[MILL.bakery, 5, 17.5, '#f4f1ea', 7], [SHOPS.post, 8, 18, '#b3202a', 0], [SHOPS.grocer, 7, 18.5, '#2f7a4a', 2], [SHOPS.clocks, 9, 18, '#27324a', 5], [SHOPS.brewery, 7, 20, '#8a5a34', 1]].filter(q => q[0]).map(([B, a, b, col, hair]) => ({ F: shopWalls.reduce((m, q) => !m || Math.hypot(q.x - B.x, q.z - B.z) < Math.hypot(m.x - B.x, m.z - B.z) ? q : m, null), a, b, col, hair }));
 function updateIndoors(dt) {
+  for (const k of kioskStaff) {   // one serves along the hatch, the other fetches things from the shelves
+    const t = simT + k.ph * 9, go = u => { const c = Math.sin(u); return Math.sign(c) * Math.pow(Math.abs(c), 0.35); }, x = go(t * 0.19 + k.ph) * 1.25, x2 = -go(t * 0.13 + k.ph) * 1.5, back = Math.sin(t * 0.26) > 0.2;
+    k.a.position.x += (x - k.a.position.x) * Math.min(1, dt * 1.6); k.b.position.x += (x2 - k.b.position.x) * Math.min(1, dt * 1.2); k.a.position.y = 0.47 + Math.abs(Math.sin(t * 5)) * Math.min(0.03, Math.abs(x - k.a.position.x) * 0.1);
+    k.b.rotation.y += ((back ? Math.PI : 0) - k.b.rotation.y) * Math.min(1, dt * 3); k.b.position.z += ((back ? -0.75 : -0.35) - k.b.position.z) * Math.min(1, dt * 1.5);
+  }
   indoorT -= dt; if (indoorT > 0) return; indoorT = 0.5;
   roomData.fill(0); const taken = new Set(); indoor.shown = 0;
   const seat = (F, c, col, skin, hair, group = false) => { const k = F.i * 32 + c; if (taken.has(k)) return false; taken.add(k); _wc.set(col); const o = k * 4, h = _wc.getHex(); roomData[o] = h >> 16; roomData[o + 1] = h >> 8 & 255; roomData[o + 2] = h & 255; roomData[o + 3] = 1 + (group ? 64 : 0) + skin * 8 + hair; indoor.shown++; return true; };
@@ -6989,7 +7020,7 @@ if (SAVER) {
   if (macSaver) setTimeout(() => macSaver.postMessage({ ready: true }), 500);
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
-window.cityClock = { viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, DROVE, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, DROVE, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>
