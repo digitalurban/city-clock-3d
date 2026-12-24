@@ -490,10 +490,68 @@ for (let i = 0; i < 64; i++) winLit.push(winRand() < 0.5 ? ['#ffd58a', '#ffe2a8'
 // Window styles. Each is an 8x8 atlas of window cells (one floor by one bay each), with a matching
 // night-light map and a tint mask: walls take the building's colour, frames, glass, shutters and
 // curtains keep their own. Every cell varies a little: curtains, a blind, a window box.
+// Rooms behind the glass. Every window pane follows the line of sight into a small room of its own (walls, floor,
+// ceiling, furniture and a lamp), so the view inside shifts as the camera moves, although the wall is still one flat
+// face. Over that sits a reflection of the sky, the street and now and then the sun, stronger at a glancing angle.
+const ROOM = { wTop: { value: new THREE.Color() }, wHor: { value: new THREE.Color() }, wGnd: { value: new THREE.Color() }, wSunD: { value: new THREE.Vector3(0, 1, 0) }, wSunC: { value: new THREE.Color() }, wDay: { value: 0.4 }, wShop: { value: 0 } };
+const ROOM_GLSL = `
+uniform vec3 wTop, wHor, wGnd, wSunD, wSunC; uniform float wDay, wShop;
+float rmH(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+vec3 rmPal(float h) { return h < 0.2 ? vec3(0.62, 0.50, 0.36) : h < 0.4 ? vec3(0.42, 0.50, 0.46) : h < 0.6 ? vec3(0.66, 0.58, 0.46) : h < 0.8 ? vec3(0.40, 0.46, 0.56) : vec3(0.60, 0.40, 0.33); }
+// f: place in the window cell, v: line of sight in cell units (z into the room), D: room depth; day and lamp: light reaching that spot
+vec3 rmView(vec2 f, vec2 id, vec3 v, float D, float shop, out float day, out float lamp) {
+  float r1 = rmH(id + 0.5), r2 = rmH(id + 17.3), r3 = rmH(id + 41.9);
+  vec3 t3 = vec3((v.x > 0.0 ? 1.0 - f.x : f.x) / max(abs(v.x), 1e-4), (v.y > 0.0 ? 1.0 - f.y : f.y) / max(abs(v.y), 1e-4), D / v.z);
+  float t = min(t3.x, min(t3.y, t3.z)); vec3 p = vec3(f, 0.0) + v * t, c = rmPal(r1);
+  if (t == t3.y) c = v.y > 0.0 ? vec3(0.72, 0.69, 0.63) : mix(vec3(0.34, 0.22, 0.13), vec3(0.42, 0.31, 0.20), step(0.5, fract(p.x * 6.0)));
+  else if (t == t3.x) c *= 0.82;
+  else if (shop > 0.5) {   // shelves of goods right across the back
+    vec2 q = p.xy * vec2(9.0, 4.0); float item = rmH(floor(q) + id * 7.0);
+    c = fract(q.y) < 0.16 ? vec3(0.30, 0.20, 0.12) : (fract(q.x) > 0.14 && fract(q.y) < 0.35 + 0.5 * item) ? 0.35 + 0.6 * cos(6.283 * (item + vec3(0.0, 0.33, 0.6))) * 0.55 : c * 0.55;
+  } else if (r2 < 0.36) {   // a picture
+    vec2 q = abs(p.xy - vec2(0.3 + 0.4 * r3, 0.62)) - vec2(0.13, 0.11); float e = max(q.x, q.y);
+    if (e < 0.0) c = e > -0.025 ? vec3(0.22, 0.15, 0.09) : mix(vec3(0.75, 0.70, 0.58), rmPal(r3), smoothstep(0.55, 0.66, p.y));
+  } else if (r2 < 0.68) {   // a bookcase
+    float x0 = 0.12 + 0.35 * r3; if (p.x > x0 && p.x < x0 + 0.42 && p.y < 0.74) { vec2 q = vec2((p.x - x0) * 40.0, p.y * 7.0); c = fract(q.y) < 0.2 ? vec3(0.25, 0.16, 0.10) : 0.28 + 0.24 * cos(6.283 * (rmH(floor(q) + id) + vec3(0.0, 0.2, 0.45))); }
+  } else { float x0 = 0.2 + 0.4 * r3; if (p.x > x0 && p.x < x0 + 0.24 && p.y < 0.70) c = vec3(0.36, 0.25, 0.16); }   // a door
+  float z = p.z;
+  // furniture partway back: a sofa or table, or a shop counter, and a hanging lamp
+  float zf = D * (shop > 0.5 ? 0.45 : 0.58), tf = zf / v.z, glow = 0.0;
+  if (tf < t) {
+    vec2 q = f + v.xy * tf; float x0 = shop > 0.5 ? 0.12 : 0.08 + 0.4 * r2, w = shop > 0.5 ? 0.62 : 0.44, h = shop > 0.5 ? 0.36 : 0.26 + 0.1 * r3;
+    if (q.x > x0 && q.x < x0 + w && q.y < h) { c = shop > 0.5 ? (q.y > h - 0.05 ? vec3(0.62, 0.50, 0.36) : vec3(0.34, 0.22, 0.14)) : rmPal(fract(r1 + 0.45)) * (q.y > h - 0.07 ? 1.05 : 0.75); z = zf; }
+    vec2 l = q - vec2(0.5, 0.80); if (abs(l.x) < 0.07 - l.y * 0.35 && abs(l.y) < 0.055) { c = vec3(0.95, 0.85, 0.66); z = zf; glow = 1.0; } else if (abs(l.x) < 0.007 && l.y > 0.0) { c = vec3(0.12); z = zf; }
+  }
+  vec3 hit = vec3(f + v.xy * (z / v.z), z); if (z == p.z) hit = p;
+  vec3 dl = hit - vec3(0.5, 0.74, zf); lamp = 1.35 / (1.0 + 3.2 * dot(dl, dl)) + glow * 1.6;
+  day = mix(1.0, 0.24, clamp(hit.z / D, 0.0, 1.0)) * (0.75 + 0.35 * (1.0 - hit.y));
+  return max(c, 0.02);
+}
+// what the pane reflects: sky, the roofs and walls opposite, and the street
+vec3 rmMirror(vec3 R) {
+  float roof = 0.10 + 0.10 * rmH(floor(vec2(atan(R.x, R.z) * 7.0, 3.0)));
+  vec3 sky = mix(wHor, wTop, pow(clamp(R.y, 0.0, 1.0), 0.6)), wall = wGnd * vec3(0.62, 0.55, 0.48);
+  vec3 low = mix(wGnd, wall, smoothstep(-0.4, -0.02, R.y));
+  // seen from above a pane mirrors the street, but it still carries a sheen of sky, broken by the skyline
+  float sheen = smoothstep(0.35, 0.65, fract((R.x + R.z) * 1.7 + R.y * 0.9)) * 0.35 + 0.40;
+  return mix(mix(low, mix(wHor, wTop, 0.55), sheen), sky, smoothstep(roof - 0.02, roof + 0.02, R.y));
+}
+// everything seen in a pane. lit: the colour of the room's electric light (black when it's off)
+vec3 rmPane(vec2 cell, vec2 size, vec3 P, vec3 N, float D, float shop, vec3 lit) {
+  vec3 d = normalize(P - cameraPosition); vec2 id = floor(cell), f = fract(cell), fw = fwidth(cell);
+  vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N)); float co = clamp(-dot(d, N), 0.0, 1.0), near = smoothstep(0.42, 0.10, max(fw.x, fw.y));
+  float day = 0.55, lamp = 0.8; vec3 c = vec3(0.40, 0.35, 0.29);
+  if (near > 0.0) { float a, b; vec3 k = rmView(f, id, vec3(dot(d, T) / size.x, d.y / size.y, max(co, 0.03) / size.x), D, shop, a, b); c = mix(c, k, near); day = mix(day, a, near); lamp = mix(lamp, b, near); }
+  vec3 room = c * (day * wDay + lit * lamp * 2.1);
+  vec3 tilt = (vec3(rmH(id + 3.1), rmH(id + 5.7), rmH(id + 9.2)) - 0.5) * 0.05;   // old glass never sits quite true
+  vec3 R = reflect(d, normalize(N + tilt)); float F = mix(0.17, 0.08, shop) + mix(0.72, 0.55, shop) * pow(1.0 - co, 3.0);
+  return room * (1.0 - F) + rmMirror(R) * F + wSunC * smoothstep(0.9982, 0.9996, dot(R, wSunD)) * 5.0;
+}`;
 const WIN_STYLES = ['plain', 'sash', 'arched', 'shutters', 'pair', 'factory'];
 function winStyle(kind) {
   const C = 64, mk = () => { const c = document.createElement('canvas'); c.width = c.height = 512; return c; };
   const cv = mk(), mv = mk(), lv = mk(), rv = mk(), bv = mk(), g = cv.getContext('2d'), m = mv.getContext('2d'), l = lv.getContext('2d'), rg = rv.getContext('2d'), bg = bv.getContext('2d');
+  if (!isMobile) for (const [c, q] of [[cv, g], [mv, m]]) { c.width = c.height = 1024; q.scale(2, 2); }   // crisper frames and glazing bars close up
   g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 512); m.fillStyle = '#fff'; m.fillRect(0, 0, 512, 512); l.fillStyle = '#000'; l.fillRect(0, 0, 512, 512);
   rg.fillStyle = '#e2e2e2'; rg.fillRect(0, 0, 512, 512);   // matte plaster walls by default; glass panes painted glossy below
   bg.fillStyle = '#b8b8b8'; bg.fillRect(0, 0, 512, 512);   // wall height plane for bump relief
@@ -530,22 +588,25 @@ function winStyle(kind) {
       const shape = sh === 'a' ? arch : rect;
       paint(FRAME, shape(x - 2.5, y - 2.5, w + 5, h + 5));
       paint('#7f93a3', shape(x, y, w, h));
+      { const gr = m.createLinearGradient(0, y, 0, y + 9); gr.addColorStop(0, 'rgb(0,255,70)'); gr.addColorStop(1, 'rgb(0,255,255)'); m.fillStyle = gr; m.beginPath(); shape(x, y, w, h)(m); m.fill(); m.fillStyle = '#000'; }
       rg.fillStyle = '#181818'; rg.beginPath(); shape(x, y, w, h)(rg); rg.fill();   // glossy glass pane for sky reflections
       bg.fillStyle = '#e0e0e0'; bg.beginPath(); shape(x - 2.5, y - 2.5, w + 5, h + 5)(bg); bg.fill();   // raised window frame
       bg.fillStyle = '#262626'; bg.beginPath(); shape(x, y, w, h)(bg); bg.fill();                        // deeply recessed glass opening
       g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); shape(x + 2, y + 2, w * 0.3, h - 4)(g); g.fill();   // reflection
       if (lit) { l.fillStyle = lit; l.beginPath(); shape(x, y, w, h)(l); l.fill(); }
       if (curt) {
-        const cw = Math.max(4, w * 0.22); g.fillStyle = curt; g.fillRect(x, y, cw, h); g.fillRect(x + w - cw, y, cw, h);
+        const cw = Math.max(4, w * 0.22); for (const q of [g, m]) { q.fillStyle = q === g ? curt : '#000'; q.fillRect(x, y, cw, h); q.fillRect(x + w - cw, y, cw, h); }
         if (lit) { l.fillStyle = '#6b4a2a'; l.fillRect(x, y, cw, h); l.fillRect(x + w - cw, y, cw, h); }
       }
-      if (blind) { const bh = h * blindFrac; g.fillStyle = '#ece4d2'; g.fillRect(x, y, w, bh); if (lit) { l.fillStyle = '#a8865a'; l.fillRect(x, y, w, bh); } }
+      if (blind) { const bh = h * blindFrac; g.fillStyle = '#ece4d2'; g.fillRect(x, y, w, bh); m.fillStyle = '#000'; m.fillRect(x, y, w, bh); if (lit) { l.fillStyle = '#a8865a'; l.fillRect(x, y, w, bh); } }
       // glazing bars
-      g.fillStyle = FRAME;
-      if (kind === 'sash' || kind === 'arched') { g.fillRect(x, y + h * 0.5 - 1.5, w, 3); g.fillRect(x + w / 2 - 1, y + (sh === 'a' ? w / 2 : 0), 2, h - (sh === 'a' ? w / 2 : 0)); g.fillRect(x, y + h * 0.25, w, 1.5); g.fillRect(x, y + h * 0.75, w, 1.5); }
-      else if (kind === 'pair' || kind === 'shutters') g.fillRect(x, y + h * 0.42, w, 2.5);
-      else if (kind === 'factory') { for (let k = 1; k < 6; k++) g.fillRect(x + k * w / 6 - 0.75, y, 1.5, h); for (let k = 1; k < 4; k++) g.fillRect(x, y + k * h / 4 - 0.75, w, 1.5); }
-      else g.fillRect(x + w / 2 - 1, y, 2, h);
+      for (const q of [g, m]) {
+      q.fillStyle = q === g ? FRAME : '#000';
+      if (kind === 'sash' || kind === 'arched') { q.fillRect(x, y + h * 0.5 - 1.5, w, 3); q.fillRect(x + w / 2 - 1, y + (sh === 'a' ? w / 2 : 0), 2, h - (sh === 'a' ? w / 2 : 0)); q.fillRect(x, y + h * 0.25, w, 1.5); q.fillRect(x, y + h * 0.75, w, 1.5); }
+      else if (kind === 'pair' || kind === 'shutters') q.fillRect(x, y + h * 0.42, w, 2.5);
+      else if (kind === 'factory') { for (let k = 1; k < 6; k++) q.fillRect(x + k * w / 6 - 0.75, y, 1.5, h); for (let k = 1; k < 4; k++) q.fillRect(x, y + k * h / 4 - 0.75, w, 1.5); }
+      else q.fillRect(x + w / 2 - 1, y, 2, h);
+      }
       if (lit && kind !== 'plain') { l.fillStyle = '#000'; if (kind === 'factory') { for (let k = 1; k < 6; k++) l.fillRect(x + k * w / 6 - 0.75, y, 1.5, h); } else l.fillRect(x, y + h * 0.5 - 1.5, w, 3); }
     }
     if (box) { paint('#6b4a32', rect(X + 14, Y + 44, 36, 6)); for (let k = 0; k < 7; k++) { g.fillStyle = k % 2 ? '#4f8a3c' : ['#e0505a', '#f2c94c', '#e27fb0'][Math.floor(r() * 3)]; g.beginPath(); g.arc(X + 17 + k * 5, Y + 43, 2.6, 0, 7); g.fill(); } }
@@ -555,17 +616,39 @@ function winStyle(kind) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, map: tex(cv, true), emissive: '#ffffff', emissiveMap: emTex, emissiveIntensity: 0 });
   const mask = tex(mv, false);
   mat.onBeforeCompile = sh => {
-    sh.uniforms.tintMap = { value: mask };
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tintMap;')
-      .replace('#include <color_fragment>', '#if defined( USE_COLOR )\n  diffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, texture2D( tintMap, vMapUv ).r );\n#endif');
+    sh.uniforms.tintMap = { value: mask }; Object.assign(sh.uniforms, ROOM);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tintMap; float paneK;' + ROOM_GLSL)
+      .replace('#include <color_fragment>', `vec3 tint = texture2D( tintMap, vMapUv ).rgb; paneK = clamp( tint.g - tint.r, 0.0, 1.0 );
+        diffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, tint.r ) * ( 1.0 - paneK );`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if ( paneK > 0.01 ) totalEmissiveRadiance = mix( totalEmissiveRadiance, rmPane( vMapUv * 8.0, vec2( 2.2, 1.8 ), vSnowP, normalize( vSnowN ), 1.25, 0.0, totalEmissiveRadiance ) * mix( 0.45, 1.0, clamp( tint.b, 0.0, 1.0 ) ), paneK );`);
   };
   mat.userData.polishRoughMap = tex(rv, false);
   mat.userData.polishBumpMap = tex(bv, false);
   mat.userData.winAnim = { kind, ctx: l, tex: emTex, cells, modes: new Uint8Array(64) };
-  mat.customProgramCacheKey = () => 'bld-tint';
+  mat.customProgramCacheKey = () => 'bld-rooms';
   return mat;
 }
 const BLD_MATS = WIN_STYLES.map(winStyle);
+// shop windows along the ground floor: painted frames round big panes, with shelves and a counter inside
+const shopFrontMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, map: canvasTex(4, 4, g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 4, 4); }, true) });
+shopFrontMat.customProgramCacheKey = () => 'shop-rooms';
+shopFrontMat.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, ROOM);
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nfloat paneK;' + ROOM_GLSL)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      { vec2 f = fract(vMapUv), w = fwidth(vMapUv) * 0.75 + 1e-4, lo = vec2(0.045, 0.17), hi = vec2(0.955, 0.93);
+        vec2 e = smoothstep(lo - w, lo + w, f) * (1.0 - smoothstep(hi - w, hi + w, f)); paneK = e.x * e.y; diffuseColor.rgb *= 1.0 - paneK; }`)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      if (paneK > 0.01) { float on = max(wShop, step(0.55, rmH(floor(vMapUv) + 60.0)) * 0.42 * (1.0 - clamp(wDay * 4.0, 0.0, 1.0)));
+        totalEmissiveRadiance = mix(totalEmissiveRadiance, rmPane(vMapUv, vec2(1.15, 1.05), vSnowP, normalize(vSnowN), 1.7, 1.0, vec3(1.0, 0.78, 0.50) * on), paneK); }`);
+};
+const shopfronts = [];
+function shopfront(w, x, z, ry) {
+  const g = new THREE.BoxGeometry(w, 1.05, 0.06), n = Math.max(1, Math.round(w / 1.15)), uv = g.attributes.uv, o = Math.floor(Math.abs(x * 7.3 + z * 3.1)), k = Math.floor(Math.abs(z * 5.7));
+  for (let i = 0; i < uv.count; i++) { const f = i >> 2; uv.setXY(i, f > 3 ? o + uv.getX(i) * n : o + 0.01, f > 3 ? k + uv.getY(i) * 0.999 : k + 0.01); }
+  g.rotateY(ry); g.translate(x, 0.88, z); return colorize(g, ['#2f4a3a', '#27324a', '#5a2a2e', '#3c4a55', '#e9e2d2', '#4a3a2c'][o % 6]);
+}
 // dynamic living nighttime windows: rooms switch on as people get home, off as they sleep, with occasional TV flicker
 function paintWinCell(wa, idx, mode) {
   const c = wa.cells[idx], l = wa.ctx;
@@ -1274,7 +1357,7 @@ function buildingRaw(b, i, style, ta, tb, fr) {
         houseChimneys.push({ x: chx, y: chy + 1.18, z: chz });
       }
     }
-    details.push(box(Math.max(0.5, w - 0.7), 1.05, 0.06, fx - nx * 0.03, 0.18 + 0.7, fz - nz * 0.03, '#3c4a55', ry));
+    shopfronts.push(shopfront(Math.max(0.5, w - 0.7), fx - nx * 0.03, fz - nz * 0.03, ry));
     const awn = rand() < 0.35; if (awn) details.push(box(Math.max(0.5, w - 0.9), 0.06, 0.9, fx - nx * 0.45, 0.18 + 1.45, fz - nz * 0.45, pick(AWNINGS), ry));
     townFronts.push({ awn, top: h, x: fx, z: fz, ox: -nx, oz: -nz, ux, uz, ry, w, h, D });
     workplaces.push({ node, name: `${pick(BIZ)}, ${street}`, h });
@@ -2295,6 +2378,7 @@ for (const b of blocks) if (b.court || b.yard) dressCourt(b);
 mergeMesh(slabs, M.ground, false, true);
 mergeMesh(greens, M.ground, false, true);
 walls.forEach((list, k) => mergeMesh(list, BLD_MATS[k], true, true));
+mergeMesh(shopfronts, shopFrontMat, true, true);
 mergeMesh(roofs, M.roof, true, true);
 mergeMesh(details, M.vc, true, true);
 {
@@ -4864,6 +4948,12 @@ function updateEnvironment(dt) {
   U.sunDir.value.copy(ld); U.sunCol.value.copy(n > 0.5 ? PAL.moon : sun.color);
   U.sunAmt.value = (n > 0.5 ? 0.35 : 1 - n) * (wm === 'clear' ? 1 : wm === 'cloudy' ? 0.45 : 0.12);
   U.stars.value = n * (wm === 'clear' || wm === 'cloudy' ? 1 : 0);
+  // what the windows see: the same sky, the lit street opposite, and daylight coming in
+  ROOM.wTop.value.copy(U.top.value); ROOM.wHor.value.copy(_c2); ROOM.wSunD.value.copy(ld);
+  ROOM.wGnd.value.copy(PAL.bounce).multiplyScalar((1 - n) * (0.16 + 0.30 * wxDim * Math.min(1, Math.max(0, elDeg) / 25 + 0.25)) + 0.25 * snowU.value * (1 - n)); ROOM.wGnd.value.r += 0.030 * n; ROOM.wGnd.value.g += 0.030 * n; ROOM.wGnd.value.b += 0.045 * n;
+  ROOM.wSunC.value.copy(sun.color).multiplyScalar(wm === 'clear' ? (n > 0.5 ? 0.12 : 1 - n) : 0);
+  ROOM.wDay.value = (1 - n) * (0.19 + 0.17 * wxDim);
+  ROOM.wShop.value = (nowHour >= 7.5 && nowHour < 18.5 ? 0.34 + 0.35 * n + 0.12 * (1 - wxDim) : 0.02 * n);
   sky.position.copy(camera.position);
   scene.fog.color.copy(_c2);
   const dist = camera.position.distanceTo(controls.target);
