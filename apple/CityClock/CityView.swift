@@ -34,6 +34,9 @@ struct CityView: PlatformViewRepresentable {
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(BundleSchemeHandler(), forURLScheme: BundleSchemeHandler.scheme)
         config.userContentController.add(AlarmScheduler.shared, name: AlarmScheduler.messageName)
+        #if os(macOS)
+        config.userContentController.add(SaverController.shared, name: SaverController.messageName)
+        #endif
         config.mediaTypesRequiringUserActionForPlayback = []
         #if os(iOS)
         config.allowsInlineMediaPlayback = true
@@ -43,6 +46,7 @@ struct CityView: PlatformViewRepresentable {
 
         let web = WKWebView(frame: .zero, configuration: config)
         #if os(macOS)
+        SaverController.shared.mainWeb = web
         web.setValue(false, forKey: "drawsBackground")   // let the window's sand colour show until the city draws
         #else
         web.isOpaque = false

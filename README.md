@@ -77,6 +77,10 @@ The city is laid out as an **organic European old town** rather than a grid. The
 - Location sets the city's local time, live weather and daylight. With no location set the clock keeps your device's time.
 - An alarm, which always rings on your device's own time, and alerts.
 
+## Screen saver mode (Mac app)
+
+The Mac app has a **Screen Saver** menu. Set it to start after 5, 10 or 20 idle minutes, or choose Start Now (⇧⌘S). The city fills the main screen with the auto-tour running and returns to the square whenever the people form the time; other screens go black. Any key, click or movement ends it. It runs at 30 frames a second, stays silent apart from the alarm, holds off while another app keeps the display awake (a film or a call), and lets the display sleep after a while. It is off by default, needs the app to be running, and does not lock the Mac. The page behind it is `index.html?saver=1`.
+
 ## Weather and light
 
 - **Live** pulls current conditions for London, or the place you set, from [Open-Meteo](https://open-meteo.com) every 30 minutes, including temperature and wind direction (smoke and snow drift with the wind).

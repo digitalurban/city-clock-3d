@@ -42,14 +42,16 @@ final class AlarmScheduler: NSObject, WKScriptMessageHandler, UNUserNotification
         // asks only the first time an alarm is set
         center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
             guard granted else { return }
-            if parts.count == 2 {
-                var at = DateComponents()
-                at.hour = parts[0]
-                at.minute = parts[1]
-                self.schedule(self.dailyID, "It's \(time)", UNCalendarNotificationTrigger(dateMatching: at, repeats: true))
-            }
-            if snoozeDelay > 1 {
-                self.schedule(self.snoozeID, "Snooze is over", UNTimeIntervalNotificationTrigger(timeInterval: snoozeDelay, repeats: false))
+            DispatchQueue.main.async {
+                if parts.count == 2 {
+                    var at = DateComponents()
+                    at.hour = parts[0]
+                    at.minute = parts[1]
+                    self.schedule(self.dailyID, "It's \(time)", UNCalendarNotificationTrigger(dateMatching: at, repeats: true))
+                }
+                if snoozeDelay > 1 {
+                    self.schedule(self.snoozeID, "Snooze is over", UNTimeIntervalNotificationTrigger(timeInterval: snoozeDelay, repeats: false))
+                }
             }
         }
     }

@@ -221,6 +221,8 @@ body.clean-ui #mini,body.clean-ui #bar,body.clean-ui #pill,body.clean-ui #kpis,b
 #cleanExit{position:fixed;top:calc(14px + var(--st));right:calc(14px + var(--sr));z-index:30;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(20,22,26,.45);color:rgba(255,255,255,.85);font:500 12px/1 system-ui,sans-serif;backdrop-filter:blur(8px);cursor:pointer;opacity:.22;transition:opacity .25s;display:none}
 #cleanExit:hover{opacity:.95}
 body.clean-ui #cleanExit{display:block}
+body.saver,body.saver *{cursor:none!important}body.saver #cleanExit{display:none}
+#saverShade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40;transition:opacity 6s}
 </style>
 <script type="importmap">
 { "imports": {
@@ -272,6 +274,7 @@ body.clean-ui #cleanExit{display:block}
   <div class="orow"><span>Walk the town</span><button class="tg on" id="walkBtn">🚶 Start</button></div>
   <div class="orow"><span>Auto-tour camera</span><button class="tg" id="tourBtn">Off</button></div>
   <div class="orow"><span>Wallpaper mode (H)</span><button class="tg" id="photoBtn">Off</button></div>
+  <div class="orow hidden" id="saverRow"><span>Screen saver</span><button class="tg" id="saverBtn">Start now</button></div>
   <div class="orow"><span>Model village blur</span><button class="tg" id="tiltBtn">Off</button></div>
   <div class="orow"><span>Footfall trails</span><button class="tg" id="heatBtn">Off</button></div>
   </div>
@@ -433,7 +436,10 @@ const isMobile = Math.min(innerWidth, innerHeight) < 700;
 // map, finer ambient occlusion and sharper ground textures. iPads report a Mac browser but have touch
 const GFX = new URLSearchParams(location.search).get('gfx');   // ?gfx=tablet or ?gfx=high to try a tier
 const HIQ = GFX ? GFX === 'high' : !isMobile && navigator.maxTouchPoints === 0 && Math.min(screen.width, screen.height) >= 700;
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// ?saver=1: the Mac app's screen saver. No controls, the auto-tour, 30 frames a second, and silent apart from the alarm
+const SAVER = new URLSearchParams(location.search).get('saver') === '1', SAVER_DIM = new URLSearchParams(location.search).get('dim') === '1';
+let cityPaused = false; window.cityPause = on => { cityPaused = !!on; };   // the app stops the city in its window while the screen saver is up
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, SAVER ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -5274,7 +5280,7 @@ function closePanel(e) {
 function savePrefs() { try { localStorage.setItem('cc3d-ui', JSON.stringify(prefs)); } catch (e) {} }
 
 // ---- sound (Web Audio, unlocked on the first tap so it works on iOS Safari)
-const AUD = { ctx: null, on: !!prefs.sound, bufs: {}, alarm: null };
+const AUD = { ctx: null, on: !!prefs.sound && !SAVER, bufs: {}, alarm: null };
 const AMB = { ready: false, master: null, beds: null, birdT: 1.5, crickT: 1.2, chuffT: 0, bridgeT: 0, detailT: 6 };
 const SFX = { train: 'sfx/sfx-train.mp3', siren: 'sfx/sfx-siren.mp3', thunder: 'sfx/sfx-thunder.mp3', icecream: 'sfx/sfx-icecream.mp3', alarm: 'sfx/alarm.mp3' };
 function audioInit() {
@@ -5483,7 +5489,7 @@ function chime(strikes) {
 }
 let chimeKey = '';
 setInterval(() => {
-  if (prefs.chime === false) return;
+  if (prefs.chime === false || SAVER || cityPaused) return;
   const m = nowD.getMinutes(), k = nowD.toDateString() + nowD.getHours() + ':' + m;
   if ((m === 0 || m === 30) && nowD.getSeconds() < 3 && chimeKey !== k) { chimeKey = k; chime(m === 0 ? (nowD.getHours() % 12 || 12) : 0); }
 }, 1000);
@@ -5554,7 +5560,7 @@ function stopParty() { party = false; if (AUD.alarm) { try { AUD.alarm.stop(); }
 $('snoozeBtn').onclick = () => { stopParty(); snoozeUntil = Date.now() + 9 * 60e3; syncNativeAlarm(); pushAlert('😴', 'Snoozed for 9 minutes'); };
 $('dismissBtn').onclick = () => { stopParty(); snoozeUntil = 0; syncNativeAlarm(); };
 function checkAlarm() {
-  if (party) return;
+  if (party || cityPaused) return;
   // always this device's real time: never the previewed hour, nor the time in another city
   const d = new Date(), hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`, key = d.toDateString() + hm;
   if (prefs.alarm && hm === prefs.alarm && alarmFiredKey !== key) { alarmFiredKey = key; startParty(`Alarm ${hm}`); }
@@ -5946,7 +5952,9 @@ addEventListener('keydown', e => {
 let last = performance.now(), uiT = 0, slowT = 0, lastMin = -1;
 function frame() {
   requestAnimationFrame(frame);
-  const now = performance.now(); let dt = Math.min(0.05, (now - last) / 1000); last = now; simT += dt;
+  if (cityPaused) { last = performance.now(); return; }
+  const now = performance.now(); if (SAVER && now - last < 30) return;
+  let dt = Math.min(0.05, (now - last) / 1000); last = now; simT += dt;
   updateTime();
   updateEnvironment(dt);
   updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateStage(dt); updateDecor(dt); updateLife(dt); updateSmoke(dt); updateCityAdditions(dt); updateMill(dt); updateWeatherFx(dt); updateAmbience(dt);
@@ -5976,6 +5984,15 @@ function resize() {
 addEventListener('resize', resize); resize();
 $('loading').classList.add('done'); setTimeout(() => { $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 700); }, 400);
 frame();
+const macSaver = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.citySaver;
+if (SAVER) {
+  document.body.classList.add('saver'); setPhotoMode(true); setAutoTour(true); $('hint').classList.add('hidden');
+  // softer late at night, on this Mac's own time
+  const shade = document.createElement('div'); shade.id = 'saverShade'; document.body.appendChild(shade);
+  const setShade = () => { const h = new Date().getHours() + new Date().getMinutes() / 60; shade.style.opacity = SAVER_DIM && (h >= 22 || h < 6.5) && !party ? 0.6 : 0; };
+  setShade(); setInterval(setShade, 5000);
+  if (macSaver) setTimeout(() => macSaver.postMessage({ ready: true }), 500);
+} else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
 window.cityClock = { MILL, FLOUR, windMill, CROSS, DROVE, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
