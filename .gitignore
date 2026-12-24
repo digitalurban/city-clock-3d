@@ -9,3 +9,4 @@ media/showcase-video.mp4
 xcuserdata/
 DerivedData/
 *.xcuserstate
+__pycache__/

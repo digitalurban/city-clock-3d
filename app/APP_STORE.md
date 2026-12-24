@@ -55,7 +55,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 1.0.1 (Build 32)
+## What's New in 1.0.1 (Build 33)
 
 > • New: seasonal events, with a maypole, a summer fête and a ploughing match
 > • New: allotments, a post office with its mail van, and a fire station whose engine turns out to real calls
@@ -69,6 +69,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 > • The alarm always rings on your own time, and sends a notification if the app is closed
 > • Brighter, richer light at every hour: glowing sunrises and sunsets, clear winter days and colour in the shade
 > • iPhone now gets the same soft shading and sharp shadows as iPad
+> • People go indoors for real: find residents at their own windows in the evening, staff at work, children in class and shopkeepers behind the glass
 > • Look through the windows: furnished rooms, shop counters and shelves behind the glass, with the sky reflected in the panes
 > • Tiled roofs, furnished gardens and courtyards, softer clouds, clearer windows and brighter days
 > • Clouds part so you can always read the time

@@ -493,13 +493,33 @@ for (let i = 0; i < 64; i++) winLit.push(winRand() < 0.5 ? ['#ffd58a', '#ffe2a8'
 // Rooms behind the glass. Every window pane follows the line of sight into a small room of its own (walls, floor,
 // ceiling, furniture and a lamp), so the view inside shifts as the camera moves, although the wall is still one flat
 // face. Over that sits a reflection of the sky, the street and now and then the sun, stronger at a glancing angle.
-const ROOM = { wTop: { value: new THREE.Color() }, wHor: { value: new THREE.Color() }, wGnd: { value: new THREE.Color() }, wSunD: { value: new THREE.Vector3(0, 1, 0) }, wSunC: { value: new THREE.Color() }, wDay: { value: 0.4 }, wShop: { value: 0 } };
+// Who is behind which window: one row of the map per wall, one texel per window (clothes in rgb; skin and hair packed in alpha)
+const ROOM_COLS = 32, ROOM_MAX = 2048, roomData = new Uint8Array(ROOM_COLS * ROOM_MAX * 4);
+const roomTex = new THREE.DataTexture(roomData, ROOM_COLS, ROOM_MAX); roomTex.needsUpdate = true;
+const facades = [];   // { i, x, y, z: foot of the wall's middle; ox, oz: way out; ux, uz: along it; cols, rows, cw, ch, w, tag, shop }
+let facadeTag = '';
+function facade(x, y, z, ry, w, h, cw, ch, shop = false) {
+  const ox = Math.sin(ry), oz = Math.cos(ry), cols = Math.min(8, Math.floor(w / cw + 0.02)), rows = Math.min(4, Math.floor(h / ch + 0.02));
+  if (cols < 1 || rows < 1 || facades.length >= ROOM_MAX - 1) return 0;
+  facades.push({ i: facades.length + 1, x, y, z, ox, oz, ux: oz, uz: -ox, cols, rows, cw, ch, w, top: h, tag: facadeTag, shop }); return facades.length;
+}
+const ROOM = { wWho: { value: roomTex }, wTime: { value: 0 }, wEve: { value: 0 }, wTop: { value: new THREE.Color() }, wHor: { value: new THREE.Color() }, wGnd: { value: new THREE.Color() }, wSunD: { value: new THREE.Vector3(0, 1, 0) }, wSunC: { value: new THREE.Color() }, wDay: { value: 0.4 }, wShop: { value: 0 } };
 const ROOM_GLSL = `
-uniform vec3 wTop, wHor, wGnd, wSunD, wSunC; uniform float wDay, wShop;
+uniform vec3 wTop, wHor, wGnd, wSunD, wSunC; uniform float wDay, wShop, wTime, wEve; uniform sampler2D wWho; varying vec3 vRoom;
+vec4 rmWho() { if (vRoom.x < 0.5 || vRoom.y < 0.0 || vRoom.y >= 8.0 || vRoom.z < 0.0 || vRoom.z >= 4.0) return vec4(0.0); return texelFetch(wWho, ivec2(int(vRoom.z) * 8 + int(vRoom.y), int(vRoom.x + 0.5)), 0); }
+vec3 rmSkin(float k) { return k < 0.5 ? vec3(0.88, 0.58, 0.38) : k < 1.5 ? vec3(0.75, 0.41, 0.14) : k < 2.5 ? vec3(0.56, 0.24, 0.054) : k < 3.5 ? vec3(0.27, 0.09, 0.018) : k < 4.5 ? vec3(1.0, 0.71, 0.42) : vec3(0.69, 0.35, 0.19); }
+vec3 rmHair(float k) { return k < 0.5 ? vec3(0.025, 0.016, 0.011) : k < 1.5 ? vec3(0.078, 0.036, 0.018) : k < 2.5 ? vec3(0.19, 0.08, 0.03) : k < 3.5 ? vec3(0.48, 0.26, 0.07) : k < 4.5 ? vec3(0.33, 0.072, 0.027) : k < 5.5 ? vec3(0.34, 0.37, 0.39) : k < 6.5 ? vec3(0.04, 0.034, 0.03) : vec3(0.9, 0.88, 0.82); }
+// a person standing at q (in metres, feet at 0): the same shape as the people outside. False where there is nobody
+bool rmBody(vec2 q, vec3 cloth, float code, out vec3 c) {
+  if (q.y > 0.0 && q.y < 0.60) { float w = mix(0.22, 0.15, q.y / 0.60); if (abs(q.x) < w) { c = cloth * (1.0 - 0.45 * pow(abs(q.x) / w, 2.0)); return true; } }
+  vec2 h = q - vec2(0.0, 0.72); float d = length(h);
+  if (d < 0.155) { c = (h.y > 0.035 + 0.25 * h.x * h.x ? rmHair(mod(code, 8.0)) : rmSkin(mod(floor(code / 8.0), 8.0))) * (1.0 - 0.35 * d / 0.155); return true; }
+  return false;
+}
 float rmH(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 vec3 rmPal(float h) { return h < 0.2 ? vec3(0.62, 0.50, 0.36) : h < 0.4 ? vec3(0.42, 0.50, 0.46) : h < 0.6 ? vec3(0.66, 0.58, 0.46) : h < 0.8 ? vec3(0.40, 0.46, 0.56) : vec3(0.60, 0.40, 0.33); }
 // f: place in the window cell, v: line of sight in cell units (z into the room), D: room depth; day and lamp: light reaching that spot
-vec3 rmView(vec2 f, vec2 id, vec3 v, float D, float shop, out float day, out float lamp) {
+vec3 rmView(vec2 f, vec2 id, vec3 v, float D, float shop, vec2 size, vec4 who, out float day, out float lamp) {
   float r1 = rmH(id + 0.5), r2 = rmH(id + 17.3), r3 = rmH(id + 41.9);
   vec3 t3 = vec3((v.x > 0.0 ? 1.0 - f.x : f.x) / max(abs(v.x), 1e-4), (v.y > 0.0 ? 1.0 - f.y : f.y) / max(abs(v.y), 1e-4), D / v.z);
   float t = min(t3.x, min(t3.y, t3.z)); vec3 p = vec3(f, 0.0) + v * t, c = rmPal(r1);
@@ -520,11 +540,25 @@ vec3 rmView(vec2 f, vec2 id, vec3 v, float D, float shop, out float day, out flo
   if (tf < t) {
     vec2 q = f + v.xy * tf; float x0 = shop > 0.5 ? 0.12 : 0.08 + 0.4 * r2, w = shop > 0.5 ? 0.62 : 0.44, h = shop > 0.5 ? 0.36 : 0.26 + 0.1 * r3;
     if (q.x > x0 && q.x < x0 + w && q.y < h) { c = shop > 0.5 ? (q.y > h - 0.05 ? vec3(0.62, 0.50, 0.36) : vec3(0.34, 0.22, 0.14)) : rmPal(fract(r1 + 0.45)) * (q.y > h - 0.07 ? 1.05 : 0.75); z = zf; }
-    vec2 l = q - vec2(0.5, 0.80); if (abs(l.x) < 0.07 - l.y * 0.35 && abs(l.y) < 0.055) { c = vec3(0.95, 0.85, 0.66); z = zf; glow = 1.0; } else if (abs(l.x) < 0.007 && l.y > 0.0) { c = vec3(0.12); z = zf; }
+    vec2 l = q - vec2(0.5, 0.80); if (abs(l.x) < 0.07 - l.y * 0.35 && abs(l.y) < 0.055) { c = vec3(0.60, 0.52, 0.40); z = zf; glow = 1.0; } else if (abs(l.x) < 0.007 && l.y > 0.0) { c = vec3(0.12); z = zf; }
+  }
+  float me = 0.0;
+  // whoever is in, pottering about near the window
+  if (who.a > 0.0) {
+    float zp = shop > 0.5 ? 0.16 : 0.13, tp = zp / v.z, code = floor(who.a * 255.0 + 0.5) - 1.0; vec3 pc, cloth = pow(who.rgb, vec3(2.2));
+    if (tp < t) {
+      vec2 q = f + v.xy * tp; float ph = r1 * 40.0 + r3 * 9.0;
+      if (code >= 64.0) {   // a class: three in a row, each in their own colour
+        float u = (q.x - 0.22) / 0.56 * 3.0, k = floor(u); vec2 b = vec2((fract(u) - 0.5) / 3.0 * 0.56 * size.x + 0.03 * sin(wTime * 0.7 + k * 2.1 + ph), q.y * size.y - 0.40 - 0.03 * abs(sin(wTime * 0.5 + k * 1.7 + ph))) / 0.92;        float kc = code - 64.0 + k * 11.0; if (k >= 0.0 && k < 3.0 && rmBody(b, k < 0.5 ? cloth : k < 1.5 ? cloth.brg : cloth.gbr, mod(kc, 48.0), pc)) { c = pc; z = zp; me = 1.0; }
+      } else {
+        float x = 0.5 + (0.10 * sin(wTime * 0.21 + ph) + 0.05 * sin(wTime * 0.53 + ph * 1.7)) * (shop > 0.5 ? 2.0 : 1.0);
+        if (rmBody(vec2((q.x - x) * size.x, q.y * size.y - (shop > 0.5 ? 0.02 : 0.42)) / (shop > 0.5 ? 0.92 : 1.12), cloth, code, pc)) { c = pc; z = zp; glow = 0.0; me = 1.0; }
+      }
+    }
   }
   vec3 hit = vec3(f + v.xy * (z / v.z), z); if (z == p.z) hit = p;
   vec3 dl = hit - vec3(0.5, 0.74, zf); lamp = 1.35 / (1.0 + 3.2 * dot(dl, dl)) + glow * 1.6;
-  day = mix(1.0, 0.24, clamp(hit.z / D, 0.0, 1.0)) * (0.75 + 0.35 * (1.0 - hit.y));
+  day = mix(1.0, 0.24, clamp(hit.z / D, 0.0, 1.0)) * (0.75 + 0.35 * (1.0 - hit.y)) + me * 1.1; lamp += me * 0.25;   // full daylight on anyone at the glass
   return max(c, 0.02);
 }
 // what the pane reflects: sky, the roofs and walls opposite, and the street
@@ -540,8 +574,8 @@ vec3 rmMirror(vec3 R) {
 vec3 rmPane(vec2 cell, vec2 size, vec3 P, vec3 N, float D, float shop, vec3 lit) {
   vec3 d = normalize(P - cameraPosition); vec2 id = floor(cell), f = fract(cell), fw = fwidth(cell);
   vec3 T = normalize(cross(vec3(0.0, 1.0, 0.0), N)); float co = clamp(-dot(d, N), 0.0, 1.0), near = smoothstep(0.42, 0.10, max(fw.x, fw.y));
-  float day = 0.55, lamp = 0.8; vec3 c = vec3(0.40, 0.35, 0.29);
-  if (near > 0.0) { float a, b; vec3 k = rmView(f, id, vec3(dot(d, T) / size.x, d.y / size.y, max(co, 0.03) / size.x), D, shop, a, b); c = mix(c, k, near); day = mix(day, a, near); lamp = mix(lamp, b, near); }
+  float day = 0.55, lamp = 0.8; vec3 c = vec3(0.40, 0.35, 0.29); vec4 who = rmWho(); if (who.a > 0.0 && shop < 0.5) lit = max(lit, vec3(1.0, 0.74, 0.42) * wEve);   // someone's in, so the light's on
+  if (near > 0.0) { float a, b; vec3 k = rmView(f, id, vec3(dot(d, T) / size.x, d.y / size.y, max(co, 0.03) / size.x), D, shop, size, who, a, b); c = mix(c, k, near); day = mix(day, a, near); lamp = mix(lamp, b, near); }
   vec3 room = c * (day * wDay + lit * lamp * 2.1);
   vec3 tilt = (vec3(rmH(id + 3.1), rmH(id + 5.7), rmH(id + 9.2)) - 0.5) * 0.05;   // old glass never sits quite true
   vec3 R = reflect(d, normalize(N + tilt)); float F = mix(0.17, 0.08, shop) + mix(0.72, 0.55, shop) * pow(1.0 - co, 3.0);
@@ -617,6 +651,7 @@ function winStyle(kind) {
   const mask = tex(mv, false);
   mat.onBeforeCompile = sh => {
     sh.uniforms.tintMap = { value: mask }; Object.assign(sh.uniforms, ROOM);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aRoom; varying vec3 vRoom;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoom = aRoom;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tintMap; float paneK;' + ROOM_GLSL)
       .replace('#include <color_fragment>', `vec3 tint = texture2D( tintMap, vMapUv ).rgb; paneK = clamp( tint.g - tint.r, 0.0, 1.0 );
         diffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, tint.r ) * ( 1.0 - paneK );`)
@@ -635,6 +670,7 @@ const shopFrontMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughn
 shopFrontMat.customProgramCacheKey = () => 'shop-rooms';
 shopFrontMat.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, ROOM);
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aRoom; varying vec3 vRoom;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoom = aRoom;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nfloat paneK;' + ROOM_GLSL)
     .replace('#include <color_fragment>', `#include <color_fragment>
       { vec2 f = fract(vMapUv), w = fwidth(vMapUv) * 0.75 + 1e-4, lo = vec2(0.045, 0.17), hi = vec2(0.955, 0.93);
@@ -647,6 +683,9 @@ const shopfronts = [];
 function shopfront(w, x, z, ry) {
   const g = new THREE.BoxGeometry(w, 1.05, 0.06), n = Math.max(1, Math.round(w / 1.15)), uv = g.attributes.uv, o = Math.floor(Math.abs(x * 7.3 + z * 3.1)), k = Math.floor(Math.abs(z * 5.7));
   for (let i = 0; i < uv.count; i++) { const f = i >> 2; uv.setXY(i, f > 3 ? o + uv.getX(i) * n : o + 0.01, f > 3 ? k + uv.getY(i) * 0.999 : k + 0.01); }
+  const out = facade(x, 0.355, z, ry, w, 1.05, w / n, 1.05, true), back = facade(x, 0.355, z, ry + Math.PI, w, 1.05, w / n, 1.05, true), rm = new Float32Array(uv.count * 3);
+  for (let i = 0; i < uv.count; i++) { const f = i >> 2; if (f > 3) { rm[i * 3] = f === 4 ? out : back; rm[i * 3 + 1] = (i % 2 ? 1 : 0) * n * 0.9999; rm[i * 3 + 2] = i % 4 < 2 ? 0.999 : 0; } }
+  g.setAttribute('aRoom', new THREE.BufferAttribute(rm, 3));
   g.rotateY(ry); g.translate(x, 0.88, z); return colorize(g, ['#2f4a3a', '#27324a', '#5a2a2e', '#3c4a55', '#e9e2d2', '#4a3a2c'][o % 6]);
 }
 // dynamic living nighttime windows: rooms switch on as people get home, off as they sleep, with occasional TV flicker
@@ -882,6 +921,9 @@ function bldBox(w, h, d, x, y0, z, color, roofColor) {
   const c = new THREE.Color(color), rc = new THREE.Color(roofColor), col = new Float32Array(24 * 3);
   for (let i = 0; i < 24; i++) { const cc = (i >= 8 && i < 12) ? rc : c; col[i * 3] = cc.r; col[i * 3 + 1] = cc.g; col[i * 3 + 2] = cc.b; }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const rm = new Float32Array(24 * 3);
+  for (let i = 16; i < 24; i++) { rm[i * 3 + 1] = (i % 2 ? 1 : 0) * w / MW; rm[i * 3 + 2] = (i % 4 < 2 ? 1 : 0) * h / MH; }
+  g.setAttribute('aRoom', new THREE.BufferAttribute(rm, 3)); g.userData.cell = [ox, oy];
   return g;
 }
 // triangular prism roof, ridge along x (rotate for z). ridgeOff shifts ridge in z (sawtooth roofs)
@@ -1292,7 +1334,11 @@ const TOWN_COLORS = ['#e8d5b0', '#e3c9a3', '#d9b48f', '#efe2c6', '#cfd6c4', '#e6
 const BRICKS = ['#9a4f3c', '#874436', '#a85a40', '#8c5a44', '#b06a4c'];
 const AWNINGS = ['#9B3434', '#2F6B4F', '#2E3552', '#E8A33D', '#6B4A2E', '#4E7C8A'];
 function flatPoly(P, y0, h, color) { const sh = new THREE.Shape(P.map(p => new THREE.Vector2(p.x, p.z))); const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); g.rotateX(Math.PI / 2); g.translate(0, y0 + h, 0); return colorize(g, color); }
-function rotBldBox(w, h, d, x, y0, z, color, roofColor, ry) { const g = bldBox(w, h, d, 0, 0, 0, color, roofColor); g.translate(0, -h / 2, 0); g.rotateY(ry); g.translate(x, y0 + h / 2, z); return g; }
+function rotBldBox(w, h, d, x, y0, z, color, roofColor, ry) {
+  const g = bldBox(w, h, d, 0, 0, 0, color, roofColor), rm = g.attributes.aRoom; g.translate(0, -h / 2, 0); g.rotateY(ry); g.translate(x, y0 + h / 2, z);
+  for (const [k, a] of [[16, ry], [20, ry + Math.PI]]) { const n = facade(x + Math.sin(a) * d / 2, y0, z + Math.cos(a) * d / 2, a, w, h, 2.2, 1.8); for (let i = k; i < k + 4; i++) rm.setX(i, n); if (n) { facades[n - 1].cell = g.userData.cell; (g.userData.fac ||= []).push(n); } }
+  return g;
+}
 let houseNo = 1;
 const townFronts = [], STOPS = {}, SHOPS = {};   // shop fronts, delivery stops ({ a, b, s } along a street) and the named shops
 const styleAt = (x, z, opts) => opts[Math.abs(Math.floor(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453)) % opts.length];
@@ -1322,6 +1368,7 @@ function buildingRaw(b, i, style, ta, tb, fr) {
   const { a, ux, uz, nx, nz, ry } = fr, D = style.D, w = tb - ta - 0.06, tm = (ta + tb) / 2;
   const fx = a.x + ux * tm, fz = a.z + uz * tm, cx = fx + nx * D / 2, cz = fz + nz * D / 2;
   const ri = nearestRingEdge(b, fx, fz), street = b.streets[ri], node = addRingNode(b, ri, ringT(b, ri, fx, fz));
+  const f0 = facades.length, front = () => facades.slice(f0).filter(q => !q.shop && q.ox * -nx + q.oz * -nz > 0.9)[0];
   const door = (dw, dh, col) => details.push(box(dw, dh, 0.08, fx - nx * 0.03, 0.18 + dh / 2, fz - nz * 0.03, col, ry));
   if (style.kind === 'town') {
     const dpl = Math.hypot(cx - PCX, cz - PCZ), h = clamp(9.5 - dpl / 14, 4.6, 8.5) + (rand() - 0.5) * 2.2, col = pick(TOWN_COLORS);
@@ -1360,8 +1407,8 @@ function buildingRaw(b, i, style, ta, tb, fr) {
     shopfronts.push(shopfront(Math.max(0.5, w - 0.7), fx - nx * 0.03, fz - nz * 0.03, ry));
     const awn = rand() < 0.35; if (awn) details.push(box(Math.max(0.5, w - 0.9), 0.06, 0.9, fx - nx * 0.45, 0.18 + 1.45, fz - nz * 0.45, pick(AWNINGS), ry));
     townFronts.push({ awn, top: h, x: fx, z: fz, ox: -nx, oz: -nz, ux, uz, ry, w, h, D });
-    workplaces.push({ node, name: `${pick(BIZ)}, ${street}`, h });
-    if (rand() < 0.4) homes.push({ node, name: `Flat ${1 + Math.floor(rand() * 9)}, ${houseNo++} ${street}` });
+    const wall = front(); workplaces.push({ node, name: `${pick(BIZ)}, ${street}`, h, wall, town: true });
+    if (rand() < 0.4) homes.push({ node, name: `Flat ${1 + Math.floor(rand() * 9)}, ${houseNo++} ${street}`, wall, town: true });
   } else if (style.kind === 'house') {
     const h = (rand() < 0.2 ? 3.6 : 2.2) + rand() * 0.8, col = style.brick ? pick(BRICKS) : pick(HOUSE_COLORS);
     walls[styleAt(cx, cz, [0, 1, 3, 2, 4, 1])].push(rotBldBox(w, h, D, cx, 0.18, cz, col, col, ry));
@@ -1378,7 +1425,7 @@ function buildingRaw(b, i, style, ta, tb, fr) {
       houseChimneys.push({ x: chx, y: chy + 1.08, z: chz });
     }
     door(0.7, 1.1, pick(['#3f5d7a', '#7a2e2e', '#2f5a3f', '#2b2824']));
-    homes.push({ node, name: `${houseNo++} ${street}` });
+    homes.push({ node, name: `${houseNo++} ${street}`, wall: front() });
   } else {   // canal-side industry
     const brick = pick(BRICKS), h = 3.8 + rand() * 2.6;
     walls[5].push(rotBldBox(w, h, D, cx, 0.18, cz, brick, shade(brick, -0.15), ry));
@@ -1394,7 +1441,7 @@ function buildingRaw(b, i, style, ta, tb, fr) {
       const f = { x: chx, y: 0.18 + chH + 0.3, z: chz, name: ['Albion Mill', 'Victoria Works', 'Phoenix Mill', 'Sovereign Works', 'Union Mill', 'Atlas Works'][factories.length % 6], puffs: [], acc: 0 };
       factories.push(f); name = f.name;
     } else name = `${pick(['Wharf', 'Bonded', 'Grain', 'Tea', 'Cotton', 'Spice'])} ${style.mill ? 'Mill' : 'Warehouse'}`;
-    workplaces.push({ node, name: `${name}, ${street}`, h });
+    workplaces.push({ node, name: `${name}, ${street}`, h, wall: front() });
   }
 }
 function genBlock(b) {
@@ -1590,7 +1637,7 @@ const schoolBlock = blocks.filter(b => b.type === 'residential' && b.area > 420 
 const fireBlock = blocks.filter(b => b !== schoolBlock && b.type === 'residential' && b.area > 170 && b.area < 760).sort((p, q) => (Math.abs(p.area - 330) * 0.12 + Math.hypot(p.cx - PCX, p.cz - PCZ)) - (Math.abs(q.area - 330) * 0.12 + Math.hypot(q.cx - PCX, q.cz - PCZ))).find(b => fireSite(b));
 for (const b of blocks) {
   if (b !== schoolBlock && b !== fireBlock) { genBlock(b); continue; }
-  const keep = [...walls, roofs, details, greens, trees, homes, workplaces, houseChimneys, roostSpots, townFronts, terraceLights, washingLines].map(a => [a, a.length]);
+  const keep = [...walls, shopfronts, facades, roofs, details, greens, trees, homes, workplaces, houseChimneys, roostSpots, townFronts, terraceLights, washingLines].map(a => [a, a.length]);
   genBlock(b);
   for (const [a, n] of keep) { if (a === washingLines) a.slice(n).forEach(w => w.items.forEach(it => scene.remove(it.m))); a.length = n; }
   (b === schoolBlock ? buildSchool : buildFireStation)(b);
@@ -1619,7 +1666,7 @@ function buildFireStation(b) {
   greens.push(flatPoly(inset(b.foot, 1.2), 0.18, 0.03, '#a3bf82')); add(11, 0.05, 2.4, 0, 0.2, 1.25, '#8a9095'); add(9.6, 0.05, 6.4, 0, 0.21, 5.7, '#767b80');
   for (const u of [-4.7, -1.5, 1.7, 4.7]) add(u === -4.7 || u === 4.7 ? 0.5 : 0.45, 3.1, 6.6, u, 1.73, 5.7, brick); add(9.9, 3.1, 0.35, 0, 1.73, 8.85, brick); add(3.2, 3.1, 0.35, 3.2, 1.73, 2.6, brick); add(9.9, 0.5, 0.5, 0, 3.05, 2.6, trim);
   add(0.9, 1.9, 0.12, 2.5, 1.15, 2.38, '#2f4a3a'); add(1.1, 1.0, 0.1, 3.8, 1.6, 2.4, '#5b7a92'); add(1.3, 0.1, 0.2, 3.8, 1.05, 2.36, trim);
-  { const p = at(0, 5.7); walls[2].push(rotBldBox(9.9, 2.5, 6.8, p.x, 3.3, p.z, brick, brick, ry)); roofs.push(prism(10.3, 7.4, 1.9, p.x, 5.8, p.z, '#5d6670', ry)); }
+  { const p = at(0, 5.7); facadeTag = 'fire'; walls[2].push(rotBldBox(9.9, 2.5, 6.8, p.x, 3.3, p.z, brick, brick, ry)); facadeTag = ''; roofs.push(prism(10.3, 7.4, 1.9, p.x, 5.8, p.z, '#5d6670', ry)); }
   { const p = at(-4.1, 7.4); walls[0].push(rotBldBox(2.0, 9.6, 2.0, p.x, 0.18, p.z, brick, brick, ry)); details.push(box(2.3, 0.25, 2.3, p.x, 9.9, p.z, trim, ry)); roofs.push(colorize(new THREE.ConeGeometry(1.6, 1.5, 4).rotateY(Math.PI / 4 + ry).translate(p.x, 10.75, p.z), '#5d6670')); }
   for (const u of [-3.1, 0.1]) for (const q of [-1.1, 1.1]) add(0.1, 0.02, 1.9, u + q, 0.24, 1.3, '#f2c94c');
   const c = at(0, 5.7), bay = at(-3.1, 5.4); SHOPS.fire = { name: 'Fire Station', x: c.x, z: c.z, r: 7, h: 12.6, dist: 40, at, ry, bay, out: { x: -nx, z: -nz }, road: S.st.road }; STOPS.fire = S.st;
@@ -1639,8 +1686,8 @@ function buildSchool(b) {
   if (!best) return;
   const { at, W, d, o, ry, nx, nz } = best, H = 4.3, Y = 0.21, brick = '#a4553d', trim = '#e9dcc2', add = (w, h, dp, u, y, dd, col) => { const k = at(u, dd); details.push(box(w, h, dp, k.x, y, k.z, col, ry)); };
   const yard = inset(F, 1.15); details.push(flatPoly(yard, 0.18, 0.03, '#8a9095'));
-  const c = at(o, d); walls[2].push(rotBldBox(W, H, 5.6, c.x, 0.18, c.z, brick, brick, ry)); roofs.push(prism(W + 0.5, 6.3, 2.5, c.x, 0.18 + H, c.z, '#5d6670', ry));
-  { const g = at(o, d - 3.1); walls[2].push(rotBldBox(4.6, H + 0.5, 1.6, g.x, 0.18, g.z, brick, brick, ry)); roofs.push(prism(2.0, 5.1, 2.2, g.x, 0.68 + H, g.z, '#5d6670', ry + Math.PI / 2)); }
+  facadeTag = 'school'; const c = at(o, d); walls[2].push(rotBldBox(W, H, 5.6, c.x, 0.18, c.z, brick, brick, ry)); roofs.push(prism(W + 0.5, 6.3, 2.5, c.x, 0.18 + H, c.z, '#5d6670', ry));
+  { const g = at(o, d - 3.1); walls[2].push(rotBldBox(4.6, H + 0.5, 1.6, g.x, 0.18, g.z, brick, brick, ry)); roofs.push(prism(2.0, 5.1, 2.2, g.x, 0.68 + H, g.z, '#5d6670', ry + Math.PI / 2)); facadeTag = ''; }
   add(1.5, 2.0, 0.12, o, 1.2, d - 3.96, '#2f5a4a'); add(1.9, 0.2, 0.3, o, 2.3, d - 4.0, trim); add(3.4, 0.55, 0.1, o, 3.3, d - 3.96, trim); add(W + 0.1, 0.16, 5.72, o, 2.25, d, '#c9b48f');
   { const t = at(o, d), y = 0.18 + H + 2.2; details.push(box(1.3, 1.1, 1.3, t.x, y + 0.3, t.z, trim, ry)); for (const p of [-0.5, 0.5]) for (const q of [-0.5, 0.5]) { const k = at(o + p, d + q); details.push(box(0.14, 1.0, 0.14, k.x, y + 1.3, k.z, trim, ry)); } details.push(colorize(new THREE.SphereGeometry(0.3, 10, 6).scale(1, 1.15, 1).translate(t.x, y + 1.3, t.z), '#c9a24a')); roofs.push(colorize(new THREE.ConeGeometry(1.05, 1.5, 4).rotateY(Math.PI / 4 + ry).translate(t.x, y + 2.5, t.z), '#5d6670')); }
   // railings with a gate in the middle of the front
@@ -2259,7 +2306,7 @@ function dijkstraTo(t) {
   details.push(box(4.2, 2.7, 6.4, gx, 0.08 + 1.35, gz, '#3d3a37'), box(1.3, 0.55, 4.2, gx - 2.7, 0.35, gz, '#9b7d58'), box(0.08, 1.7, 1.7, gx - 2.12, 1.45, gz, '#7a5a3f'), box(1.5, 0.08, 4.4, gx - 2.8, 2.5, gz, '#5f625f'));
   roofs.push(prism(6.8, 4.8, 1.7, gx, 2.78, gz, '#9c5a45', Math.PI / 2));
   const kx = X - 13.2, kz = Z + 2.2;
-  walls[1].push(rotBldBox(4.6, 2.4, 3.6, kx, 0.08, kz, '#efe2c6', '#efe2c6', Math.PI / 2)); roofs.push(prism(4.8, 4.0, 1.3, kx, 2.48, kz, '#8a4f3c', Math.PI / 2));
+  facadeTag = 'millhouse'; walls[1].push(rotBldBox(4.6, 2.4, 3.6, kx, 0.08, kz, '#efe2c6', '#efe2c6', Math.PI / 2)); facadeTag = ''; roofs.push(prism(4.8, 4.0, 1.3, kx, 2.48, kz, '#8a4f3c', Math.PI / 2));
   details.push(box(0.5, 1.3, 0.44, kx, 3.7, kz - 1.5, '#8a5440'), box(0.08, 1.1, 0.7, kx + 1.83, 0.63, kz, '#2f5a3f'));
   for (let i = 0; i < 7; i++) details.push(colorize(new THREE.IcosahedronGeometry(0.3 + mr() * 0.14, 0).translate(kx + 2.4, 0.3, kz - 2.2 + i * 0.72 + (i > 2 ? 0.5 : 0)), mp(['#6f9a55', '#e0667a', '#5f8a4c', '#f0c94f'])));
   for (const [tx, tz, ts] of [[-15.5, -5.5, 1.2], [-11, 9.6, 0.95], [14.5, 8.6, 1.1], [13.5, -7.6, 1.0]]) trees.push({ x: X + tx, z: Z + tz, y: 0.06, s: ts, ry: mr() * 3 });
@@ -2270,7 +2317,7 @@ function dijkstraTo(t) {
     for (const o of [-2.15, 2.15]) details.push(box(0.16, 3.4, 0.14, fx - 7 + o, 1.72, fz - 2.7, '#f0e9dc')); details.push(box(4.5, 0.18, 0.14, fx - 7, 3.42, fz - 2.7, '#f0e9dc'));
     roofs.push(prism(12.8, 8.4, 3.0, fx - 7, 4.2, fz - 6.5, '#5f6265'));
     for (const o of [0, 3.3]) { details.push(cyl(1.4, 1.4, 6.8, 16, fx + 3.6 + o, 3.4, fz - 8.6, '#c9ced1')); for (const y of [1.6, 3.4, 5.2]) details.push(cyl(1.44, 1.44, 0.09, 16, fx + 3.6 + o, y, fz - 8.6, '#a9b0b4')); details.push(colorize(new THREE.SphereGeometry(1.42, 14, 6, 0, 7, 0, Math.PI / 2).translate(fx + 3.6 + o, 6.75, fz - 8.6), '#dfe3e5')); }
-    walls[1].push(rotBldBox(6.4, 3.9, 4.2, fx + 9.6, 0.02, fz + 3.6, '#a85a40', '#a85a40', -Math.PI / 2)); roofs.push(prism(6.7, 4.8, 1.7, fx + 9.6, 3.92, fz + 3.6, '#7d4b3a', -Math.PI / 2));
+    facadeTag = 'farmhouse'; walls[1].push(rotBldBox(6.4, 3.9, 4.2, fx + 9.6, 0.02, fz + 3.6, '#a85a40', '#a85a40', -Math.PI / 2)); facadeTag = ''; roofs.push(prism(6.7, 4.8, 1.7, fx + 9.6, 3.92, fz + 3.6, '#7d4b3a', -Math.PI / 2));
     for (const o of [-2.6, 2.6]) details.push(box(0.55, 1.5, 0.5, fx + 9.6, 5.5, fz + 3.6 + o, '#8a5440'));
     details.push(box(0.1, 1.5, 0.85, fx + 7.45, 0.78, fz + 3.6, '#2f5a3f'));
     details.push(box(8.6, 0.16, 4.4, fx - 9, 3.0, fz + 7.2, '#6d7175')); for (const [ox, oz] of [[-4, -2], [4, -2], [-4, 2], [4, 2], [0, 2]]) details.push(box(0.18, 3, 0.18, fx - 9 + ox, 1.5, fz + 7.2 + oz, '#6b5340'));   // implement shed
@@ -2377,6 +2424,7 @@ function dijkstraTo(t) {
 for (const b of blocks) if (b.court || b.yard) dressCourt(b);
 mergeMesh(slabs, M.ground, false, true);
 mergeMesh(greens, M.ground, false, true);
+walls.forEach((list, k) => { for (const g of list) for (const n of g.userData.fac || []) facades[n - 1].style = k; });
 walls.forEach((list, k) => mergeMesh(list, BLD_MATS[k], true, true));
 mergeMesh(shopfronts, shopFrontMat, true, true);
 mergeMesh(roofs, M.roof, true, true);
@@ -4952,6 +5000,7 @@ function updateEnvironment(dt) {
   ROOM.wTop.value.copy(U.top.value); ROOM.wHor.value.copy(_c2); ROOM.wSunD.value.copy(ld);
   ROOM.wGnd.value.copy(PAL.bounce).multiplyScalar((1 - n) * (0.16 + 0.30 * wxDim * Math.min(1, Math.max(0, elDeg) / 25 + 0.25)) + 0.25 * snowU.value * (1 - n)); ROOM.wGnd.value.r += 0.030 * n; ROOM.wGnd.value.g += 0.030 * n; ROOM.wGnd.value.b += 0.045 * n;
   ROOM.wSunC.value.copy(sun.color).multiplyScalar(wm === 'clear' ? (n > 0.5 ? 0.12 : 1 - n) : 0);
+  ROOM.wTime.value = simT; ROOM.wEve.value = n * 0.82 + (WB === 'rain' || WB === 'fog' ? 0.1 : 0);
   ROOM.wDay.value = (1 - n) * (0.19 + 0.17 * wxDim);
   ROOM.wShop.value = (nowHour >= 7.5 && nowHour < 18.5 ? 0.34 + 0.35 * n + 0.12 * (1 - wxDim) : 0.02 * n);
   sky.position.copy(camera.position);
@@ -5793,7 +5842,7 @@ function selPos(s) {
   if (!s) return null;
   const r = s.ref;
   switch (s.kind) {
-    case 'ped': if (r.hidden) { if (r.state === 'away') { const st = r.station || STATIONS[0]; return new THREE.Vector3(st.cx, 0.4, st.cz); } const n = pnodes[r.node ?? 0]; return new THREE.Vector3(n.x, 0.2, n.z); } return new THREE.Vector3(r.x + r.ox, r.y, r.z + r.oz);
+    case 'ped': if (r.hidden) { if (r.state === 'away') { const st = r.station || STATIONS[0]; return new THREE.Vector3(st.cx, 0.4, st.cz); } if (r.win) return new THREE.Vector3(r.win.x, 0.2, r.win.z); const n = pnodes[r.node ?? 0]; return new THREE.Vector3(n.x, 0.2, n.z); } return new THREE.Vector3(r.x + r.ox, r.y, r.z + r.oz);
     case 'car': return new THREE.Vector3(r.x, 0.1, r.z);
     case 'train': return new THREE.Vector3(r.cars[0].x, 0.3, r.cars[0].z);
     case 'boat': return new THREE.Vector3(r.x, WATER_Y + 0.3, r.z);
@@ -5813,7 +5862,7 @@ const SEL_SIZE = { ped: 0.7, car: 1.6, train: 4.5, boat: 4.2, venue: 5.2, statio
 function select(s, flyIn = true) {
   sel = s; following = !!s && ['ped', 'car', 'train', 'boat', 'tractor'].includes(s.kind);
   ringSel.visible = !!s;
-  if (s && flyIn) {
+  if (s && flyIn && !(s.kind === 'ped' && s.ref.hidden && s.ref.win && viewWindow(s.ref))) {
     const p = selPos(s), d = { ped: 26, car: 34, train: 46, boat: 34, venue: 34, station: 60, fountain: 40, mill: 62, bakery: 26, farm: 64, tractor: 24, place: s.ref.dist }[s.kind] || 40;
     const dir = camera.position.clone().sub(controls.target).normalize();
     flyTo(p.clone().setY(0), p.clone().setY(0).addScaledVector(dir, d), 1.1);
@@ -5973,7 +6022,8 @@ function updateCamera(dt) {
     fly.t += dt / fly.dur; const e = smooth(Math.min(1, fly.t));
     controls.target.lerpVectors(fly.ft, fly.tt, e); camera.position.lerpVectors(fly.fp, fly.tp, e);
     if (fly.t >= 1) fly = null;
-  } else if (sel && following) {
+  } else if (sel && following && sel.kind === 'ped' && sel.ref.hidden && sel.ref.win) { if (sel.ref.win !== windowSeen) viewWindow(sel.ref); }   // they've gone in: look for them at their window
+  else if (sel && following) {
     const p = selPos(sel); if (p) { const delta = p.setY(0).sub(controls.target).multiplyScalar(1 - Math.exp(-dt * 4)); controls.target.add(delta); camera.position.add(delta); }
   }
   controls.target.x = clamp(controls.target.x, WORLD.x0 - 70, WORLD.x1 + 70); controls.target.z = clamp(controls.target.z, WORLD.z0 - 36, WORLD.z1 + 60); controls.target.y = 0;
@@ -5985,7 +6035,7 @@ function updateSelectionFx(time) {
   const p = selPos(sel); if (!p) return;
   const s = (sel.ref.card ? sel.ref.r : SEL_SIZE[sel.kind]) * (1 + Math.sin(time * 4) * 0.06);
   ringSel.position.set(p.x, p.y + 0.04, p.z); ringSel.scale.set(s, s, s);
-  const h = { ped: 1.3, car: 1.6, train: 3.2, boat: 1.4, venue: 5.0, station: 15, fountain: 2.5, mill: 13.5, bakery: 5.2, farm: 8.5, tractor: 2.9, place: sel.ref.h }[sel.kind];
+  const h = { ped: sel.ref.hidden && sel.ref.win ? sel.ref.win.y + 0.75 : 1.3, car: 1.6, train: 3.2, boat: 1.4, venue: 5.0, station: 15, fountain: 2.5, mill: 13.5, bakery: 5.2, farm: 8.5, tractor: 2.9, place: sel.ref.h }[sel.kind];
   _v.set(p.x, p.y + h, p.z).project(camera);
   if (_v.z > 1) { lab.style.display = 'none'; return; }
   lab.style.display = 'block'; lab.style.left = ((_v.x + 1) / 2 * innerWidth) + 'px'; lab.style.top = ((1 - _v.y) / 2 * innerHeight - 6) + 'px';
@@ -6007,7 +6057,7 @@ canvas.addEventListener('dblclick', showTimeNow);
 function pickAt(cx, cy) {
   let best = null, bd = 22 * 22;
   const test = (x, y, z, obj) => { _v.set(x, y, z).project(camera); if (_v.z > 1) return; const sx = (_v.x + 1) / 2 * innerWidth, sy = (1 - _v.y) / 2 * innerHeight, d = (sx - cx) ** 2 + (sy - cy) ** 2; if (d < bd) { bd = d; best = obj; } };
-  for (const p of peds) if (!p.hidden) test(p.x + p.ox, p.y + 0.45, p.z + p.oz, { kind: 'ped', ref: p });
+  for (const p of peds) if (!p.hidden) test(p.x + p.ox, p.y + 0.45, p.z + p.oz, { kind: 'ped', ref: p }); else if (p.win && p.win.awake && (camera.position.x - p.win.x) * p.win.ox + (camera.position.z - p.win.z) * p.win.oz > 0 && Math.hypot(camera.position.x - p.win.x, camera.position.z - p.win.z) < 45) test(p.win.x, p.win.y, p.win.z, { kind: 'ped', ref: p });
   for (const c of cars) if (c.active) test(c.x, 0.4, c.z, { kind: 'car', ref: c });
   for (const m of farmMachines) test(m.x, 1, m.z, { kind: 'tractor', ref: m });
   for (const b of boats) test(b.x, WATER_Y + 0.4, b.z, { kind: 'boat', ref: b });
@@ -6448,9 +6498,10 @@ $('searchList').innerHTML = searchItems().map(([n]) => `<option value="${n}">`).
 $('search').addEventListener('change', e => { const q = e.target.value.trim().toLowerCase(); const it = searchItems().find(([n]) => n.toLowerCase() === q) || searchItems().find(([n]) => n.toLowerCase().includes(q)); if (it) { select(it[1]); e.target.value = ''; e.target.blur(); } });
 
 const PHASE_LABEL = { sleeping: 'Asleep', commuting_to_work: 'Morning commute', working: 'Working', lunch_break: 'Lunch break', commuting_back: 'Back to work', working_afternoon: 'Working', commuting_evening: 'Evening commute', evening_out: 'Evening out', going_home: 'Heading home', leisure: 'Weekend' };
+const atWindow = p => p.win ? `, at a ${['ground', 'first', 'second', 'third'][p.win.row]}-floor window` : '';
 function pedStatus(p) {
   if (p.kind === 'clock') { if (p.state === 'stand') return `Standing in the clock (digit ${p.slot.d + 1}, ${SEG_NAMES[p.slot.s]})`; if (p.cst === 'go') return 'Hurrying to form the clock'; }
-  if (p.state === 'inside') return p.at === 'home' ? (phaseOf(p) === 'sleeping' ? 'Asleep at home' : 'At home') : `At work · ${p.work.name}`;
+  if (p.state === 'inside') return p.at === 'home' ? (phaseOf(p) === 'sleeping' ? 'Asleep at home, lights out' : `At home${atWindow(p)}`) : `At work${atWindow(p)} · ${p.work.name}`;
   if (p.state === 'away') return p.due ? 'On a train into town' : 'Out of town (lives by rail)';
   if (p.state === 'platform') return `Waiting at ${p.plat ? p.plat.name : 'the station'}`;
   if (p.state === 'sit') return p.seat && p.seat.venue ? `Sitting at ${p.seat.venue.name}` : 'Resting on a bench';
@@ -6825,6 +6876,73 @@ function watchPace(ms) {
   if (pace.level === 1) { fx.ao = false; aoPass.enabled = false; }
   else { sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
 }
+// ---- people indoors. Whoever is at home and awake, or at work, takes a window of that very building and stays at it;
+// when they go to bed the light goes out. Shops, the school, the fire station and the farm fill up by their own hours
+const _wc = new THREE.Color(); let indoorT = 0; const indoor = { shown: 0 };
+const cellPos = (F, c, k = 0.5) => { const u = -F.w / 2 + ((c & 7) + 0.5) * F.cw; return { x: F.x + F.ux * u + F.ox * k, y: F.y + ((c >> 3) + 0.5) * F.ch, z: F.z + F.uz * u + F.oz * k, ox: F.ox, oz: F.oz, row: c >> 3 }; };
+const ihash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+for (const F of facades) {   // the windows people can use: above the shopfront in town, and not behind the school's gable
+  F.cells = []; const gable = F.tag === 'school' && F.w > 6 && facades.some(q => q.tag === 'school' && q.w < 6 && q.ox * F.ox + q.oz * F.oz > 0.9 && (q.x - F.x) * F.ox + (q.z - F.z) * F.oz > 0.5);
+  const town = !F.shop && facades.some(q => q.shop && q.ox * F.ox + q.oz * F.oz > 0.9 && Math.hypot(q.x - F.x, q.z - F.z) < 0.4);
+  for (let y = town && F.rows > 1 ? 1 : 0; y < F.rows; y++) for (let x = 0; x < F.cols; x++) { if (gable && Math.abs(-F.w / 2 + (x + 0.5) * F.cw) < 3.2) continue; F.cells.push(y * 8 + x); }
+}
+// the town's walls as solid blocks, to rule out windows that a neighbour covers and places a camera can't stand
+const solids = []; for (let i = 0; i + 1 < facades.length; i++) { const A = facades[i], B = facades[i + 1]; if (!A.shop && !B.shop && A.ox * B.ox + A.oz * B.oz < -0.99 && A.w === B.w && A.y === B.y) { A.back = B; B.back = A; solids.push({ x: (A.x + B.x) / 2, z: (A.z + B.z) / 2, ox: A.ox, oz: A.oz, hw: A.w / 2, hd: Math.hypot(A.x - B.x, A.z - B.z) / 2, top: A.y + (A.top || 0) }); i++; } }
+const inWall = (x, y, z) => solids.some(b => { const dx = x - b.x, dz = z - b.z; return y < b.top && Math.abs(dx * b.ox + dz * b.oz) < b.hd && Math.abs(dx * b.oz - dz * b.ox) < b.hw; });
+for (const F of facades) if (!F.shop) F.cells = F.cells.filter(c => [0.35, 1.2, 2.4].every(k => { const q = cellPos(F, c, k); return !inWall(q.x, q.y, q.z); }));
+for (const F of facades) if (F.cell && F.style != null) {   // rather not stand behind a blind
+  const at = c => BLD_MATS[F.style].userData.winAnim.cells[((F.cell[0] + (c & 7)) % 8) * 8 + 7 - (F.cell[1] + (c >> 3)) % 8], clear = F.cells.filter(c => !at(c).blind); if (clear.length) F.cells = clear;
+}
+const shopWalls = townFronts.map(t => facades.find(q => q.shop && q.ox * t.ox + q.oz * t.oz > 0.9 && Math.hypot(q.x - t.x, q.z - t.z) < 0.3)).filter(Boolean);
+const tagged = tag => facades.filter(q => q.tag === tag);
+const SHOP_STAFF = [[MILL.bakery, 5, 17.5, '#f4f1ea', 7], [SHOPS.post, 8, 18, '#b3202a', 0], [SHOPS.grocer, 7, 18.5, '#2f7a4a', 2], [SHOPS.clocks, 9, 18, '#27324a', 5], [SHOPS.brewery, 7, 20, '#8a5a34', 1]].filter(q => q[0]).map(([B, a, b, col, hair]) => ({ F: shopWalls.reduce((m, q) => !m || Math.hypot(q.x - B.x, q.z - B.z) < Math.hypot(m.x - B.x, m.z - B.z) ? q : m, null), a, b, col, hair }));
+function updateIndoors(dt) {
+  indoorT -= dt; if (indoorT > 0) return; indoorT = 0.5;
+  roomData.fill(0); const taken = new Set(); indoor.shown = 0;
+  const seat = (F, c, col, skin, hair, group = false) => { const k = F.i * 32 + c; if (taken.has(k)) return false; taken.add(k); _wc.set(col); const o = k * 4, h = _wc.getHex(); roomData[o] = h >> 16; roomData[o + 1] = h >> 8 & 255; roomData[o + 2] = h & 255; roomData[o + 3] = 1 + (group ? 64 : 0) + skin * 8 + hair; indoor.shown++; return true; };
+  const free = (F, start) => { for (let i = 0; i < F.cells.length; i++) { const c = F.cells[(start + i) % F.cells.length]; if (!taken.has(F.i * 32 + c)) return c; } return -1; };
+  const inside = [];
+  for (const p of peds) {
+    const place = p.hidden && !p.off && p.state === 'inside' ? (p.at === 'home' ? p.home : p.work) : null;
+    if (!place || !place.wall) { p.win = null; continue; }
+    if (p.win && p.win.F !== place.wall && p.win.F !== place.wall.back) p.win = null;
+    if (p.win) inside.unshift(p); else inside.push(p);   // those already at a window keep it
+  }
+  for (const p of inside) {
+    const W = (p.at === 'home' ? p.home : p.work).wall; let F = p.win ? p.win.F : W, c = p.win ? p.win.c : -1;
+    if (c < 0 || !p.win.shared && taken.has(F.i * 32 + c)) {   // the front if there's a window free, then the back, or else share with someone
+      c = -1; for (F of [W, W.back]) if (F && (c = free(F, p.id * 7 % Math.max(1, F.cells.length))) >= 0) break;
+      if (c < 0) { F = W.cells.length ? W : W.back; if (!F || !F.cells.length) { p.win = null; continue; } c = F.cells[p.id % F.cells.length]; p.win = { F, c, shared: true, ...cellPos(F, c) }; }
+    }
+    if (!p.win || p.win.c !== c || p.win.F !== F) p.win = { F, c, ...cellPos(F, c) };
+    p.win.awake = p.at !== 'home' || phaseOf(p) !== 'sleeping';
+    if (p.win.awake) seat(F, c, p.color, Math.max(0, SKIN.indexOf(p.skin)), Math.max(0, HAIR_COLS.indexOf(p.hair)));
+  }
+  // shops: someone behind the glass while they're open, and customers who come and go
+  const turn = Math.floor(simT / 45), staff = new Map(SHOP_STAFF.map(q => [q.F, q]));
+  for (const F of shopWalls) {
+    const S = staff.get(F), a = S ? S.a : 8 + (F.i % 3) * 0.5, b = S ? S.b : 17 + (F.i % 4) * 0.5; if (nowHour < a || nowHour >= b || (!S && isWeekend && F.i % 3 === 0)) continue;
+    const at = Math.floor(ihash(F.i, 3) * F.cols); seat(F, at, S ? S.col : PED_COLORS[F.i % PED_COLORS.length], F.i % 6, S ? S.hair : F.i % 7);
+    for (let c = 0; c < F.cols; c++) if (c !== at && ihash(F.i * 9 + c, turn + (F.i % 5)) < (S ? 0.42 : 0.24)) seat(F, c, PED_COLORS[Math.floor(ihash(F.i + c, turn) * PED_COLORS.length)], Math.floor(ihash(c, F.i + turn) * 6), Math.floor(ihash(c + 5, F.i + turn) * 7));
+  }
+  // the school: as many faces at the windows as there are children in class
+  const sch = tagged('school').flatMap(F => F.cells.map(c => [F, c])), inClass = kids.filter(k => k.at === 'in' && !k.path).length;
+  for (let i = 0; i < Math.min(sch.length, Math.ceil(inClass / 2)); i++) { const [F, c] = sch[(i * 7) % sch.length]; seat(F, c, ['#9b2f3a', '#3f7fd0', '#e8c25a', '#4f8f4a'][i % 4], i % 6, (i * 3) % 7, true); }
+  if (inClass > 4) for (let i = 0; i < 2; i++) { const e = sch.find(([F, c]) => !taken.has(F.i * 32 + c)); if (e) seat(e[0], e[1], ['#4d6a86', '#7b4a6f'][i], i * 3, 5 - i * 4); }
+  // the watch at the fire station, unless they're out on a call; the farmhouse and the miller's cottage in the evening
+  const watch = tagged('fire'), here = !engine || !engine.engine || engine.engine.state === 'in';
+  watch.forEach((F, k) => { if (here && F.cells.length) for (let i = 0; i < 2; i++) seat(F, F.cells[(i * 2 + k + Math.floor(simT / 90)) % F.cells.length], '#27324a', (i + k) % 6, (i * 2 + k) % 7); });
+  if (nowHour >= 17.5 && nowHour < 22 || nowHour >= 5.5 && nowHour < 7.5) for (const [tag, col] of [['farmhouse', '#4f6b3a'], ['millhouse', '#e9e2d2']]) tagged(tag).forEach((F, k) => { if (F.cells.length) seat(F, F.cells[(k + Math.floor(simT / 120)) % F.cells.length], k ? '#9a4a5a' : col, k, k + 1); });
+  roomTex.needsUpdate = true;
+}
+// a view of the window someone is at, from across the street
+let windowSeen = null;
+function viewWindow(p) {   // the camera stands in the street, a little above the window, and looks straight through it
+  const W = p.win; if (!W) return false; windowSeen = W;
+  const up = 1.8, at = ([o, k]) => [W.x + W.ox * o + W.oz * k, W.z + W.oz * o - W.ox * k];
+  const [cx, cz] = at([[6.2, 1.6], [6.2, -1.6], [4.6, 1.2], [4.6, -1.2], [3.4, 0]].find(q => { const [x, z] = at(q), [mx, mz] = at([q[0] / 2, q[1] / 2]); return !inWall(x, W.y + up, z) && !inWall(mx, W.y + up / 2, mz); }) || [3.4, 0]);
+  flyTo(new THREE.Vector3(W.x + (W.x - cx) * W.y / up, 0, W.z + (W.z - cz) * W.y / up), new THREE.Vector3(cx, W.y + up, cz), 1.6); return true;
+}
 let last = performance.now(), uiT = 0, slowT = 0, lastMin = -1;
 function frame() {
   requestAnimationFrame(frame);
@@ -6834,7 +6952,7 @@ function frame() {
   let dt = Math.min(0.05, (now - last) / 1000); last = now; simT += dt;
   updateTime();
   updateEnvironment(dt);
-  updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateStage(dt); updateDecor(dt); updateLife(dt); updateSmoke(dt); updateCityAdditions(dt); updateMill(dt); updateFarm(dt); updateShops(dt); updateWeatherFx(dt); updateAmbience(dt);
+  updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateStage(dt); updateDecor(dt); updateLife(dt); updateSmoke(dt); updateCityAdditions(dt); updateMill(dt); updateIndoors(dt); updateFarm(dt); updateShops(dt); updateWeatherFx(dt); updateAmbience(dt);
   updateCamera(dt); if (!driving && !walking && !window.__cine) controls.update();
   renderPeds(); renderSignals(); updateSelectionFx(simT);
   uiT += dt; slowT += dt;
@@ -6871,7 +6989,7 @@ if (SAVER) {
   if (macSaver) setTimeout(() => macSaver.postMessage({ ready: true }), 500);
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
-window.cityClock = { pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, DROVE, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, DROVE, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>
