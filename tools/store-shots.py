@@ -21,7 +21,7 @@ SCENES = [
  ('maypole', 'Something for every season', 'Maypole dancing, a summer fête and a ploughing match', 0, '2027,4,3,13,10,0', 'clear', '',
   "__step(700,false);" + area('event'), "{const e=cityClock.EVENTS.maypole;look(e.x-2.6,e.z-2,17.5*k,1.0,1.14,2.3)}"),
  ('fete', 'The whole town turns out', 'Carousel, helter-skelter, brass band and tug of war', 0, '2027,6,17,14,20,0', 'clear', '',
-  "__step(700,false);" + area('event'), "{const e=cityClock.controls.target;look(e.x+(k>1.1?2:3),e.z-1,(k>1.1?60:50)*k,0.32,1.02,1)}"),
+  "__step(700,false);" + area('event'), "{const e=cityClock.EVENTS.fete;look(e.x+6,e.z-2,(k>1.1?60:54)*k,0.32,1.02,1)}"),
  ('night', 'Warm windows after dark', 'Real sun and moon, lamplight and candlelit cafés', 1, '2026,9,17,20,24,30', 'clear', '',
   "cityFx.holdClock(true);__step(900,false);snapClock();__step(2,false);", "look(126,76,82*k,0.26,0.9)"),
  ('fire', 'Every street has a story', 'The fire engine turns out to real calls, and shops open on time', 0, '2027,4,12,11,10,0', 'clear', '',

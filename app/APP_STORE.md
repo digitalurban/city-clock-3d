@@ -68,6 +68,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 > • The city now keeps the local time of the place you set, along with its weather and daylight
 > • The alarm always rings on your own time, and sends a notification if the app is closed
 > • Brighter, richer light at every hour: glowing sunrises and sunsets, clear winter days and colour in the shade
+> • iPhone now gets the same soft shading and sharp shadows as iPad
 > • Tiled roofs, furnished gardens and courtyards, softer clouds, clearer windows and brighter days
 > • Clouds part so you can always read the time
 > • All four digits fit on an upright iPhone

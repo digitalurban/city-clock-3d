@@ -463,7 +463,7 @@ controls.zoomToCursor = true; controls.screenSpacePanning = false;
 const hemi = new THREE.HemisphereLight('#fff6ea', '#c9bfae', 1.25); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff1dc', 2.4);
 sun.castShadow = true;
-{ const sm = isMobile ? 2048 : HIQ && !SAVER ? Math.min(6144, renderer.capabilities.maxTextureSize) : 4096; sun.shadow.mapSize.set(sm, sm); }
+{ const sm = HIQ && !SAVER ? Math.min(6144, renderer.capabilities.maxTextureSize) : 4096; sun.shadow.mapSize.set(sm, sm); }
 Object.assign(sun.shadow.camera, { left: -125, right: 125, top: 125, bottom: -125, near: 1, far: 480 });
 sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.intensity = 0.82;
@@ -6529,7 +6529,7 @@ const HEAT_Q = new URLSearchParams(location.search).get('heat');
 const fx = {
   on: true,
   polish: POLISH_Q !== null ? POLISH_Q !== '0' && POLISH_Q !== 'false' : true,
-  ao: !isMobile,
+  ao: true,
   tilt: !!prefs.tilt,
   heat: HEAT_Q !== null ? HEAT_Q !== '0' && HEAT_Q !== 'false' : !!prefs.heat,
 };
@@ -6688,7 +6688,7 @@ function updateFx() {
 }
 applyFx();
 // sharpest texture filtering on every textured surface (most visible on paving and roads seen at a low angle)
-if (HIQ) { const maxA = renderer.capabilities.getMaxAnisotropy(); scene.traverse((o) => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap']) if (m[k] && m[k].anisotropy < maxA) { m[k].anisotropy = maxA; m[k].needsUpdate = true; } }); }
+{ const maxA = Math.min(renderer.capabilities.getMaxAnisotropy(), HIQ ? 16 : 8); scene.traverse((o) => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap']) if (m[k] && m[k].anisotropy < maxA) { m[k].anisotropy = maxA; m[k].needsUpdate = true; } }); }
 function fxButtons() {
   for (const [id, on] of [['heatBtn', fx.heat], ['tiltBtn', fx.tilt]]) { const b = $(id); b.textContent = on ? 'On' : 'Off'; b.classList.toggle('on', on); }
 }
@@ -6721,11 +6721,26 @@ addEventListener('keydown', e => {
   sl.onclick = () => { setPreviewHour(null); syncScrubUI(); };
   syncScrubUI();
 }
+// phones and tablets start with the full lighting. If one can't hold a smooth frame rate (an older model, or one that
+// has got warm) it steps down for this session: first the soft contact shading goes, then the sharpest shadows
+const pace = { level: 0, n: 0, sum: 0, wait: 4 };
+function watchPace(ms) {
+  if (HIQ || SAVER || pace.level > 1 || ms > 250) return;
+  if (pace.wait > 0) { pace.wait -= ms / 1000; return; }
+  pace.n++; pace.sum += ms;
+  if (pace.n < 150) return;
+  const slow = pace.sum / pace.n > 22; pace.n = pace.sum = 0;
+  if (!slow) return;
+  pace.level++; pace.wait = 2;
+  if (pace.level === 1) { fx.ao = false; aoPass.enabled = false; }
+  else { sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+}
 let last = performance.now(), uiT = 0, slowT = 0, lastMin = -1;
 function frame() {
   requestAnimationFrame(frame);
   if (cityPaused) { last = performance.now(); return; }
   const now = performance.now(); if (SAVER && now - last < 30) return;
+  watchPace(now - last);
   let dt = Math.min(0.05, (now - last) / 1000); last = now; simT += dt;
   updateTime();
   updateEnvironment(dt);
@@ -6766,7 +6781,7 @@ if (SAVER) {
   if (macSaver) setTimeout(() => macSaver.postMessage({ ready: true }), 500);
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
-window.cityClock = { engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, DROVE, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, DROVE, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>
