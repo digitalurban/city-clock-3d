@@ -75,22 +75,25 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 
 ## Screenshots (in `app/screens/store/`)
 
-Rendered from Build 22 at each device's exact App Store Connect resolution, framed with high-contrast headers:
+Rendered from Build 30 by `python3 tools/store-shots.py` at each device's exact App Store Connect resolution, framed with a headline. Ten per device, which is Apple's maximum:
 
 | Device | Size (landscape) | Files |
 |---|---|---|
-| iPhone 6.9" | 2868 × 1320 | `iphone-1…7.jpg` |
-| iPad 13" | 2752 × 2064 | `ipad-1…7.jpg` |
-| Mac | 2880 × 1800 | `mac-1…7.jpg` |
+| iPhone 6.9" | 2868 × 1320 | `iphone-1…10.jpg` |
+| iPad 13" | 2752 × 2064 | `ipad-1…10.jpg` |
+| Mac | 2880 × 1800 | `mac-1…10.jpg` |
 
-Order:
-1. **The city tells the time** — 140 residents spelling the time in Market Square (daylight)
-2. **Moonlit nights & glowing windows** — Build 22 moonlit rooftops, warm Market Square & backlit cathedral clock
-3. **Live weather, snow & festivals** — Christmas square, settling snow, park snowmen & smoking chimneys
-4. **Wake up to a street party** — Alarm bandstand rising in the square with dancing crowd
-5. **Ride the steam train** — Driver's cab view on the City Loop
-6. **A living miniature town** — Canal lift bridge, narrowboats, cafés & bustling streets
-7. **Spatial sound & ambient calm** — Golden-hour panorama in Wallpaper mode
+Order (the first three show in search results):
+1. **The city tells the time** — 09:25 spelled out in Market Square
+2. **Farms that follow the seasons** — the combine at work in August
+3. **A windmill that turns to the wind** — the mill with a flour lorry loading
+4. **Carols around the tree** — a December evening
+5. **The whole town turns out** — the summer fête
+6. **Warm windows after dark** — 20:25 in lamplight
+7. **Every street has a story** — the fire engine turning out
+8. **Your weather, in miniature** — noon in heavy snow
+9. **Wake up to a street party** — the alarm bandstand
+10. **Steam trains all day long** — a goods train at Central Station
 
 ## App previews (in `app/preview/`)
 
@@ -100,7 +103,11 @@ Order:
 | iPad 13" | 1600 × 1200 | `city-clock-preview-ipad.mp4` |
 | Mac | 1920 × 1080 | `city-clock-preview-mac.mp4` |
 
-29.5 seconds, 30 fps, H.264 High with a stereo AAC track (orchestral soundtrack), within Apple's 15–30 second limit. Set the poster frame to a moment with the people clock formed (around 0:08–0:10).
+28.8 seconds, 30 fps, H.264 High with a stereo AAC track, within Apple's 15–30 second limit. Cut from the release film by `tools/film.py`, with an original score from `tools/film-score.py`. Good poster frames: 0:05 (the people clock) or 0:25 (carols).
+
+## Release film
+
+`media/release-1.0.1.mp4`: 70.8 seconds, 1920 × 1080, 30 fps, for the web, YouTube and social posts. It is too long for an App Store preview, so use the files above there.
 
 ## Promotional Header (in `app/screens/store/`)
 - `city-clock-header-5244x2950.png` — 16:9 ultra-high-res promotional banner rendered from Build 22.
