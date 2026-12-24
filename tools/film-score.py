@@ -1,6 +1,6 @@
-"""Sound for the release film and the previews: the song, with the city's own sounds quietly underneath.
+"""Sound for the release films and the previews: the song, with the city's own sounds quietly underneath.
 
-    python3 tools/film-score.py "Model City.mp3"      -> /tmp/cityfilm/film.wav and /tmp/cityfilm/preview.wav
+    python3 tools/film-score.py "Model City.mp3"      -> /tmp/cityfilm/film.wav, news.wav and preview.wav
 
 "Model City" is not in the repository. The cuts in tools/film.py sit on its bars, so another song needs BAR0, BAR and LENGTH there changing.
 """
@@ -47,9 +47,9 @@ def score(plan, path):
     def bed(x, a, b, g, pan=0): n = len(x); e = np.minimum(1, np.minimum(np.arange(n), np.arange(n)[::-1]) / (.35 * SR)); M.add(x / (np.sqrt(np.mean(x ** 2)) + 1e-9) * e, a - .15, g, pan, .1)
     for shot, a, b in cuts:
         d = b - a + .3
-        if shot in ('open', 'mill', 'harvest', 'spring', 'summer', 'fete'): bed(M.birds(d), a, b, .010, .3)
-        if shot in ('open', 'mill', 'winter', 'snow', 'end'): bed(M.wind(d), a, b, .014)
-        if shot in ('clock', 'shops', 'fete', 'dusk', 'home', 'snow'): bed(M.crowd(d), a, b, .016 if shot == 'fete' else .009)
+        if shot in ('open', 'dawn', 'mill', 'harvest', 'sheep', 'spring', 'summer', 'fete'): bed(M.birds(d), a, b, .010, .3)
+        if shot in ('open', 'dawn', 'mill', 'winter', 'snow', 'end', 'finale'): bed(M.wind(d), a, b, .014)
+        if shot in ('clock', 'people', 'school', 'shops', 'clocks', 'pizza', 'fete', 'dusk', 'home', 'snow'): bed(M.crowd(d), a, b, .016 if shot == 'fete' else .009)
         if shot in ('harvest', 'autumn'): bed(M.engine(d, 41), a, b, .022, -.2)
         if shot == 'fire':
             x = sfx('sfx-siren.mp3')[:int((d - .6) * SR)]; x = x * np.minimum(1, np.arange(len(x))[::-1] / (.9 * SR)); M.add(x, a + .6, .1, .2, .2); bed(M.engine(d, 47), a, b, .02, .1)
@@ -66,4 +66,4 @@ def score(plan, path):
     print(path, round(t, 2), 's, peak', round(float(np.abs(x).max()), 2), [(s, round(float(np.sqrt(np.mean(x[int(a * SR):int(b * SR)] ** 2))), 3)) for s, a, b in cuts], [(s, round(a, 2)) for s, a, b in cuts])
 
 if __name__ == '__main__':
-    os.makedirs(film.WORK, exist_ok=True); f, p = film.plans(); score(f, f'{film.WORK}/film.wav'); score(p, f'{film.WORK}/preview.wav')
+    os.makedirs(film.WORK, exist_ok=True); f, p = film.plans(); score(f, f'{film.WORK}/film.wav'); score(p, f'{film.WORK}/preview.wav'); score(film.news(), f'{film.WORK}/news.wav')

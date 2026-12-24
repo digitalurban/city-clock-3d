@@ -2,7 +2,8 @@
 
     python3 tools/film.py stills        three stills from every shot, on one sheet: /tmp/cityfilm/stills.jpg
     python3 tools/film.py render        every frame (1920 x 1200, clean); picks up where it left off
-    python3 tools/film-score.py SONG    the song with the city's sounds under it: /tmp/cityfilm/film.wav and preview.wav
+    python3 tools/film-score.py SONG    the song with the city's sounds under it: /tmp/cityfilm/film.wav, news.wav and preview.wav
+    python3 tools/film.py cut news      media/whats-new-1.0.1.mp4, the shorter story for people who know the first release (or have never seen it)
     python3 tools/film.py cut           media/release-1.0.1.mp4 and app/preview/city-clock-preview-{iphone,ipad,mac}.mp4
 
 Each shot opens the city at its own date and hour. The 1920 x 1200 frames are cropped for each format, and the
@@ -39,6 +40,15 @@ SHOTS = [
  ('dusk',    2, '2027,0,19,18,30,0',  'clear', 1, "__step(700,false);window.V=cityClock.VENUES.find(v=>v.name==='The Local');", "look(V.x+mix(.3,1.5,e),V.z+mix(1.2,4,e),mix(6.2,20,e),mix(.12,.35,e),mix(1.42,1.16,e),mix(1.45,1.6,e))", 'Look through the windows', 'At home, behind the bar and at work, everyone has a place'),
  ('end',     0, '2027,0,19,20,24,30', 'clear', 1, "cityFx.holdClock(true);__step(900,false);snapClock();", "look(mix(126,125,e),mix(77,50,e),mix(76,250,e),mix(-.2,.34,e),mix(.88,1.24,e),mix(0,6,e))", None, None),
 ]
+# "What's new in 1.0.1": the idea in two shots, then only things the first release (and its showcase film) did not have. These shots are its own; the rest come from SHOTS.
+SHOTS += [
+ ('dawn',    2, '2027,5,12,6,5,0',    'clear', 1, "__step(900,false);window.M=cityClock.MILL;window.A=Math.atan2(M.x-126,M.z-76);", "look(M.x-Math.sin(A)*mix(4,16,e),M.z-Math.cos(A)*mix(4,16,e),mix(40,78,e),A+mix(.5,.28,e),mix(1.47,1.3,e),mix(9,6,e))", None, None),
+ ('people',  3, '2027,5,12,15,41,48', 'clear', 2, "__step(400,false);", "{const k=ramp((u-.12)/.8);look(mix(121,126,k),mix(70,78,k),7*Math.pow(11,k),mix(.55,-.12,k),mix(1.42,.8,k),mix(1.2,0,k))}", None, None),
+ ('school',  2, '2027,5,14,10,38,0',  'clear', 1, "__step(700,false);window.S=cityClock.SHOPS.school;window.A=Math.atan2(S.gateOut.x-S.x,S.gateOut.z-S.z);", "look(mix(S.pitch.x,S.x,.25),mix(S.pitch.z,S.z,.25),mix(19,25,e),A+mix(.6,.25,e),1.08,1.4)", None, None),
+ ('clocks',  2, '2027,5,14,10,9,0',   'clear', 1, "__step(700,false);window.S=cityClock.SHOPS.clocks;", "look(S.x+S.ox*.6+mix(-.6,.3,e),S.z+S.oz*.6,mix(11,7.5,e),Math.atan2(S.ox,S.oz)+mix(-.5,-.12,e),mix(1.3,1.38,e),2)", None, None),
+ ('pizza',   2, '2027,5,14,12,40,0',  'clear', 1, "__step(700,false);window.V=cityClock.VENUES.find(v=>v.name==='Pizzeria');", "look(V.x+mix(1.6,2.6,e),V.z+.1,mix(4.6,8.5,e),Math.PI/2+mix(-.14,-.42,e),mix(1.43,1.3,e),1.42)", None, None),
+ ('finale',  0, '2027,5,12,20,51,30', 'clear', 1, "cityFx.holdClock(true);__step(900,false);snapClock();", "look(mix(126,120,e),mix(77,58,e),mix(78,235,e),mix(.22,-.2,e),mix(.86,1.31,e),mix(0,8,e))", None, None),
+]
 SEASONS = {'winter': 'Winter', 'spring': 'Spring', 'summer': 'Summer', 'autumn': 'Autumn'}
 def timeline(plan):
     """[(shot, bars)] -> {shot: (first frame, frames)}, rounded from the song so no error builds up."""
@@ -46,11 +56,24 @@ def timeline(plan):
     for shot, bars in plan:
         bar += bars; g = round((BAR0 + bar * BAR if bars else LENGTH) * FPS); out[shot] = (f, g - f); f = g
     return out
-FILM = timeline([s[:2] for s in SHOTS]); n_frames = lambda s: FILM[s[0]][1]
+# the second film: shot, bars, small line, caption, line under it
+NEW = 'New in 1.0.1'
+NEWS = [
+ ('dawn', 2, '', None, None), ('people', 3, 'The idea', 'The people are the clock', 'Every minute, 140 residents walk out and spell the time'),
+ ('mill', 2, NEW, 'A working windmill', 'It turns to the live wind, and its flour goes to the bakery'), ('harvest', 2, NEW, 'Farmland all around', 'Tractors, combines and farm hands, month by month'),
+ ('sheep', 2, NEW, 'Lambs in the spring', 'Sheep and cows graze, wander and settle down at night'),
+ ('winter', .75, NEW, 'Winter', 'The fields change with the calendar'), ('spring', .75, NEW, 'Spring', 'The fields change with the calendar'), ('summer', .75, NEW, 'Summer', 'The fields change with the calendar'), ('autumn', .75, NEW, 'Autumn', 'The fields change with the calendar'),
+ ('school', 2, NEW, 'A school day', 'Children walk in, play at break and go home at quarter past three'), ('fire', 2, NEW, 'A fire station', 'The engine turns out to real calls'),
+ ('shops', 2, NEW, 'More on the high street', 'A post office, a greengrocer, a bakery and a brewery'), ('clocks', 2, NEW, 'A clockmaker', 'Every clock in the window tells the right time'),
+ ('pizza', 2, NEW, 'Step inside the kiosks', 'Real rooms, with stocked shelves and staff at work'), ('fete', 2, NEW, 'Events through the year', 'A maypole, a summer fête and a ploughing match'),
+ ('home', 2, NEW, 'Someone at home', 'Look through the windows and find people in their own rooms'), ('dusk', 2, NEW, 'Warmer, richer light', 'From sunrise in the fields to last orders at The Local'),
+ ('finale', 0, '', None, None)]
+OWN = {'dawn', 'people', 'school', 'clocks', 'pizza', 'finale'}
+FILM = timeline([s[:2] for s in SHOTS if s[0] not in OWN]); FILM.update({k: v for k, v in timeline([n[:2] for n in NEWS]).items() if k in OWN}); n_frames = lambda s: FILM[s[0]][1]
 # the previews (13 bars, 29.7 s; the App Store allows 30): shot, where to start in it (0 to 1), bars
 PREVIEW = [('open', .3, 1), ('clock', .35, 2), ('mill', .1, 1.5), ('harvest', .2, 1), ('sheep', .2, 1), ('winter', .1, .5), ('spring', .1, .5), ('summer', .1, .5), ('autumn', .1, .5),
            ('fire', 0, 1), ('snow', .2, 1), ('dusk', .3, 1), ('end', 1, 1.5)]
-JS = "(([f,n])=>{let u=n>1?f/(n-1):0;const mix=(a,b,t)=>a+(b-a)*t,e=.5-.5*Math.cos(Math.PI*u);%s})"
+JS = "(([f,n])=>{let u=n>1?f/(n-1):0;const mix=(a,b,t)=>a+(b-a)*t,ramp=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},e=.5-.5*Math.cos(Math.PI*u);%s})"
 
 def frames(st, s, size, dsf, which, out, draft=False):
     name, sec, date, wx, speed, setup, cam = s[:7]; n = n_frames(s)
@@ -89,12 +112,12 @@ def stills(only):
 CSS = """*{margin:0;box-sizing:border-box}html,body{background:transparent}body{width:%dpx;height:%dpx;font-family:Inter,'Inter Display',-apple-system,sans-serif;color:#fff;overflow:hidden;position:relative}
 .s{position:absolute;inset:auto 0 0 0;height:46%%;background:linear-gradient(to top,rgba(14,11,8,.72),rgba(14,11,8,0))}.c{position:absolute;left:%dpx;bottom:%dpx}
 h2{font-size:%dpx;font-weight:800;letter-spacing:-.03em;line-height:1.05;text-shadow:0 3px 22px rgba(0,0,0,.45)}p{font-size:%dpx;font-weight:550;margin-top:14px;text-shadow:0 2px 14px rgba(0,0,0,.5)}
-.m{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(10,12,22,.34)}
+.k{font-size:%dpx;font-weight:750;letter-spacing:.02em;color:#f7c46a;margin:0 0 14px}.m{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(10,12,22,.34)}
 .m h1{font-size:%dpx;font-weight:900;letter-spacing:-.045em;line-height:1;text-shadow:0 6px 40px rgba(0,0,0,.45)}.m h1 b{color:#f2b04a}.m p{font-size:%dpx;margin-top:22px}.m small{font-size:%dpx;font-weight:650;margin-top:34px;color:#f7d9a4}"""
 def overlay(st, w, h, body):
     k = min(w / 1920, h / 1000)
     pg = st.b.new_page(viewport={'width': w, 'height': h})
-    pg.set_content('<style>' + CSS % (w, h, 96 * k, 84 * k, 74 * k, 39 * k, 154 * k, 48 * k, 38 * k) + '</style>' + body); pg.wait_for_timeout(150)
+    pg.set_content('<style>' + CSS % (w, h, 96 * k, 84 * k, 74 * k, 39 * k, 34 * k, 154 * k, 48 * k, 38 * k) + '</style>' + body); pg.wait_for_timeout(150)
     a = cv2.imdecode(np.frombuffer(pg.screenshot(omit_background=True), np.uint8), cv2.IMREAD_UNCHANGED); pg.close()
     return a[:, :, :3], a[:, :, 3]
 def lay(img, ov, a):
@@ -104,20 +127,20 @@ def lay(img, ov, a):
     return cv2.add(cv2.multiply(img, 255 - m, scale=1 / 255), cv2.multiply(col, m, scale=1 / 255))
 ramp = lambda x: 0 if x < 0 else 1 if x > 1 else x * x * (3 - 2 * x)
 
-def cut(name, w, h, plan, wav, path, st, only=None):
+def cut(name, w, h, plan, wav, path, st, only=None, words=None, small='iPhone, iPad and Mac'):
     """plan: (shot, first frame, frames). Neighbouring shots dissolve over FADE frames, the seasons a little quicker."""
     by = {s[0]: s for s in SHOTS}; total = sum(p[2] for p in plan)
     def frame(shot, f):
         im = cv2.imread(f'{WORK}/{shot}/{max(0, min(n_frames(by[shot]) - 1, f)):04d}.jpg'); y, x = (H - h) // 2, (W - w) // 2
         return im[y:y + h, x:x + w]
     caps = {}
-    for s in SHOTS:
-        if s[7]: caps[s[0]] = overlay(st, w, h, f'<div class=s></div><div class=c><h2>{html.escape(s[7])}</h2><p>{html.escape(s[8])}</p></div>')
-        if s[0] in SEASONS: caps[s[0]] = overlay(st, w, h, f'<div class=s></div><div class=c><h2>{SEASONS[s[0]]}</h2><p>The fields change with the calendar</p></div>')
+    words = words or [(s[0], '', s[7] or SEASONS.get(s[0]), s[8] or 'The fields change with the calendar') for s in SHOTS]
+    for shot, k, head, sub in words:
+        if head: caps[shot] = overlay(st, w, h, f'<div class=s></div><div class=c>{f"<p class=k>{k}</p>" if k else ""}<h2>{html.escape(head)}</h2><p>{html.escape(sub)}</p></div>')
     title = overlay(st, w, h, '<div class=m><h1>City Clock <b>3D</b></h1><p>A living city that tells the time</p></div>')
-    end = overlay(st, w, h, '<div class=m><h1>City Clock <b>3D</b></h1><p>A living city that tells the time</p><small>iPhone, iPad and Mac</small></div>')
+    end = overlay(st, w, h, '<div class=m><h1>City Clock <b>3D</b></h1><p>A living city that tells the time</p><small>' + small + '</small></div>')
     out = None if only else subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{w}x{h}', '-r', str(FPS), '-i', '-', '-i', wav, '-map', '0:v', '-map', '1:a',
-        '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.0', '-preset', 'slow', '-crf', '20' if name == 'film' else '17', '-maxrate', '6M' if name == 'film' else '10M', '-bufsize', '20M', '-pix_fmt', 'yuv420p',
+        '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.0', '-preset', 'slow', '-crf', '20' if name in ('film', 'news') else '17', '-maxrate', '6M' if name in ('film', 'news') else '10M', '-bufsize', '20M', '-pix_fmt', 'yuv420p',
         '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-t', f'{total / FPS:.3f}', '-movflags', '+faststart', path], stdin=subprocess.PIPE)
     F = 0
     for i, (shot, f0, n) in enumerate(plan):
@@ -131,9 +154,9 @@ def cut(name, w, h, plan, wav, path, st, only=None):
             if shot in caps:
                 a = (ramp((j - (0 if same(prv) else 10)) / (7 if shot in SEASONS else 14))) * (ramp((d - (0 if same(nxt) else 6)) / (7 if shot in SEASONS else 12)))
                 im = lay(im, caps[shot], a)
-            if shot == 'open': im = lay(im, title, ramp((j - 12) / 24) * ramp((d - 8) / 20))
-            if shot == 'end': im = lay(im, end, ramp((j - (n - 150 if n > 200 else 8)) / 26))
-            if F < 12 and name == 'film': im = cv2.convertScaleAbs(im, alpha=F / 12)
+            if shot in ('open', 'dawn'): im = lay(im, title, ramp((j - 12) / 24) * ramp((d - 8) / 20))
+            if shot in ('end', 'finale'): im = lay(im, end, ramp((j - (n - 150 if n > 200 else 8)) / 26))
+            if F < 12 and name in ('film', 'news'): im = cv2.convertScaleAbs(im, alpha=F / 12)
             if F > total - 16: im = cv2.convertScaleAbs(im, alpha=max(0, (total - 1 - F) / 15))
             if only: cv2.imwrite(f'{path}-{F:04d}.jpg', im)
             else: out.stdin.write(cv2.cvtColor(im, cv2.COLOR_BGR2RGB).tobytes())
@@ -143,16 +166,23 @@ def cut(name, w, h, plan, wav, path, st, only=None):
         if out.wait(): raise SystemExit('ffmpeg failed')
         print(path, round(total / FPS, 2), 's', round(os.path.getsize(path) / 1e6, 1), 'MB', flush=True)
 
+def news(): return [(n[0], 0, n_frames(next(s for s in SHOTS if s[0] == n[0])) if n[0] in OWN else timeline([m[:2] for m in NEWS])[n[0]][1]) for n in NEWS]
 def plans():
     pv = timeline([(a, c) for a, b, c in PREVIEW])
-    return [(s[0], 0, n_frames(s)) for s in SHOTS], [(a, round(b * (FILM[a][1] - pv[a][1])), pv[a][1]) for a, b, c in PREVIEW]
+    return [(s[0], 0, n_frames(s)) for s in SHOTS if s[0] not in OWN], [(a, round(b * (FILM[a][1] - pv[a][1])), pv[a][1]) for a, b, c in PREVIEW]
 
 if __name__ == '__main__':
     what, only = (sys.argv[1] if len(sys.argv) > 1 else 'stills'), sys.argv[2:]; os.makedirs(WORK, exist_ok=True)
     if what == 'render': render(only)
     elif what == 'stills': stills(only)
     elif what in ('cut', 'check'):
-        film, prev = plans(); st = Stage(); P = os.path.join(ROOT, 'app/preview')
+        film, prev = plans(); st = Stage()
+        if only == ['news']:
+            q = news(); a = dict(words=[(n[0], *n[2:]) for n in NEWS], small='Version 1.0.1 for iPhone, iPad and Mac')
+            if what == 'check': cut('news', 1920, 1080, q, '', f'{WORK}/check-news', st, set(range(45, sum(p[2] for p in q), 68)), **a)
+            else: cut('news', 1920, 1080, q, f'{WORK}/news.wav', os.path.join(ROOT, 'media/whats-new-1.0.1.mp4'), st, **a)
+            st.close(); raise SystemExit
+        P = os.path.join(ROOT, 'app/preview')
         for name, w, h, plan, wav, path in (('film', 1920, 1080, film, 'film.wav', os.path.join(ROOT, 'media/release-1.0.1.mp4')), ('iphone', 1920, 886, prev, 'preview.wav', f'{P}/city-clock-preview-iphone.mp4'),
                                             ('ipad', 1600, 1200, prev, 'preview.wav', f'{P}/city-clock-preview-ipad.mp4'), ('mac', 1920, 1080, prev, 'preview.wav', f'{P}/city-clock-preview-mac.mp4')):
             if what == 'check': cut(name, w, h, plan, '', f'{WORK}/check-{name}', st, set(range(45, sum(p[2] for p in plan), 90)))
