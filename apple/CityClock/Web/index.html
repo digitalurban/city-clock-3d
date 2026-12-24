@@ -1888,7 +1888,7 @@ function kioskRoom(kind, color, seed) {
   }
   if (kind === 'cafe') { b(1.3, 0.62, 0.03, 1.75, 1.85, -1.33, '#2b2f2c'); for (let k = 0; k < 4; k++) b(0.7 + r() * 0.3, 0.03, 0.01, 1.7, 2.04 - k * 0.12, -1.31, '#e8e4d8'); b(1.4, 0.5, 0.5, 1.75, 0.72, -1.08, wood); b(0.7, 0.42, 0.4, 1.6, 1.18, -1.08, '#c4c8cc'); b(0.6, 0.06, 0.3, 1.6, 1.42, -1.08, '#8c2f2a'); }
   if (kind === 'pub') for (const x of [-1.9, -1.2]) { const g = new THREE.CylinderGeometry(0.26, 0.26, 0.55, 12); g.rotateX(Math.PI / 2); g.translate(x, 0.76, -0.95); P.push(colorize(g, '#8a5a30')); }
-  if (kind === 'restaurant') { P.push(colorize(new THREE.SphereGeometry(0.62, 12, 8, 0, 6.283, 0, 1.571).translate(1.6, 0.95, -0.95), '#b5573a')); b(1.35, 0.5, 0.85, 1.6, 0.72, -0.95, '#c9b9a0'); P.push(glowing(box(0.5, 0.26, 0.05, 1.6, 1.08, -0.42, '#ff9a3c'), 1.9)); }
+  if (kind === 'restaurant') { P.push(colorize(new THREE.SphereGeometry(0.55, 12, 8, 0, 6.283, 0, 1.571).translate(1.6, 0.95, -0.78), '#b5573a')); b(1.3, 0.5, 1.0, 1.6, 0.72, -0.8, '#c9b9a0'); P.push(glowing(box(0.44, 0.24, 0.05, 1.6, 1.08, -0.27, '#ff9a3c'), 1.9)); }
   if (kind === 'flowers') for (let k = 0; k < 7; k++) { const x = -2.2 + k * 0.72; cy(0.13, 0.1, 0.3, x, 0.62, -0.75, '#5b7f96', 8); for (let q = 0; q < 4; q++) ball(0.1, x + (r() - 0.5) * 0.22, 0.88 + r() * 0.12, -0.75 + (r() - 0.5) * 0.2, pal[k % pal.length]); }
   if (kind === 'books') { b(1.1, 0.06, 0.6, -1.2, 0.95, -0.3, wood); b(0.08, 0.48, 0.5, -1.2, 0.7, -0.3, wood); for (let k = 0; k < 5; k++) b(0.2, 0.05 + r() * 0.1, 0.26, -1.6 + k * 0.2, 1.03, -0.3, one(pal)); }
   if (kind === 'bar') P.push(glowing(box(4.6, 0.03, 0.03, 0, 2.12, -1.28, '#c06ad0'), 1.8));
@@ -2322,11 +2322,11 @@ function dijkstraTo(t) {
   details.push(cyl(rad(1.1), rad(0), 1.1, segs, X, 0.08 + 0.55, Z, '#4a3a34'), cyl(rad(H), rad(1.1), H - 1.1, segs, X, 0.08 + 1.1 + (H - 1.1) / 2, Z, '#a4543d'));
   for (const y of [3.3, 5.6, 7.8]) details.push(cyl(rad(y) + 0.05, rad(y) + 0.05, 0.13, segs, X, y, Z, '#8a4331'));
   details.push(cyl(rad(H) + 0.16, rad(H) + 0.1, 0.3, segs, X, 0.08 + H, Z, '#efe9dc'));
-  details.push(cyl(rad(3.2) + 1.0, rad(3.2) + 1.0, 0.1, 24, X, 3.25, Z, '#e9e2d2'));
+  details.push(cyl(rad(3.2) + 0.62, rad(3.2) + 0.62, 0.1, 24, X, 3.25, Z, '#e9e2d2'));   // 3.28 out: the sails pass at 3.4
   for (let i = 0; i < 24; i++) {
-    const a = i / 24 * Math.PI * 2, a2 = (i + 0.5) / 24 * Math.PI * 2, R1 = rad(3.2) + 0.93;
+    const a = i / 24 * Math.PI * 2, a2 = (i + 0.5) / 24 * Math.PI * 2, R1 = rad(3.2) + 0.55;
     details.push(box(0.06, 0.62, 0.06, X + Math.cos(a) * R1, 3.6, Z + Math.sin(a) * R1, '#f4f1ea'), box(0.05, 0.05, R1 * 0.27, X + Math.cos(a2) * R1, 3.9, Z + Math.sin(a2) * R1, '#f4f1ea', -a2));
-    if (i % 3 === 0) { const g = new THREE.BoxGeometry(0.09, 1.25, 0.09); g.rotateZ(0.75); g.rotateY(-a); g.translate(X + Math.cos(a) * (rad(3) + 0.42), 2.8, Z + Math.sin(a) * (rad(3) + 0.42)); details.push(colorize(g, '#e9e2d2')); }
+    if (i % 3 === 0) { const g = new THREE.BoxGeometry(0.09, 0.84, 0.09); g.rotateZ(-0.75); g.rotateY(-a); g.translate(X + Math.cos(a) * (rad(3) + 0.26), 2.93, Z + Math.sin(a) * (rad(3) + 0.26)); details.push(colorize(g, '#e9e2d2')); }
   }
   // granary with a loading dock on the east side of the yard, and the miller's cottage on the west
   const gx = X + 12.4, gz = Z + 0.4;
@@ -2902,8 +2902,23 @@ function pushOut(p) {
   if (p.free === plazaRect) { p.x = clamp(p.x, PLAZA.x0 + 0.3, PLAZA.x1 - 0.3); p.z = clamp(p.z, PLAZA.z0 + 0.3, PLAZA.z1 - 0.3); }
   if (p.free && p.free.type === 'station') { const F = p.free; p.x = clamp(p.x, F.x0 + 0.3, F.x1 - 0.3); p.z = clamp(p.z, F.z0 + 0.3, F.z1 - 0.3); }
 }
+// a straight line across the square can run through a kiosk: go round by the nearer corner instead of pushing against it
+const KIOSK_BOXES = obstacles.filter(o => o.r == null && o.x1 - o.x0 < 7 && o.z1 - o.z0 < 7);
+const hitsBox = (o, m, ax, az, bx, bz) => { let t0 = 0, t1 = 1; for (const [a, b, lo, hi] of [[ax, bx, o.x0 - m, o.x1 + m], [az, bz, o.z0 - m, o.z1 + m]]) { const d = b - a; if (Math.abs(d) < 1e-6) { if (a <= lo || a >= hi) return false; continue; } let u = (lo - a) / d, v = (hi - a) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); } return t1 - t0 > 0.01; };
+function goRound(p, wp) {
+  for (const o of KIOSK_BOXES) {
+    if (Math.max(p.x, wp.x) < o.x0 - 1 || Math.min(p.x, wp.x) > o.x1 + 1 || Math.max(p.z, wp.z) < o.z0 - 1 || Math.min(p.z, wp.z) > o.z1 + 1 || !hitsBox(o, 0.2, p.x, p.z, wp.x, wp.z)) continue;
+    let best = null, bd = Infinity;
+    for (const x of [o.x0 - 0.42, o.x1 + 0.42]) for (const z of [o.z0 - 0.42, o.z1 + 0.42]) {
+      const a = Math.hypot(x - p.x, z - p.z); if (a < 0.3) continue; const side = !hitsBox(o, 0.2, p.x, p.z, x, z), on = hitsBox(o, 0.2, x, z, wp.x, wp.z), d = a + Math.hypot(wp.x - x, wp.z - z) + (side ? 0 : 60) + (on ? 4 : 0); if (d < bd) { bd = d; best = { x, z, free: plazaRect, round: true }; }
+    }
+    if (best && bd < 60) return best;
+  }
+  return null;
+}
 function followPath(p, dt) {
-  const wp = p.path && p.path[p.pi];
+  let wp = p.path && p.path[p.pi];
+  if (wp && p.legFor !== wp) { const via = goRound(p, wp); if (via && (p.detours = (p.detours || 0) + 1) < 5) { p.path.splice(p.pi, 0, via); wp = via; } else p.detours = 0; p.legFor = wp; }
   if (!wp) { p.moving = false; arrive(p); return; }   // zero-length trip (already at the destination node)
   if (wp.cross && !p.crossing) {
     if (!canCross(wp.cross) && p.waitT < 30) { p.waitT += dt; p.moving = false; return; }
@@ -5217,7 +5232,7 @@ const cap = new THREE.Group(), sails = new THREE.Group(), fan = new THREE.Group(
   const mesh = (parts, g) => { const m = new THREE.Mesh(mergeGeometries(parts.map(g2 => { const q = ni(g2); if (!q.attributes.uv) q.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(q.attributes.position.count * 2), 2)); return q; })), M.vc); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   // boat-shaped cap (points along +x, into the wind), a little gallery round it, and the fan stage behind
   const dome = new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2); dome.scale(2.55, 1.75, 1.9);
-  const P = [colorize(dome, WHITE), cyl(2.35, 2.35, 0.14, 20, 0, 0, 0, WOOD), box(1.5, 0.5, 0.5, 2.5, 0.85, 0, '#4a4038'), box(0.12, 0.7, 0.12, 0, 1.95, 0, '#c9a24a')];
+  const P = [colorize(dome, WHITE), cyl(2.35, 2.35, 0.14, 20, 0, 0, 0, WOOD), box(1.8, 0.5, 0.5, 2.65, 0.85, 0, '#4a4038'), box(0.12, 0.7, 0.12, 0, 1.95, 0, '#c9a24a')];
   for (const z of [-0.95, 0.95]) P.push(box(2.6, 0.12, 0.12, -2.9, 0.15, z, WHITE), box(0.12, 2.3, 0.12, -3.9, 1.25, z, WHITE));
   P.push(box(0.12, 0.12, 2.0, -3.9, 2.35, 0, WHITE), box(0.8, 0.06, 1.8, -3.7, 0.2, 0, WOOD));
   mesh(P, cap);
@@ -5229,7 +5244,7 @@ const cap = new THREE.Group(), sails = new THREE.Group(), fan = new THREE.Group(
     for (let y = 1.7; y < LEN - 0.1; y += 0.42) { const g = new THREE.BoxGeometry(0.05, 0.3, 1.24); g.rotateZ(0.5); g.translate(0.02, y + 0.15, 0.77); one.push(colorize(g, '#fbf8f0'), box(0.05, 0.05, 1.9, 0, y - 0.05, 0.5, WOOD)); }
     for (const g of one) { g.rotateX(i * Math.PI / 2); S.push(g); }
   }
-  sails.position.set(3.35, 0.85, 0); cap.add(sails); mesh(S, sails);
+  sails.position.set(3.62, 0.85, 0); cap.add(sails); mesh(S, sails);
   // the fantail: when the wind veers it catches the side of it and winds the cap round
   const F = []; for (let i = 0; i < 8; i++) { const g = new THREE.BoxGeometry(0.42, 0.95, 0.05); g.rotateY(0.6); g.translate(0, 0.72, 0); const c = colorize(g, i % 2 ? '#c94f3d' : WHITE); c.rotateZ(i * Math.PI / 4); F.push(c); }
   F.push(colorize(new THREE.CylinderGeometry(0.12, 0.12, 0.3, 8).rotateX(Math.PI / 2), '#3a3430'));
@@ -5282,11 +5297,12 @@ for (const [z, sx] of [[GATE_S, -1], [GATE_N, 1]]) {
   const lampsX = [-0.22, 0.22].map(o => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.16, 10).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#4a1512' })); l.position.set(px + sx * 0.45 + o, 2.0, z); scene.add(l); return l.material; });
   barriers.push({ arm, sx, lamps: lampsX });
 }
+const millOpen = () => nowHour >= 5 && nowHour < 21;   // the miller's day; overnight the brake is on and the sails rest as a diagonal cross
 function millStatus() {
   const w = windKmh();
-  return windMill.turning ? 'Turning into the wind' : w < 7 ? 'Becalmed: not enough wind to turn' : w > 62 ? 'Sails stopped in the gale' : FLOUR.store >= FLOUR.MAX ? 'Granary full: sails turning free' : 'Grinding corn';
+  return !millOpen() ? 'Stopped for the night' : windMill.turning ? 'Turning into the wind' : w < 7 ? 'Becalmed: not enough wind to turn' : w > 62 ? 'Sails stopped in the gale' : FLOUR.store >= FLOUR.MAX ? 'Granary full: sails turning free' : 'Grinding corn';
 }
-let bakePuff = 0, millInit = false;
+let bakePuff = 0, millInit = false, millFirst = true;
 function updateMill(dt) {
   const W = windMill, B = MILL.bakery, w = windKmh();
   // the cap follows the live wind, a few degrees at a time
@@ -5295,13 +5311,17 @@ function updateMill(dt) {
   W.turning = Math.abs(d) > (W.turning ? 0.02 : 0.1); const rate = W.turning ? clamp(d * 0.8, -0.14, 0.14) : 0; W.yaw += rate * dt; cap.rotation.y = W.yaw;
   W.fan += (rate * 60 + Math.sin(simT * 0.7) * 0.25) * dt; fan.rotation.z = W.fan;
   // sail speed grows with the wind: still under 7 km/h, a steady turn in a breeze, held in a gale
-  const goal = w < 7 || w > 62 ? 0 : 0.35 + Math.min(1.25, (w - 7) * 0.035); W.w += (goal * (0.92 + 0.08 * Math.sin(simT * 0.5)) - W.w) * Math.min(1, dt * 0.35);
-  W.spin += W.w * dt; sails.rotation.x = W.spin;
+  const goal = w < 7 || w > 62 || !millOpen() ? 0 : 0.35 + Math.min(1.25, (w - 7) * 0.035); W.w += (goal * (0.92 + 0.08 * Math.sin(simT * 0.5)) - W.w) * Math.min(1, dt * 0.35);
+  if (!millOpen() && W.w < 0.22) {   // ease round to the resting position
+    const left = Math.PI / 4 - (((W.spin % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2)), ahead = left < -0.004 ? left + Math.PI / 2 : left; W.w = millFirst ? 0 : Math.min(0.22, Math.max(0, ahead) * 0.5); if (millFirst) W.spin += ahead;
+  }
+  millFirst = false; W.spin += W.w * dt; sails.rotation.x = W.spin;
   if (FLOUR.store < FLOUR.MAX) { W.acc += W.w * dt / 8.5; if (W.acc >= 1) { W.acc -= 1; FLOUR.store++; } }
   // the bakery bakes through the early hours and the morning
   if (B) {
     const baking = nowHour >= 3 && nowHour < 14; B.baking = baking && FLOUR.bakery > 0;
-    if (baking) { B.useT = (B.useT || 0) + dt; if (B.useT > 11) { B.useT = 0; if (FLOUR.bakery > 0) { FLOUR.bakery--; B.baked += 30; } } }
+    if (baking) { B.useT = (B.useT || 0) + (millOpen() ? dt : dt * 0.05);   // before the mill starts, the baker makes the flour last
+      if (B.useT > 11) { B.useT = 0; if (FLOUR.bakery > 0) { FLOUR.bakery--; B.baked += 30; } } }
     if (B.baking && (bakePuff -= dt) < 0) { bakePuff = 1.5; emitPuff(B.x - B.ox * B.D * 0.5, 0.18 + B.h + 1.9, B.z - B.oz * B.D * 0.5, 0.42); }
     const n = nowHour < 6 || nowHour >= 18 ? 0 : Math.round(18 * clamp((18.5 - nowHour) / 11, 0.15, 1));
     for (let i = 0; i < 18; i++) {

@@ -55,7 +55,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 1.0.1 (Build 35)
+## What's New in 1.0.1 (Build 36)
 
 > • New: seasonal events, with a maypole, a summer fête and a ploughing match
 > • New: allotments, a post office with its mail van, and a fire station whose engine turns out to real calls
@@ -64,7 +64,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 > • New: farmland all round the city, with crops that change month by month, tractors, combines, farm hands, sheep and cows
 > • Choose the season in City Options to see the farm and trees change
 > • Mac: a new Screen Saver menu lets the city take over the screen when you step away
-> • New: a working windmill that turns to face the live wind, grinds corn and sends flour by lorry to the Windmill Bakery
+> • New: a working windmill that turns to face the live wind, grinds corn and sends flour by lorry to the Windmill Bakery, and rests its sails overnight
 > • The city now keeps the local time of the place you set, along with its weather and daylight
 > • The alarm always rings on your own time, and sends a notification if the app is closed
 > • Brighter, richer light at every hour: glowing sunrises and sunsets, clear winter days and colour in the shade
