@@ -7,9 +7,7 @@ import SwiftUI
 /// The real system alarm on iOS and iPadOS 26 or later: full screen when locked, ringing until stopped or snoozed.
 @available(iOS 26.0, *)
 enum SystemAlarm {
-    private static let dailyID = UUID(uuidString: "C17C10C0-0000-4000-8000-000000000001")!
-
-    /// Replaces whatever is booked. False if the user has not allowed alarms, or booking failed: the caller then uses notifications.
+    /// Replaces whatever is booked, always under new ids so a ringing alarm can never clash with its replacement. False if the user has not allowed alarms, or booking failed: the caller then uses notifications.
     static func book(at: (hour: Int, minute: Int)?, snooze: Date?) async -> Bool {
         let manager = AlarmManager.shared
         for alarm in (try? manager.alarms) ?? [] { try? manager.cancel(id: alarm.id) }
@@ -20,9 +18,9 @@ enum SystemAlarm {
             if let at {
                 let time = Alarm.Schedule.Relative.Time(hour: at.hour, minute: at.minute)
                 let everyDay: [Locale.Weekday] = [.monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday]
-                try await schedule(dailyID, .relative(.init(time: time, repeats: .weekly(everyDay))), "City Clock alarm")
+                try await schedule(.relative(.init(time: time, repeats: .weekly(everyDay))), "City Clock alarm")
             }
-            if let snooze { try await schedule(UUID(), .fixed(snooze), "City Clock: snooze is over") }
+            if let snooze { try await schedule(.fixed(snooze), "City Clock: snooze is over") }
             return true
         } catch {
             for alarm in (try? manager.alarms) ?? [] { try? manager.cancel(id: alarm.id) }
@@ -30,7 +28,7 @@ enum SystemAlarm {
         }
     }
 
-    private static func schedule(_ id: UUID, _ when: Alarm.Schedule, _ title: LocalizedStringResource) async throws {
+    private static func schedule(_ when: Alarm.Schedule, _ title: LocalizedStringResource) async throws {
         let snooze = AlarmButton(text: "Snooze", textColor: .white, systemImageName: "zzz")
         let alert: AlarmPresentation.Alert
         if #available(iOS 26.1, *) {
@@ -44,7 +42,7 @@ enum SystemAlarm {
         let setup = AlarmManager.AlarmConfiguration<CityAlarmMetadata>(
             countdownDuration: nil, schedule: when, attributes: look, stopIntent: nil,
             secondaryIntent: SnoozeCityAlarm(), sound: .named(AlarmScheduler.soundFile))
-        _ = try await AlarmManager.shared.schedule(id: id, configuration: setup)
+        _ = try await AlarmManager.shared.schedule(id: UUID(), configuration: setup)
     }
 
     /// Stops an alarm that is ringing now or in the next few seconds (the page and the system do not start on the same instant).

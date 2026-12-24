@@ -15,7 +15,7 @@ import UIKit
 final class AlarmScheduler: NSObject, WKScriptMessageHandler, UNUserNotificationCenterDelegate {
     static let shared = AlarmScheduler()
     static let messageName = "cityAlarm"
-    static let soundFile = "alarm-notify.caf"
+    nonisolated static let soundFile = "alarm-notify.caf"
     static let snoozeSeconds: TimeInterval = 9 * 60
 
     /// iOS keeps at most 64 pending notifications: 1 daily + 6 days x 7 repeats + 8 for a snooze = 51.
@@ -45,7 +45,7 @@ final class AlarmScheduler: NSObject, WKScriptMessageHandler, UNUserNotification
         installSound()
         #if os(iOS)
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.opened()
+            Task { @MainActor in self?.opened() }
         }
         #endif
     }
