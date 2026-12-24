@@ -38,6 +38,9 @@ class Stage:
         g = self.b.new_page(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=dsf)
         g.errs = []
         g.on('pageerror', lambda e: g.errs.append(str(e)[:400]))
+        # losing the graphics context (usually too little memory) also leaves blank or half-black pictures
+        g.add_init_script("addEventListener('DOMContentLoaded',()=>document.getElementById('c').addEventListener('webglcontextlost',()=>console.error('Shader Error: graphics context lost')))")
+        g.on('crash', lambda *_: g.errs.append('page crashed'))
         g.on('console', lambda m: g.errs.append(m.text[:3000]) if 'THREE.WebGLProgram' in m.text or 'Shader Error' in m.text else None)   # a shader that won't compile just leaves things out
         g.add_init_script(SHIM % date)
         g.route('**/index.html*', lambda r: r.fulfill(content_type='text/html', body=open(os.path.join(ROOT, 'index.html')).read()

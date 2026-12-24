@@ -18,7 +18,7 @@ EVENT = "window.E=cityClock.EVENTS.%s;__step(60,false);"
 SEASON = "look(mix(150,142,u),mix(205,203,u),mix(92,84,u),.34,1.2,2)"
 # id, seconds, date, weather, playback speed, set-up, camera (u runs 0..1, e is u eased), caption, line under it
 SHOTS = [
- ('open',    4.8, '2027,5,12,7,20,0',   'clear', 1, "__step(400,false);", "look(125,mix(20,62,e),mix(330,205,e),mix(.62,.3,e),mix(1.36,1.12,e),mix(14,2,e))", None, None),
+ ('open',    4.8, '2027,5,12,7,20,0',   'clear', 1, "__step(1500,false);", "look(125,mix(20,62,e),mix(330,205,e),mix(.62,.3,e),mix(1.36,1.12,e),mix(14,2,e))", None, None),
  ('clock',   7.2, '2027,5,12,9,24,38',  'clear', 1.6, "__step(400,false);", "look(126,78,mix(84,70,e),mix(-.42,-.14,e),mix(.8,.92,e))", 'The city tells the time', '140 residents walk out and spell every minute'),
  ('shops',   4.8, '2026,11,12,10,40,0', 'clear', 1, "__step(700,false);window.S=cityClock.SHOPS.post;", "look(S.x+S.ox*1.5+mix(-3,1,e),S.z+S.oz*1.5,mix(21,17,e),Math.atan2(S.ox,S.oz)+mix(-.55,-.15,e),mix(1.0,1.1,e),1.5)", 'Shops that open on time', 'A bakery, a post office, a school and more'),
  ('mill',    6.0, '2027,6,20,15,30,0',  'clear', 1, "__step(700,false);", "look(cityClock.MILL.x+3,cityClock.MILL.z+mix(5,8,e),mix(46,62,e),mix(-.75,-.35,e),mix(1.36,1.26,e),mix(8.5,7,e))", 'The windmill turns to the wind', 'It grinds the corn, and lorries take the flour to the bakery'),
@@ -28,11 +28,11 @@ SHOTS = [
  ('summer',  1.8, '2027,7,14,12,0,0',   'clear', 1, "__step(400,false);", "u=.5+u*.25;" + SEASON, None, None),
  ('autumn',  1.8, '2027,9,23,12,0,0',   'clear', 1, "__step(400,false);", "u=.75+u*.25;" + SEASON, None, None),
  ('fire',    3.6, '2027,4,12,11,10,0',  'clear', 1, "cityFire();__step(38,false);window.F=cityClock.SHOPS.fire;", "look(F.x+F.out.x*1.5,F.z+F.out.z*1.5,mix(21,25,e),Math.atan2(F.out.x,F.out.z)+mix(-.75,-.4,e),1.1,1.8)", 'Every street has a story', 'The fire engine turns out to real calls'),
- ('hose',    3.6, '2027,4,12,11,10,0',  'clear', 1, "cityFire();for(let i=0;i<900&&!/Putting|Rescuing/.test(cityClock.engine.status);i++)__step(5,false);__step(50,false);{const n=cityClock.engine,k=n.engine.call;window.P=[(n.x+k.x)/2,(n.z+k.z)/2,Math.atan2(n.x-k.x,n.z-k.z)]}", "look(P[0],P[1],mix(24,20,e),P[2]+mix(.75,.5,e),mix(.8,.88,e),2)", 'Every street has a story', 'The fire engine turns out to real calls'),
+ ('home',    3.6, '2027,0,20,10,50,0',  'clear', 1, "__step(300,false);window.W=cityClock.peds.filter(p=>p.win&&p.win.F.style%4===0&&p.win.row===1&&p.home!=='station'||p.win&&p.win.F.style===3&&p.win.row===1)[8].win;", "{const a=mix(-1.5,2.9,e),C=cityClock;C.controls.target.set(W.x,0,W.z);C.camera.position.set(W.x+W.ox*6.6+W.oz*a,W.y+1.1,W.z+W.oz*6.6-W.ox*a);C.camera.lookAt(W.x,W.y-.75,W.z)}", 'Follow anyone, anywhere', 'All the way to work, and home again'),
  ('train',   4.8, '2027,5,12,17,35,0',  'clear', 1, "__step(600,false);for(let i=0;i<1500;i++){const t=cityClock.trains.find(t=>t.kind!=='goods'&&t.state==='run'&&t.v>4&&t.cars[0].z>150&&t.cars[0].x>40&&t.cars[0].x<190);if(t){window.t=t;break}__step(5,false)}window.t=window.t||cityClock.trains[0];window.D=0;window.x0=t.cars[0].x;__step(3,false);D=Math.sign(t.cars[0].x-x0)||1;", "{const c=t.cars[0];look(c.x-D*mix(3,6,e),c.z-2,mix(20,26,e),mix(.7,.25,e)*D,1.24,1.7)}", 'Steam trains all day long', 'Ride in the cab, or follow anyone you like'),
  ('fete',    4.8, '2027,6,17,14,20,0',  'clear', 1, "__step(700,false);" + EVENT % 'fete', "look(E.x+mix(4,6,e),E.z-1,mix(52,45,e),mix(.5,.15,e),mix(1.05,1.12,e),1.5)", 'Events through the year', 'May Day, the summer fête and the ploughing match'),
  ('snow',    4.8, '2027,0,19,11,59,30', 'heavysnow', 1, "cityFx.snowU.value=.9;cityFx.holdClock(true);__step(900,false);snapClock();", "cityFx.snowU.value=.9;look(125,76,mix(70,86,e),mix(-.42,-.16,e),.9)", 'Your own weather', 'Live conditions, with snow that settles on every roof'),
- ('dusk',    6.0, '2027,0,19,18,30,0',  'clear', 1, "__step(700,false);", "look(mix(114.5,114,e),mix(59.5,62,e),mix(15,25,e),mix(.55,.05,e),mix(1.22,1.1,e),mix(1.8,1.3,e))", 'Warm windows after dark', 'Real sun and moon, lamplight and candlelit cafés'),
+ ('dusk',    6.0, '2027,0,19,18,30,0',  'clear', 1, "__step(700,false);window.V=cityClock.VENUES.find(v=>v.name==='The Local');", "look(V.x+mix(.3,1.5,e),V.z+mix(1.2,4,e),mix(6.2,20,e),mix(.12,.35,e),mix(1.42,1.16,e),mix(1.45,1.6,e))", 'Look through the windows', 'At home, behind the bar and at work, everyone has a place'),
  ('end',     8.4, '2027,0,19,20,24,30', 'clear', 1, "cityFx.holdClock(true);__step(900,false);snapClock();", "look(mix(126,125,e),mix(77,50,e),mix(76,250,e),mix(-.2,.34,e),mix(.88,1.24,e),mix(0,6,e))", None, None),
 ]
 SEASONS = {'winter': 'Winter', 'spring': 'Spring', 'summer': 'Summer', 'autumn': 'Autumn'}
@@ -112,14 +112,14 @@ def cut(name, w, h, plan, wav, path, st, only=None):
     F = 0
     for i, (shot, f0, n) in enumerate(plan):
         nxt = plan[i + 1] if i + 1 < len(plan) else None; prv = plan[i - 1] if i else None
-        same = lambda o: o and ((o[0] in SEASONS and shot in SEASONS) or (o[0], shot) in (('fire', 'hose'), ('hose', 'fire')))
+        same = lambda o: o and ((o[0] in SEASONS and shot in SEASONS))
         for j in range(n):
             if only and F not in only: F += 1; continue
             im = frame(shot, f0 + j); d = n - j
             if nxt and d <= FADE: im = cv2.addWeighted(im, .5 + d / (2 * FADE), frame(nxt[0], nxt[1] - d), .5 - d / (2 * FADE), 0)
             if prv and j < FADE: im = cv2.addWeighted(im, .5 + j / (2 * FADE), frame(prv[0], prv[1] + prv[2] + j), .5 - j / (2 * FADE), 0)
             if shot in caps:
-                a = (1 if same(prv) and shot == 'hose' else ramp((j - (0 if same(prv) else 10)) / (7 if shot in SEASONS else 14))) * (1 if same(nxt) and shot == 'fire' else ramp((d - (0 if same(nxt) else 6)) / (7 if shot in SEASONS else 12)))
+                a = (ramp((j - (0 if same(prv) else 10)) / (7 if shot in SEASONS else 14))) * (ramp((d - (0 if same(nxt) else 6)) / (7 if shot in SEASONS else 12)))
                 im = lay(im, caps[shot], a)
             if shot == 'open': im = lay(im, title, ramp((j - 12) / 24) * ramp((d - 8) / 20))
             if shot == 'end': im = lay(im, end, ramp((j - (n - 105 if n > 120 else 8)) / 26))

@@ -18,12 +18,12 @@ SCENES = [
   "__step(500,false);window.__m=cityClock.farmMachines.filter(m=>m.F).sort((a,b)=>/wheat|barley|corn/.test(b.F.crop)-/wheat|barley|corn/.test(a.F.crop))[0];", "{const m=window.__m;look(m.x+2,m.z-4,34*k,0.45,1.14,1)}"),
  ('mill', 'A windmill that turns to the wind', 'It grinds the corn, and lorries take the flour to the bakery', 0, '2027,6,20,15,30,0', 'clear', '',
   "__step(700,false);", "look(cityClock.MILL.x+3,cityClock.MILL.z+7,58*k,-0.4,1.3,7.5)"),
- ('maypole', 'Something for every season', 'Maypole dancing, a summer fête and a ploughing match', 0, '2027,4,3,13,10,0', 'clear', '',
-  "__step(700,false);" + area('event'), "{const e=cityClock.EVENTS.maypole;look(e.x-2.6,e.z-2,17.5*k,1.0,1.14,2.3)}"),
- ('fete', 'The whole town turns out', 'Carousel, helter-skelter, brass band and tug of war', 0, '2027,6,17,14,20,0', 'clear', '',
+ ('fete', 'Something for every season', 'A summer fête, maypole dancing and a ploughing match', 0, '2027,6,17,14,20,0', 'clear', '',
   "__step(700,false);" + area('event'), "{const e=cityClock.EVENTS.fete;look(e.x+6,e.z-2,(k>1.1?60:54)*k,0.32,1.02,1)}"),
  ('night', 'Warm windows after dark', 'Real sun and moon, lamplight and candlelit cafés', 1, '2026,9,17,20,24,30', 'clear', '',
   "cityFx.holdClock(true);__step(900,false);snapClock();__step(2,false);", "look(126,76,82*k,0.26,0.9)"),
+ ('inside', 'Look through the windows', 'Stocked shops, staff at work and people at home', 0, '2027,5,12,12,30,0', 'clear', '',
+  "__step(700,false);window.__cine=()=>{};", "{const V=cityClock.VENUES.find(v=>v.name==='Flowers'),d=k>1.1?5.9:k<.9?4.3:5.2;look(V.x+.1,V.z-1.5,d,Math.PI-.14,1.43,1.42)}"),
  ('fire', 'Every street has a story', 'The fire engine turns out to real calls, and shops open on time', 0, '2027,4,12,11,10,0', 'clear', '',
   "cityFire();__step(88,false);",
   "{const F=cityClock.SHOPS.fire;look(F.x+F.out.x*1.5,F.z+F.out.z*1.5,24*k,Math.atan2(F.out.x,F.out.z)-.5,1.05,1.8)}"),
@@ -66,5 +66,6 @@ if __name__ == '__main__':
             f = st.b.new_page(viewport={'width': size[0], 'height': size[1]}); f.set_content(card(raw, title, sub, night, size, r)); f.wait_for_timeout(200)
             f.screenshot(path=f'{out}/{d}-{i}.jpg', type='jpeg', quality=70 if draft else 90, timeout=300000); f.close()
             print(d, i, name, g.errs, flush=True)
+            if g.errs: raise SystemExit('that picture is not to be trusted')
         g.close()
     st.close()

@@ -80,7 +80,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 
 ## Screenshots (in `app/screens/store/`)
 
-Rendered from Build 31 by `python3 tools/store-shots.py` at each device's exact App Store Connect resolution, framed with a headline. Ten per device, which is Apple's maximum:
+Rendered from Build 34 by `python3 tools/store-shots.py` at each device's exact App Store Connect resolution, framed with a headline. Ten per device, which is Apple's maximum:
 
 | Device | Size (landscape) | Files |
 |---|---|---|
@@ -92,9 +92,9 @@ Order (the first three show in search results):
 1. **The city tells the time** — 09:25 spelled out in Market Square
 2. **Farms that follow the seasons** — the combine at work in August
 3. **A windmill that turns to the wind** — the mill with a flour lorry loading
-4. **Something for every season** — maypole dancing in May
-5. **The whole town turns out** — the summer fête
-6. **Warm windows after dark** — 20:25 in lamplight
+4. **Something for every season** — the summer fête
+5. **Warm windows after dark** — 20:25 in lamplight
+6. **Look through the windows** — inside the flower kiosk
 7. **Every street has a story** — the fire engine turning out
 8. **Your weather, in miniature** — noon in heavy snow
 9. **Wake up to a street party** — the alarm bandstand

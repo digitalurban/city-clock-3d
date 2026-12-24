@@ -66,7 +66,7 @@ TUNE = [[(0, 78, 1), (1, 81, .5), (1.5, 78, .5), (2, 74, 1.5), (3.5, 76, .5)], [
         [(0, 74, 1), (1, 78, .5), (1.5, 81, .5), (2, 83, 2)], [(0, 79, 1), (1, 83, .5), (1.5, 81, .5), (2, 79, 1), (3, 74, 1)], [(0, 76, 1), (1, 79, 1), (2, 78, 1), (3, 76, 1)], [(0, 73, 1), (1, 76, 1), (2, 81, 2)]]
 LAYERS = {  # what plays in each shot
  'open': 'pad harp', 'clock': 'pad tick glock bass', 'shops': 'pad pizz bass reed shaker', 'mill': 'pad pizz bass reed shaker', 'harvest': 'pad pizz bass reed glock drum shaker',
- 'winter': 'pad harp glock', 'spring': 'pad harp glock bass', 'summer': 'pad pizz glock bass drum', 'autumn': 'pad pizz reed bass drum shaker', 'fire': 'pad drive bass drum shaker', 'hose': 'pad drive bass drum shaker reed',
+ 'winter': 'pad harp glock', 'spring': 'pad harp glock bass', 'summer': 'pad pizz glock bass drum', 'autumn': 'pad pizz reed bass drum shaker', 'fire': 'pad drive bass drum shaker', 'home': 'pad pizz glock bass shaker reed',
  'train': 'pad drive bass drum reed shaker', 'fete': 'oompah brass drum glock', 'snow': 'pad harp glock', 'dusk': 'pad harp bass reed glock', 'end': 'pad harp bass'}
 
 def score(plan, path):
@@ -118,13 +118,12 @@ def score(plan, path):
         d = b - a + .3
         if shot in ('open', 'mill', 'harvest', 'spring', 'summer', 'fete'): bed(M.birds(d), a, b, .010, .3)
         if shot in ('open', 'mill', 'winter', 'snow', 'end'): bed(M.wind(d), a, b, .014)
-        if shot in ('clock', 'shops', 'fete', 'dusk', 'snow'): bed(M.crowd(d), a, b, .016 if shot == 'fete' else .009)
+        if shot in ('clock', 'shops', 'fete', 'dusk', 'home', 'snow'): bed(M.crowd(d), a, b, .016 if shot == 'fete' else .009)
         if shot in ('harvest', 'autumn'): bed(M.engine(d, 41), a, b, .022, -.2)
         if shot == 'clock': [M.add(M.bell(m), a + i * BEAT * 1.0 + BEAT * 4, .035, -.4, .8) for i, m in enumerate((76, 72, 74, 67)) if d > 5.5]
         if shot == 'fire':
             for i in range(6): M.add(M.bell(88, .5), a + i * .15, .05, .2, .3)
             x = sfx('sfx-siren.mp3')[:int((d - .6) * SR)]; x = x * np.minimum(1, np.arange(len(x))[::-1] / (.9 * SR)); M.add(x, a + .6, .1, .2, .2); bed(M.engine(d, 47), a, b, .02, .1)
-        if shot == 'hose': bed(bp(900, 6000, M.rng.standard_normal(int(d * SR))), a, b, .016, -.1); bed(M.engine(d, 33), a, b, .018)
         if shot == 'train':
             for i in range(int(d / .3)): M.add(M.chuff(), a + i * .3, .22 if i % 2 == 0 else .14, -.4 + .8 * i * .3 / d, .15)
             M.add(sfx('sfx-train.mp3')[:int(d * SR)] * np.linspace(1, .2, min(int(d * SR), len(sfx('sfx-train.mp3')))), a + .3, .12, -.2, .3)
