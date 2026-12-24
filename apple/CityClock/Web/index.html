@@ -5079,10 +5079,9 @@ addEventListener('pointermove', e => {
   look.x = e.clientX; look.y = e.clientY;
 });
 addEventListener('pointerup', e => { if (e.pointerId === look.id) look.id = null; });
-let autoTour = false, tourIdx = 0, tourT = 0;
+let autoTour = false, tourIdx = -1, tourT = 0, tourLeg = null;
 function getTourStops() {
   const stops = [
-    { tx: PCX, tz: PCZ, r: 62, h: 42, a0: 0.45 },                                                      // Plaza Clock
     { tx: CANAL_CX, tz: liftBridge ? liftBridge.z : PCZ, r: 42, h: 28, a0: 0.9 },                       // Canal Lift Bridge & Wharf
     { tx: PCX, tz: RAIL_Z0 + 5, r: 48, h: 30, a0: 0.25 },                                               // Central Station
   ];
@@ -5093,35 +5092,35 @@ function getTourStops() {
 }
 function setAutoTour(on) {
   autoTour = !!on;
-  if (autoTour) { tourT = 0; fly = null; following = false; }
+  tourLeg = null; if (autoTour) { fly = null; following = false; }
   const b = $('tourBtn'); if (b) { b.textContent = autoTour ? 'On' : 'Off'; b.classList.toggle('on', autoTour); }
+}
+// One stop a minute: the square while the people show the time (setting off early, to be there as they gather), then a
+// slow drift round somewhere else. Every change of view is a flight that starts and ends gently and lifts over the roofs
+function updateTour(dt) {
+  const atClock = clockOn || party || nowD.getSeconds() >= 51, key = atClock ? 'clock' : 'stop';
+  if (!tourLeg || tourLeg.key !== key) {
+    if (key === 'stop') { tourIdx = (tourIdx + 1) % getTourStops().length; tourT = 0; }
+    tourLeg = { key, t: 0, dur: 0, fp: camera.position.clone(), ft: controls.target.clone() };
+  }
+  let gx, gy, gz, tx, tz;
+  if (atClock) {
+    const a = plazaView(), g = camPosFor({ ...a, az: a.az + Math.sin(simT * 0.12) * 0.1 }); gx = g.x; gy = g.y; gz = g.z; tx = a.x; tz = a.z;
+  } else {
+    tourT += dt; const st = getTourStops()[tourIdx], ang = st.a0 + tourT * 0.03;
+    gx = st.tx + Math.sin(ang) * st.r; gy = st.h; gz = st.tz + Math.cos(ang) * st.r; tx = st.tx; tz = st.tz;
+  }
+  const L = tourLeg, D = Math.hypot(gx - L.fp.x, gy - L.fp.y, gz - L.fp.z);
+  if (!L.dur) L.dur = clamp(4.5 + D / 28, 5, 9);
+  L.t += dt; const u = Math.min(1, L.t / L.dur), e = u * u * u * (u * (u * 6 - 15) + 10);
+  camera.position.set(lerp(L.fp.x, gx, e), lerp(L.fp.y, gy, e) + 16 * u * u * (1 - u) * (1 - u) * Math.min(26, D * 0.16), lerp(L.fp.z, gz, e));
+  controls.target.set(lerp(L.ft.x, tx, e), 0, lerp(L.ft.z, tz, e));
 }
 function updateCamera(dt) {
   if (window.__cine) { window.__cine(dt); return; }   // optional scripted camera (used to film the showcase)
   if (walking) { updateWalking(dt); return; }
   if (driving) { updateDriving(dt); return; }
-  if (autoTour) {
-    // back to the square whenever the people are showing the time or the alarm party is on, then carry on with the tour
-    if (clockOn || party) {
-      const a = plazaView(), g = camPosFor({ ...a, az: a.az + Math.sin(simT * 0.12) * 0.1 }), k = 1 - Math.exp(-dt * 1.1);
-      controls.target.x += (a.x - controls.target.x) * k; controls.target.z += (a.z - controls.target.z) * k; controls.target.y = 0;
-      camera.position.lerp(g, k); return;
-    }
-    const stops = getTourStops();
-    tourT += dt;
-    if (tourT > 32) { tourT = 0; tourIdx = (tourIdx + 1) % stops.length; }
-    const st = stops[tourIdx % stops.length];
-    const ang = st.a0 + tourT * 0.042;
-    const k = 1 - Math.exp(-dt * 0.65);
-    controls.target.x += (st.tx - controls.target.x) * k;
-    controls.target.z += (st.tz - controls.target.z) * k;
-    controls.target.y = 0;
-    const gx = st.tx + Math.sin(ang) * st.r, gz = st.tz + Math.cos(ang) * st.r;
-    camera.position.x += (gx - camera.position.x) * k;
-    camera.position.y += (st.h - camera.position.y) * k;
-    camera.position.z += (gz - camera.position.z) * k;
-    return;
-  }
+  if (autoTour) { updateTour(dt); return; }
   if (fly) {
     fly.t += dt / fly.dur; const e = smooth(Math.min(1, fly.t));
     controls.target.lerpVectors(fly.ft, fly.tt, e); camera.position.lerpVectors(fly.fp, fly.tp, e);
