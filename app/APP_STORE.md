@@ -32,7 +32,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 > • Seasonal tree canopies and calendar festivals throughout the year: Christmas lights, Halloween pumpkins, Bonfire Night, Easter, May Day, Valentine's Day, St Patrick's Day and weekend market bunting.
 >
 > EXPLORE, PLAY & UNWIND
-> • Set an alarm and wake up to a full street party with a rising bandstand in the square.
+> • Set an alarm and, with the app open, wake up to a full street party with a rising bandstand in the square.
 > • Ride in the cab of a steam train, take the wheel of any car or bus, or stroll the streets at eye level.
 > • Tap any person or vehicle to follow their day, scrub through 24 hours of light, or switch on Auto-Tour and Wallpaper Mode (H) for a distraction-free ambient display.
 >
@@ -54,6 +54,16 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **App Privacy:** Data Not Collected
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
+
+## What's New in 1.0.1 (Build 23)
+
+> • The city now keeps the local time of the place you set, along with its weather and daylight
+> • The alarm always rings on your own time, and sends a notification if the app is closed
+> • Tiled roofs, furnished gardens and courtyards, softer clouds, clearer windows and brighter days
+> • Clouds part so you can always read the time
+> • All four digits fit on an upright iPhone
+> • Auto-Tour returns to the square for every clock
+> • Simpler City Options, and a truly clear Wallpaper mode
 
 ## Screenshots (in `app/screens/store/`)
 

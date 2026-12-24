@@ -33,6 +33,7 @@ struct CityView: PlatformViewRepresentable {
     func makeWebView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(BundleSchemeHandler(), forURLScheme: BundleSchemeHandler.scheme)
+        config.userContentController.add(AlarmScheduler.shared, name: AlarmScheduler.messageName)
         config.mediaTypesRequiringUserActionForPlayback = []
         #if os(iOS)
         config.allowsInlineMediaPlayback = true

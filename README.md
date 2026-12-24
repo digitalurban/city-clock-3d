@@ -73,11 +73,12 @@ The city is laid out as an **organic European old town** rather than a grid. The
 - Area switcher, search, walk mode, **Auto-tour camera** (slow cinematic orbit between hero views), **Wallpaper mode (`H`)** (hides all HUD elements for a clean full-screen display) and the people clock.
 - **Preview time** 24-hour scrub slider (with one-tap **Live** reset), lighting toggle, decorations, **Visual polish** (live toggle for high-detail sandstone paving, mineral tarmac with rain puddles, facade bump relief, animated water ripples, contact shadows and filmic contrast), **Footfall trails** (live glowing pedestrian desire-line heatmap), ambient occlusion, model village blur, and optional clock banner, stats panel and city table.
 - Sound (train whistle, thunder, sirens, the ice-cream van, hourly cathedral chimes and the alarm), and sliders for traffic and people.
-- Location for live weather, an alarm, and alerts.
+- Location sets the city's local time, live weather and daylight. With no location set the clock keeps your device's time.
+- An alarm, which always rings on your device's own time, and alerts.
 
 ## Weather and light
 
-- **Live** pulls current conditions for London from [Open-Meteo](https://open-meteo.com) every 30 minutes, including temperature and wind direction (smoke and snow drift with the wind).
+- **Live** pulls current conditions for London, or the place you set, from [Open-Meteo](https://open-meteo.com) every 30 minutes, including temperature and wind direction (smoke and snow drift with the wind).
 - Manual modes, the same ten as the 2D version: Clear, Cloudy, Drizzle, Rain, Heavy rain, Thunderstorm (lightning and thunder), Hail, Fog, Snow and Heavy snow. Snow settles on roofs and the ground and melts away afterwards.
 - The sun position is computed for London's latitude and the real date and time. You get long low winter shadows, a golden hour, then night with lit windows, glowing street lamps, headlights and lit carriages. The ◐ button forces day or night.
 - A gradient **sky dome** follows the sun: blue at midday, peach and gold at sunrise and sunset, deep navy with stars at night, and grey under rain. The city sits in **open countryside** with a patchwork of fields and hedgerows, copses and rolling hills. They fade into the distance in a haze tinted to match the sky.

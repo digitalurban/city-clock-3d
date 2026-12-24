@@ -56,6 +56,9 @@ body.night .seg button.on{background:rgba(255,255,255,.14)}
 .orow{display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:600;margin-top:10px}
 .tg{min-width:70px;height:28px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-size:12px;font-weight:700;cursor:pointer;padding:0 10px;display:inline-flex;align-items:center;justify-content:center}
 .tg.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.otabs{flex-wrap:nowrap;margin-bottom:12px}.otabs button{flex:1;padding:7px 6px}
+.opage{display:none}.opage.on{display:block}
+.onote{font-size:11.5px;line-height:1.4;color:var(--mute);margin-top:6px}
 #opts .orow.col{flex-direction:column;align-items:stretch;gap:4px}
 #opts .orow.col span{display:flex;justify-content:space-between}
 #opts .orow.col b{font-variant-numeric:tabular-nums;color:var(--mute);font-weight:650}
@@ -177,7 +180,7 @@ tr.sel td{background:var(--accent-soft)}
   #detail{top:auto;bottom:72px;left:8px;right:8px;width:auto;max-height:44%}
   #tracker{left:8px;right:72px;width:auto;bottom:8px}
   #opts{left:8px;right:8px;width:auto;bottom:70px}
-  #hint{bottom:76px;font-size:11px}
+  #hint{bottom:76px;font-size:11px;max-width:calc(100% - 24px)}
 }
 
 /* keep controls clear of the notch, the Dynamic Island and the home indicator (iPhone/iPad app and Safari) */
@@ -210,7 +213,11 @@ tr.sel td{background:var(--accent-soft)}
 @media (max-width: 980px){
   #table.show{left:calc(12px + var(--sl));right:calc(72px + var(--sr));bottom:calc(16px + var(--sb));height:min(236px, 38vh)}
 }
-body.clean-ui #bar,body.clean-ui #pill,body.clean-ui #kpis,body.clean-ui #detail,body.clean-ui #tracker,body.clean-ui #table,body.clean-ui #opts,body.clean-ui #gear,body.clean-ui #hint,body.clean-ui #label{opacity:0!important;pointer-events:none!important;transition:opacity .35s}
+@media (max-height: 500px){   /* phones held sideways: use the full height, beside the ⚙ button */
+  #opts{top:calc(10px + var(--st));right:calc(72px + var(--sr));bottom:auto;max-height:calc(100% - 20px - var(--st) - var(--sb));padding:10px 14px}
+  .oh{margin-bottom:6px}.otabs{margin-bottom:8px}.orow{margin-top:7px}
+}
+body.clean-ui #mini,body.clean-ui #bar,body.clean-ui #pill,body.clean-ui #kpis,body.clean-ui #detail,body.clean-ui #tracker,body.clean-ui #table,body.clean-ui #opts,body.clean-ui #gear,body.clean-ui #hint,body.clean-ui #label{opacity:0!important;pointer-events:none!important;transition:opacity .35s}
 #cleanExit{position:fixed;top:calc(14px + var(--st));right:calc(14px + var(--sr));z-index:30;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(20,22,26,.45);color:rgba(255,255,255,.85);font:500 12px/1 system-ui,sans-serif;backdrop-filter:blur(8px);cursor:pointer;opacity:.22;transition:opacity .25s;display:none}
 #cleanExit:hover{opacity:.95}
 body.clean-ui #cleanExit{display:block}
@@ -257,33 +264,42 @@ body.clean-ui #cleanExit{display:block}
 <button id="cleanExit" title="Show interface (H)">Show UI</button>
 <div id="opts" class="glass hidden">
   <div class="oh"><span>City Options</span><span class="tag">3D</span><button class="pclose" data-close="opts" title="Close" aria-label="Close City Options">✕</button></div>
+  <div class="seg otabs" role="tablist"><button data-p="see" class="on" role="tab">Explore</button><button data-p="time" role="tab">Alarm &amp; sound</button><button data-p="town" role="tab">City</button></div>
+  <div class="opage on" data-p="see">
   <div class="ol">Go to</div>
   <div class="seg" id="areas"></div>
   <div class="search"><input id="search" list="searchList" placeholder="Find a person, venue or train…" autocomplete="off"><datalist id="searchList"></datalist></div>
   <div class="orow"><span>Walk the town</span><button class="tg on" id="walkBtn">🚶 Start</button></div>
   <div class="orow"><span>Auto-tour camera</span><button class="tg" id="tourBtn">Off</button></div>
   <div class="orow"><span>Wallpaper mode (H)</span><button class="tg" id="photoBtn">Off</button></div>
-  <div class="orow"><span>People clock</span><button class="tg" id="gatherBtn">Gather now</button></div>
-  <div class="orow"><span>Lighting</span><button class="tg" id="dnBtn">◐ Auto</button></div>
-  <div class="orow col"><span>Preview time <b id="timeScrubV">Live</b> <button class="tg" id="timeLiveBtn" style="margin-left:6px;padding:2px 7px;font-size:11px">Live</button></span><input type="range" id="timeScrubR" min="0" max="23.95" step="0.05" value="12"></div>
-  <div class="orow"><span>Decorations</span><select id="decoSel" class="tg"></select></div>
-  <div class="orow"><span>Time &amp; weather bar</span><button class="tg" id="timebarBtn">On</button></div>
-  <div class="orow"><span>Footfall trails</span><button class="tg" id="heatBtn">Off</button></div>
   <div class="orow"><span>Model village blur</span><button class="tg" id="tiltBtn">Off</button></div>
-  <div class="orow"><span>People clock banner</span><button class="tg" id="bannerBtn">Off</button></div>
-  <div class="orow"><span>Stats panel</span><button class="tg" id="statsBtn">Off</button></div>
-  <div class="orow"><span>City table</span><button class="tg" id="tableBtn">Off</button></div>
-  <div class="orow"><span>City sounds</span><button class="tg" id="soundBtn">🔇 Off</button></div>
+  <div class="orow"><span>Footfall trails</span><button class="tg" id="heatBtn">Off</button></div>
+  </div>
+  <div class="opage" data-p="time">
+  <div class="ol">Alarm <span id="alarmState">Off</span></div>
+  <div class="frow"><input id="alarmIn" type="time"><button class="tg on" id="alarmBtn">Set</button></div>
+  <div class="onote" id="alarmNote"></div>
   <div class="orow"><span>Hourly chime</span><button class="tg" id="chimeBtn">🔔 On</button></div>
+  <div class="orow"><span>City sounds</span><button class="tg" id="soundBtn">🔇 Off</button></div>
+  <div class="orow"><span>People clock</span><button class="tg" id="gatherBtn">Gather now</button></div>
+  <div class="orow"><span>Time &amp; weather bar</span><button class="tg" id="timebarBtn">On</button></div>
+  <div class="orow"><span>People clock banner</span><button class="tg" id="bannerBtn">Off</button></div>
+  <div class="orow col"><span>Preview time <b id="timeScrubV">Live</b> <button class="tg" id="timeLiveBtn" style="margin-left:6px;padding:2px 7px;font-size:11px">Live</button></span><input type="range" id="timeScrubR" min="0" max="23.95" step="0.05" value="12"></div>
+  </div>
+  <div class="opage" data-p="town">
+  <div class="ol">Location</div>
+  <div class="frow"><input id="locIn" placeholder="e.g. Manchester" autocomplete="off"><button class="tg on" id="locBtn">Set</button></div>
+  <div class="onote">Sets the city's time, weather and daylight.</div>
+  <div class="orow"><span>Lighting</span><button class="tg" id="dnBtn">◐ Auto</button></div>
+  <div class="orow"><span>Decorations</span><select id="decoSel" class="tg"></select></div>
   <div class="orow col"><span>Traffic <b id="trafficV">100%</b></span><input type="range" id="trafficR" min="25" max="200" step="5" value="100"></div>
   <div class="orow col"><span>People <b id="peopleV">100%</b></span><input type="range" id="peopleR" min="30" max="100" step="5" value="100"></div>
-  <div class="ol" style="margin-top:12px">Location</div>
-  <div class="frow"><input id="locIn" placeholder="e.g. Manchester" autocomplete="off"><button class="tg on" id="locBtn">Set</button></div>
-  <div class="credit"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
-  <div class="ol" style="margin-top:12px">Alarm <span id="alarmState">Off</span></div>
-  <div class="frow"><input id="alarmIn" type="time"><button class="tg on" id="alarmBtn">Set</button></div>
+  <div class="orow"><span>Stats panel</span><button class="tg" id="statsBtn">Off</button></div>
+  <div class="orow"><span>City table</span><button class="tg" id="tableBtn">Off</button></div>
   <div class="orow"><span>Alerts</span><div class="menuWrap"><button class="tg" id="alertBtn">🔔 Show<span id="badge"></span></button></div></div>
   <div class="menu" id="alertMenu"></div>
+  <div class="credit"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
+  </div>
 </div>
 
 <div id="label"></div>
@@ -360,6 +376,24 @@ const STATIONS = [
   mkStation('wharf', 'Wharf Road', 'z', COLS * CELL + HR + 7.2, -1, PCZ, 22),
 ];
 const SAVED_LOC = (() => { try { return (JSON.parse(localStorage.getItem('cc3d-ui')) || {}).loc || null; } catch (e) { return null; } })();
+// the city keeps the local time of the place set in City Options. With no place set it keeps this device's time
+const DEV_TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
+let locSet = !!SAVED_LOC, TZ = SAVED_LOC && SAVED_LOC.tz || null, _zoneKey = '', _zoneMs = 0;
+// milliseconds to add to this device's clock so that getHours(), getDate() and the rest read as they do in the city.
+// Worked out again each minute, so clock changes at either end are picked up
+function zoneShift() {
+  if (!TZ || TZ === DEV_TZ) return 0;
+  const now = Date.now(), key = TZ + Math.floor(now / 60000); if (key === _zoneKey) return _zoneMs;
+  _zoneKey = key;
+  try {
+    const p = {}; for (const q of new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(new Date(now))) p[q.type] = +q.value;
+    _zoneMs = new Date(p.year, p.month - 1, p.day, p.hour, p.minute, p.second).getTime() - Math.floor(now / 1000) * 1000;
+  } catch (e) { _zoneMs = 0; }
+  return _zoneMs;
+}
+const cityNow = () => new Date(Date.now() + zoneShift());
+// month of the northern year with the same season, so trees and wildlife are right south of the equator too
+const seasonMonth = d => (d.getMonth() + (locSet && LAT < 0 ? 6 : 0)) % 12;
 let LAT = SAVED_LOC ? SAVED_LOC.lat : 51.5072, LON = SAVED_LOC ? SAVED_LOC.lon : -0.1276;   // sun + weather location (London unless set in City Options)
 const ACCENT = '#E8A33D';
 const UNIT_M = 2.5;                                         // 1 world unit ≈ 2.5 m
@@ -714,6 +748,8 @@ const dotTex = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 
 const clay = (o = {}) => new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0, flatShading: true, ...o });
 const M = {
   vc: clay({ vertexColors: true }),
+  roof: clay({ vertexColors: true }),     // tiled: see addSnow
+  ground: clay({ vertexColors: true }),   // lawns and pavements: see addSnow
   inst: clay({ color: '#ffffff' }),
   instSmooth: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8 }),
   asphalt: clay({ color: '#8e9296', roughness: 0.95 }),
@@ -1241,7 +1277,7 @@ function buildingRaw(b, i, style, ta, tb, fr) {
     const brick = pick(BRICKS), h = 3.8 + rand() * 2.6;
     walls[5].push(rotBldBox(w, h, D, cx, 0.18, cz, brick, shade(brick, -0.15), ry));
     if (style.mill) for (let k = 0; k < 3; k++) roofs.push(prism(w + 0.2, D / 3, 1.3, cx + nx * (-D / 3 + k * D / 3), 0.18 + h, cz + nz * (-D / 3 + k * D / 3), k % 2 ? '#5d6166' : '#666a70', ry, -D / 6 + 0.02));
-    else details.push(box(w + 0.2, 0.35, D + 0.2, cx, 0.18 + h + 0.1, cz, shade(brick, -0.1), ry));
+    else details.push(box(w + 0.2, 0.35, D + 0.2, cx, 0.18 + h + 0.1, cz, '#8b857d', ry));
     for (let k = 0; k * 1.7 + 1.6 < h; k++) details.push(box(1.3, 1.0, 0.08, fx - nx * 0.03, 0.18 + 0.6 + k * 1.7, fz - nz * 0.03, '#3d342f', ry));
     details.push(box(0.14, 0.14, 1.1, fx - nx * 0.55, 0.18 + h - 0.25, fz - nz * 0.55, '#3d342f', ry), box(0.035, 1.6, 0.035, fx - nx * 1.0, 0.18 + h - 1.1, fz - nz * 1.0, '#2b2824', ry));
     details.push(box(0.5, 0.4, 0.5, fx - nx * 1.0, 0.18 + h - 2.1, fz - nz * 1.0, '#8c6a46', ry));
@@ -1402,6 +1438,7 @@ function genBuildings(b, F, canalEdges) {
       const st = { ...base, D };
       for (let t = 0.3; len - t > 2.2;) { let w = st.lot[0] + rand() * (st.lot[1] - st.lot[0]); if (len - t - w < st.lot[0] * 0.7) w = len - t; building(b, i, st, t, t + w, fr); t += w; }
     }
+    b.yard = { P: front, off: D + 0.2 };
     return;
   }
   for (let i = 0; i < n; i++) {
@@ -1435,7 +1472,7 @@ function genBuildings(b, F, canalEdges) {
           m.position.set(gx, yP + 1.27, gz); m.rotation.y = -ang; m.castShadow = true; scene.add(m);
           items.push({ m, ph: rand() * 6, baseRy: -ang });
         }
-        washingLines.push({ items, ang });
+        washingLines.push({ items, ang }); b.wash = { x: cc.x, z: cc.z, r: hl + 0.3 };
       }
     }
   }
@@ -1443,6 +1480,60 @@ function genBuildings(b, F, canalEdges) {
 }
 for (const b of blocks) genBlock(b);
 // a cathedral spire in the courtyard of the biggest town block: the landmark that names the ring
+// furnish the courtyards: fenced back gardens with sheds, vegetable beds and patios behind the houses; planters,
+// bins, crates and a small green behind the town houses. It has its own random numbers so the rest of the town stays as it was
+const courtRand = mulberry32(4242);
+function dressCourt(b) {
+  const P = b.court || b.yard.P, off = b.court ? 0 : b.yard.off, n = P.length, r = courtRand, cr = a => a[Math.floor(r() * a.length)], y = 0.22, town = b.type === 'commercial';
+  const area = polyArea(P), cc = centroid(P); if (area < 14) return;
+  // inside the courtyard and at least m from its walls (insetting the outline fails on courtyards with very short sides)
+  const inside = (x, z, m) => { if (!pip(P, x, z)) return false; for (let i = 0; i < n; i++) { const a = P[i], c = P[(i + 1) % n], ex = c.x - a.x, ez = c.z - a.z, t = clamp(((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1), 0, 1); if (Math.hypot(a.x + ex * t - x, a.z + ez * t - z) < m) return false; } return true; };
+  const isCath = cathedral && pip(P, cathedral.x, cathedral.z), used = [];
+  if (isCath) used.push({ x: cathedral.x, z: cathedral.z, r: 4.6 });
+  if (b.wash) used.push(b.wash);
+  for (const t of trees) if (pip(P, t.x, t.z)) used.push({ x: t.x, z: t.z, r: 0.5 });
+  const free = (x, z, rad) => { if (used.some(u => Math.hypot(u.x - x, u.z - z) < u.r + rad)) return false; return inside(x, z, rad + 0.1 + off); };
+  const bush = (x, z, s, c) => details.push(colorize(new THREE.IcosahedronGeometry(s, 0).translate(x, y + s * 0.7, z), c));
+  const GREENS = ['#6f9a55', '#5f8a4c', '#7da862', '#557f45'], BLOOM = ['#e0667a', '#f0c94f', '#e58fc0', '#f4f1ea', '#a884cf'];
+  window.__courts = (window.__courts || 0) + 1;
+  const depth = Math.min(4.2, Math.sqrt(area) * 0.3);
+  for (let i = 0; i < n; i++) {
+    const a = P[i], c = P[(i + 1) % n], len = Math.hypot(c.x - a.x, c.z - a.z); if (len < 3) continue;
+    const ux = (c.x - a.x) / len, uz = (c.z - a.z) / len, nx = -uz, nz = ux, ry = Math.atan2(-uz, ux), at = (t, d) => ({ x: a.x + ux * t + nx * d, z: a.z + uz * t + nz * d });
+    const plots = Math.max(1, Math.round(len / (town ? 3.4 : 4.3))), w = len / plots, pale = cr(['#b9976b', '#a58058', '#d8cdb8', '#8a6f52']);
+    for (let k = 0; k < plots; k++) {
+      if (!town && !off && k > 0) {   // fence between neighbours
+        const e = at(k * w, depth), m = at(k * w, depth / 2); if (inside(e.x, e.z, 0.3) && !used.some(u => Math.hypot(u.x - m.x, u.z - m.z) < u.r + depth / 2)) details.push(box(0.07, 0.5, depth, m.x, y + 0.25, m.z, pale, ry));
+      }
+      const p = at((k + 0.5) * w, off + 1.35), roll = r();
+      if (!free(p.x, p.z, 0.95)) continue;
+      used.push({ x: p.x, z: p.z, r: 0.95 });
+      if (town) {
+        if (roll < 0.4) { details.push(box(1.7, 0.4, 0.6, p.x, y + 0.2, p.z, '#8f7355', ry)); for (const o of [-0.5, 0, 0.5]) bush(p.x + ux * o, p.z + uz * o, 0.34, cr(GREENS)); }
+        else if (roll < 0.6) for (const o of [-0.5, 0.05, 0.6]) details.push(box(0.42, 0.72, 0.42, p.x + ux * o, y + 0.36, p.z + uz * o, cr(['#3f6b4d', '#44576b', '#5a5d61']), ry));
+        else if (roll < 0.8) { details.push(box(0.75, 0.6, 0.75, p.x, y + 0.3, p.z, '#a98458', ry), box(0.55, 0.45, 0.55, p.x + ux * 0.75, y + 0.23, p.z + uz * 0.75, '#94714a', ry + 0.3), box(0.5, 0.42, 0.5, p.x, y + 0.81, p.z, '#b5905f', ry + 0.2)); }
+        else { details.push(cyl(0.45, 0.45, 0.06, 10, p.x, y + 0.62, p.z, '#efe8dc'), cyl(0.04, 0.04, 0.6, 5, p.x, y + 0.3, p.z, '#4a4d50')); for (const o of [-0.7, 0.7]) details.push(box(0.34, 0.36, 0.34, p.x + ux * o, y + 0.18, p.z + uz * o, '#8a6446', ry)); }
+      } else if (roll < 0.24) {   // garden shed with a pitched roof
+        const sc = cr(['#8d6a48', '#6f8a78', '#a3805a', '#7c93a6']);
+        details.push(box(1.3, 1.0, 1.1, p.x, y + 0.5, p.z, sc, ry), box(0.42, 0.75, 0.05, p.x + nx * 0.56, y + 0.4, p.z + nz * 0.56, shade(sc, -0.14), ry)); roofs.push(prism(1.5, 1.35, 0.45, p.x, y + 1.0, p.z, '#5f625f', ry));
+      } else if (roll < 0.52) {   // vegetable bed
+        details.push(box(1.9, 0.14, 1.3, p.x, y + 0.07, p.z, '#7a5a3f', ry)); for (const o of [-0.4, 0, 0.4]) details.push(box(1.6, 0.16, 0.16, p.x + nx * o, y + 0.2, p.z + nz * o, cr(['#6fa04e', '#88b45c', '#4f8544', '#a4b95c']), ry));
+      } else if (roll < 0.76) {   // patio with a table and two chairs
+        greens.push(box(2.1, 0.05, 1.7, p.x, y + 0.02, p.z, '#cdc3b2', ry)); details.push(cyl(0.38, 0.38, 0.05, 9, p.x, y + 0.56, p.z, '#f0eadf'), cyl(0.04, 0.04, 0.54, 5, p.x, y + 0.27, p.z, '#4a4d50'));
+        for (const o of [-0.66, 0.66]) details.push(box(0.32, 0.34, 0.32, p.x + ux * o, y + 0.17, p.z + uz * o, cr(['#8a6446', '#5f7f8c', '#b0584a']), ry));
+      } else {   // flower border
+        details.push(box(2.0, 0.1, 0.6, p.x, y + 0.05, p.z, '#6f5139', ry)); for (let q = 0; q < 6; q++) bush(p.x + ux * (q - 2.5) * 0.33 + nx * (r() - 0.5) * 0.25, p.z + uz * (q - 2.5) * 0.33 + nz * (r() - 0.5) * 0.25, 0.17, q % 2 ? cr(GREENS) : cr(BLOOM));
+      }
+    }
+  }
+  if (town && !isCath && area > 60) {   // a round lawn with a tree and benches in the middle
+    const R0 = Math.min(3.4, Math.sqrt(area) * 0.17);
+    if (free(cc.x, cc.z, R0 + 0.2)) {
+      greens.push(cyl(R0 + 0.18, R0 + 0.18, 0.1, 20, cc.x, y + 0.03, cc.z, '#b8ad99'), cyl(R0, R0, 0.1, 20, cc.x, y + 0.07, cc.z, '#9fc283')); trees.push({ x: cc.x, z: cc.z, y: y + 0.1, s: 1.05, ry: r() * 3 });
+      for (let q = 0; q < 5; q++) { const an = q * 1.257 + 0.4; bush(cc.x + Math.cos(an) * R0 * 0.72, cc.z + Math.sin(an) * R0 * 0.72, 0.26, cr(q % 2 ? BLOOM : GREENS)); }
+    }
+  }
+}
 let cathedral = null;
 {
   const cand = blocks.filter(b => b.type === 'commercial' && b.court).sort((p, q) => polyArea(q.court) - polyArea(p.court))[0];
@@ -1580,7 +1671,7 @@ VENUES.forEach((v, vi) => {
     const rg = new THREE.Group();
     const trimCol = clay({ color: '#e6dccb' }), darkMetal = clay({ color: '#5c6066', roughness: 0.55, metalness: 0.25 });
     const addR = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; rg.add(m); };
-    addR(new THREE.BoxGeometry(5.5, 0.08, 2.85), clay({ color: shade(v.color, -0.22) }), 0, 2.78, 0);
+    addR(new THREE.BoxGeometry(5.5, 0.08, 2.85), clay({ color: '#' + new THREE.Color(v.color).lerp(new THREE.Color('#b9b2a6'), 0.55).getHexString() }), 0, 2.78, 0);   // faded felt
     for (const dz of [-1.42, 1.42]) addR(new THREE.BoxGeometry(5.75, 0.14, 0.12), trimCol, 0, 2.82, dz);
     for (const dx of [-2.82, 2.82]) addR(new THREE.BoxGeometry(0.12, 0.14, 2.95), trimCol, dx, 2.82, 0);
     addR(new THREE.BoxGeometry(1.75, 0.12, 1.05), darkMetal, -0.7, 2.86, -0.1);
@@ -1757,11 +1848,12 @@ function drawStationClock(d) {
   g.fillStyle = ACCENT; g.beginPath(); g.arc(128, 128, 10, 0, 7); g.fill();
   clockTex.needsUpdate = true;
 }
-let hourShift = (() => { const h = parseFloat(new URLSearchParams(location.search).get('hour')); if (isNaN(h)) return 0; const d = new Date(); return (h - d.getHours() - d.getMinutes() / 60 - d.getSeconds() / 3600) * 3600e3; })();   // same calendar day
-const simNow = () => new Date(Date.now() + hourShift);
+let hourShift = (() => { const h = parseFloat(new URLSearchParams(location.search).get('hour')); if (isNaN(h)) return 0; const d = cityNow(); return (h - d.getHours() - d.getMinutes() / 60 - d.getSeconds() / 3600) * 3600e3; })();   // same calendar day
+const simNow = () => new Date(cityNow().getTime() + hourShift);
+const sunNow = () => new Date(Date.now() + hourShift);   // the real moment, for working out where the sun is
 function setPreviewHour(h) {
   if (h == null) { hourShift = 0; }
-  else { const d = new Date(); hourShift = (h - d.getHours() - d.getMinutes() / 60 - d.getSeconds() / 3600) * 3600e3; }
+  else { const d = cityNow(); hourShift = (h - d.getHours() - d.getMinutes() / 60 - d.getSeconds() / 3600) * 3600e3; }
   drawStationClock(simNow());
   winAnimInit = false;   // immediately refresh building window lights for the new hour
 }
@@ -1949,10 +2041,11 @@ function dijkstraTo(t) {
 }
 
 /* ------------------------------------------------ merge static geometry */
-mergeMesh(slabs, M.vc, false, true);
-mergeMesh(greens, M.vc, false, true);
+for (const b of blocks) if (b.court || b.yard) dressCourt(b);
+mergeMesh(slabs, M.ground, false, true);
+mergeMesh(greens, M.ground, false, true);
 walls.forEach((list, k) => mergeMesh(list, BLD_MATS[k], true, true));
-mergeMesh(roofs, M.vc, true, true);
+mergeMesh(roofs, M.roof, true, true);
 mergeMesh(details, M.vc, true, true);
 {
   const trunk = new THREE.CylinderGeometry(0.1, 0.15, 1.0, 5); trunk.translate(0, 0.5, 0);
@@ -1964,9 +2057,10 @@ mergeMesh(details, M.vc, true, true);
     winter: ['#5a7659', '#6c8469', '#4f6a52', '#8a9486', '#768274'],   // muted evergreens & frosted olive
   };
   const seasonOf = m => m >= 2 && m <= 4 ? 'spring' : m >= 5 && m <= 7 ? 'summer' : m >= 8 && m <= 10 ? 'autumn' : 'winter';
-  const curSeason = seasonOf(new Date().getMonth());
+  const curSeason = seasonOf(seasonMonth(cityNow()));
+  window.refreshTreeSeason = () => window.setTreeSeason(seasonOf(seasonMonth(cityNow())));
   const tg = SEASON_PAL[curSeason];
-  const treeItems = trees.map((t, ti) => ({ ...t, sx: t.s, ry: rand() * 3, color: tg[ti % tg.length] }));
+  const treeItems = trees.map((t, ti) => ({ ...t, sx: t.s, ry: t.ry ?? rand() * 3, color: tg[ti % tg.length] }));
   instanced(trunk, M.inst, trees.map(t => ({ ...t, sx: t.s, color: '#7a5a43' })));
   const cityCrownClassic = instanced(crown, M.inst, treeItems);
   POLISH_HIDE.push(cityCrownClassic);
@@ -3444,7 +3538,7 @@ for (let bi = 0; bi < boats.length; bi++) for (let k = 0; k < 4; k++) boatSmokeD
 function updateCityAdditions(dt) {
   const n = nightF;
   // 1. house chimney smoke wisps: cold days (<= 11°C or winter), snowy days, chilly mornings (< 9:30), evenings & nights
-  const isCold = weather.temp != null ? weather.temp <= 11 : (nowD.getMonth() <= 2 || nowD.getMonth() >= 10);
+  const isCold = weather.temp != null ? weather.temp <= 11 : (seasonMonth(nowD) <= 2 || seasonMonth(nowD) >= 10);
   const chimOn = (window.lifeTest && window.lifeTest.chimneys != null) ? !!window.lifeTest.chimneys : (WB === 'snow' || isCold || nowHour < 9.5 || nowHour >= 17.5 || n > 0.25);
   for (let i = 0; i < chimData.length; i++) {
     const q = chimData[i]; q.age += dt; if (q.age > q.life) q.age = 0;
@@ -3686,19 +3780,30 @@ function updateCityAdditions(dt) {
   boatSmoke.instanceMatrix.needsUpdate = true;
 }
 // fluffy clouds drifting over the city: visible from above and casting soft moving shadows
-const cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35, transparent: true, opacity: 0.88, flatShading: true, depthWrite: false });
+const cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35, transparent: true, opacity: 0.88, depthWrite: false,
+  blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });   // leaves in alpha how much of the town still shows, for the occlusion pass
 const clouds = [];
-const cloudDepthMat = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, fog: false });   // transparent keeps it out of the occlusion pass
+// soft edges: each puff thins out where it curves away from the viewer
+function softCloud(m) {
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vRim;')
+      .replace('#include <fog_vertex>', '#include <fog_vertex>\n  vRim = abs(dot(normalize(transformedNormal), normalize(-mvPosition.xyz)));');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRim;')
+      .replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n  diffuseColor.a *= smoothstep(0.08, 0.85, vRim);');
+  };
+  m.customProgramCacheKey = () => 'soft-cloud'; return m;
+}
 for (let i = 0; i < 30; i++) {
-  const parts = []; const n = 4 + Math.floor(R() * 4);
-  for (let k = 0; k < n; k++) { const r = 2.8 + R() * 2.8, g = new THREE.IcosahedronGeometry(r, 1); g.scale(1, 0.62, 1); g.translate((k - n / 2) * 4.2 + R() * 2, R() * 1.4 + (k > 0 && k < n - 1 ? 1.2 : 0), (R() - 0.5) * 5); parts.push(g); }
-  const m = new THREE.Mesh(mergeGeometries(parts), cloudMat.clone()); m.castShadow = true; m.renderOrder = 5; scene.add(m);
-  // depth-only copy drawn just before the cloud, so only its outer surface shows: without it the inner faces of the
-  // merged puffs show through each other as dark streaks
-  { const d = new THREE.Mesh(m.geometry, cloudDepthMat); d.renderOrder = 4; m.add(d); }
+  const parts = [], n = 7 + Math.floor(R() * 4);
+  for (let k = 0; k < n; k++) {
+    const mid = 1 - Math.abs(k / (n - 1) - 0.5) * 1.2, r = 2.2 + mid * 2.6 + R() * 1.2, g = new THREE.IcosahedronGeometry(r, 3);
+    g.setAttribute('normal', new THREE.BufferAttribute(g.attributes.position.array.map(v => v / r), 3));   // round, not faceted
+    g.scale(1, 0.6, 1); g.translate((k - (n - 1) / 2) * 2.9 + R() * 1.4, mid * 1.5 + R() * 0.8, (R() - 0.5) * 6); parts.push(g);
+  }
+  const m = new THREE.Mesh(mergeGeometries(parts), softCloud(cloudMat.clone())); m.castShadow = true; m.renderOrder = 5; scene.add(m);
   const sc = 0.9 + R() * 0.9; m.scale.set(sc, sc * 0.9, sc);
   clouds.push({ m, gx: R() * 380 - 60, gz: R() * 260 - 50, y: i % 3 === 0 ? 25 + R() * 8 : 40 + R() * 22,   // every third cloud drifts low, just over the rooftops, so cloud shows from the usual close view
-    sp: 1.2 + R() * 0.8, rank: i });
+    sp: 1.2 + R() * 0.8, rank: i, rad: 15 * sc, fade: -1 });
 }
 // ---- alarm bandstand: a little stage with a five-piece band and floating music notes
 const stage = new THREE.Group(); stage.position.set(PCX, 0.22, STAGE_Z); stage.visible = false; scene.add(stage);
@@ -4059,7 +4164,7 @@ function releaseShelter(p) { if (p.shelter) { p.shelter.occ = -1; p.shelter = nu
 
 let vanWasOn = false;
 function updateLife(dt) {
-  const h = nowHour, mo = nowD.getMonth(), n = nightF;
+  const h = nowHour, mo = seasonMonth(nowD), n = nightF;
   const pop = P => { P.k = clamp(P.k + (P.on ? dt : -dt) * 1.2, 0, 1); P.g.visible = P.k > 0; const e = P.k * P.k * (3 - 2 * P.k); P.g.scale.set(1, Math.max(0.001, e), 1); setPieceObs(P, P.on || P.k > 0.5); return P.g.visible; };
   // market
   const mOn = lifeWant('market', isWeekend && h >= 8 && h < 16);
@@ -4217,10 +4322,32 @@ function updateWeatherFx(dt) {
 }
 // settled snow: a small shader patch whitens upward-facing surfaces (roofs, pavements, grass) in
 // irregular patches that grow as snowU rises from 0 to 1, and melt back the same way
+// procedural surface detail, faded out by distance so it never shimmers: rows of tiles on the roofs, mottled
+// lawns and flagstone joints on the ground
+const SURFACE = {
+  roof: `{ vec3 rn = normalize(vSnowN); if (rn.y > 0.12 && rn.y < 0.96) {
+      vec2 hd = normalize(rn.xz); float v = vSnowP.y / sqrt(1.0 - rn.y * rn.y) * 3.4, u = dot(vSnowP.xz, vec2(-hd.y, hd.x)) * 3.0;
+      float row = floor(v), aa = max(fwidth(v), fwidth(u)), k = 1.0 - smoothstep(0.22, 0.75, aa); u += mod(row, 2.0) * 0.5;
+      float tone = snwH(vec2(floor(u), row)) - 0.5, lip = 1.0 - smoothstep(0.0, 0.3, fract(v)), gap = 1.0 - smoothstep(0.0, 0.12, min(fract(u), 1.0 - fract(u)));
+      diffuseColor.rgb *= 1.0 + k * (tone * 0.3 - lip * 0.3 - gap * 0.13); }
+      diffuseColor.rgb *= 0.9 + 0.2 * snwN(vSnowP.xz * 0.9 + vSnowP.y); }`,
+  ground: `if (vSnowN.y > 0.9) { vec3 dc = diffuseColor.rgb; float lawn = smoothstep(1.03, 1.15, dc.g / max(dc.r, dc.b));
+      float n1 = snwN(vSnowP.xz * 0.28), n2 = snwN(vSnowP.xz * 1.9), n3 = snwN(vSnowP.xz * 7.0), aa = max(fwidth(vSnowP.x), fwidth(vSnowP.z));
+      float fine = 1.0 - smoothstep(0.05, 0.2, aa);
+      vec3 g = dc * (0.8 + 0.26 * n1 + 0.14 * n2 + 0.2 * (n3 - 0.5) * fine); g.r *= 0.93 + 0.2 * n1 * n2;
+      vec2 fp = vSnowP.xz * vec2(1.15, 1.15); fp.x += mod(floor(fp.y), 2.0) * 0.5; vec2 fe = min(fract(fp), 1.0 - fract(fp));
+      float joint = (1.0 - smoothstep(0.0, 0.05, min(fe.x, fe.y))) * fine;
+      vec3 p = dc * (0.93 + 0.12 * snwH(floor(fp)) * fine + 0.06 * n1) * (1.0 - 0.22 * joint);
+      diffuseColor.rgb = mix(p, g, lawn); }`,
+};
 function addSnow(mat, k = 1) {
   if (!mat || mat.userData.snow || mat.transparent || !(mat.isMeshStandardMaterial || mat.isMeshLambertMaterial)) return;
   mat.userData.snow = true; const kU = { value: k };
-  mat.onBeforeCompile = (sh) => {
+  const prev = mat.onBeforeCompile;   // the building walls already have a shader patch (it keeps window frames and glass their own colour), so run it too
+  const kind = mat === M.roof ? 'roof' : mat === M.ground ? 'ground' : '';
+  if (kind) mat.customProgramCacheKey = () => 'surface-' + kind;
+  mat.onBeforeCompile = (sh, rr) => {
+    prev.call(mat, sh, rr);
     sh.uniforms.uSnow = snowU; sh.uniforms.uSnowK = kU;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSnowN;\nvarying vec3 vSnowP;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -4236,7 +4363,8 @@ function addSnow(mat, k = 1) {
       float snwH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float snwN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(snwH(i), snwH(i + vec2(1.0, 0.0)), f.x), mix(snwH(i + vec2(0.0, 1.0)), snwH(i + 1.0), f.x), f.y); }`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
+      .replace('#include <alphamap_fragment>', `${SURFACE[kind] || ''}
+      #include <alphamap_fragment>
       if (uSnow > 0.001) {
         float up = smoothstep(0.42, 0.8, normalize(vSnowN).y);
         float h = snwN(vSnowP.xz * 0.35) * 0.6 + snwN(vSnowP.xz * 1.7) * 0.4;
@@ -4258,7 +4386,9 @@ function sunPos(d) {
   const rad = Math.PI / 180, start = Date.UTC(d.getUTCFullYear(), 0, 0), doy = (d - start) / 864e5;
   const decl = 23.44 * rad * Math.sin(2 * Math.PI * (284 + doy) / 365);
   const utcH = d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600;
-  const H = (utcH + LON / 15 - 12) * 15 * rad, phi = LAT * rad;
+  // with no place set, daylight follows this device's own time zone, so a clock in New York isn't dark at noon
+  const lon = locSet || DEV_TZ === 'Europe/London' ? LON : -d.getTimezoneOffset() / 4;
+  const H = (utcH + lon / 15 - 12) * 15 * rad, phi = LAT * rad;
   const el = Math.asin(Math.sin(phi) * Math.sin(decl) + Math.cos(phi) * Math.cos(decl) * Math.cos(H));
   const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(decl) * Math.cos(phi)) + Math.PI;
   return { el, az };
@@ -4270,7 +4400,7 @@ const PAL = { dayBg: C('#ece7df'), goldBg: C('#f0d6bc'), nightBg: C('#1b2131'), 
   daySky: C('#e2ebf8'), nightSky: C('#5e76b2'), dayGnd: C('#cdb99a'), nightGnd: C('#2c3650'), sunDay: C('#fff1dc'), sunGold: C('#ffb36b'), moon: C('#b8cbff'), flash: C('#e8e6ff'), road: C('#8e9296'), wetRoad: C('#6c7075') };
 const _c1 = new THREE.Color(), _c2 = new THREE.Color(), _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _st = new THREE.Vector3();
 function updateEnvironment(dt) {
-  let { el, az } = sunPos(nowD);
+  let { el, az } = sunPos(sunNow());
   if (lightMode === 'day') { el = 0.62; az = 3.6; } else if (lightMode === 'night') { el = -0.5; az = 3.6; }
   const elDeg = el * 180 / Math.PI;
   const targetN = clamp((4 - elDeg) / 10, 0, 1);
@@ -4292,11 +4422,11 @@ function updateEnvironment(dt) {
   const WXc = WX[weather.mode] || WX.clear, wxDim = WB === 'rain' ? (WXc.dark ? 0.24 : WXc.rain < 0.4 ? 0.5 : 0.35) : WB === 'fog' ? 0.45 : WB === 'snow' ? 0.55 : WB === 'cloudy' ? 0.42 : 1;
   _c1.copy(PAL.sunDay).lerp(PAL.sunGold, gold * 0.8); sun.color.copy(_c1).lerp(PAL.moon, n);
   const sunBoost = fx.polish ? 1.12 : 1.0;
-  sun.intensity = lerp(3.0 * sunBoost * wxDim * (0.55 + 0.45 * Math.min(1, Math.max(0, elDeg) / 25)), fx.polish ? 0.92 : 0.65, n);
+  sun.intensity = lerp(3.0 * sunBoost * wxDim * (0.66 + 0.34 * Math.min(1, Math.max(0, elDeg) / 25)), fx.polish ? 0.92 : 0.65, n);
   hemi.color.copy(PAL.daySky).lerp(PAL.nightSky, n); hemi.groundColor.copy(PAL.dayGnd).lerp(PAL.nightGnd, n);
-  if (fx.polish && n < 0.35) { hemi.color.multiplyScalar(0.92); hemi.groundColor.multiplyScalar(0.76); }
+  if (fx.polish && n < 0.35) { hemi.color.multiplyScalar(0.97); hemi.groundColor.multiplyScalar(0.88); }
   // stronger key-to-fill ratio by day, rich moonlit slate-blue architecture by night (no crushed black roofs)
-  const dayHemi = (fx.polish ? 0.68 : 1.05) + (1 - wxDim) * 0.4;
+  const dayHemi = (fx.polish ? 1.28 : 1.05) + (1 - wxDim) * 0.4;
   const nightHemi = fx.polish ? 0.74 : 0.62;
   hemi.intensity = lerp(dayHemi, nightHemi, n) + flash * 2.2;
   plazaNightGlow.intensity = fx.polish ? n * 26 : n * 10;
@@ -4326,9 +4456,9 @@ function updateEnvironment(dt) {
     const wantPuddle = wetAmt > 0.18 ? asphaltPuddleRoughTex : asphaltRoughTex;
     if (M.asphalt.roughnessMap !== wantPuddle) { M.asphalt.roughnessMap = wantPuddle; M.asphalt.needsUpdate = true; }
     M.asphalt.roughness = lerp(0.98, 0.72, wetAmt);
-    M.asphalt.envMapIntensity = lerp(0.08, 1.45, wetAmt) * (1 - n * 0.35);
+    M.asphalt.envMapIntensity = lerp(0.012, 1.45, wetAmt) * (1 - n * 0.35);
     M.paving.roughness = lerp(0.96, 0.52, wetAmt);
-    M.paving.envMapIntensity = lerp(0.06, 0.45, wetAmt) * (1 - n * 0.35);
+    M.paving.envMapIntensity = lerp(0.012, 0.45, wetAmt) * (1 - n * 0.35);
   } else {
     M.asphalt.roughness = lerp(0.95, 0.22, wetAmt);
     M.asphalt.envMapIntensity = lerp(0.05, 1.1, wetAmt) * (1 - n * 0.5);
@@ -4347,7 +4477,9 @@ function updateEnvironment(dt) {
   const nClouds = { clear: 6, cloudy: 30, rain: 30, snow: 24, fog: 0 }[WB] ?? 6;
   const camY = camera.position.y, cp = camera.position;
   cloudMat.color.set(WB === 'rain' ? (WXc.dark ? '#6f767e' : '#8d949c') : WB === 'snow' ? '#d7dde4' : WB === 'cloudy' ? '#e6e9ed' : '#ffffff');
-  const cOp = (WB === 'cloudy' ? 0.8 : 0.88) * (1 - n * 0.6), cEm = lerp(0.35, 0.05, n);
+  const cOp = (WB === 'cloudy' ? 0.8 : 0.88) * (1 - n * 0.45), cEm = lerp(0.35, 0.03, n);
+  if (WB === 'clear' || WB === 'cloudy') cloudMat.color.lerp(PAL.goldHor, gold * 0.4 * (1 - n));   // catch the sunset
+  cloudMat.color.lerp(_c1.set('#66738f'), n * 0.8);
   for (const c of clouds) {
     // drift with the live wind: its direction, and faster on a windy day (wind speed in km/h, about 15 is a breeze)
     const gust = weather.wind == null ? 1 : clamp(weather.wind / 15, 0.35, 3) * (WB === 'cloudy' || WB === 'rain' ? 1.3 : 1);
@@ -4358,7 +4490,15 @@ function updateEnvironment(dt) {
     // seen from above they're solid; a cloud right in front of the lens thins out so it never blanks the view
     const above = clamp((camY - c.y + 6) / 14, 0, 1), near = clamp((Math.hypot(c.gx - cp.x, c.y - cp.y, c.gz - cp.z) - 14) / 26, 0, 1);
     const mt = c.m.material; mt.color.copy(cloudMat.color); mt.emissive.copy(cloudMat.color); mt.emissiveIntensity = cEm;
-    mt.opacity = cOp * above * near; c.m.visible = mt.opacity > 0.02;
+    // while the people are showing the time, any cloud between the camera and the digits thins away
+    let want = 1;
+    if ((clockOn || party) && camY > c.y + 2) {
+      const t = camY / (camY - c.y), hx = cp.x + (c.gx - cp.x) * t, hz = cp.z + (c.gz - cp.z) * t;
+      const ox = Math.max(DIGIT_BOX.x0 - hx, 0, hx - DIGIT_BOX.x1), oz = Math.max(DIGIT_BOX.z0 - hz, 0, hz - DIGIT_BOX.z1);
+      if (Math.hypot(ox, oz) < c.rad * t) want = 0.03;
+    }
+    c.fade = c.fade < 0 ? want : c.fade + (want - c.fade) * Math.min(1, dt * 2.5);
+    mt.opacity = cOp * above * near * c.fade; c.m.visible = mt.opacity > 0.004;
   }
 
   if (vane) vane.rotation.y = Math.atan2(weather.windZ, -weather.windX) + Math.sin(simT * 1.3) * 0.08 + Math.sin(simT * 0.37) * 0.05;
@@ -4389,7 +4529,7 @@ const _eul = new THREE.Euler(0, 0, 0, 'YXZ');
 function renderPeds() {
   const umb = WB === 'rain' || WB === 'snow';
   // switch headwear to cosy woolly beanies on cold or snowy days
-  const hatCold = WB === 'snow' || (weather.temp != null ? weather.temp <= 11 : (nowD.getMonth() <= 2 || nowD.getMonth() >= 10));
+  const hatCold = WB === 'snow' || (weather.temp != null ? weather.temp <= 11 : (seasonMonth(nowD) <= 2 || seasonMonth(nowD) >= 10));
   if (hatCold !== lastHatCold) {
     lastHatCold = hatCold;
     for (let i = 0; i < peds.length; i++) {
@@ -4488,14 +4628,30 @@ const AREAS = {
   city: { label: 'Overview', x: PCX, z: PCZ - 30, d: 300, az: 0.38, po: 1.33 },
 };
 function camPosFor(a) { return new THREE.Vector3(a.x + a.d * Math.sin(a.po) * Math.sin(a.az), a.d * Math.cos(a.po), a.z + a.d * Math.sin(a.po) * Math.cos(a.az)); }
-let fly = null, sel = null, following = false, curArea = 'plaza';
+// the square seen from far enough back that all four digits fit, whatever the shape of the window
+const fitCam = new THREE.PerspectiveCamera();
+function plazaView() {
+  const a = { ...AREAS.plaza }; if (!(camera.aspect > 0) || !isFinite(camera.aspect)) return a;
+  if (camera.aspect < 0.8) { a.az = -0.98; a.po = 0.74; }   // upright phones: look more along the digits, from higher up
+  fitCam.fov = camera.fov; fitCam.aspect = camera.aspect; fitCam.near = 1; fitCam.far = 1000; fitCam.updateProjectionMatrix();
+  for (; a.d < 300; a.d += 4) {
+    fitCam.position.copy(camPosFor(a)); fitCam.lookAt(a.x, 0, a.z); fitCam.updateMatrixWorld();
+    let ok = true;
+    for (const x of [DIGIT_BOX.x0, DIGIT_BOX.x1]) for (const z of [DIGIT_BOX.z0, DIGIT_BOX.z1]) { _v.set(x, 0, z).project(fitCam); if (Math.abs(_v.x) > 0.94 || Math.abs(_v.y) > 0.8) ok = false; }
+    if (ok) break;
+  }
+  return a;
+}
+let fly = null, sel = null, following = false, curArea = 'plaza', camMoved = false;
 function flyTo(target, pos, dur = 1.3) { fly = { t: 0, dur, ft: controls.target.clone(), fp: camera.position.clone(), tt: target, tp: pos }; }
 function flyArea(key) {
-  const a = AREAS[key]; curArea = key; following = false;
+  const a = key === 'plaza' ? plazaView() : AREAS[key]; curArea = key; following = false; camMoved = false;
   flyTo(new THREE.Vector3(a.x, 0, a.z), camPosFor(a));
   document.querySelectorAll('#areas button').forEach(b => b.classList.toggle('on', b.dataset.a === key));
 }
-{ const a = AREAS.plaza; controls.target.set(a.x, 0, a.z); camera.position.copy(camPosFor(a)); }
+function snapPlaza() { const a = plazaView(); controls.target.set(a.x, 0, a.z); camera.position.copy(camPosFor(a)); }
+snapPlaza();
+controls.addEventListener('start', () => { camMoved = true; });
 function selPos(s) {
   if (!s) return null;
   const r = s.ref;
@@ -4643,6 +4799,12 @@ function updateCamera(dt) {
   if (walking) { updateWalking(dt); return; }
   if (driving) { updateDriving(dt); return; }
   if (autoTour) {
+    // back to the square whenever the people are showing the time or the alarm party is on, then carry on with the tour
+    if (clockOn || party) {
+      const a = plazaView(), g = camPosFor({ ...a, az: a.az + Math.sin(simT * 0.12) * 0.1 }), k = 1 - Math.exp(-dt * 1.1);
+      controls.target.x += (a.x - controls.target.x) * k; controls.target.z += (a.z - controls.target.z) * k; controls.target.y = 0;
+      camera.position.lerp(g, k); return;
+    }
     const stops = getTourStops();
     tourT += dt;
     if (tourT > 32) { tourT = 0; tourIdx = (tourIdx + 1) % stops.length; }
@@ -4725,7 +4887,7 @@ const stats = { coffees: 0, riders: 0, trainsToday: 0, clocks: 0, coffeeLog: [],
 const alerts = [];
 let unread = 0;
 function pushAlert(icon, text) {
-  alerts.unshift({ icon, text, t: new Date(), new: true }); if (alerts.length > 30) alerts.pop();
+  alerts.unshift({ icon, text, t: cityNow(), new: true }); if (alerts.length > 30) alerts.pop();
   if (!$('alertMenu').classList.contains('open')) unread++; renderAlerts();
 }
 function renderAlerts() {
@@ -4765,10 +4927,13 @@ function wmoToMode(k) {
 }
 let placeName = SAVED_LOC ? SAVED_LOC.name : 'London';
 async function fetchWeather() {
+  const lat0 = LAT;
   try {
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=weather_code,temperature_2m,wind_speed_10m,wind_direction_10m`);
-    const j = await r.json(), c = j.current; weather.code = c.weather_code; weather.temp = c.temperature_2m; weather.wind = c.wind_speed_10m;
-    const wd = (c.wind_direction_10m || 240) * Math.PI / 180; weather.windX = -Math.sin(wd); weather.windZ = Math.cos(wd);
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=weather_code,temperature_2m,wind_speed_10m,wind_direction_10m&timezone=auto`);
+    const j = await r.json(), c = j.current;
+    if (lat0 !== LAT) return;   // the place was changed while this was loading
+    if (locSet && j.timezone && j.timezone !== TZ) { TZ = j.timezone; prefs.loc = { lat: LAT, lon: LON, name: placeName, tz: TZ }; savePrefs(); renderAlarm(); } weather.code = c.weather_code; weather.temp = c.temperature_2m; weather.wind = c.wind_speed_10m;
+    const wd = (c.wind_direction_10m ?? 240) * Math.PI / 180; weather.windX = -Math.sin(wd); weather.windZ = Math.cos(wd);
     weather.windDeg = c.wind_direction_10m;
     if (weather.live) { const k = c.weather_code; const prev = weather.mode; weather.mode = wmoToMode(k); if (prev !== weather.mode) pushAlert(WX[weather.mode].icon, `Live weather: ${WX[weather.mode].label}, ${Math.round(weather.temp)}°C`); }
   } catch (e) { /* offline: keep current */ }
@@ -4965,7 +5130,7 @@ function updateAmbience(dt) {
   AMB.beds.rain.flt.frequency.setTargetAtTime(1400 + rainAmt * 1400, now, 0.3);
   AMB.beds.rain.g.gain.setTargetAtTime(rainAmt * 0.14, now, 0.35);
   // 6. daytime birdsong & warm-night crickets
-  const isCold = weather.temp != null ? weather.temp <= 11 : (nowD.getMonth() <= 2 || nowD.getMonth() >= 10);
+  const isCold = weather.temp != null ? weather.temp <= 11 : (seasonMonth(nowD) <= 2 || seasonMonth(nowD) >= 10);
   if (nightF < 0.45 && WB !== 'rain' && WB !== 'snow') {
     AMB.birdT -= dt;
     if (AMB.birdT <= 0) {
@@ -5051,8 +5216,9 @@ async function setLocation() {
     const g = (await r.json()).results?.[0];
     if (!g) { pushAlert('📍', `Couldn't find “${q}”`); }
     else {
-      LAT = g.latitude; LON = g.longitude; placeName = g.name; prefs.loc = { lat: LAT, lon: LON, name: placeName }; savePrefs();
-      $('locIn').value = ''; $('locIn').placeholder = placeName; weather.live = true; fetchWeather(); pushAlert('📍', `Weather and sunlight now follow ${g.name}${g.country ? ', ' + g.country : ''}`);
+      LAT = g.latitude; LON = g.longitude; placeName = g.name; locSet = true; TZ = g.timezone || null;
+      prefs.loc = { lat: LAT, lon: LON, name: placeName, tz: TZ }; savePrefs(); setPreviewHour(null); window.refreshTreeSeason(); renderAlarm(); renderDecoSel();
+      $('locIn').value = ''; $('locIn').placeholder = placeName; weather.live = true; fetchWeather(); pushAlert('📍', `Time, weather and sunlight now follow ${g.name}${g.country ? ', ' + g.country : ''}`);
     }
   } catch (e) { pushAlert('📍', 'Location lookup failed (offline?)'); }
   $('locBtn').textContent = 'Set';
@@ -5061,7 +5227,14 @@ $('locBtn').onclick = setLocation; $('locIn').addEventListener('keydown', e => {
 
 // ---- alarm: the whole plaza dances to a live band until you snooze or dismiss
 let alarmFiredKey = '', snoozeUntil = 0;
-function renderAlarm() { $('alarmState').textContent = prefs.alarm ? `🔔 ${prefs.alarm}` : 'Off'; $('alarmBtn').textContent = prefs.alarm ? 'Clear' : 'Set'; if (prefs.alarm) $('alarmIn').value = prefs.alarm; }
+function renderAlarm() { $('alarmState').textContent = prefs.alarm ? `🔔 ${prefs.alarm}` : 'Off'; $('alarmBtn').textContent = prefs.alarm ? 'Clear' : 'Set'; if (prefs.alarm) $('alarmIn').value = prefs.alarm;
+  const away = Math.abs(zoneShift()) > 60000 ? `Rings on your own time, not ${placeName}'s. ` : '';
+  $('alarmNote').textContent = away + (nativeAlarm ? 'If the app is closed you get a notification instead of the street party.' : 'Keep this page open for the alarm to ring.');
+  syncNativeAlarm();
+}
+// the iPhone, iPad and Mac app also books a system notification, so the alarm is not lost when the app is closed
+const nativeAlarm = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.cityAlarm;
+function syncNativeAlarm() { if (nativeAlarm) nativeAlarm.postMessage({ time: prefs.alarm || '', snooze: snoozeUntil || 0 }); }
 $('alarmBtn').onclick = () => {
   if (prefs.alarm) { prefs.alarm = null; snoozeUntil = 0; }
   else {
@@ -5074,7 +5247,7 @@ $('alarmBtn').onclick = () => {
 };
 function startParty(why) {
   if (party) return; party = true; clockHold = false; updateHoldBtn();
-  if (curArea !== 'plaza') flyArea('plaza');
+  if (!autoTour) flyArea('plaza');   // the tour goes there by itself
   audioInit();
   const ring = (n = 0) => { if (!party || AUD.alarm) return; AUD.alarm = playBuf('alarm', 0.9, true); if (!AUD.alarm && n < 40) setTimeout(() => ring(n + 1), 250); };
   ring();
@@ -5082,11 +5255,12 @@ function startParty(why) {
   pushAlert('🎸', `${why} — the band is on and the whole plaza is dancing`);
 }
 function stopParty() { party = false; if (AUD.alarm) { try { AUD.alarm.stop(); } catch (e) {} AUD.alarm = null; } $('alarmPill').classList.add('hidden'); }
-$('snoozeBtn').onclick = () => { stopParty(); snoozeUntil = Date.now() + 9 * 60e3; pushAlert('😴', 'Snoozed for 9 minutes'); };
-$('dismissBtn').onclick = () => { stopParty(); snoozeUntil = 0; };
+$('snoozeBtn').onclick = () => { stopParty(); snoozeUntil = Date.now() + 9 * 60e3; syncNativeAlarm(); pushAlert('😴', 'Snoozed for 9 minutes'); };
+$('dismissBtn').onclick = () => { stopParty(); snoozeUntil = 0; syncNativeAlarm(); };
 function checkAlarm() {
   if (party) return;
-  const hm = `${pad(nowD.getHours())}:${pad(nowD.getMinutes())}`, key = nowD.toDateString() + hm;
+  // always this device's real time: never the previewed hour, nor the time in another city
+  const d = new Date(), hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`, key = d.toDateString() + hm;
   if (prefs.alarm && hm === prefs.alarm && alarmFiredKey !== key) { alarmFiredKey = key; startParty(`Alarm ${hm}`); }
   else if (snoozeUntil && Date.now() >= snoozeUntil) { snoozeUntil = 0; startParty(`Alarm (snoozed) ${hm}`); }
 }
@@ -5095,6 +5269,7 @@ renderAlarm();
 window.cityParty = (on = true) => on ? startParty('Party') : stopParty();   // handy for testing
 window.cityFx = { holdClock: (on = true) => { clockHold = on; updateHoldBtn(); }, setWeather: m => { weather.live = false; weather.mode = m; renderWxMenu(); }, snowU, driverPose, heightAt, walkBlocked };   // hooks for the film director
 $('tableBtn').onclick = () => setPanel('table', !prefs.table);
+document.querySelector('.otabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('.otabs button,.opage').forEach(x => x.classList.toggle('on', x.dataset.p === b.dataset.p)); $('opts').scrollTop = 0; };
 $('gear').onclick = e => { e.stopPropagation(); const o = $('opts').classList.toggle('hidden'); $('gear').classList.toggle('on', !o); };
 $('opts').addEventListener('click', e => { if (!e.target.closest('#alertBtn')) closeMenus(); e.stopPropagation(); });
 $('driveExit').onclick = stopDriving;
@@ -5253,6 +5428,7 @@ function renderPill() {
   $('pill').classList.toggle('live', clockOn || clockHold);
   $('pillText').textContent = clockOn ? `People clock showing ${clockStr.slice(0, 2)}:${clockStr.slice(2)}` : `People gather for the clock in ${60 - s}s`;
 }
+if (matchMedia('(pointer: coarse)').matches) $('hint').textContent = 'Drag to move · Pinch to zoom · Twist to turn · Tap anyone';
 setTimeout(() => $('hint').style.opacity = 0, 9000);
 
 /* ===================================================================== LOOP */
@@ -5287,6 +5463,7 @@ aoPass.output = GTAOPass.OUTPUT.Default;
 {
   const fullRender = aoPass.render.bind(aoPass), lastCam = new THREE.Matrix4(); let tick = 0;
   aoPass.render = function (r, writeBuffer, readBuffer, dt, mask) {
+    this.blendMaterial.uniforms.tScene.value = readBuffer.texture;
     const still = lastCam.equals(camera.matrixWorld); lastCam.copy(camera.matrixWorld); tick = (tick + 1) % AO_EVERY;
     if (!still || tick === 0) return fullRender(r, writeBuffer, readBuffer, dt, mask);
     const out = this.renderToScreen ? null : writeBuffer;
@@ -5309,9 +5486,10 @@ aoPass.overrideVisibility = function () {
 aoPass.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.4, thickness: 2.5, scale: 1.1, samples: HIQ ? 16 : 8, screenSpaceRadius: false });
 // the occlusion is multiplied onto the picture, so it must only ever darken: clamp it, and treat anything invalid
 // (where the pass found no surface) as no occlusion, or those areas turn into pale blotches
-aoPass.blendMaterial.fragmentShader = `uniform float intensity; uniform sampler2D tDiffuse; varying vec2 vUv;
+aoPass.blendMaterial.fragmentShader = `uniform float intensity; uniform sampler2D tDiffuse, tScene; varying vec2 vUv;
 void main() { vec4 t = texture2D(tDiffuse, vUv); float a = t.r; if (!(a >= 0.0 && a <= 1.0)) a = 1.0;
-  gl_FragColor = vec4(vec3(mix(1.0, a, intensity)), 1.0); }`;
+  gl_FragColor = vec4(vec3(mix(1.0, a, intensity * clamp(texture2D(tScene, vUv).a, 0.0, 1.0))), 1.0); }`;
+aoPass.blendMaterial.uniforms.tScene = { value: null };
 aoPass.blendMaterial.needsUpdate = true;
 aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: HIQ ? 7 : 6, rings: 2, samples: HIQ ? 16 : 8 });
 const bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.55, 0.95);
@@ -5344,7 +5522,7 @@ const gradePass = new ShaderPass({
       c *= mix(coolSh, warmHi, smoothstep(0.08, 0.75, luma));
       vec2 d = (vUv - 0.5) * vec2(1.25, 1.0);
       c *= 1.0 - dot(d, d) * mix(uVig, uVig * 0.65, uNight);
-      gl_FragColor = vec4(clamp(c, 0.0, 1.0), tex.a);
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
     }`
 });
 const outputPass = new OutputPass();
@@ -5471,7 +5649,7 @@ function frame() {
   renderPeds(); renderSignals(); updateSelectionFx(simT);
   uiT += dt; slowT += dt;
   if (uiT > 0.25) {
-    uiT = 0; $('clock').innerHTML = `${pad(nowD.getHours())}:${pad(nowD.getMinutes())}:${pad(nowD.getSeconds())}<small>${nowD.toLocaleDateString(undefined, { weekday: 'short' })}</small>`;
+    uiT = 0; $('clock').innerHTML = `${pad(nowD.getHours())}:${pad(nowD.getMinutes())}:${pad(nowD.getSeconds())}<small>${nowD.toLocaleDateString(undefined, { weekday: 'short' })}${Math.abs(zoneShift()) > 60000 ? ' · ' + placeName.replace(/[<&]/g, '') : ''}</small>`;
     renderPill(); renderDetail(); renderKPIs();
     if (sel && (sel.kind === 'car' || sel.kind === 'train')) { const h = sel.ref.speedHist || (sel.ref.speedHist = []); h.push(sel.ref.v); if (h.length > 60) h.shift(); }
   }
@@ -5487,6 +5665,7 @@ function resize() {
   const w = innerWidth || canvas.clientWidth, h = innerHeight || canvas.clientHeight;
   if (!w || !h) return;
   rw = w; rh = h; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (curArea === 'plaza' && !camMoved && !fly && !sel && !walking && !driving && !autoTour && !window.__cine) snapPlaza();   // turned the phone: fit the digits again
   if (typeof sizeFx === 'function') sizeFx();
 }
 addEventListener('resize', resize); resize();

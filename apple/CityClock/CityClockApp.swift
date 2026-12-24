@@ -8,6 +8,7 @@ import AVFoundation
 @main
 struct CityClockApp: App {
     init() {
+        AlarmScheduler.shared.start()
         #if os(iOS)
         // The alarm must be heard even with the ring/silent switch on silent; mixing keeps other audio (music, podcasts) playing.
         try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])

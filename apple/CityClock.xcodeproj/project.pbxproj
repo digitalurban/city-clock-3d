@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		C10C0000000000000000A001 /* CityClockApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10C0000000000000000B001 /* CityClockApp.swift */; };
 		C10C0000000000000000A002 /* CityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10C0000000000000000B002 /* CityView.swift */; };
+		C10C0000000000000000A0A9 /* AlarmScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10C0000000000000000B0A9 /* AlarmScheduler.swift */; };
 		C10C0000000000000000A003 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C10C0000000000000000B003 /* Assets.xcassets */; };
 		C10C0000000000000000A004 /* Web in Resources */ = {isa = PBXBuildFile; fileRef = C10C0000000000000000B004 /* Web */; };
 		C10C0000000000000000A005 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C10C0000000000000000B005 /* PrivacyInfo.xcprivacy */; };
@@ -18,6 +19,7 @@
 		C10C0000000000000000B000 /* City Clock.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "City Clock.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		C10C0000000000000000B001 /* CityClockApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CityClockApp.swift; sourceTree = "<group>"; };
 		C10C0000000000000000B002 /* CityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CityView.swift; sourceTree = "<group>"; };
+		C10C0000000000000000B0A9 /* AlarmScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmScheduler.swift; sourceTree = "<group>"; };
 		C10C0000000000000000B003 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C10C0000000000000000B004 /* Web */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Web; sourceTree = "<group>"; };
 		C10C0000000000000000B005 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -49,6 +51,7 @@
 			children = (
 				C10C0000000000000000B001 /* CityClockApp.swift */,
 				C10C0000000000000000B002 /* CityView.swift */,
+				C10C0000000000000000B0A9 /* AlarmScheduler.swift */,
 				C10C0000000000000000B004 /* Web */,
 				C10C0000000000000000B003 /* Assets.xcassets */,
 				C10C0000000000000000B005 /* PrivacyInfo.xcprivacy */,
@@ -162,6 +165,7 @@
 			files = (
 				C10C0000000000000000A001 /* CityClockApp.swift in Sources */,
 				C10C0000000000000000A002 /* CityView.swift in Sources */,
+				C10C0000000000000000A0A9 /* AlarmScheduler.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -226,7 +230,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "CityClock/CityClock-Mac.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 22;
+				CURRENT_PROJECT_VERSION = 23;
 				DEVELOPMENT_TEAM = NAHN2KD3Q8;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -243,7 +247,7 @@
 					"@executable_path/Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = org.digitalurban.cityclock3d;
 				PRODUCT_NAME = "City Clock";
 				SDKROOT = auto;
@@ -263,7 +267,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "CityClock/CityClock-Mac.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 22;
+				CURRENT_PROJECT_VERSION = 23;
 				DEVELOPMENT_TEAM = NAHN2KD3Q8;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -280,7 +284,7 @@
 					"@executable_path/Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = org.digitalurban.cityclock3d;
 				PRODUCT_NAME = "City Clock";
 				SDKROOT = auto;
