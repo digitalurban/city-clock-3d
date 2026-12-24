@@ -38,6 +38,7 @@ The city is laid out as an **organic European old town** rather than a grid. The
 | **Northgate and Wharf Road** | Halts with canopies, benches and name boards, at the north and east ends of the radial streets |
 | **Canal** | A recessed channel through the east side of the town, with a cobbled quay, lamps, bollards and a lock. There is a bridge wherever a street crosses, at whatever angle. Narrowboats keep to their own lane, turn at the winding hole and slip under the bridges |
 | **Mills and Wharfside** | Red-brick Victorian works with sawtooth roofs and chimneys that smoke during working hours line the west bank. Bonded warehouses line the east bank, with taking-in doors and hoists. Both quays are working wharves, with timber jib cranes reaching over the water and stacks of crates, barrels and sacks. A brick-terraced Wharfside lies beyond them |
+| **Drove Mill** | A brick tower mill in the cornfields north of the town, at the end of Mill Drove. The cap turns to face the live wind, and the sails speed up with it, stand still in a calm and are held in a gale. It grinds corn into flour, and two lorries take it over a gated level crossing and through the streets to the **Windmill Bakery** by the square |
 | **Parks** | Ponds, paths, trees and benches |
 
 ## Life
