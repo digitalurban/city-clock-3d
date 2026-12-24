@@ -4,6 +4,8 @@
 <dict>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>City Clock uses this to ring the alarm you set, even when the app is closed or the device is locked.</string>
 	<key>UIRequiresFullScreen</key>
 	<false/>
 </dict>

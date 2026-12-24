@@ -84,7 +84,7 @@ The city is laid out as an **organic European old town** rather than a grid. The
 - **Preview time** 24-hour scrub slider (with one-tap **Live** reset), lighting toggle, decorations, **Visual polish** (live toggle for high-detail sandstone paving, mineral tarmac with rain puddles, facade bump relief, animated water ripples, contact shadows and filmic contrast), **Footfall trails** (live glowing pedestrian desire-line heatmap), ambient occlusion, model village blur, and optional clock banner, stats panel and city table.
 - Sound (train whistle, thunder, sirens, the ice-cream van, hourly cathedral chimes and the alarm), and sliders for traffic and people.
 - Location sets the city's local time, live weather and daylight. With no location set the clock keeps your device's time.
-- An alarm, which always rings on your device's own time, and alerts.
+- An alarm, which always rings on your device's own time, and alerts. With the app closed, iOS 26 rings it as a system alarm; the Mac and earlier iOS send a notification every 30 seconds for four minutes, until you stop or snooze it.
 
 ## Screen saver mode (Mac app)
 

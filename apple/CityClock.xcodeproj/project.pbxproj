@@ -11,6 +11,7 @@
 		C10C0000000000000000A002 /* CityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10C0000000000000000B002 /* CityView.swift */; };
 		C10C0000000000000000A0B1 /* ScreenSaver.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10C0000000000000000B0B1 /* ScreenSaver.swift */; };
 		C10C0000000000000000A0A9 /* AlarmScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10C0000000000000000B0A9 /* AlarmScheduler.swift */; };
+		C10C0000000000000000A0AF /* SystemAlarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10C0000000000000000B0AF /* SystemAlarm.swift */; };
 		C10C0000000000000000A003 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C10C0000000000000000B003 /* Assets.xcassets */; };
 		C10C0000000000000000A004 /* Web in Resources */ = {isa = PBXBuildFile; fileRef = C10C0000000000000000B004 /* Web */; };
 		C10C0000000000000000A005 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C10C0000000000000000B005 /* PrivacyInfo.xcprivacy */; };
@@ -22,6 +23,7 @@
 		C10C0000000000000000B002 /* CityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CityView.swift; sourceTree = "<group>"; };
 		C10C0000000000000000B0B1 /* ScreenSaver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenSaver.swift; sourceTree = "<group>"; };
 		C10C0000000000000000B0A9 /* AlarmScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmScheduler.swift; sourceTree = "<group>"; };
+		C10C0000000000000000B0AF /* SystemAlarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemAlarm.swift; sourceTree = "<group>"; };
 		C10C0000000000000000B003 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C10C0000000000000000B004 /* Web */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Web; sourceTree = "<group>"; };
 		C10C0000000000000000B005 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -55,6 +57,7 @@
 				C10C0000000000000000B002 /* CityView.swift */,
 				C10C0000000000000000B0B1 /* ScreenSaver.swift */,
 				C10C0000000000000000B0A9 /* AlarmScheduler.swift */,
+				C10C0000000000000000B0AF /* SystemAlarm.swift */,
 				C10C0000000000000000B004 /* Web */,
 				C10C0000000000000000B003 /* Assets.xcassets */,
 				C10C0000000000000000B005 /* PrivacyInfo.xcprivacy */,
@@ -170,6 +173,7 @@
 				C10C0000000000000000A002 /* CityView.swift in Sources */,
 				C10C0000000000000000A0B1 /* ScreenSaver.swift in Sources */,
 				C10C0000000000000000A0A9 /* AlarmScheduler.swift in Sources */,
+				C10C0000000000000000A0AF /* SystemAlarm.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -234,7 +238,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "CityClock/CityClock-Mac.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 36;
+				CURRENT_PROJECT_VERSION = 37;
 				DEVELOPMENT_TEAM = NAHN2KD3Q8;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -271,7 +275,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "CityClock/CityClock-Mac.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 36;
+				CURRENT_PROJECT_VERSION = 37;
 				DEVELOPMENT_TEAM = NAHN2KD3Q8;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;

@@ -6516,12 +6516,14 @@ $('locBtn').onclick = setLocation; $('locIn').addEventListener('keydown', e => {
 let alarmFiredKey = '', snoozeUntil = 0;
 function renderAlarm() { $('alarmState').textContent = prefs.alarm ? `🔔 ${prefs.alarm}` : 'Off'; $('alarmBtn').textContent = prefs.alarm ? 'Clear' : 'Set'; if (prefs.alarm) $('alarmIn').value = prefs.alarm;
   const away = Math.abs(zoneShift()) > 60000 ? `Rings on your own time, not ${placeName}'s. ` : '';
-  $('alarmNote').textContent = away + (nativeAlarm ? 'If the app is closed you get a notification instead of the street party.' : 'Keep this page open for the alarm to ring.');
+  $('alarmNote').textContent = away + (nativeAlarm ? 'If the app is closed, your device rings instead of the street party.' : 'Keep this page open for the alarm to ring.');
   syncNativeAlarm();
 }
-// the iPhone, iPad and Mac app also books a system notification, so the alarm is not lost when the app is closed
+// the iPhone, iPad and Mac app also books a system alarm (or notifications), so the alarm is not lost when the app is closed
 const nativeAlarm = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.cityAlarm;
-function syncNativeAlarm() { if (nativeAlarm) nativeAlarm.postMessage({ time: prefs.alarm || '', snooze: snoozeUntil || 0 }); }
+let nativeMet = false;
+function syncNativeAlarm() { if (nativeAlarm) nativeAlarm.postMessage({ time: prefs.alarm || '', snooze: snoozeUntil || 0, hello: !nativeMet }); nativeMet = true; }
+window.cityNativeSnooze = t => { if (t > Date.now() && prefs.alarm) { snoozeUntil = t; if (party) stopParty(); } };   // Snooze was pressed on the lock screen
 $('alarmBtn').onclick = () => {
   if (prefs.alarm) { prefs.alarm = null; snoozeUntil = 0; }
   else {
@@ -6533,7 +6535,9 @@ $('alarmBtn').onclick = () => {
   audioInit(); savePrefs(); renderAlarm();
 };
 function startParty(why) {
-  if (party) return; party = true; clockHold = false; updateHoldBtn();
+  if (party) return; party = true; clockHold = false;
+  if (nativeAlarm && why !== 'Party') nativeAlarm.postMessage({ ringing: true });   // the city is ringing: no need for the system to as well
+  updateHoldBtn();
   if (!autoTour) flyArea('plaza');   // the tour goes there by itself
   audioInit();
   const ring = (n = 0) => { if (!party || AUD.alarm) return; AUD.alarm = playBuf('alarm', 0.9, true); if (!AUD.alarm && n < 40) setTimeout(() => ring(n + 1), 250); };
