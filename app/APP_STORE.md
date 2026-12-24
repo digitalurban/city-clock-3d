@@ -55,7 +55,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 1.0.1 (Build 38)
+## What's New in 1.0.1 (Build 39)
 
 > • New: seasonal events, with a maypole, a summer fête and a ploughing match
 > • New: allotments, a post office with its mail van, and a fire station whose engine turns out to real calls
@@ -82,7 +82,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 
 ## Screenshots (in `app/screens/store/`)
 
-Rendered from Build 34 by `python3 tools/store-shots.py` at each device's exact App Store Connect resolution, framed with a headline. Ten per device, which is Apple's maximum:
+Rendered from Build 37 by `python3 tools/store-shots.py` at each device's exact App Store Connect resolution, framed with a headline. Ten per device, which is Apple's maximum:
 
 | Device | Size (landscape) | Files |
 |---|---|---|

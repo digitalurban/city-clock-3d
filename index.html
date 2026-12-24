@@ -2884,7 +2884,8 @@ function updatePeds(dt) {
         else if (d2 <= 1e-6) { px += (R() - 0.5) * 0.1; pz += (R() - 0.5) * 0.1; }
       }
     }
-    if (p.free) { p.x += px; p.z += pz; pushOut(p); p.ox *= 0.9; p.oz *= 0.9; }
+    if (p.free && p.slipT > 0) { p.ox *= 0.9; p.oz *= 0.9; }
+    else if (p.free) { p.x += px; p.z += pz; pushOut(p); p.ox *= 0.9; p.oz *= 0.9; }
     else { p.ox = clamp(p.ox + px, -0.5, 0.5); p.oz = clamp(p.oz + pz, -0.5, 0.5); }
   }
 }
@@ -2910,23 +2911,28 @@ function goRound(p, wp) {
     if (Math.max(p.x, wp.x) < o.x0 - 1 || Math.min(p.x, wp.x) > o.x1 + 1 || Math.max(p.z, wp.z) < o.z0 - 1 || Math.min(p.z, wp.z) > o.z1 + 1 || !hitsBox(o, 0.2, p.x, p.z, wp.x, wp.z)) continue;
     let best = null, bd = Infinity;
     for (const x of [o.x0 - 0.42, o.x1 + 0.42]) for (const z of [o.z0 - 0.42, o.z1 + 0.42]) {
-      const a = Math.hypot(x - p.x, z - p.z); if (a < 0.3) continue; const side = !hitsBox(o, 0.2, p.x, p.z, x, z), on = hitsBox(o, 0.2, x, z, wp.x, wp.z), d = a + Math.hypot(wp.x - x, wp.z - z) + (side ? 0 : 60) + (on ? 4 : 0); if (d < bd) { bd = d; best = { x, z, free: plazaRect, round: true }; }
+      const a = Math.hypot(x - p.x, z - p.z); if (a < 0.3) continue; const side = !hitsBox(o, 0.2, p.x, p.z, x, z), on = hitsBox(o, 0.2, x, z, wp.x, wp.z), d = a + Math.hypot(wp.x - x, wp.z - z) + (side ? 0 : 60) + (on ? 4 : 0); if (d < bd) { bd = d; best = { x: x + Math.sign(x - (o.x0 + o.x1) / 2) * R() * 0.7, z: z + Math.sign(z - (o.z0 + o.z1) / 2) * R() * 0.7, free: plazaRect, round: true }; }
     }
-    if (best && bd < 60) return best;
+    if (best && bd < 60) { best.x = clamp(best.x, PLAZA.x0 + 0.35, PLAZA.x1 - 0.35); best.z = clamp(best.z, PLAZA.z0 + 0.35, PLAZA.z1 - 0.35); return best; }
   }
   return null;
 }
 function followPath(p, dt) {
   let wp = p.path && p.path[p.pi];
   if (wp && p.legFor !== wp) { const via = goRound(p, wp); if (via && (p.detours = (p.detours || 0) + 1) < 5) { p.path.splice(p.pi, 0, via); wp = via; } else p.detours = 0; p.legFor = wp; }
+  // Anyone who has got nowhere for two seconds looks for the way again; after three tries they slip through the crowd.
+  p.stallT = (p.stallT || 0) + dt; if (p.stallT > 2) { const got = Math.hypot(p.x - (p.stallX ?? 1e9), p.z - (p.stallZ ?? 1e9)); if (got < 0.5 && p.free) { p.legFor = null; if ((p.stalls = (p.stalls || 0) + 1) > 2) { p.slipT = 4; p.stalls = 0; } } else p.stalls = 0; p.stallT = 0; p.stallX = p.x; p.stallZ = p.z; }
+  if (p.slipT > 0) p.slipT -= dt;
   if (!wp) { p.moving = false; arrive(p); return; }   // zero-length trip (already at the destination node)
   if (wp.cross && !p.crossing) {
     if (!canCross(wp.cross) && p.waitT < 30) { p.waitT += dt; p.moving = false; return; }
     p.crossing = wp.cross.key; crossOcc[p.crossing] = (crossOcc[p.crossing] || 0) + 1; p.waitT = 0;
   }
   const dx = wp.x - p.x, dz = wp.z - p.z, d = Math.hypot(dx, dz), step = p.curSpeed * dt;
-  if (d <= Math.max(step, 0.05)) {
-    p.x = wp.x; p.z = wp.z;
+  // in the square a corner or a gate only has to be passed close by: in a crowd nobody could ever stand on the exact spot
+  const near = d <= Math.max(step, 0.05);
+  if (near || (p.free && p.pi < p.path.length - 1 && d < 0.7) || (p.free && p.stalls && wp.node == null && !p.seat && p.onArrive !== 'slot' && d < 0.8)) {
+    if (near) { p.x = wp.x; p.z = wp.z; }
     if (p.crossing) { crossOcc[p.crossing]--; p.crossing = null; }
     if (wp.node != null) { p.node = wp.node; p.free = null; } else if (wp.free) { p.free = wp.free; p.node = null; }
     p.pi++;

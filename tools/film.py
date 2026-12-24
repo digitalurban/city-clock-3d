@@ -2,7 +2,7 @@
 
     python3 tools/film.py stills        three stills from every shot, on one sheet: /tmp/cityfilm/stills.jpg
     python3 tools/film.py render        every frame (1920 x 1200, clean); picks up where it left off
-    python3 tools/film-score.py         the music and sound: /tmp/cityfilm/film.wav and preview.wav
+    python3 tools/film-score.py SONG    the song with the city's sounds under it: /tmp/cityfilm/film.wav and preview.wav
     python3 tools/film.py cut           media/release-1.0.1.mp4 and app/preview/city-clock-preview-{iphone,ipad,mac}.mp4
 
 Each shot opens the city at its own date and hour. The 1920 x 1200 frames are cropped for each format, and the
@@ -16,30 +16,40 @@ from stage import Stage, ROOT
 FPS, W, H, WORK, FADE = 30, 1920, 1200, os.environ.get('WORK', '/tmp/cityfilm'), 9
 EVENT = "window.E=cityClock.EVENTS.%s;__step(60,false);"
 SEASON = "look(mix(150,142,u),mix(205,203,u),mix(92,84,u),.34,1.2,2)"
-# id, seconds, date, weather, playback speed, set-up, camera (u runs 0..1, e is u eased), caption, line under it
+# The film is cut to "Model City": bar 0 falls at 0.434 s and a bar lasts 2.2538 s, and every cut sits on a bar or half bar.
+BAR0, BAR, LENGTH = .434, 2.2538, 77.6
+# id, bars (the first shot also has the pick-up, the last runs to the end of the song), date, weather, playback speed, set-up, camera (u runs 0..1, e is u eased), caption, line under it
 SHOTS = [
- ('open',    4.8, '2027,5,12,7,20,0',   'clear', 1, "__step(1500,false);", "look(125,mix(20,62,e),mix(330,205,e),mix(.62,.3,e),mix(1.36,1.12,e),mix(14,2,e))", None, None),
- ('clock',   7.2, '2027,5,12,9,24,38',  'clear', 1.6, "__step(400,false);", "look(126,78,mix(84,70,e),mix(-.42,-.14,e),mix(.8,.92,e))", 'The city tells the time', '140 residents walk out and spell every minute'),
- ('shops',   4.8, '2026,11,12,10,40,0', 'clear', 1, "__step(700,false);window.S=cityClock.SHOPS.post;", "look(S.x+S.ox*1.5+mix(-3,1,e),S.z+S.oz*1.5,mix(21,17,e),Math.atan2(S.ox,S.oz)+mix(-.55,-.15,e),mix(1.0,1.1,e),1.5)", 'Shops that open on time', 'A bakery, a post office, a school and more'),
- ('mill',    6.0, '2027,6,20,15,30,0',  'clear', 1, "__step(700,false);", "look(cityClock.MILL.x+3,cityClock.MILL.z+mix(5,8,e),mix(46,62,e),mix(-.75,-.35,e),mix(1.36,1.26,e),mix(8.5,7,e))", 'The windmill turns to the wind', 'It grinds the corn, and lorries take the flour to the bakery'),
- ('harvest', 4.8, '2027,7,17,16,20,0',  'clear', 1.5, "__step(500,false);window.m=cityClock.farmMachines.filter(m=>m.F).sort((a,b)=>/wheat|barley/.test(b.F.crop)-/wheat|barley/.test(a.F.crop))[0];window.q={x:m.x,z:m.z};", "q.x+=(m.x-q.x)*.06;q.z+=(m.z-q.z)*.06;look(q.x+1,q.z-2,mix(27,33,e),mix(.75,.35,e),1.16,1)", 'Farms that follow the year', 'Ploughing, sowing, lambs and harvest'),
- ('winter',  1.8, '2027,0,16,12,0,0',   'snow', 1, "__step(400,false);", "cityFx.snowU.value=.85;u=u*.25;" + SEASON, None, None),
- ('spring',  1.8, '2027,4,15,12,0,0',   'clear', 1, "__step(400,false);", "u=.25+u*.25;" + SEASON, None, None),
- ('summer',  1.8, '2027,7,14,12,0,0',   'clear', 1, "__step(400,false);", "u=.5+u*.25;" + SEASON, None, None),
- ('autumn',  1.8, '2027,9,23,12,0,0',   'clear', 1, "__step(400,false);", "u=.75+u*.25;" + SEASON, None, None),
- ('fire',    3.6, '2027,4,12,11,10,0',  'clear', 1, "cityFire();__step(38,false);window.F=cityClock.SHOPS.fire;", "look(F.x+F.out.x*1.5,F.z+F.out.z*1.5,mix(21,25,e),Math.atan2(F.out.x,F.out.z)+mix(-.75,-.4,e),1.1,1.8)", 'Every street has a story', 'The fire engine turns out to real calls'),
- ('home',    3.6, '2027,0,20,10,50,0',  'clear', 1, "__step(300,false);window.F=cityClock.facades.find(q=>q.i===684);", "{const a=mix(-1.5,2.4,e),C=cityClock,y=F.y+2.7;C.controls.target.set(F.x,0,F.z);C.camera.position.set(F.x+F.ox*6.6+F.oz*a,y+1.1,F.z+F.oz*6.6-F.ox*a);C.camera.lookAt(F.x,y-.85,F.z)}", 'Follow anyone, anywhere', 'All the way to work, and home again'),
- ('train',   4.8, '2027,5,12,17,35,0',  'clear', 1, "__step(600,false);for(let i=0;i<1500;i++){const t=cityClock.trains.find(t=>t.kind!=='goods'&&t.state==='run'&&t.v>4&&t.cars[0].z>150&&t.cars[0].x>40&&t.cars[0].x<190);if(t){window.t=t;break}__step(5,false)}window.t=window.t||cityClock.trains[0];window.D=0;window.x0=t.cars[0].x;__step(3,false);D=Math.sign(t.cars[0].x-x0)||1;", "{const c=t.cars[0];look(c.x-D*mix(3,6,e),c.z-2,mix(20,26,e),mix(.7,.25,e)*D,1.24,1.7)}", 'Steam trains all day long', 'Ride in the cab, or follow anyone you like'),
- ('fete',    4.8, '2027,6,17,14,20,0',  'clear', 1, "__step(700,false);" + EVENT % 'fete', "look(E.x+mix(4,6,e),E.z-1,mix(52,45,e),mix(.5,.15,e),mix(1.05,1.12,e),1.5)", 'Events through the year', 'May Day, the summer fête and the ploughing match'),
- ('snow',    4.8, '2027,0,19,11,59,30', 'heavysnow', 1, "cityFx.snowU.value=.9;cityFx.holdClock(true);__step(900,false);snapClock();", "cityFx.snowU.value=.9;look(125,76,mix(70,86,e),mix(-.42,-.16,e),.9)", 'Your own weather', 'Live conditions, with snow that settles on every roof'),
- ('dusk',    6.0, '2027,0,19,18,30,0',  'clear', 1, "__step(700,false);window.V=cityClock.VENUES.find(v=>v.name==='The Local');", "look(V.x+mix(.3,1.5,e),V.z+mix(1.2,4,e),mix(6.2,20,e),mix(.12,.35,e),mix(1.42,1.16,e),mix(1.45,1.6,e))", 'Look through the windows', 'At home, behind the bar and at work, everyone has a place'),
- ('end',     8.4, '2027,0,19,20,24,30', 'clear', 1, "cityFx.holdClock(true);__step(900,false);snapClock();", "look(mix(126,125,e),mix(77,50,e),mix(76,250,e),mix(-.2,.34,e),mix(.88,1.24,e),mix(0,6,e))", None, None),
+ ('open',    2, '2027,5,12,7,20,0',   'clear', 1, "__step(1500,false);", "look(125,mix(20,62,e),mix(330,205,e),mix(.62,.3,e),mix(1.36,1.12,e),mix(14,2,e))", None, None),
+ ('clock',   3, '2027,5,12,9,24,38',  'clear', 1.6, "__step(400,false);", "look(126,78,mix(84,70,e),mix(-.42,-.14,e),mix(.8,.92,e))", 'The city tells the time', '140 residents walk out and spell every minute'),
+ ('shops',   2, '2026,11,12,10,40,0', 'clear', 1, "__step(700,false);window.S=cityClock.SHOPS.post;", "look(S.x+S.ox*1.5+mix(-3,1,e),S.z+S.oz*1.5,mix(21,17,e),Math.atan2(S.ox,S.oz)+mix(-.55,-.15,e),mix(1.0,1.1,e),1.5)", 'Shops that open on time', 'A bakery, a post office, a school and more'),
+ ('mill',    2, '2027,6,20,15,30,0',  'clear', 1, "__step(700,false);", "look(cityClock.MILL.x+3,cityClock.MILL.z+mix(5,8,e),mix(46,62,e),mix(-.75,-.35,e),mix(1.36,1.26,e),mix(8.5,7,e))", 'The windmill turns to the wind', 'It grinds the corn, and lorries take the flour to the bakery'),
+ ('harvest', 2, '2027,7,17,16,20,0',  'clear', 1.5, "__step(500,false);window.m=cityClock.farmMachines.filter(m=>m.F).sort((a,b)=>/wheat|barley/.test(b.F.crop)-/wheat|barley/.test(a.F.crop))[0];window.q={x:m.x,z:m.z};", "q.x+=(m.x-q.x)*.06;q.z+=(m.z-q.z)*.06;look(q.x+1,q.z-2,mix(27,33,e),mix(.75,.35,e),1.16,1)", 'Farms that follow the year', 'Ploughing, sowing and harvest, month by month'),
+ ('sheep',   2, '2027,3,20,10,40,0',  'clear', 1, "__step(900,false);{const S=cityClock.livestock.filter(l=>!l.cow),n=a=>S.reduce((t,b)=>{const d=Math.hypot(a.x-b.x,a.z-b.z);return t+(d<7?(b.lamb?1.6:1)*(1-d/9):0)},0);window.q=S.map(a=>({x:a.x,z:a.z,n:n(a)})).sort((a,b)=>b.n-a.n)[0];}", "look(q.x,q.z,mix(13.5,11,e),mix(.75,.2,e),1.27,.5)", 'Lambs in the spring', 'The flock grazes, wanders and keeps clear of the dog'),
+ ('winter',  0.75, '2027,0,16,12,0,0',   'snow', 1, "__step(400,false);", "cityFx.snowU.value=.85;u=u*.25;" + SEASON, None, None),
+ ('spring',  0.75, '2027,4,15,12,0,0',   'clear', 1, "__step(400,false);", "u=.25+u*.25;" + SEASON, None, None),
+ ('summer',  0.75, '2027,7,14,12,0,0',   'clear', 1, "__step(400,false);", "u=.5+u*.25;" + SEASON, None, None),
+ ('autumn',  0.75, '2027,9,23,12,0,0',   'clear', 1, "__step(400,false);", "u=.75+u*.25;" + SEASON, None, None),
+ ('fire',    2, '2027,4,12,11,10,0',  'clear', 1, "cityFire();__step(38,false);window.F=cityClock.SHOPS.fire;", "look(F.x+F.out.x*1.5,F.z+F.out.z*1.5,mix(21,25,e),Math.atan2(F.out.x,F.out.z)+mix(-.75,-.4,e),1.1,1.8)", 'Every street has a story', 'The fire engine turns out to real calls'),
+ ('home',    2, '2027,0,20,10,50,0',  'clear', 1, "__step(300,false);window.F=cityClock.facades.find(q=>q.i===684);", "{const a=mix(-1.5,2.4,e),C=cityClock,y=F.y+2.7;C.controls.target.set(F.x,0,F.z);C.camera.position.set(F.x+F.ox*6.6+F.oz*a,y+1.1,F.z+F.oz*6.6-F.ox*a);C.camera.lookAt(F.x,y-.85,F.z)}", 'Follow anyone, anywhere', 'All the way to work, and home again'),
+ ('train',   2, '2027,5,12,17,35,0',  'clear', 1, "__step(600,false);for(let i=0;i<1500;i++){const t=cityClock.trains.find(t=>t.kind!=='goods'&&t.state==='run'&&t.v>4&&t.cars[0].z>150&&t.cars[0].x>40&&t.cars[0].x<190);if(t){window.t=t;break}__step(5,false)}window.t=window.t||cityClock.trains[0];window.D=0;window.x0=t.cars[0].x;__step(3,false);D=Math.sign(t.cars[0].x-x0)||1;", "{const c=t.cars[0];look(c.x-D*mix(3,6,e),c.z-2,mix(20,26,e),mix(.7,.25,e)*D,1.24,1.7)}", 'Steam trains all day long', 'Ride in the cab, or follow anyone you like'),
+ ('fete',    2, '2027,6,17,14,20,0',  'clear', 1, "__step(700,false);" + EVENT % 'fete', "look(E.x+mix(4,6,e),E.z-1,mix(52,45,e),mix(.5,.15,e),mix(1.05,1.12,e),1.5)", 'Events through the year', 'May Day, the summer fête and the ploughing match'),
+ ('party',   2, '2027,5,13,7,29,30',  'clear', 1, "__step(300,false);cityParty(true);__step(700,false);", "look(126,68,mix(30,25,e),mix(.45,.15,e),1.13,1.6)", 'Wake up to a street party', 'Set an alarm and the bandstand rises in the square'),
+ ('snow',    2, '2027,0,19,11,59,30', 'heavysnow', 1, "cityFx.snowU.value=.9;cityFx.holdClock(true);__step(900,false);snapClock();", "cityFx.snowU.value=.9;look(125,76,mix(70,86,e),mix(-.42,-.16,e),.9)", 'Your own weather', 'Live conditions, with snow that settles on every roof'),
+ ('dusk',    2, '2027,0,19,18,30,0',  'clear', 1, "__step(700,false);window.V=cityClock.VENUES.find(v=>v.name==='The Local');", "look(V.x+mix(.3,1.5,e),V.z+mix(1.2,4,e),mix(6.2,20,e),mix(.12,.35,e),mix(1.42,1.16,e),mix(1.45,1.6,e))", 'Look through the windows', 'At home, behind the bar and at work, everyone has a place'),
+ ('end',     0, '2027,0,19,20,24,30', 'clear', 1, "cityFx.holdClock(true);__step(900,false);snapClock();", "look(mix(126,125,e),mix(77,50,e),mix(76,250,e),mix(-.2,.34,e),mix(.88,1.24,e),mix(0,6,e))", None, None),
 ]
 SEASONS = {'winter': 'Winter', 'spring': 'Spring', 'summer': 'Summer', 'autumn': 'Autumn'}
-n_frames = lambda s: round(s[1] * FPS)
-# the previews (28.8 s; cuts stay on the beat, 0.6 s): shot, from, seconds
-PREVIEW = [('open', .9, 2.4), ('clock', 2.4, 4.8), ('mill', 1.2, 3.6), ('harvest', .9, 2.4), ('winter', .3, 1.2), ('spring', .3, 1.2), ('summer', .3, 1.2), ('autumn', .3, 1.2),
-           ('fire', 0, 3.6), ('snow', .6, 2.4), ('dusk', .6, 2.4), ('end', 6, 2.4)]
+def timeline(plan):
+    """[(shot, bars)] -> {shot: (first frame, frames)}, rounded from the song so no error builds up."""
+    out, bar, f = {}, 0, 0
+    for shot, bars in plan:
+        bar += bars; g = round((BAR0 + bar * BAR if bars else LENGTH) * FPS); out[shot] = (f, g - f); f = g
+    return out
+FILM = timeline([s[:2] for s in SHOTS]); n_frames = lambda s: FILM[s[0]][1]
+# the previews (13 bars, 29.7 s; the App Store allows 30): shot, where to start in it (0 to 1), bars
+PREVIEW = [('open', .3, 1), ('clock', .35, 2), ('mill', .1, 1.5), ('harvest', .2, 1), ('sheep', .2, 1), ('winter', .1, .5), ('spring', .1, .5), ('summer', .1, .5), ('autumn', .1, .5),
+           ('fire', 0, 1), ('snow', .2, 1), ('dusk', .3, 1), ('end', 1, 1.5)]
 JS = "(([f,n])=>{let u=n>1?f/(n-1):0;const mix=(a,b,t)=>a+(b-a)*t,e=.5-.5*Math.cos(Math.PI*u);%s})"
 
 def frames(st, s, size, dsf, which, out, draft=False):
@@ -122,7 +132,7 @@ def cut(name, w, h, plan, wav, path, st, only=None):
                 a = (ramp((j - (0 if same(prv) else 10)) / (7 if shot in SEASONS else 14))) * (ramp((d - (0 if same(nxt) else 6)) / (7 if shot in SEASONS else 12)))
                 im = lay(im, caps[shot], a)
             if shot == 'open': im = lay(im, title, ramp((j - 12) / 24) * ramp((d - 8) / 20))
-            if shot == 'end': im = lay(im, end, ramp((j - (n - 105 if n > 120 else 8)) / 26))
+            if shot == 'end': im = lay(im, end, ramp((j - (n - 150 if n > 200 else 8)) / 26))
             if F < 12 and name == 'film': im = cv2.convertScaleAbs(im, alpha=F / 12)
             if F > total - 16: im = cv2.convertScaleAbs(im, alpha=max(0, (total - 1 - F) / 15))
             if only: cv2.imwrite(f'{path}-{F:04d}.jpg', im)
@@ -134,7 +144,8 @@ def cut(name, w, h, plan, wav, path, st, only=None):
         print(path, round(total / FPS, 2), 's', round(os.path.getsize(path) / 1e6, 1), 'MB', flush=True)
 
 def plans():
-    return [(s[0], 0, n_frames(s)) for s in SHOTS], [(a, round(b * FPS), round(c * FPS)) for a, b, c in PREVIEW]
+    pv = timeline([(a, c) for a, b, c in PREVIEW])
+    return [(s[0], 0, n_frames(s)) for s in SHOTS], [(a, round(b * (FILM[a][1] - pv[a][1])), pv[a][1]) for a, b, c in PREVIEW]
 
 if __name__ == '__main__':
     what, only = (sys.argv[1] if len(sys.argv) > 1 else 'stills'), sys.argv[2:]; os.makedirs(WORK, exist_ok=True)
