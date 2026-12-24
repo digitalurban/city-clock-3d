@@ -4,6 +4,7 @@ media/preview-sheet.jpg
 media/*.mp4
 media/*.wav
 !media/showcase.mp4
+!media/release-1.0.1.mp4
 media/showcase-video.mp4
 xcuserdata/
 DerivedData/

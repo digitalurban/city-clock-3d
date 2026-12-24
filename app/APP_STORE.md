@@ -103,7 +103,7 @@ Order (the first three show in search results):
 | iPad 13" | 1600 × 1200 | `city-clock-preview-ipad.mp4` |
 | Mac | 1920 × 1080 | `city-clock-preview-mac.mp4` |
 
-28.8 seconds, 30 fps, H.264 High with a stereo AAC track, within Apple's 15–30 second limit. Cut from the release film by `tools/film.py`, with an original score from `tools/film-score.py`. Good poster frames: 0:05 (the people clock) or 0:25 (carols).
+28.8 seconds, 30 fps, H.264 High with a stereo AAC track, within Apple's 15–30 second limit. Cut from the release film by `tools/film.py`, with an original score from `tools/film-score.py`. Suggested poster frames: 0:06 (the people clock) or 0:25 (carols).
 
 ## Release film
 

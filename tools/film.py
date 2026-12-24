@@ -84,7 +84,7 @@ h2{font-size:%dpx;font-weight:800;letter-spacing:-.03em;line-height:1.05;text-sh
 def overlay(st, w, h, body):
     k = min(w / 1920, h / 1000)
     pg = st.b.new_page(viewport={'width': w, 'height': h})
-    pg.set_content('<style>' + CSS % (w, h, 96 * k, 84 * k, 72 * k, 32 * k, 150 * k, 40 * k, 32 * k) + '</style>' + body); pg.wait_for_timeout(150)
+    pg.set_content('<style>' + CSS % (w, h, 96 * k, 84 * k, 74 * k, 39 * k, 154 * k, 48 * k, 38 * k) + '</style>' + body); pg.wait_for_timeout(150)
     a = cv2.imdecode(np.frombuffer(pg.screenshot(omit_background=True), np.uint8), cv2.IMREAD_UNCHANGED); pg.close()
     return a[:, :, :3], a[:, :, 3]
 def lay(img, ov, a):
@@ -107,7 +107,7 @@ def cut(name, w, h, plan, wav, path, st, only=None):
     title = overlay(st, w, h, '<div class=m><h1>City Clock <b>3D</b></h1><p>A living city that tells the time</p></div>')
     end = overlay(st, w, h, '<div class=m><h1>City Clock <b>3D</b></h1><p>A living city that tells the time</p><small>iPhone, iPad and Mac</small></div>')
     out = None if only else subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{w}x{h}', '-r', str(FPS), '-i', '-', '-i', wav, '-map', '0:v', '-map', '1:a',
-        '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.0', '-preset', 'slow', '-crf', '17', '-maxrate', '12M' if name == 'film' else '10M', '-bufsize', '20M', '-pix_fmt', 'yuv420p',
+        '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.0', '-preset', 'slow', '-crf', '20' if name == 'film' else '17', '-maxrate', '6M' if name == 'film' else '10M', '-bufsize', '20M', '-pix_fmt', 'yuv420p',
         '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-t', f'{total / FPS:.3f}', '-movflags', '+faststart', path], stdin=subprocess.PIPE)
     F = 0
     for i, (shot, f0, n) in enumerate(plan):

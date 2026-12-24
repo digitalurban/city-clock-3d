@@ -101,6 +101,8 @@ Static geometry is merged into a handful of meshes (one for all building walls, 
 
 ## Making the film
 
+The 1.0.1 release film is [media/release-1.0.1.mp4](media/release-1.0.1.mp4) (1 min 11). `python3 tools/film.py render`, `python3 tools/film-score.py` and `python3 tools/film.py cut` make it, along with the three App Store previews; `python3 tools/store-shots.py` makes the App Store screenshots. All of them share `tools/stage.py`, which opens the city at any date and hour.
+
 The showcase is rendered from the live app, frame by frame. `tools/record.mjs` drives headless Google Chrome over the DevTools protocol with a virtual clock, so every frame is perfectly smooth whatever the machine. `tools/director.js` scripts the camera moves, captions and cuts. It needs no npm packages, just Chrome and ffmpeg:
 
 ```bash
