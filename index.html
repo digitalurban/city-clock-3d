@@ -5292,7 +5292,7 @@ function updateStall(dt) {
     const big = kinds[i] === 'pumpkin' || kinds[i] === 'cabbage', u = -B.W / 2 + B.W * (0.09 + i * 0.145) + ((j % 4) - 1.5) * B.W * 0.034, o = 0.34 + row * 0.42 + (Math.floor(j / 4) - 1) * 0.12;
     _q.setFromAxisAngle(_Y, j); _v.set(...B.P(u, o, 0.75 - row * 0.2 + (j % 3) * 0.02)); const q = big ? 1.35 : kinds[i] === 'strawberry' || kinds[i] === 'sprout' || kinds[i] === 'pea' ? 0.7 : 1; _s.set(q, q * 0.9, q); GOODS.setMatrixAt(k, _m4.compose(_v, _q, _s)); GOODS.setColorAt(k, _col.set(PRODUCE[kinds[i]]).offsetHSL(0, 0, (farmR(k, 1) - 0.5) * 0.08));
   }
-  GOODS.instanceMatrix.needsUpdate = GOODS.instanceColor.needsUpdate = true;
+  GOODS.instanceMatrix.needsUpdate = true; if (GOODS.instanceColor) GOODS.instanceColor.needsUpdate = true;   // an empty stall has no colours yet
 }
 // ---- clockmaker: a window of little clocks that all tell the right time, a clock over the door, and a cuckoo on the hour
 const clockWin = SHOPS.clocks && (() => {
