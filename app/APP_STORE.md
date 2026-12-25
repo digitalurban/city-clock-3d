@@ -55,8 +55,12 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 1.0.1 (Build 40)
+## What's New in 1.0.1 (Build 41)
 
+> • New: connect your own Weather Underground station, and your garden's temperature, wind, rain and pressure run the city
+> • New: weather instruments, with a compass, barometer, thermometer, rain gauge and charts of the day. The people can spell out the temperature too
+> • New: a duck pond, a farm shop, a weather station, and village cricket on summer Sundays with a real scoreboard
+> • City Options now shows exactly which place the city is set to
 > • New: seasonal events, with a maypole, a summer fête and a ploughing match
 > • New: Farm Lane, with its own level crossing, joins the farm and the allotments to the town
 > • New: allotments, a post office with its mail van, and a fire station whose engine turns out to real calls
@@ -129,4 +133,4 @@ Order (the first three show in search results):
 > • Tap the ⚙ button for City Options: Auto-tour camera, Wallpaper mode, Preview time slider, decorations, live weather, spatial City sounds, hourly chimes, alarm and walk mode.
 > • Tap any person or vehicle to follow it; vehicles and trains offer a driver's view.
 >
-> Network use: only for live weather. The default location is London. If the user types a place name in City Options, that name is sent to the Open-Meteo geocoding API, and the coordinates to the Open-Meteo forecast API. The app does not use Location Services, and nothing is stored off the device.
+> Network use: only for live weather. The default location is London. If the user types a place name in City Options, that name is sent to the Open-Meteo geocoding API, and the coordinates to the Open-Meteo forecast API. The app does not use Location Services, and nothing is stored off the device. Optional: a user who owns a personal weather station can enter its Weather Underground station ID and their own API key in City Options. The key is stored on the device and sent only to api.weather.com. This feature is not needed to review the app.

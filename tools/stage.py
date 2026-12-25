@@ -35,7 +35,7 @@ class Stage:
 
     def open(self, date, size, dsf=1, query='', weather='clear', film=False):
         """date: 'Y,M0,D,h,m,s' as for JavaScript's Date (January is 0)."""
-        g = self.b.new_page(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=dsf)
+        g = self.b.new_page(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=dsf, locale='en-GB')
         g.errs = []
         g.on('pageerror', lambda e: g.errs.append(str(e)[:400]))
         # losing the graphics context (usually too little memory) also leaves blank or half-black pictures

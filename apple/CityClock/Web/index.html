@@ -64,6 +64,23 @@ body.night .seg button.on{background:rgba(255,255,255,.14)}
 #opts .orow.col b{font-variant-numeric:tabular-nums;color:var(--mute);font-weight:650}
 #opts input[type=range]{width:100%;accent-color:var(--accent)}
 .frow{display:flex;gap:6px}
+.locnow{margin-top:7px;padding:8px 10px;border-radius:9px;background:var(--accent-soft);font-size:12.5px;font-weight:650;line-height:1.35}
+.locnow small{display:block;color:var(--mute);font-weight:600;font-size:11.5px;font-variant-numeric:tabular-nums}
+.locnow.bad{background:rgba(200,60,40,.13)}
+#wxp{position:fixed;top:calc(66px + var(--st));left:calc(12px + var(--sl));width:372px;max-height:calc(100% - 150px - var(--st) - var(--sb));overflow:auto;padding:14px;z-index:26;background:color-mix(in srgb,var(--bg) 88%,transparent)}
+#wxp .big{display:flex;align-items:center;gap:12px;margin:8px 0 10px}
+#wxp .big b{font-size:44px;line-height:1;font-weight:760;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#wxp .big div{font-size:12.5px;line-height:1.45;color:var(--mute);font-weight:600}#wxp .big div strong{display:block;color:var(--ink);font-size:14px}
+#wxp .src{font-size:11.5px;color:var(--mute);font-weight:600;line-height:1.35}
+#wxp .gr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#wxp .ti{background:var(--chip);border-radius:12px;padding:9px 10px;min-width:0}
+#wxp .ti h4{margin:0 0 3px;font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--mute);font-weight:750;display:flex;justify-content:space-between;gap:6px}
+#wxp .ti svg{display:block;width:100%;height:auto}
+#wxp .ti p{margin:3px 0 0;font-size:12px;font-weight:650;line-height:1.35}#wxp .ti p span{color:var(--mute);font-weight:600}
+#wxp .wide{grid-column:1/-1}
+#wxp .say{display:flex;gap:6px;margin-top:10px}#wxp .say .tg{flex:1;height:32px}
+@media (max-width:760px){#wxp{left:8px;right:8px;width:auto;top:auto;bottom:calc(8px + var(--sb));max-height:62%}}
+@media (max-height:500px){#wxp{top:calc(8px + var(--st));bottom:calc(8px + var(--sb));max-height:none;width:360px;right:auto}}
 .frow input{flex:1;min-width:0;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--chip);padding:0 9px;font:inherit;font-size:13px;color:var(--ink);outline:none}
 .frow input:focus{border-color:var(--accent)}
 #alarmState{float:right;text-transform:none;letter-spacing:0;font-weight:650}
@@ -217,7 +234,7 @@ tr.sel td{background:var(--accent-soft)}
   #opts{top:calc(10px + var(--st));right:calc(72px + var(--sr));bottom:auto;max-height:calc(100% - 20px - var(--st) - var(--sb));padding:10px 14px}
   .oh{margin-bottom:6px}.otabs{margin-bottom:8px}.orow{margin-top:7px}
 }
-body.clean-ui #mini,body.clean-ui #bar,body.clean-ui #pill,body.clean-ui #kpis,body.clean-ui #detail,body.clean-ui #tracker,body.clean-ui #table,body.clean-ui #opts,body.clean-ui #gear,body.clean-ui #hint,body.clean-ui #label{opacity:0!important;pointer-events:none!important;transition:opacity .35s}
+body.clean-ui #mini,body.clean-ui #bar,body.clean-ui #pill,body.clean-ui #kpis,body.clean-ui #detail,body.clean-ui #tracker,body.clean-ui #table,body.clean-ui #opts,body.clean-ui #gear,body.clean-ui #hint,body.clean-ui #label,body.clean-ui #wxp{opacity:0!important;pointer-events:none!important;transition:opacity .35s}
 #cleanExit{position:fixed;top:calc(14px + var(--st));right:calc(14px + var(--sr));z-index:30;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(20,22,26,.45);color:rgba(255,255,255,.85);font:500 12px/1 system-ui,sans-serif;backdrop-filter:blur(8px);cursor:pointer;opacity:.22;transition:opacity .25s;display:none}
 #cleanExit:hover{opacity:.95}
 body.clean-ui #cleanExit{display:block}
@@ -251,6 +268,8 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit{display:none
 
 <aside id="detail" class="glass hidden"></aside>
 <div id="tracker" class="glass hidden"></div>
+
+<div id="wxp" class="glass hidden"></div>
 
 <div id="table" class="glass">
   <div class="tabs"><button data-t="people" class="on">People</button><button data-t="venues">Venues</button><button data-t="transport">Transport</button><span class="cnt" id="tcnt"></span><button class="pclose" data-close="table" title="Close" aria-label="Close city table">✕</button></div>
@@ -292,10 +311,18 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit{display:none
   <div class="opage" data-p="town">
   <div class="ol">Location</div>
   <div class="frow"><input id="locIn" placeholder="e.g. Manchester" autocomplete="off"><button class="tg on" id="locBtn">Set</button></div>
+  <div class="locnow" id="locNow"></div>
   <div class="onote">Sets the city's time, weather and daylight.</div>
+  <div class="ol" style="margin-top:14px">Your weather station</div>
+  <div class="frow"><input id="pwsId" placeholder="Station ID, e.g. INORFOLK12" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+  <div class="frow" style="margin-top:6px"><input id="pwsKey" type="password" placeholder="Weather Underground API key" autocomplete="off" spellcheck="false"><button class="tg on" id="pwsBtn">Connect</button></div>
+  <div class="locnow hidden" id="pwsNow"></div>
+  <div class="onote">Your station sets the temperature, wind, rain and pressure. Clouds and sky still come from Open-Meteo. The key stays on this device.</div>
+  <div class="orow"><span>Weather instruments</span><button class="tg" id="wxpBtn">Open</button></div>
+  <div class="orow"><span>People show the temperature</span><select id="sayTempSel" class="tg"><option value="0">Off</option><option value="5">Every 5 min</option><option value="1">Every minute</option></select></div>
   <div class="orow"><span>Lighting</span><button class="tg" id="dnBtn">◐ Auto</button></div>
   <div class="orow"><span>Season</span><select id="seasonSel" class="tg"><option value="auto">Auto</option><option value="spring">🌱 Spring</option><option value="summer">🌾 Summer</option><option value="autumn">🍂 Autumn</option><option value="winter">❄️ Winter</option></select></div>
-  <div class="orow"><span>Event</span><select id="eventSel" class="tg"><option value="auto">By the calendar</option><option value="off">Off</option><option value="maypole">🎀 Maypole dancing</option><option value="fete">🎪 Summer fête</option><option value="plough">🚜 Ploughing match</option><option value="carols">🎶 Carol singers</option></select></div>
+  <div class="orow"><span>Event</span><select id="eventSel" class="tg"><option value="auto">By the calendar</option><option value="off">Off</option><option value="maypole">🎀 Maypole dancing</option><option value="fete">🎪 Summer fête</option><option value="plough">🚜 Ploughing match</option><option value="cricket">🏏 Cricket match</option><option value="carols">🎶 Carol singers</option></select></div>
   <div class="orow"><span>Decorations</span><select id="decoSel" class="tg"></select></div>
   <div class="orow col"><span>Traffic <b id="trafficV">100%</b></span><input type="range" id="trafficR" min="25" max="200" step="5" value="100"></div>
   <div class="orow col"><span>People <b id="peopleV">100%</b></span><input type="range" id="peopleR" min="30" max="100" step="5" value="100"></div>
@@ -303,7 +330,7 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit{display:none
   <div class="orow"><span>City table</span><button class="tg" id="tableBtn">Off</button></div>
   <div class="orow"><span>Alerts</span><div class="menuWrap"><button class="tg" id="alertBtn">🔔 Show<span id="badge"></span></button></div></div>
   <div class="menu" id="alertMenu"></div>
-  <div class="credit"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
+  <div class="credit"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> <span id="wuCredit" class="hidden">and Weather Underground</span> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
   </div>
 </div>
 
@@ -1041,7 +1068,10 @@ const ALLOT = { name: 'Railway Allotments', x: 248, z: 199, x0: 226, x1: 270, z0
 const LANE = { x: 158.8, n: 181.8, s: 216, w: 14, e: 274, half: 1.55, yard: 127.8 }, inLane = (x, z, m) => LANE.rects.some(q => x > q[0] - m && x < q[1] + m && z > q[2] - m && z < q[3] + m);
 { const h = LANE.half; LANE.rects = [[LANE.x - h - 0.2, LANE.x + h + 0.2, 157.8, LANE.n + h], [LANE.w - h, LANE.e + h, LANE.n - h, LANE.n + h], [LANE.w - h, LANE.e + h, LANE.s - h, LANE.s + h], [LANE.w - h, LANE.w + h, LANE.n, LANE.s], [LANE.e - h, LANE.e + h, LANE.n, LANE.s], [LANE.yard - 2.3, LANE.yard + 2.3, LANE.n, 187], [FARM.x + 0.3, FARM.x + 3.7, 211, LANE.s]]; }
 ALLOT.gx = ALLOT.x0 + (ALLOT.x1 - ALLOT.x0) * 0.4;   // the gate, and the path down the middle
-const inFarm = (x, z, m = 2.5) => inLane(x, z, m) || (x > ALLOT.x0 - m && x < ALLOT.x1 + m && z > ALLOT.z0 - m && z < ALLOT.z1 + m) || FARM.fields.some(F => x > F.x0 - m && x < F.x1 + m && z > F.z0 - m && z < F.z1 + m) || (Math.abs(x - FARM.x) < 17 && z > 182 && z < 216);
+// the village green with its duck pond, and the cricket ground beyond the allotments
+const POND = { name: 'Duck Pond', x: 116, z: 239.5, rx: 9.4, rz: 6.4, r: 11, h: 3, dist: 34 }, CRICKET = { name: 'Cricket Ground', x: 303, z: 193, rx: 24, rz: 20.5, r: 20, h: 6, dist: 62 }, WXS = { name: 'Weather Station', x: 128, z: 224.5, r: 3, h: 5, dist: 19 };
+const GREENS = [[99, 134, 217, 254], [276, 332, 164, 218]];
+const inFarm = (x, z, m = 2.5) => GREENS.some(q => x > q[0] - m && x < q[1] + m && z > q[2] - m && z < q[3] + m) || inLane(x, z, m) || (x > ALLOT.x0 - m && x < ALLOT.x1 + m && z > ALLOT.z0 - m && z < ALLOT.z1 + m) || FARM.fields.some(F => x > F.x0 - m && x < F.x1 + m && z > F.z0 - m && z < F.z1 + m) || (Math.abs(x - FARM.x) < 17 && z > 182 && z < 216);
 
 /* ---- countryside: a patchwork of fields and hedgerows, copses, and low hills fading into the haze */
 {
@@ -1302,7 +1332,7 @@ for (const b of blocks) {
 function heightAt(x, z) {
   if (x >= PLAZA.x0 && x <= PLAZA.x1 && z >= PLAZA.z0 && z <= PLAZA.z1) return 0.22;
   for (const st of STATIONS) if (x >= st.x0 && x <= st.x1 && z >= st.z0 && z <= st.z1) return 0.35;
-  if (z > 157.8 && z < 183.4 && Math.abs(x - LANE.x) < 1.8) return laneY(z); if (z > 180) return x > FARM.x - 15 && x < FARM.x + 15 && z > 186 && z < 212 ? 0.02 : -0.11;
+  if (z > 157.8 && z < 183.4 && Math.abs(x - LANE.x) < 1.8) return laneY(z); if (z > 180 || x > 275.4) return x > FARM.x - 15 && x < FARM.x + 15 && z > 186 && z < 212 ? 0.02 : -0.11;
   const i = Math.floor((x - HG.x0) / HG.s), j = Math.floor((z - HG.z0) / HG.s);
   return (i >= 0 && j >= 0 && i < HG.w && j < HG.h && hgrid[j * HG.w + i]) ? 0.18 : 0;
 }
@@ -2364,7 +2394,7 @@ function dijkstraTo(t) {
     for (let i = 0; i < 9; i++) { const g = new THREE.CylinderGeometry(0.72, 0.72, 1.15, 12); g.rotateX(Math.PI / 2); g.translate(fx - 12 + (i % 5) * 1.5 + (i > 4 ? 0.75 : 0), 0.74 + (i > 4 ? 1.25 : 0), fz + 7.6); details.push(colorize(g, '#d9bf78')); }   // round bales under cover
     for (const [ox, oz, w, d] of [[-15, 0, 0.14, 26], [15, -6.5, 0.14, 13], [-2.9, -13, 24.2, 0.14]]) for (const y of [0.35, 0.72]) details.push(box(w, 0.08, d, fx + ox, y, fz + oz, '#8a7a64'));
     for (const x of [LANE.yard - 2.45, LANE.yard + 2.45]) details.push(box(0.24, 1.35, 0.24, x, 0.6, fz - 13, '#f0e9dc'));   // gateposts
-    for (const [tx, tz, ts] of [[13, 9.5, 1.25], [-13.4, 11, 1.1]]) trees.push({ x: fx + tx, z: fz + tz, y: 0, s: ts, ry: mr() * 3 });
+    for (const [tx, tz, ts] of [[13, 9.5, 1.25]]) trees.push({ x: fx + tx, z: fz + tz, y: 0, s: ts, ry: mr() * 3 });
     lamps.push({ x: fx + 14.2, z: fz - 11.6, y: 0.02 }, { x: fx - 1, z: fz + 9, y: 0.02 });
   }
   for (const [lx, lz] of [[X - 2.6, -23.5], [X + 9.2, Z + 5.2], [X - 8.8, Z - 4.2]]) lamps.push({ x: lx, z: lz, y: 0.08 });
@@ -2435,6 +2465,7 @@ function dijkstraTo(t) {
   const po = pickFront(t => toSquare(t) + (facing(t) > 0.4 ? 0 : 40) + hidden(t) + (townFronts.some(q => [7, 10, 13].some(k => Math.hypot(q.x - t.x - t.ox * k, q.z - t.z - t.oz * k) < 4)) ? 12 : 0));
   if (po) { SHOPS.post = dress(po, 'Post Office', '#b3202a', null, '#7d1620'); STOPS.post = po; const [px, , pz] = po.P(-po.W * 0.44, 0.75, 0); details.push(cyl(0.24, 0.24, 1.15, 14, px, 0.76, pz, '#c3202c'), cyl(0.28, 0.28, 0.1, 14, px, 1.38, pz, '#c3202c'), cyl(0.27, 0.27, 0.14, 14, px, 0.25, pz, '#23262a'), box(0.24, 0.05, 0.05, px + po.ox * 0.23, 1.12, pz + po.oz * 0.23, '#23262a', po.ry)); }
   STOPS.station = nearStop(PCX - 5, RAIL_Z0); STOPS.station.door = { x: PCX - 5, z: RAIL_Z0 + 0.2 };
+  const gr2 = x => Math.abs(x * 1.7) % 6;
   // the allotments: fenced plots with sheds, greenhouses, compost bins and water butts, and grass paths between
   { const A = ALLOT, ar = mulberry32(333), ap = a => a[Math.floor(ar() * a.length)], W = (A.x1 - A.x0) / A.cols, D = (A.z1 - A.z0) / A.rows; A.plots = [];
     details.push(box(A.x1 - A.x0, 0.12, A.z1 - A.z0, A.x, -0.2, A.z, '#9dba7c'));
@@ -2453,7 +2484,43 @@ function dijkstraTo(t) {
     for (const o of [-1.1, 1.1]) details.push(box(0.2, 1.25, 0.2, A.gx + o, 0.4, A.z0, '#6b5340')); for (const y of [0.15, 0.45, 0.75]) details.push(box(0.07, 0.09, 1.9, A.gx + 1.12, y, A.z0 + 1.05, '#8a6a46'));
     details.push(box(2.6, 0.55, 0.08, A.gx - 2.7, 1.35, A.z0 - 0.1, '#2f5a3f'), box(0.1, 1.6, 0.1, A.gx - 3.7, 0.55, A.z0 - 0.08, '#6b5340'), box(0.1, 1.6, 0.1, A.gx - 1.7, 0.55, A.z0 - 0.08, '#6b5340'));
     const p = A.plots[6], sx = p.cx - W / 2 + 2.15, sz = p.cz + 2.2; details.push(box(0.09, 1.5, 0.09, sx, 0.6, sz, '#7c6c57'), box(1.2, 0.09, 0.09, sx, 1.0, sz, '#7c6c57'), box(0.5, 0.6, 0.22, sx, 0.9, sz, '#8a4a5a'), colorize(new THREE.IcosahedronGeometry(0.2, 1).translate(sx, 1.42, sz), '#e6d2a0'), cyl(0.32, 0.32, 0.04, 10, sx, 1.55, sz, '#5b4636'), cyl(0.16, 0.2, 0.2, 10, sx, 1.66, sz, '#5b4636'));   // a scarecrow
-    trees.push({ x: A.x0 - 1.8, z: A.z1 - 3, y: -0.2, s: 0.9, ry: 1 }, { x: LANE.e + 3.4, z: A.z0 + 9, y: -0.2, s: 0.9, ry: 2 });
+    trees.push({ x: A.x0 - 1.8, z: A.z1 - 3, y: -0.2, s: 0.9, ry: 1 });
+  }
+  // the farm shop: open-fronted, on the edge of the yard, facing the lane
+  { const X = FARM.x - 9.6, Z = 211.2, WOODY = '#7a5a3f';
+    details.push(box(8.2, 0.12, 3.6, X, 0, Z, '#8d8272'), box(8.2, 2.7, 0.12, X, 1.35, Z - 1.7, WOODY), box(8, 2.5, 0.04, X, 1.35, Z - 1.62, '#e9dcc4'), box(0.12, 2.7, 3.5, X - 4.05, 1.35, Z, WOODY), box(0.12, 2.7, 3.5, X + 4.05, 1.35, Z, WOODY));
+    for (const o of [-4.05, -1.35, 1.35, 4.05]) details.push(box(0.16, 2.5, 0.16, X + o, 1.25, Z + 1.72, '#5b4636')); details.push(box(6.6, 0.7, 0.08, X, 2.42, Z + 2.44, '#24482f'));
+    { const g = new THREE.BoxGeometry(8.9, 0.14, 4.7); g.rotateX(0.13); g.translate(X, 3.05, Z + 0.1); roofs.push(colorize(g, '#6d7175')); }
+    details.push(box(2.6, 0.95, 0.7, X + 2.4, 0.5, Z + 0.2, '#a0784e'), box(2.7, 0.06, 0.8, X + 2.4, 1.0, Z + 0.2, '#e9dcc4')); for (const y of [1.0, 1.55, 2.1]) details.push(box(4.6, 0.06, 0.4, X - 1.4, y, Z - 1.42, '#a0784e'));
+    for (let i = 0; i < 27; i++) { const y = [1.0, 1.55, 2.1][i % 3]; details.push(cyl(0.09, 0.1, 0.26, 8, X - 3.5 + Math.floor(i / 3) * 0.5, y + 0.16, Z - 1.42, ['#c3202c', '#e8a33d', '#8a4a5a', '#4f8f4a', '#f4e3b0'][(i * 2) % 5])); }   // jams, honey and pickles
+    for (let i = 0; i < 5; i++) for (const row of [0, 1]) details.push(box(1.0, 0.3, 0.6, X - 3.4 + i * 1.12, 0.32 + row * 0.38, Z + 2.35 - row * 0.62, '#a0784e'));
+    details.push(box(0.7, 1.0, 0.06, X + 5.3, 0.55, Z + 2.6, '#26322b'), box(0.8, 1.1, 0.04, X + 5.3, 0.55, Z + 2.56, '#8a6a46')); lamps.push({ x: X - 5, z: Z + 2.7, y: -0.1 });
+  }
+  // the green: a duck pond with reeds, a willow and a bench, and the weather station in its little enclosure
+  { const gr = mulberry32(414), X = POND.x, Z = POND.z, blob = (rx, rz, y, h, c) => { const g = new THREE.CylinderGeometry(1, 1.05, h, 40); const q = g.attributes.position; for (let i = 0; i < q.count; i++) { const a = Math.atan2(q.getZ(i), q.getX(i)), w = 1 + Math.sin(a * 3 + 1) * 0.05 + Math.sin(a * 5) * 0.03; q.setX(i, q.getX(i) * rx * w); q.setZ(i, q.getZ(i) * rz * w); } g.computeVertexNormals(); g.translate(X, y, Z); return colorize(g, c); };
+    greens.push(box(33, 0.1, 35, 116.5, -0.2, 235.5, '#a4c481')); details.push(blob(POND.rx + 0.9, POND.rz + 0.9, -0.14, 0.06, '#a08a66'));
+    for (let i = 0; i < 90; i++) { const c = [0.5, 2.6, 5.2][i % 3], a = c + (gr() - 0.5) * 0.8, k = 0.93 + gr() * 0.12, h = 0.6 + gr() * 0.8; details.push(cyl(0.02, 0.035, h, 4, X + Math.cos(a) * POND.rx * k, h / 2 - 0.15, Z + Math.sin(a) * POND.rz * k, ['#7a9a4a', '#8fae58', '#6a8a42'][i % 3])); if (i % 5 === 0) details.push(cyl(0.05, 0.05, 0.22, 6, X + Math.cos(a) * POND.rx * k, h - 0.1, Z + Math.sin(a) * POND.rz * k, '#6b4a2e')); }
+    for (let i = 0; i < 14; i++) { const a = 3.6 + gr() * 1.3, k = 0.5 + gr() * 0.34; details.push(cyl(0.3, 0.3, 0.02, 9, X + Math.cos(a) * POND.rx * k, -0.085, Z + Math.sin(a) * POND.rz * k, '#6f9f52')); if (i % 3 === 0) details.push(colorize(new THREE.IcosahedronGeometry(0.11, 0).translate(X + Math.cos(a) * POND.rx * k, 0, Z + Math.sin(a) * POND.rz * k), '#f3d3de')); }
+    { const wx = X - 11.8, wz = Z - 4.6; details.push(cyl(0.2, 0.42, 2.6, 8, wx, 1.1, wz, '#6b5340')); for (const [q, n, y, c] of [[2.5, 34, 3.1, '#93b45a'], [1.9, 26, 3.7, '#a3c266'], [1.2, 16, 4.2, '#b3cf78']]) for (let k = 0; k < n; k++) { const a = k / n * 6.283, h = 1.9 + gr() * 0.9, g = new THREE.ConeGeometry(0.27, h, 4); g.scale(1, 1, 0.5); g.rotateX(Math.PI); g.rotateY(-a + 1.571); g.translate(wx + Math.cos(a) * q, y - h / 2 + 0.25, wz + Math.sin(a) * q); details.push(colorize(g, shade(c, (gr() - 0.5) * 0.07))); } details.push(colorize(new THREE.IcosahedronGeometry(2.55, 1).scale(1, 0.55, 1).translate(wx, 3.45, wz), '#9cbd60'), colorize(new THREE.IcosahedronGeometry(1.5, 1).scale(1, 0.6, 1).translate(wx, 4.45, wz), '#b0cd74')); }   // a weeping willow
+    for (const z of [-0.22, 0, 0.22]) details.push(box(1.9, 0.05, 0.16, X + 3, 0.32, Z - 10.4 + z, '#8a6a46')); details.push(box(1.9, 0.3, 0.05, X + 3, 0.62, Z - 10.75, '#8a6a46')); for (const o of [-0.8, 0.8]) details.push(box(0.08, 0.45, 0.5, X + 3 + o, 0.08, Z - 10.45, '#3d3f42'));
+    details.push(box(1.2, 0.04, 13, 118, -0.135, 223.5, '#b3a792'), box(9, 0.04, 1.0, 122.8, -0.135, WXS.z, '#b3a792')); trees.push({ x: 131.5, z: 250, y: -0.2, s: 1.3, ry: 1 }, { x: 101.5, z: 250.5, y: -0.2, s: 1.1, ry: 2 });
+    const x = WXS.x, z = WXS.z; for (const [w, d, ox, oz] of [[5, 0.06, 0, -2.4], [5, 0.06, 0, 2.4], [0.06, 4.8, 2.5, 0], [0.06, 1.6, -2.5, -1.6], [0.06, 1.6, -2.5, 1.6]]) for (const y of [0.15, 0.5]) details.push(box(w, 0.06, d, x + ox, y, z + oz, '#f4f1ea')); for (const [ox, oz] of [[-2.5, -2.4], [2.5, -2.4], [-2.5, 2.4], [2.5, 2.4], [-2.5, -0.8], [-2.5, 0.8], [0, -2.4], [0, 2.4], [2.5, 0]]) details.push(box(0.1, 0.9, 0.1, x + ox, 0.25, z + oz, '#f4f1ea'));
+    details.push(cyl(0.05, 0.07, 5.2, 8, x, 2.4, z - 1, '#d9dcde'), box(1.5, 0.05, 0.05, x, 4.6, z - 1, '#d9dcde'));   // the mast
+    for (const [ox, oz] of [[-0.32, -0.25], [0.32, -0.25], [-0.32, 0.25], [0.32, 0.25]]) details.push(box(0.06, 1.1, 0.06, x - 1.3 + ox, 0.4, z + 0.9 + oz, '#f4f1ea')); for (let i = 0; i < 6; i++) details.push(box(0.86, 0.075, 0.7, x - 1.3, 1.0 + i * 0.12, z + 0.9, i % 2 ? '#fbf9f3' : '#e2ded3')); details.push(box(1.0, 0.07, 0.84, x - 1.3, 1.74, z + 0.9, '#fbf9f3'));   // the thermometer screen
+    details.push(cyl(0.17, 0.17, 0.55, 14, x + 0.4, 0.1, z + 1.2, '#b8743f'), cyl(0.19, 0.19, 0.05, 14, x + 0.4, 0.39, z + 1.2, '#d9945a'), cyl(0.05, 0.05, 0.8, 8, x + 1.6, 0.25, z + 0.9, '#8d9399'), colorize(new THREE.SphereGeometry(0.15, 12, 8).translate(x + 1.6, 0.78, z + 0.9), '#cfe6f4'), cyl(0.04, 0.05, 3.6, 6, x + 1.9, 1.6, z - 1.6, '#e8e2d6'));   // rain gauge, sunshine recorder, windsock pole
+  }
+  // the cricket ground: mown in stripes, with a pavilion, scoreboard, sight screens and deckchairs
+  { const C = CRICKET, X = C.x, Z = C.z; greens.push(box(54, 0.1, 52, X, -0.21, Z - 1.5, '#9fc27c'));
+    for (let i = 0; i < 20; i++) { const g = new THREE.BoxGeometry(C.rx * 0.1, 0.05, 2, 8, 1, 1), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const lx = p.getX(k) + (-0.95 + i * 0.1) * C.rx, u = lx / C.rx; p.setZ(k, p.getZ(k) * C.rz * Math.sqrt(Math.max(0, 1 - u * u))); } g.translate(X + (-0.95 + i * 0.1) * C.rx, -0.15, Z); greens.push(colorize(g, i % 2 ? '#93bd70' : '#a8cc84')); }   // each strip is cut to the curve of the rope
+    greens.push(box(15, 0.05, 7, X, -0.135, Z, '#b3cf8a')); details.push(box(11.4, 0.05, 1.7, X, -0.125, Z, '#d9cb94')); for (const e of [-1, 1]) details.push(box(0.05, 0.055, 1.5, X + e * 5.2, -0.12, Z, '#ffffff'), box(0.05, 0.055, 2.1, X + e * 4.55, -0.12, Z, '#ffffff'));
+    for (let i = 0; i < 72; i++) { const a = i / 72 * 6.283, b = (i + 1) / 72 * 6.283, x0 = Math.cos(a) * C.rx, z0 = Math.sin(a) * C.rz, x1 = Math.cos(b) * C.rx, z1 = Math.sin(b) * C.rz; details.push(box(Math.hypot(x1 - x0, z1 - z0) + 0.05, 0.09, 0.09, X + (x0 + x1) / 2, -0.09, Z + (z0 + z1) / 2, '#ffffff', Math.atan2(-(z1 - z0), x1 - x0))); }
+    const px = C.px = X + 3, pz = C.pz = Z - 24.6; details.push(box(11, 0.3, 5.6, px, -0.02, pz + 0.4, '#8a6a46'), box(10, 2.8, 3.2, px, 1.5, pz - 0.6, '#f4f1ea'), box(1.2, 2.0, 0.06, px, 1.15, pz + 1.02, '#2f5a3f')); for (const o of [-3.6, -2, 2, 3.6]) details.push(box(1.1, 1.0, 0.06, px + o, 1.6, pz + 1.02, '#6f8f9f'), box(1.25, 0.08, 0.1, px + o, 1.06, pz + 1.04, '#2f5a3f'));
+    roofs.push(prism(10.8, 4.2, 1.7, px, 2.9, pz - 0.6, '#8a4f3c')); { const g = new THREE.BoxGeometry(10.8, 0.08, 2.0); g.rotateX(0.2); g.translate(px, 2.75, pz + 2.0); roofs.push(colorize(g, '#8a4f3c')); } for (let i = 0; i < 6; i++) details.push(box(0.1, 2.5, 0.1, px - 5 + i * 2, 1.3, pz + 2.9, '#f4f1ea')); for (let i = 0; i < 5; i++) if (i !== 2) details.push(box(1.9, 0.06, 0.06, px - 4 + i * 2, 0.75, pz + 2.9, '#f4f1ea'));
+    details.push(box(0.07, 0.07, 1.6, px, 5.0, pz - 0.6, '#3d3f42')); for (const e of [-1, 1]) { for (let i = 0; i < 9; i++) details.push(box(0.07, 0.24, 5, X + e * (C.rx + 1.7), 0.5 + i * 0.3, Z, i % 2 ? '#fdfcf8' : '#efece2')); for (const o of [-2.2, 2.2]) details.push(box(0.5, 0.3, 0.12, X + e * (C.rx + 1.7), 0, Z + o, '#3d3f42')); }
+    C.sx = X - 15.5; C.sz = Z - 20.6; details.push(box(4.4, 2.7, 0.3, C.sx, 1.75, C.sz, '#26322b'), box(4.7, 0.12, 0.5, C.sx, 3.15, C.sz, '#f4f1ea')); for (const o of [-1.8, 1.8]) details.push(box(0.16, 1.2, 0.2, C.sx + o, 0.3, C.sz, '#5b4636'));
+    details.push(cylX(0.42, 1.3, 14, X + 17, 0.26, Z - 18.4, '#8d9399'), box(0.06, 0.06, 1.8, X + 17.0, 0.42, Z - 17.3, '#5a5d61'));   // the roller
+    C.chairs = []; for (let i = 0; i < 12; i++) { const a = -1.571 + (i < 6 ? -0.62 + i * 0.065 : 0.3 + (i - 6) * 0.085), x = X + Math.cos(a) * (C.rx + 1.5), z = Z + Math.sin(a) * (C.rz + 1.6), ry = Math.atan2(Z - z, X - x); C.chairs.push({ x, z, hd: Math.atan2(-(Z - z), X - x) }); const g = new THREE.BoxGeometry(0.95, 0.05, 0.55); g.rotateZ(0.62); g.rotateY(-ry + Math.PI); g.translate(x, 0.25, z); details.push(colorize(g, ['#c3202c', '#3f7fd0', '#e8a33d', '#4f8f4a'][i % 4])); }
+    for (const [tx, tz, ts] of [[-25, -20, 1.4], [-20.5, -24.5, 1.1], [25, -21, 1.5], [26, 19, 1.3], [-25, 21, 1.2], [18, -25.5, 1.2]]) trees.push({ x: X + tx, z: Z + tz, y: -0.2, s: ts, ry: gr2(tx) });
   }
   // where vehicles stop: behind The Local for the dray
   const pub = VENUES.find(v => v.name === 'The Local'); let pb = null;
@@ -2864,16 +2931,22 @@ function canCross(cr) {
 
 /* ------------------------------------------------ pedestrian update */
 const pedGrid = new Map();
+// segments: top, upper right, lower right, bottom, lower left, upper left, middle
+const GLYPHS = { '°': [1, 1, 0, 0, 0, 1, 1], C: [1, 0, 0, 1, 1, 1, 0], F: [1, 0, 0, 0, 1, 1, 1], '-': [0, 0, 0, 0, 0, 0, 1], ' ': [0, 0, 0, 0, 0, 0, 0] }; let sayT = 0;
+const TF = /^en-US/i.test(navigator.language || ''), inT = c => TF ? c * 1.8 + 32 : c;
+function tempGlyphs() { const t = String(Math.round(inT(weather.temp ?? 0))).replace('-0', '0'), u = TF ? 'F' : 'C'; return t.length > 2 ? t + '°' : t.length > 1 ? t + '°' + u : ' ' + t + '°' + u; }
+const clockSays = () => /^\d+$/.test(clockStr) ? `${clockStr.slice(0, 2)}:${clockStr.slice(2)}` : clockStr.trim();
 function updatePeds(dt) {
   const secs = nowD.getSeconds();
-  const newStr = pad(nowD.getHours()) + pad(nowD.getMinutes());
+  if (sayT > 0) sayT -= dt; const saySec = prefs.sayTemp > 0 && weather.temp != null && !clockHold && secs >= 28 && secs < 52 && nowD.getMinutes() % prefs.sayTemp === 0;
+  const newStr = sayT > 0 || saySec ? tempGlyphs() : pad(nowD.getHours()) + pad(nowD.getMinutes());   // now and then the people spell the temperature instead
   const wasOn = clockOn;
   if (introShow > 0) introShow -= dt;
-  clockOn = !party && (clockHold || secs < 25 || introShow > 0);
+  clockOn = !party && (clockHold || secs < 25 || introShow > 0 || sayT > 0 || saySec);
   if (newStr !== clockStr || clockOn !== wasOn) {
     clockStr = newStr;
-    for (let i = 0; i < NCLOCK; i++) { const p = peds[i]; p.slotLit = !!DIGITS[+clockStr[p.slot.d]][p.slot.s]; }
-    if (clockOn && !wasOn) { stats.clocks++; if (nowD.getMinutes() % 15 === 0 || stats.clocks === 1) pushAlert('🕐', `The people clock shows ${clockStr.slice(0, 2)}:${clockStr.slice(2)}`); }
+    for (let i = 0; i < NCLOCK; i++) { const p = peds[i]; p.slotLit = !!(GLYPHS[clockStr[p.slot.d]] || DIGITS[+clockStr[p.slot.d]])[p.slot.s]; }
+    if (clockOn && !wasOn && /^\d+$/.test(clockStr)) { stats.clocks++; if (nowD.getMinutes() % 15 === 0 || stats.clocks === 1) pushAlert('🕐', `The people clock shows ${clockStr.slice(0, 2)}:${clockStr.slice(2)}`); }
     if (introSnap && clockOn) {
       introSnap = false;
       for (let k = 0; k < NCLOCK; k++) { const p = peds[k]; if (!p.slotLit) continue;
@@ -5872,7 +5945,7 @@ for (const m of crowdIM) { m.frustumCulled = false; m.castShadow = true; scene.a
 function eventDue() {
   const pickd = prefs.event || 'auto'; if (pickd === 'off') return null; if (EVENTS[pickd]) return nowHour >= 8 && nowHour < 22 ? pickd : null; if (farmWet() && WB === 'rain') return null;
   const m = nowD.getMonth(), d = nowD.getDate(), h = nowHour, sm = seasonMonth(nowD); if (m === 11 && d >= 10 && d <= 24 && monthPick == null && h >= (isWeekend ? 12 : 16) && h < 20.5) return 'carols';
-  if (sm === 4 && (d <= 7 || (isWeekend && d <= 14)) && h >= 11 && h < 17) return 'maypole'; if (sm >= 5 && sm <= 7 && isWeekend && h >= 11 && h < 17.5) return 'fete'; if (sm === 9 && isWeekend && h >= 9.5 && h < 16) return 'plough'; return null;
+  const cr = nowD.getDay() === 0 && cricketDue() ? 'cricket' : null; if (sm === 4 && (d <= 7 || (isWeekend && d <= 14)) && h >= 11 && h < 17) return 'maypole'; if (sm >= 5 && sm <= 7 && isWeekend && h >= 11 && h < 17.5) return 'fete'; if (sm === 9 && isWeekend && h >= 9.5 && h < 16) return 'plough'; return cr;
 }
 const horseTeam = () => { const g = new THREE.Group(), p = [], legs = []; for (const z of [-0.36, 0.36]) { const H = z < 0 ? '#5b3a26' : '#8a5a38'; p.push(box(1.0, 0.52, 0.42, 1.4, 1.02, z, H), box(0.34, 0.62, 0.28, 1.97, 1.35, z, H), box(0.46, 0.24, 0.22, 2.2, 1.62, z, H), box(0.3, 0.62, 0.07, 1.85, 1.42, z, '#2b1c12'), box(0.12, 0.64, 0.46, 1.71, 1.08, z, '#2b2824'), box(1.6, 0.04, 0.04, 0.4, 0.62, z, '#6b4a32')); for (const [x, q] of [[1.77, 0.12], [1.77, -0.12], [1.03, 0.12], [1.03, -0.12]]) { const l = new THREE.Group(); l.position.set(x, 0.8, z + q); farmMesh([box(0.12, 0.62, 0.12, 0, -0.3, 0, H), box(0.17, 0.22, 0.17, 0, -0.66, 0, '#f1ece0')], l); g.add(l); legs.push(l); } }
   p.push(box(1.5, 0.08, 0.1, -0.9, 0.42, 0, '#3d342f'), box(0.5, 0.42, 0.08, -0.9, 0.22, 0.05, '#aeb4b8'), box(0.7, 0.05, 0.05, -1.7, 0.75, 0.2, '#8a6a46'), box(0.7, 0.05, 0.05, -1.7, 0.75, -0.2, '#8a6a46'), cyl(0.17, 0.23, 0.6, 8, -2.2, 0.42, 0, '#6b7a3f'), colorize(new THREE.IcosahedronGeometry(0.16, 1).translate(-2.2, 0.86, 0), '#e0ac69'), cyl(0.25, 0.25, 0.04, 10, -2.2, 0.97, 0, '#5a5245'), cyl(0.14, 0.16, 0.1, 9, -2.2, 1.02, 0, '#5a5245')); farmMesh(p, g); g.legs = legs; return g; };
@@ -5941,8 +6014,139 @@ function updateEvents(dt) {
     _eul.set(0, hd, lean); _q.setFromEuler(_eul); _v.set(x, y, z); _s.setScalar(p.sz); _m4.compose(_v, _q, _s); for (const m of crowdIM) m.setMatrixAt(i, _m4);
   }); for (const m of crowdIM) m.instanceMatrix.needsUpdate = true;
 }
+// ---- people who walk out from town and back: the farm shop's customers, visitors to the ducks, and the cricket crowd
+const trekkers = [], figure = (coat, hat, legs = '#4a4640', skin = 0) => { const g = new THREE.Group(); farmMesh([cyl(0.17, 0.23, 0.6, 8, 0, 0.42, 0, coat), cyl(0.2, 0.2, 0.16, 8, 0, 0.1, 0, legs), colorize(new THREE.IcosahedronGeometry(0.16, 1).translate(0, 0.86, 0), SKIN[skin % SKIN.length]), ...(hat ? [cyl(0.13, 0.17, 0.12, 8, 0, 1.0, 0, hat)] : [])], g); g.visible = false; scene.add(g); return g; };
+const TOWN = [[LANE.x + 1.1, 158.7], [LANE.x + 1.1, LANE.n - 0.3]], toShop = [...TOWN, [LANE.yard + 1.7, LANE.n - 0.4], [LANE.yard + 0.7, 188], [124.6, 196.4], [119.6, 205], [118.4, 213.4]], toGreen = [...toShop, [118, 217], [118, 226]], toCricket = [...TOWN, [LANE.e, LANE.n - 0.1]];
+const rowY = (x, z) => z < 183.4 && x < 275.4 ? laneY(z) : z > 186 && z < 212.8 && x > FARM.x - 15 && x < FARM.x + 15 ? 0.02 : -0.12;
+const trek = (g, route, spot, open, stay, hd = null) => { const h = { g, route, spot, open, stay, hd0: hd, at: 'town', way: null, x: route[0][0], z: route[0][1], hd: 0, t: R() * 9, wait: R() * 40 }; trekkers.push(h); return h; };
+function stepTrek(h, dt, first) {   // open(): should they be there? spot(): where they stand. They come, stay a while, and go home
+  const want = h.open();
+  if (first) { h.way = null; if (want && R() < 0.75) { h.at = 'there'; [h.x, h.z] = h.spot(true); h.left = h.stay ? h.stay * R() : 0; } else { h.at = 'town'; [h.x, h.z] = h.route[0]; } h.hd = h.hd0 ?? 0; }
+  if (!h.way) {
+    if (h.at === 'town') { if (want && (h.wait -= dt) < 0) { h.way = [...h.route.slice(1), h.spot(true)]; h.to = 'there'; } }
+    else if (!want || (h.stay && (h.left -= dt) < 0)) { h.way = [...h.route].reverse(); h.to = 'town'; h.wait = 15 + R() * 60; }
+  }
+  h.t += dt; let go = 0, aim = h.hd0 ?? h.hd;
+  if (h.way) {
+    const [tx, tz] = h.way[0], dx = tx - h.x, dz = tz - h.z, d = Math.hypot(dx, dz), v = 1.35 * dt, gate = CROSS2.shut && Math.abs(h.x - LANE.x) < 2 && ((h.z < 162.4 && h.z > 161.6 && dz > 0) || (h.z > 176.6 && h.z < 177.4 && dz < 0));
+    if (d <= v) { h.x = tx; h.z = tz; h.way.shift(); if (!h.way.length) { h.way = null; h.at = h.to; h.left = h.stay * (0.6 + R() * 0.8); } } else if (!gate) { h.x += dx / d * v; h.z += dz / d * v; go = 1; } if (d > 0.02) aim = Math.atan2(-dz, dx);
+  }
+  let dh = aim - h.hd; dh -= Math.round(dh / (2 * Math.PI)) * 2 * Math.PI; h.hd += dh * Math.min(1, dt * 7);
+  h.g.visible = !!h.way || h.at === 'there'; h.g.position.set(h.x, rowY(h.x, h.z) + (go ? Math.abs(Math.sin(h.t * 7)) * 0.045 : h.sit && h.at === 'there' ? h.sit : 0), h.z); h.g.rotation.set(0, h.hd, h.sit && h.at === 'there' && !h.way ? 0.35 : 0, 'YXZ');
+}
+// ---- the farm shop
+const FSHOP = { name: 'Farm Shop', x: FARM.x - 9.6, z: 211.2, r: 5, h: 4, dist: 24, open: () => nowHour >= 9 && nowHour < (farmMonth >= 3 && farmMonth <= 8 ? 17.5 : 16) };
+const SHOPSTOCK = ['leeks|#7fa58a sprouts|#7fae55 apples|#c3402c eggs|#e8d3b0', 'leeks|#7fa58a kale|#4f7a45 potatoes|#c9a56a eggs|#e8d3b0', 'rhubarb|#c8506a leeks|#7fa58a eggs|#e8d3b0 daffodils|#f2d23a', 'rhubarb|#c8506a spinach|#4f8f45 eggs|#e8d3b0 radishes|#d0406a', 'asparagus|#7fae55 rhubarb|#c8506a lettuces|#9ccc5a eggs|#e8d3b0', 'strawberries|#dc2f3c new potatoes|#e0c890 peas|#6fae45 lettuces|#9ccc5a', 'raspberries|#c82f55 tomatoes|#e0452c beans|#5f9a45 courgettes|#4f8040', 'sweetcorn|#f0c840 tomatoes|#e0452c plums|#7a3a6a beans|#5f9a45', 'apples|#c3402c plums|#7a3a6a sweetcorn|#f0c840 squash|#e8a03c', 'pumpkins|#ee8a2c apples|#c3402c pears|#b8b84a carrots|#ee7a2c', 'pears|#b8b84a parsnips|#e8dcb8 apples|#c3402c cabbages|#7fae6a', 'sprouts|#7fae55 parsnips|#e8dcb8 holly|#3f7a45 apples|#c3402c'].map(q => q.match(/[a-z ]+\|#\w+/g).map(w => w.trim().split('|')));
+const stockIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.13, 1), clay({ color: '#ffffff' }), 100); stockIM.frustumCulled = false; stockIM.castShadow = true; scene.add(stockIM); let stockMonth = -1;
+function stockShop() { stockMonth = farmMonth; const Q = SHOPSTOCK[farmMonth]; for (let i = 0; i < 100; i++) { const c = Math.floor(i / 10), col = c % 5, row = Math.floor(c / 5), j = i % 10; _q.setFromAxisAngle(_Y, i); _v.set(FSHOP.x - 3.4 + col * 1.12 + ((j % 5) - 2) * 0.18, 0.52 + row * 0.38, FSHOP.z + 2.35 - row * 0.62 + (j < 5 ? -0.13 : 0.13)); _s.setScalar(0.85 + farmR(i, 7) * 0.3); stockIM.setMatrixAt(i, _m4.compose(_v, _q, _s)); stockIM.setColorAt(i, _col.set(Q[(col + row) % Q.length][1]).offsetHSL(0, 0, (farmR(i, 8) - 0.5) * 0.08)); } stockIM.instanceMatrix.needsUpdate = stockIM.instanceColor.needsUpdate = true; }
+const keeper = figure('#2f5a3f', null, '#4a4640', 1); for (let i = 0; i < 5; i++) trek(figure(['#b5523f', '#3f6fb5', '#8a5a9a', '#c98a3c', '#4d7a6a'][i], i % 2 ? '#5a4a3a' : null, '#4a4640', i), toShop, () => [FSHOP.x - 3.4 + (i * 1.7 + R() * 0.6) % 7.6, FSHOP.z + 3.1 + R() * 0.4], () => FSHOP.open() && WB !== 'snow' && (WX[weather.mode].rain || 0) < 0.9, 38, Math.PI / 2);
+FSHOP.card = () => ({ ic: '🥚', sub: 'On Farm Lane, at the edge of the yard', status: FSHOP.open() ? 'Open' : 'Closed · opens 09:00', rows: { 'Picked this week': SHOPSTOCK[farmMonth].map(q => q[0]).join(', '), 'Customers': trekkers.filter(h => h.route === toShop && h.at === 'there').length, 'On the way': trekkers.filter(h => h.route === toShop && h.way && h.to === 'there').length, 'Grown': 'In the fields next door' } });
+// ---- the duck pond
+const pondMat = M.water.clone(), pondTop = new THREE.Mesh((() => { const g = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const a = Math.atan2(q.getZ(i), q.getX(i)), w = 1 + Math.sin(a * 3 + 1) * 0.05 + Math.sin(a * 5) * 0.03; q.setX(i, q.getX(i) * POND.rx * w); q.setZ(i, q.getZ(i) * POND.rz * w); } return g; })(), pondMat); pondTop.position.set(POND.x, -0.1, POND.z); pondTop.receiveShadow = true; scene.add(pondTop);
+const duckGeo = (body, head, breast) => mergeGeometries([colorize(new THREE.IcosahedronGeometry(0.2, 1).scale(1.45, 0.72, 0.95).translate(0, 0.1, 0), body), colorize(new THREE.IcosahedronGeometry(0.13, 1).translate(0.2, 0.12, 0), breast), box(0.16, 0.06, 0.14, -0.3, 0.17, 0, head === '#1f6b4a' ? '#2b2824' : body), cyl(0.05, 0.06, 0.14, 7, 0.27, 0.24, 0, head === '#1f6b4a' ? '#f4f1ea' : head), colorize(new THREE.IcosahedronGeometry(0.095, 1).translate(0.29, 0.34, 0), head), box(0.13, 0.03, 0.08, 0.41, 0.32, 0, '#e8b23a')].map(ni));
+const duckIM = [duckGeo('#b9b4aa', '#1f6b4a', '#6b4632'), duckGeo('#9a7650', '#8a6a48', '#a8845c'), duckGeo('#f0d060', '#f0d060', '#f4dc80')].map((g, i) => { const m = new THREE.InstancedMesh(g, M.vc, [4, 4, 6][i]); m.frustumCulled = false; m.castShadow = true; scene.add(m); return m; });
+const ducks = []; for (let i = 0; i < 14; i++) { const k = i < 4 ? 0 : i < 8 ? 1 : 2, a = R() * 6.28, q = R() * 0.7; ducks.push({ k, n: i < 4 ? i : i < 8 ? i - 4 : i - 8, x: POND.x + Math.cos(a) * q * POND.rx, z: POND.z + Math.sin(a) * q * POND.rz, hd: R() * 6, v: 0, t: R() * 6, dab: 0, tip: 0, bed: { x: POND.x - 5 + i * 0.75, z: POND.z + POND.rz + 1.3 + (i % 2) * 0.5 } }); }
+const feeders = [0, 1].map(i => trek(figure(i ? '#e07a4a' : '#5a6b8a', i ? '#c3402c' : '#4a4640', '#4a4640', i + 1), toGreen, () => [POND.x + 1.4 + i * 0.8, POND.z - POND.rz - 1.5], () => nowHour >= 9.5 && nowHour < 16.5 && !farmWet() && WB !== 'rain', 70, -Math.PI / 2)); feeders[1].g.scale.setScalar(0.72); feeders[1].wait = feeders[0].wait + 1.2;
+const crumbs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.03, 0.06), clay({ color: '#f4e3b0' }), 10); crumbs.frustumCulled = false; scene.add(crumbs);
+function updatePond(dt) {
+  const ice = clamp((snowU.value - 0.5) * 3, 0, 1) || (weather.temp != null && weather.live && weather.temp < -2 ? 1 : 0); POND.ice = ice; pondMat.color.set('#4f8299').lerp(_col.set('#dfe9ee'), ice * 0.85); pondMat.roughness = lerp(0.18, 0.5, ice);
+  const night = nightF > 0.6, feed = feeders[0].at === 'there' && !feeders[0].way, young = farmMonth >= 3 && farmMonth <= 5; POND.feed = feed; POND.night = night;
+  for (let i = 0; i < 10; i++) { const u = (simT * 0.35 + i * 0.1) % 1; if (!feed || u > 0.6) { crumbs.setMatrixAt(i, HIDE); continue; } const k = Math.min(1, u / 0.12), tx = POND.x + 1.5 + (farmR(i, Math.floor(simT * 0.35 + i * 0.1)) - 0.5) * 4, tz = POND.z - POND.rz + 1.2 + farmR(i, 5) * 1.6; _q.identity(); _s.set(1, 1, 1); _v.set(lerp(POND.x + 1.4, tx, k), k < 1 ? 0.7 + Math.sin(k * 3.14) * 0.6 - k * 0.7 : -0.08, lerp(POND.z - POND.rz - 1.4, tz, k)); crumbs.setMatrixAt(i, _m4.compose(_v, _q, _s)); } crumbs.instanceMatrix.needsUpdate = true;
+  for (const d of ducks) {
+    if (d.k === 2 && !young) { duckIM[2].setMatrixAt(d.n, HIDE); continue; }
+    d.t -= dt; const mum = d.k === 2 ? ducks[4 + (d.n % 2)] : null; let gx, gz, sp = 0.35;
+    if (night || ice > 0.5) { gx = d.bed.x; gz = d.bed.z; sp = 0.4; } else if (mum) { gx = mum.x - Math.cos(mum.hd) * (0.45 + Math.floor(d.n / 2) * 0.32); gz = mum.z + Math.sin(mum.hd) * (0.45 + Math.floor(d.n / 2) * 0.32); sp = 0.6; }
+    else if (feed) { gx = POND.x + 1.5 + Math.sin(d.n * 2.3 + d.k) * 2; gz = POND.z - POND.rz + 1.3 + (d.n % 3) * 0.7; sp = 0.7; } else { if (d.t < 0 || !d.goal) { d.t = 7 + R() * 12; const a = R() * 6.28, q = Math.sqrt(R()) * 0.78; d.goal = [POND.x + Math.cos(a) * q * POND.rx, POND.z + Math.sin(a) * q * POND.rz]; d.dab = R() < 0.4 ? 3 + R() * 3 : 0; } [gx, gz] = d.goal; }
+    const dx = gx - d.x, dz = gz - d.z, D = Math.hypot(dx, dz), go = D > 0.15; d.v += ((go ? Math.min(sp, D) : 0) - d.v) * Math.min(1, dt * 2); if (go) { let dh = Math.atan2(-dz, dx) - d.hd; dh -= Math.round(dh / 6.2832) * 6.2832; d.hd += dh * Math.min(1, dt * 2.2); } d.x += Math.cos(d.hd) * d.v * dt; d.z -= Math.sin(d.hd) * d.v * dt;
+    const wet = Math.hypot((d.x - POND.x) / POND.rx, (d.z - POND.z) / POND.rz) < 1.0; if (!go && d.dab > 0 && wet) d.dab -= dt; d.tip += (((!go && d.dab > 0 && wet && !d.k2) ? 1 : 0) - d.tip) * Math.min(1, dt * 4); const sz = d.k === 2 ? 0.75 : 1.6;
+    _eul.set(wet ? 0 : Math.sin(simT * 9 + d.n) * 0.12 * Math.min(1, d.v * 4), d.hd, -d.tip * 1.25, 'YXZ'); _q.setFromEuler(_eul); _v.set(d.x, (wet ? -0.13 + Math.sin(simT * 1.6 + d.n) * 0.012 : -0.09) - (night && !go ? 0.03 : 0), d.z); _s.setScalar(sz); duckIM[d.k].setMatrixAt(d.n, _m4.compose(_v, _q, _s)); _eul.order = 'XYZ';
+  } for (const m of duckIM) m.instanceMatrix.needsUpdate = true;
+}
+POND.card = () => ({ ic: '🦆', sub: 'On the green by Station Farm', status: POND.ice > 0.5 ? 'Frozen over: the ducks are on the bank' : POND.night ? 'Asleep on the bank' : POND.feed ? 'Feeding time' : 'Paddling about', rows: { 'Mallards': 8, 'Ducklings': farmMonth >= 3 && farmMonth <= 5 ? 6 : 'In spring', 'Visitors': feeders.filter(h => h.at === 'there').length } });
+// ---- cricket on Sunday afternoons: two teams of eleven, twenty overs a side
+const CR = { on: false, inn: 1, runs: 0, wkts: 0, balls: 0, target: 0, end: 1, ph: 'walk', t: 0, note: '', actors: [], first: true }, OVERS = 20;
+EVENTS.cricket = { name: 'Cricket match', ic: '🏏', when: 'Sundays from May to September, 13:00 to 18:30', x: CRICKET.x, z: CRICKET.z - 3, d: 66, az: 0.18, po: 1.08 };
+const cricketDue = () => prefs.event === 'cricket' ? nowHour >= 8 && nowHour < 22 : prefs.event !== 'off' && seasonMonth(nowD) >= 4 && seasonMonth(nowD) <= 8 && nowD.getDay() === 0 && nowHour >= 13 && nowHour < 18.5 && WB !== 'rain' && WB !== 'snow';
+{ const W = '#f6f3ea'; for (let i = 0; i < 15; i++) { const ump = i > 12, bat = i > 10 && !ump, g = figure(W, ump ? '#f4f1ea' : bat ? '#27406a' : i % 3 ? '#2f5a3f' : '#f6f3ea', ump ? '#2b2824' : W, i), a = { g, i, role: ump ? 'ump' : bat ? 'bat' : 'field', x: CRICKET.px + (i % 5 - 2) * 0.6, z: CRICKET.pz + 3.4, hd: -1.57, v: 0 };
+    if (bat || i === 1) farmMesh([box(0.1, 0.36, 0.18, 0.14, 0.18, 0.12, '#ffffff'), box(0.1, 0.36, 0.18, 0.14, 0.18, -0.12, '#ffffff')], g);   // pads
+    a.arm = new THREE.Group(); a.arm.position.set(0.05, 0.62, 0.2); g.add(a.arm); farmMesh(bat ? [box(0.34, 0.08, 0.08, 0.14, -0.05, -0.1, W), box(0.09, 0.62, 0.17, 0.32, -0.36, -0.1, '#d9b98a'), cyl(0.02, 0.02, 0.24, 6, 0.32, 0.05, -0.1, '#2b2824')] : [box(0.08, 0.42, 0.08, 0, -0.2, 0, W)], a.arm); CR.actors.push(a); } }
+const crBall = new THREE.Mesh(new THREE.IcosahedronGeometry(0.075, 1), new THREE.MeshStandardMaterial({ color: '#b3202a', roughness: 0.5 })); crBall.castShadow = true; crBall.visible = false; scene.add(crBall);
+const stumps = [-1, 1].map(e => { const g = new THREE.Group(); g.position.set(CRICKET.x + e * 5.2, -0.12, CRICKET.z); farmMesh([-0.09, 0, 0.09].map(o => box(0.03, 0.55, 0.03, 0, 0.27, o, '#e0c48a')), g); scene.add(g); return g; });
+const scoreTex = canvasTex(512, 300, g => { g.fillStyle = '#1f2a24'; g.fillRect(0, 0, 512, 300); }), scoreM = new THREE.Mesh(new THREE.PlaneGeometry(4.1, 2.4), new THREE.MeshBasicMaterial({ map: scoreTex })); scoreM.position.set(CRICKET.sx, 1.75, CRICKET.sz + 0.17); scene.add(scoreM);
+function drawScore() { const g = scoreTex.image.getContext('2d'), b = Math.min(CR.balls, OVERS * 6), box2 = (x, y, w, h, t, s) => { g.fillStyle = '#111814'; g.fillRect(x, y, w, h); g.fillStyle = '#f7f3e6'; g.font = `700 ${s}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 2, y + h / 2 + 3); }, lab = (t, x, y) => { g.fillStyle = '#c9d3c4'; g.font = '700 26px Georgia, serif'; g.textAlign = 'center'; g.fillText(t, x, y); };
+  g.fillStyle = '#1f2a24'; g.fillRect(0, 0, 512, 300); if (!CR.on) { g.fillStyle = '#f7f3e6'; g.font = '700 40px Georgia, serif'; g.textAlign = 'center'; g.fillText('NEXT MATCH', 256, 130); g.fillText('SUNDAY 13:00', 256, 190); } else { lab(CR.inn === 1 ? 'VILLAGE' : 'VISITORS', 256, 36); box2(106, 56, 300, 104, String(CR.runs), 92); lab('WICKETS', 86, 192); box2(36, 206, 100, 76, String(CR.wkts), 56); lab('OVERS', 256, 192); box2(186, 206, 140, 76, `${Math.floor(b / 6)}.${b % 6}`, 52); lab(CR.inn === 1 ? 'LAST' : 'TARGET', 426, 192); box2(366, 206, 120, 76, CR.inn === 1 ? (CR.last ?? '-') : String(CR.target), 50); } scoreTex.needsUpdate = true; }
+// where everyone stands, seen from the bowler: along the pitch towards the batsman, then to his off side
+const FIELD = [[-13.5, 0.4], [8.6, 0], [9.2, -2.2], [5, -9.5], [-1.5, -10.5], [-8, -6], [-8.5, 6.5], [0.5, 10], [6, 9.5], [16.5, 11], [16, -9]];
+const crPos = ([u, v]) => ({ x: CRICKET.x + CR.end * u, z: CRICKET.z + CR.end * v });
+function crHome(a) { if (a.role === 'field') return crPos(FIELD[a.i]); if (a.role === 'ump') return crPos(a.i === 13 ? [-7, 0.9] : [5.2, 12.5]); return a.i === CR.strike ? crPos([4.65, 0.42]) : crPos([-4.8, -1.15]); }
+const crPick = () => { const k = R(); return k < 0.4 ? 0 : k < 0.68 ? 1 : k < 0.77 ? 2 : k < 0.88 ? 4 : k < 0.915 ? 6 : k < 0.96 ? 'W' : 'dot'; };
+function crSound(kind) { if (!AUD.on || !AMB.master || !AUD.ctx || AUD.ctx.state !== 'running') return; const ctx = AUD.ctx, clap = kind === 'clap', S = spot({ x: CRICKET.x, y: 1, z: CRICKET.z - (clap ? 20 : 0) }, { ref: 24, max: 130, life: clap ? 3 : 0.6 }), n = Math.floor(ctx.sampleRate * (clap ? 2.4 : 0.09)), b = ctx.createBuffer(1, n, ctx.sampleRate), q = b.getChannelData(0); for (let i = 0; i < n; i++) q[i] = clap ? 0 : (Math.random() * 2 - 1) * Math.exp(-i / n * 9); if (clap) for (let k = 0; k < 130; k++) { const o = Math.floor(Math.random() * (n - 900)), e = Math.sin(o / n * 3.14) * 0.5; for (let i = 0; i < 700; i++) q[o + i] += (Math.random() * 2 - 1) * Math.exp(-i / 130) * e; } const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = b; f.type = 'bandpass'; f.frequency.value = clap ? 1500 : 950; f.Q.value = 0.8; g.gain.value = clap ? 0.22 : 0.9; src.connect(f).connect(g).connect(S.in); src.start(); }
+function startMatch(first) {
+  Object.assign(CR, { on: true, inn: 1, runs: 0, wkts: 0, balls: 0, target: 0, end: 1, ph: 'walk', t: 0, strike: 11, last: null, note: 'The players are coming out' });
+  if (first) { const s = prefs.event === 'cricket' ? 900 : (nowHour - 13) * 3600, len = OVERS * 6 * 12 + 120, k = Math.floor(s / len); CR.balls = Math.floor(s % len / 12); CR.balls = Math.min(CR.balls, OVERS * 6 - 6); CR.balls -= CR.balls % 6; CR.end = CR.balls / 6 % 2 ? -1 : 1; CR.wkts = Math.min(8, Math.floor(CR.balls / 19)); CR.runs = Math.round(CR.balls * 1.12); if (k % 2) { CR.inn = 2; CR.target = 118 + Math.floor(R() * 30); } for (const a of CR.actors) { const p = crHome(a); a.x = p.x; a.z = p.z; } CR.note = 'In play'; }
+  else pushAlert('🏏', 'The cricket has started'); drawScore();
+}
+function crEnd() {   // end of an innings or the match
+  if (CR.inn === 1) { CR.target = CR.runs + 1; CR.note = `Tea: ${CR.runs} for ${CR.wkts}. The visitors need ${CR.target}`; CR.ph = 'tea'; CR.t = 0; } else { const won = CR.runs >= CR.target; CR.note = won ? `The visitors won by ${10 - CR.wkts} wickets` : CR.runs === CR.target - 1 ? 'A tie!' : `The village won by ${CR.target - 1 - CR.runs} runs`; pushAlert('🏏', CR.note); CR.ph = 'done'; CR.t = 0; }
+}
+function updateCricket(dt, first) {
+  const due = cricketDue(), C = CRICKET; if (due !== CR.on) { if (due) startMatch(first); else { CR.on = false; CR.note = 'Close of play'; CR.ph = 'off'; CR.t = 0; crBall.visible = false; drawScore(); } }
+  if (first && !due) { CR.ph = 'gone'; drawScore(); }
+  if (CR.ph === 'gone') { for (const a of CR.actors) a.g.visible = false; crBall.visible = false; return; }
+  const home = CR.ph === 'off' || CR.ph === 'tea' || CR.ph === 'done', B = CR.ball, bowler = CR.actors[0]; CR.t += dt; let still = true;
+  for (const a of CR.actors) {
+    let p = home ? { x: C.px + (a.i % 7 - 3) * 0.62, z: C.pz + 1.7 + (a.i % 2) * 0.5 } : a.i === CR.out && CR.ph === 'out' ? { x: C.px, z: C.pz + 1.4 } : a.goal || crHome(a), sp = a.goal ? a.sp || 3.4 : home || CR.ph === 'out' ? 1.7 : 2.1;
+    if (CR.ph === 'run' && a === bowler) { p = crPos([-5.6, 0.4]); sp = 4.2; }
+    const dx = p.x - a.x, dz = p.z - a.z, D = Math.hypot(dx, dz); let aim; a.v += ((D > 0.06 ? Math.min(sp, D * 5) : 0) - a.v) * Math.min(1, dt * 7); if (D > 0.06) { const m = Math.min(D, a.v * dt); a.x += dx / D * m; a.z += dz / D * m; aim = Math.atan2(-dz, dx); if (D > 0.6) still = false; } else { const q = B && B.live ? B : a.role === 'bat' && a.i === CR.strike ? crPos([-5, 0]) : crPos(a === bowler || a.i === 13 ? [5, 0] : [4.6, 0]); aim = Math.atan2(-(q.z - a.z), q.x - a.x); }
+    let dh = aim - a.hd; dh -= Math.round(dh / 6.2832) * 6.2832; a.hd += dh * Math.min(1, dt * 9); a.g.visible = !(home && D < 0.4 && CR.ph !== 'tea' && CR.t > 6); a.g.position.set(a.x, (Math.hypot(a.x - C.px, (a.z - C.pz) * 1.6) < 6 ? 0.1 : -0.12) + Math.abs(Math.sin(simT * 9 + a.i)) * 0.05 * Math.min(1, a.v), a.z); a.g.rotation.y = a.hd;
+    a.swing = Math.max(0, (a.swing || 0) - dt * 2.2); a.arm.rotation.z = a.role === 'bat' ? 0.5 - Math.sin(a.swing * 3.14) * 1.9 : a === bowler && (CR.ph === 'run' || a.swing > 0) ? a.swing * 6.28 : a.signal > 0 ? (a.signal -= dt, Math.PI * (a.six ? 1 : 0.5) + Math.sin(simT * 7) * 0.25) : Math.sin(simT * 9 + a.i) * 0.4 * Math.min(1, a.v);
+  }
+  const scored = n => { CR.runs += n; CR.last = n; };
+  if (CR.ph === 'off') { if (still && CR.t > 8 || CR.t > 45) CR.ph = 'gone'; }
+  else if (CR.ph === 'tea') { if (CR.t > 75) { Object.assign(CR, { inn: 2, runs: 0, wkts: 0, balls: 0, end: 1, ph: 'walk', t: 0, last: null, note: `Chasing ${CR.target}` }); drawScore(); } }
+  else if (CR.ph === 'done') { if (CR.t > 150) startMatch(false); }
+  else if (CR.ph === 'walk') { CR.note = CR.balls % 6 === 0 && CR.balls ? 'Changing ends' : CR.note; if ((still && CR.t > 1.6) || CR.t > 40) { CR.ph = 'run'; CR.t = 0; CR.note = 'In play'; crBall.visible = true; } }
+  else if (CR.ph === 'run') { crBall.position.set(bowler.x + 0.1, 0.6, bowler.z); if (Math.hypot(bowler.x - crPos([-5.6, 0]).x, bowler.z - crPos([0, 0.4]).z) < 0.25 || CR.t > 5) { bowler.swing = 1; CR.ph = 'fly'; CR.t = 0; CR.res = crPick(); const p = crPos([4.9, 0.1]); CR.ball = { live: true, x0: bowler.x, z0: bowler.z, x: bowler.x, z: bowler.z, x1: p.x, z1: p.z }; } }
+  else if (CR.ph === 'fly') { const k = Math.min(1, CR.t / 0.62), y = k < 0.7 ? lerp(1.15, -0.05, (k / 0.7) ** 1.5) : lerp(-0.05, 0.4, (k - 0.7) / 0.3); B.x = lerp(B.x0, B.x1, k); B.z = lerp(B.z0, B.z1, k); crBall.position.set(B.x, y, B.z); const S = CR.actors[CR.strike]; if (k > 0.6 && !S.swing) S.swing = 1;
+    if (k >= 1) { CR.t = 0; CR.balls++; const res = CR.res, miss = res === 'dot' || (res === 'W' && R() < 0.45);
+      if (miss) { B.x0 = B.x; B.z0 = B.z; const kp = crPos([8.4, 0]); B.x1 = kp.x; B.z1 = kp.z; B.dur = 0.4; B.arc = 0; if (res === 'W') { B.x1 = crPos([5.2, 0]).x; B.z1 = C.z; B.dur = 0.1; stumps[CR.end > 0 ? 1 : 0].rotation.z = -CR.end * 0.5; } }
+      else { crSound('bat'); const a = (R() - 0.5) * 4.6, far = res === 0 ? 4 + R() * 5 : res === 1 ? 10 + R() * 5 : res === 2 ? 14 + R() * 3 : res === 'W' ? 11 + R() * 6 : 0, ux = -CR.end * Math.cos(a), uz = Math.sin(a); let L = far; if (!L) { L = 5; while (((B.x + ux * L - C.x) / C.rx) ** 2 + ((B.z + uz * L - C.z) / C.rz) ** 2 < (res === 6 ? 1.25 : 1.0)) L += 0.3; } B.x0 = B.x; B.z0 = B.z; B.x1 = B.x + ux * L; B.z1 = B.z + uz * L; B.dur = res === 6 ? 2.1 : res === 'W' ? 1.7 : 0.5 + L / 13; B.arc = res === 6 ? 7 : res === 'W' ? 4.5 : res === 4 ? 0.7 : 0.15; }
+      const near = CR.actors.slice(1, 11).sort((p, q) => Math.hypot(p.x - B.x1, p.z - B.z1) - Math.hypot(q.x - B.x1, q.z - B.z1))[0]; CR.chase = miss ? CR.actors[1] : near; if (!miss) { near.goal = { x: B.x1, z: B.z1 }; near.sp = res === 'W' ? 6 : 3.6; } CR.ph = 'field'; CR.runsDone = 0; } }
+  else if (CR.ph === 'field') { const res = CR.res, k = Math.min(1, CR.t / B.dur), e = B.arc > 1 ? k : 1 - (1 - k) ** 2; B.x = lerp(B.x0, B.x1, e); B.z = lerp(B.z0, B.z1, e); const f = CR.chase, got = k >= 1 && Math.hypot(f.x - B.x1, f.z - B.z1) < 0.6; crBall.position.set(B.x, -0.06 + Math.sin(k * Math.PI) * B.arc + (1 - k) * 0.3, B.z);
+    if ((res === 1 || res === 2) && CR.t > 0.35) { const S = CR.actors[CR.strike], N = CR.actors[23 - CR.strike], run = Math.min(res, Math.floor((CR.t - 0.35) / 2.9)), odd = run % 2 === 0; if (run < res) { S.goal = crPos([odd ? -4.9 : 4.7, 0.9]); N.goal = crPos([odd ? 4.7 : -4.9, -1.2]); S.sp = N.sp = 3.9; } CR.ran = CR.t > 0.35 + res * 2.9; } else CR.ran = true;
+    if ((got || CR.t > 7 || res === 4 || res === 6 || res === 'dot') && CR.ran && k >= 1) {
+      CR.t = 0; f.goal = null; B.x0 = B.x; B.z0 = B.z; const kp = crPos([-6, 0.6]); B.x1 = kp.x; B.z1 = kp.z; CR.ph = 'back'; crBall.visible = true;
+      if (res === 'W') { CR.wkts++; CR.last = 'W'; CR.note = 'Out!'; crSound('clap'); CR.out = CR.strike; CR.ph = 'out'; crBall.visible = false; } else if (res === 4 || res === 6) { scored(res); CR.note = res === 6 ? 'Six!' : 'Four!'; crSound('clap'); const u = CR.actors[13]; u.signal = 2.6; u.six = res === 6; } else { scored(res === 'dot' ? 0 : res); if (res === 1) CR.strike = 23 - CR.strike; }
+      drawScore(); } }
+  else if (CR.ph === 'back') { const k = Math.min(1, CR.t / 1.2); B.x = lerp(B.x0, B.x1, k); B.z = lerp(B.z0, B.z1, k); crBall.position.set(B.x, 0.3 + Math.sin(k * 3.14) * 1.8, B.z); if (k >= 1 && CR.t > 1.5) crNext(); }
+  else if (CR.ph === 'out') { const a = CR.actors[CR.out]; if (Math.hypot(a.x - C.px, a.z - C.pz) < 2.4 || CR.t > 22) { CR.out = -1; crNext(); } }
+}
+function crNext() {   // the next ball, a new over, or the end
+  for (const a of CR.actors) a.goal = null; stumps.forEach(q => { q.rotation.z = 0; }); CR.ball = null; crBall.visible = false; CR.t = 0; CR.ph = 'walk'; const over = CR.balls % 6 === 0;
+  if (CR.wkts >= 10 || CR.balls >= OVERS * 6 || (CR.inn === 2 && CR.runs >= CR.target)) { crEnd(); drawScore(); return; } if (over) { CR.end = -CR.end; CR.strike = 23 - CR.strike; drawScore(); }
+}
+CRICKET.card = () => { const b = CR.balls; return { ic: '🏏', sub: 'Village cricket, past the allotments', status: CR.on ? CR.note : farmMonth >= 4 && farmMonth <= 8 ? 'Next match: Sunday, 13:00' : 'The season starts in May', rows: CR.on ? { 'Batting': CR.inn === 1 ? 'The village' : 'The visitors', 'Score': `${CR.runs} for ${CR.wkts}`, 'Overs': `${Math.floor(b / 6)}.${b % 6} of ${OVERS}`, ...(CR.inn === 2 ? { 'Target': CR.target } : {}), 'Watching': trekkers.filter(h => h.route === toCricket && h.at === 'there').length } : { 'Matches': 'Sundays, May to September', 'Overs': `${OVERS} a side` } }; };
+CRICKET.chairs.forEach((c, i) => { const h = trek(figure(['#3f6fb5', '#b5523f', '#e8c25a', '#6b8a5a', '#8a5a9a', '#4d7a8a'][i % 6], i % 3 ? '#e8dcb8' : null, '#6a6458', i + 2), toCricket, () => [c.x, c.z], () => CR.on || (cricketDue.soon && cricketDue.soon()), 0, c.hd); h.sit = 0.14; h.wait = i * 4; });
+cricketDue.soon = () => prefs.event !== 'off' && prefs.event !== 'cricket' && seasonMonth(nowD) >= 4 && seasonMonth(nowD) <= 8 && nowD.getDay() === 0 && nowHour >= 12.8 && nowHour < 13.1 && WB !== 'rain';
+SHOPS.farmshop = FSHOP; SHOPS.pond = POND; SHOPS.cricket = CRICKET; SHOPS.wx = WXS;
+for (const [q, y, accent, w, h, d] of [[FSHOP, 4.3, '#4f8f4a', 9, 4, 5], [POND, 4.6, '#4f8299', 22, 1.5, 15], [CRICKET, 7.4, '#4f8f4a', 44, 1.5, 38], [WXS, 6.1, '#3f7fd0', 5.4, 5, 5]]) { const at = q === CRICKET ? { x: CRICKET.px, z: CRICKET.pz } : q, l = textSprite(q.name, { h: 1.0, accent }); l.position.set(at.x, y, at.z); scene.add(l); for (const o of q === CRICKET ? [{ x: q.x, z: q.z, w, h, d }, { x: q.px, z: q.pz, w: 11, h: 5, d: 6 }] : [{ x: q.x, z: q.z, w, h, d }]) { const hb = new THREE.Mesh(new THREE.BoxGeometry(o.w, o.h, o.d), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(o.x, o.h / 2 - 0.2, o.z); hb.userData = { kind: 'place', ref: q }; scene.add(hb); pickables.push(hb); } }
+{ const tx = canvasTex(512, 48, g => { g.fillStyle = '#2f5a3f'; g.fillRect(0, 0, 512, 48); g.fillStyle = '#ffe9a8'; g.font = '700 34px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FARM SHOP  ·  FRESH TODAY', 256, 26); }), m = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 0.6), new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: '#ffffff', emissiveIntensity: 0.1, roughness: 0.8 })); m.position.set(FSHOP.x, 2.42, FSHOP.z + 2.5); scene.add(m); shopSigns.push(m.material); }
+// ---- the weather station: cups and vane move with the live wind, and the windsock fills with the gusts
+const wxCups = new THREE.Group(), wxVane = new THREE.Group(), sock = new THREE.Group(), sockRings = []; { const x = WXS.x, z = WXS.z - 1; wxCups.position.set(x - 0.72, 4.72, z); wxVane.position.set(x + 0.72, 4.72, z); farmMesh([cyl(0.03, 0.03, 0.2, 6, 0, 0, 0, '#5a5d61'), ...[0, 1, 2].flatMap(i => { const a = i * 2.0944, g = new THREE.SphereGeometry(0.1, 8, 6); g.translate(Math.cos(a) * 0.34, 0.1, Math.sin(a) * 0.34); return [box(0.34, 0.025, 0.025, Math.cos(a) * 0.17, 0.1, Math.sin(a) * 0.17, '#5a5d61', -a), colorize(g, '#2b2d30')]; })], wxCups);
+  farmMesh([cyl(0.03, 0.03, 0.2, 6, 0, 0, 0, '#5a5d61'), box(0.8, 0.03, 0.03, 0, 0.1, 0, '#2b2d30'), box(0.28, 0.22, 0.02, -0.38, 0.14, 0, '#c3202c'), colorize(new THREE.ConeGeometry(0.06, 0.18, 8).rotateZ(-Math.PI / 2).translate(0.45, 0.1, 0), '#c3202c')], wxVane); scene.add(wxCups, wxVane); sock.position.set(WXS.x + 1.9, 3.35, WXS.z - 1.6); scene.add(sock); let par = sock; for (let i = 0; i < 5; i++) { const g = new THREE.Group(); if (i) g.position.x = 0.34; farmMesh([colorize(new THREE.CylinderGeometry(0.2 - i * 0.022, 0.178 - i * 0.022, 0.35, 10, 1, true).rotateZ(Math.PI / 2).translate(0.17, 0, 0), i % 2 ? '#f6f1e7' : '#ee6a2c')], g); par.add(g); sockRings.push(g); par = g; } sock.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.side = THREE.DoubleSide; } }); }
+function updateWxStation(dt) {
+  const w = windKmh(), gst = Math.max(w, weather.gust || w * 1.5), k = clamp(0.5 + Math.sin(simT * 0.9) * 0.35 + Math.sin(simT * 2.3 + 1) * 0.25, 0, 1) ** 2, now = lerp(w * 0.8, gst, k), dir = Math.atan2(-weather.windZ, weather.windX) + Math.sin(simT * 1.3) * 0.12 * Math.min(1, now / 15); WXS.now = now;   // dir: the way it blows
+  wxCups.rotation.y -= Math.min(16, now * 0.32) * dt; wxVane.rotation.y = dir + Math.PI; sock.rotation.y = dir; const droop = 1.35 * (1 - clamp(now / 32, 0, 1)); sockRings.forEach((g, i) => { g.rotation.z = -(droop * (i ? 0.16 : 0.42)) + Math.sin(simT * 7 - i * 1.1) * 0.05 * clamp(now / 20, 0, 1.6); });
+}
+let countryLast = null, countryTick = 0;
+function updateCountry(dt) {
+  const first = countryLast == null || Math.abs(nowHour - countryLast) > 0.15 || Math.abs(countryTick - simT) > 5; countryLast = nowHour; countryTick = simT;
+  if (stockMonth !== farmMonth) stockShop(); keeper.visible = FSHOP.open(); keeper.position.set(FSHOP.x + 2.4 + Math.sin(simT * 0.3) * 0.7, 0.06, FSHOP.z - 0.6); keeper.rotation.y = -Math.PI / 2;
+  updateCricket(dt, first); for (const h of trekkers) stepTrek(h, dt, first); updatePond(dt); updateWxStation(dt);
+}
 let steamT = 0;
 function updateShops(dt) {
+  updateCountry(dt);
   updateAllotments(dt); updateFireStation(dt); updatePost(dt); updateEvents(dt);
   for (const m of shopSigns) m.emissiveIntensity = 0.12 + nightF * 0.6;
   if (SHOPS.grocer) updateStall(dt);
@@ -5983,6 +6187,8 @@ const AREAS = {
   ...(SHOPS.school ? { school: { label: 'School', x: (SHOPS.school.x + SHOPS.school.gateIn.x) / 2, z: (SHOPS.school.z + SHOPS.school.gateIn.z) / 2, d: 46, az: Math.atan2(SHOPS.school.gateOut.x - SHOPS.school.x, SHOPS.school.gateOut.z - SHOPS.school.z) + 0.3, po: 0.72 } } : {}),
   farm: { label: 'Farm', x: FARM.x + 12, z: FARM.z + 1, d: 70, az: 0.42, po: 1.12 },
   allot: { label: 'Allotments', x: ALLOT.x, z: ALLOT.z + 1, d: 48, az: 0.3, po: 0.95 },
+  pond: { label: 'Duck pond', x: 114.5, z: 229, d: 52, az: 0.22, po: 1.0 },
+  cricket: { label: 'Cricket', x: CRICKET.x, z: CRICKET.z - 3, d: 66, az: 0.18, po: 1.08 },
   event: { label: 'Event', x: PCX, z: PCZ, d: 40, az: 0, po: 0.9 },
   mill: { label: 'Windmill', x: MILL.x + 1, z: MILL.z + 5, d: 80, az: -0.4, po: 1.29 },
   city: { label: 'Overview', x: PCX, z: PCZ - 30, d: 300, az: 0.38, po: 1.33 },
@@ -6102,6 +6308,7 @@ function walkBlocked(x, z) {
   if (z > 157.8 && z < 182 && Math.abs(x - LANE.x) < 1.7) return CROSS2.k > 0.3 && (Math.abs(z - 162.6) < 0.3 || Math.abs(z - 176.4) < 0.3);   // Farm Lane, then the farmyard and the allotment paths
   if (z > 180 && (inLane(x, z, -0.1) || (x > FARM.x + 0.5 && x < FARM.x + 7 && z > 195 && z < 212) || (x > FARM.x + 9 && x < FARM.x + 13.5 && z > 186 && z < 197.5) || (x > FARM.x + 5 && x < FARM.x + 13 && z > 193.5 && z < 197.5)
     || (z > 183 && z < ALLOT.z1 - 0.3 && (Math.abs(x - ALLOT.gx) < 0.6 || (x > ALLOT.x0 + 0.4 && x < ALLOT.x1 - 0.4 && [0, 1, 2].some(j => Math.abs(z - ALLOT.z0 - j * 10 - 9.55) < 0.4)))))) return false;
+  if (GREENS.some(q => x > q[0] && x < q[1] && z > q[2] && z < q[3])) return Math.hypot((x - POND.x) / (POND.rx + 0.3), (z - POND.z) / (POND.rz + 0.3)) < 1 || (Math.abs(x - CRICKET.px) < 5.3 && z < CRICKET.pz + 1.3);
   if (x < WORLD.x0 + 2 || x > WORLD.x1 - 2 || z < WORLD.z0 + 2 || z > WORLD.z1 - 2) return true;
   if (blocked(x, z, 0.25)) return true;
   for (const b of blocks) if (b.type !== 'park' && b.type !== 'wharf' && pip(b.ring, x, z)) return true;
@@ -6160,6 +6367,7 @@ function getTourStops() {
   if (SHOPS.school) stops.push({ tx: SHOPS.school.gateIn.x, tz: SHOPS.school.gateIn.z, r: 34, h: 26, a0: AREAS.school.az - 0.4 });   // School
   if (SHOPS.brewery) stops.push({ tx: SHOPS.brewery.x, tz: SHOPS.brewery.z, r: 27, h: 19, a0: Math.atan2(SHOPS.brewery.ox, SHOPS.brewery.oz) - 0.5 });   // Brewery
   stops.push({ tx: FARM.x + 14, tz: FARM.z + 2, r: 56, h: 27, a0: 0.15 });                               // Farm
+  stops.push({ tx: 115, tz: 230, r: 34, h: 20, a0: 0 }, { tx: CRICKET.x, tz: CRICKET.z - 3, r: 50, h: 24, a0: -0.05 });   // the green and the cricket ground
   stops.push({ tx: MILL.x, tz: MILL.z + 4, r: 66, h: 19, a0: -0.95 });                                  // Windmill
   if (parkList.length) { const pk = parkList[0]; stops.push({ tx: pk.cx, tz: pk.cz, r: 38, h: 26, a0: 0.5 }); } // Park
   return stops;
@@ -6280,6 +6488,7 @@ document.querySelector('#areas [data-a="event"]').classList.add('hidden');
 $('areas').onclick = e => { const b = e.target.closest('button'); if (b) flyArea(b.dataset.a); };
 // weather menu
 // wind in mph for UK and US English, km/h elsewhere
+const prefs = (() => { try { return JSON.parse(localStorage.getItem('cc3d-ui')) || {}; } catch (e) { return {}; } })();
 const MPH = /^en-(GB|US)/i.test(navigator.language || '');
 function renderWxMore() {
   const has = weather.live && weather.wind != null; $('wxMore').classList.toggle('on', has); if (!has) return;
@@ -6290,12 +6499,12 @@ function renderWxMore() {
 }
 function renderWxMenu() {
   renderWxMore();
-  const items = [['live', '📡', `Live · ${placeName}`, weather.temp != null ? `${Math.round(weather.temp)}°C` : ''], ...Object.entries(WX).map(([k, w]) => [k, w.icon, w.label, ''])];
+  const items = [['live', '📡', `Live · ${placeName}`, weather.temp != null ? fmtT(weather.temp) : ''], ['panel', '🌡️', 'Weather instruments', ''], ...Object.entries(WX).map(([k, w]) => [k, w.icon, w.label, ''])];
   $('wxMenu').innerHTML = items.map(([k, i, l, s]) => `<div class="mi ${(weather.live ? 'live' : weather.mode) === k ? 'on' : ''}" data-w="${k}"><span>${i}</span>${l}<small>${s}</small></div>`).join('');
-  const W = WX[weather.mode]; $('wxIcon').textContent = nightF > 0.5 && weather.mode === 'clear' ? '🌙' : nightF > 0.5 && weather.mode === 'cloudy' ? '☁️' : W.icon; $('wxLabel').textContent = weather.live ? `${W.label}${weather.temp != null ? ' · ' + Math.round(weather.temp) + '°' : ''}` : W.label;
+  const W = WX[weather.mode]; $('wxIcon').textContent = nightF > 0.5 && weather.mode === 'clear' ? '🌙' : nightF > 0.5 && weather.mode === 'cloudy' ? '☁️' : W.icon; $('wxLabel').textContent = weather.live ? `${W.label}${weather.temp != null ? ' · ' + Math.round(inT(weather.temp)) + '°' : ''}` : W.label;
 }
 $('wxBtn').onclick = e => { e.stopPropagation(); const m = $('wxMenu'); const o = !m.classList.contains('open'); closeMenus(); if (o) m.classList.add('open'); };
-$('wxMenu').onclick = e => { e.stopPropagation(); const it = e.target.closest('.mi'); if (!it) return; const w = it.dataset.w; const prev = weather.mode; if (w === 'live') { weather.live = true; fetchWeather(); } else { weather.live = false; weather.mode = w; } if (weather.mode !== prev) pushAlert(WX[weather.mode].icon, `Weather: ${WX[weather.mode].label}`); renderWxMenu(); closeMenus(); };
+$('wxMenu').onclick = e => { e.stopPropagation(); const it = e.target.closest('.mi'); if (!it) return; const w = it.dataset.w; if (w === 'panel') { closeMenus(); openWx(true); return; } const prev = weather.mode; if (w === 'live') { weather.live = true; fetchWeather(); } else { weather.live = false; weather.mode = w; } if (weather.mode !== prev) pushAlert(WX[weather.mode].icon, `Weather: ${WX[weather.mode].label}`); renderWxMenu(); closeMenus(); };
 // WMO weather codes (Open-Meteo) → our ten types
 function wmoToMode(k) {
   if (k <= 1) return 'clear'; if (k <= 3) return 'cloudy'; if (k <= 48) return 'fog';
@@ -6304,25 +6513,117 @@ function wmoToMode(k) {
   if (k === 95) return 'thunder'; return 'hail';
 }
 let placeName = SAVED_LOC ? SAVED_LOC.name : 'London';
-async function fetchWeather() {
-  const lat0 = LAT;
-  try {
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=weather_code,temperature_2m,wind_speed_10m,wind_direction_10m&timezone=auto`);
-    const j = await r.json(), c = j.current;
-    if (lat0 !== LAT) return;   // the place was changed while this was loading
-    if (locSet && j.timezone && j.timezone !== TZ) { TZ = j.timezone; prefs.loc = { lat: LAT, lon: LON, name: placeName, tz: TZ }; savePrefs(); renderAlarm(); } weather.code = c.weather_code; weather.temp = c.temperature_2m; weather.wind = c.wind_speed_10m;
-    const wd = (c.wind_direction_10m ?? 240) * Math.PI / 180; weather.windX = -Math.sin(wd); weather.windZ = Math.cos(wd);
-    weather.windDeg = c.wind_direction_10m;
-    if (weather.live) { const k = c.weather_code; const prev = weather.mode; weather.mode = wmoToMode(k); if (prev !== weather.mode) pushAlert(WX[weather.mode].icon, `Live weather: ${WX[weather.mode].label}, ${Math.round(weather.temp)}°C`); }
-  } catch (e) { /* offline: keep current */ }
-  renderWxMenu();
+const fmtT = (c, d = 0) => c == null ? '–' : `${inT(c).toFixed(d).replace(/^-(0(\.0+)?)$/, '$1')}°${TF ? 'F' : 'C'}`, fmtW = k => k == null ? '–' : Math.round(MPH ? k * 0.6214 : k), WU = MPH ? 'mph' : 'km/h', esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const inR = mm => mm == null ? '–' : TF ? `${(mm / 25.4).toFixed(2)} in` : `${mm.toFixed(1)} mm`, inP = h => h == null ? '–' : TF ? `${(h / 33.8639).toFixed(2)} inHg` : `${h.toFixed(1)} hPa`;
+// ---- where the city is: always spelled out under the box
+function showLocation(err) {
+  const L = prefs.loc, el = $('locNow'); el.classList.toggle('bad', !!err); const at = `${Math.abs(LAT).toFixed(2)}°${LAT < 0 ? 'S' : 'N'} ${Math.abs(LON).toFixed(2)}°${LON < 0 ? 'W' : 'E'}`, d = cityNow();
+  el.innerHTML = err ? `${esc(err)}<small>Still set to ${esc(placeName)}</small>` : `📍 Set to ${esc(L ? L.where || L.name : 'London, United Kingdom')}${L ? '' : ' (the default)'}<small>${at} · local time ${pad(d.getHours())}:${pad(d.getMinutes())}</small>`;
 }
-fetchWeather(); setInterval(() => { if (weather.live) fetchWeather(); }, 30 * 60 * 1000);
+// ---- the weather itself. Open-Meteo always supplies the clouds and sky; your own station, when connected, supplies what it measures
+const OM = { ok: false }, PWS = { state: 'off', obs: null, hist: null, at: 0, histAt: 0, msg: '' }, kmBetween = (a, b, c, d) => { const q = Math.PI / 180, x = Math.sin((c - a) * q / 2) ** 2 + Math.cos(a * q) * Math.cos(c * q) * Math.sin((d - b) * q / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+const pwsLive = () => { const o = PWS.obs; return !!(prefs.pws && o && Date.now() - o.at < 65 * 60000 && (o.lat == null || kmBetween(LAT, LON, o.lat, o.lon) < 40)); };
+async function fetchWeather() {
+  const lat0 = LAT, lon0 = LON;
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=weather_code,temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,shortwave_radiation,uv_index&hourly=temperature_2m,precipitation,pressure_msl,wind_speed_10m,wind_gusts_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&past_hours=24&forecast_hours=1&forecast_days=1&timeformat=unixtime&timezone=auto`);
+    const j = await r.json(), c = j.current; if (lat0 !== LAT || lon0 !== LON) return;   // the place was changed while this was loading
+    if (locSet && j.timezone && j.timezone !== TZ) { TZ = j.timezone; prefs.loc = { ...prefs.loc, lat: LAT, lon: LON, name: placeName, tz: TZ }; savePrefs(); renderAlarm(); showLocation(); }
+    const H = j.hourly || {}, D = j.daily || {}; Object.assign(OM, { ok: true, code: c.weather_code, temp: c.temperature_2m, feels: c.apparent_temperature, hum: c.relative_humidity_2m, dew: c.dew_point_2m, rate: c.precipitation, cloud: c.cloud_cover, pres: c.pressure_msl, wind: c.wind_speed_10m, dir: c.wind_direction_10m, gust: c.wind_gusts_10m, solar: c.shortwave_radiation, uv: c.uv_index, at: (c.time || Date.now() / 1000) * 1000,
+      hi: D.temperature_2m_max && D.temperature_2m_max[0], lo: D.temperature_2m_min && D.temperature_2m_min[0], rain: D.precipitation_sum && D.precipitation_sum[0],
+      hist: (H.time || []).map((t, i) => ({ t: t * 1000, temp: H.temperature_2m[i], rain: H.precipitation[i], pres: H.pressure_msl[i], wind: H.wind_speed_10m[i], gust: H.wind_gusts_10m[i] })) });
+  } catch (e) { /* offline: keep current */ }
+  mergeWeather();
+}
+async function fetchStation(force) {   // Weather Underground allows 1,500 calls a day: this makes about 340
+  const P = prefs.pws; if (!P) return; if (!force && Date.now() - PWS.at < 285000) return; PWS.at = Date.now();
+  const url = (path, k = P.key) => `https://api.weather.com/v2/pws/observations/${path}?stationId=${encodeURIComponent(P.id)}&format=json&units=m&numericPrecision=decimal&apiKey=${encodeURIComponent(k)}`, num = v => v == null || !isFinite(v) ? null : +v;
+  try {
+    const r = await fetch(url('current')); if (prefs.pws !== P) return;
+    if (r.status === 401 || r.status === 403) { PWS.state = 'bad'; PWS.msg = 'Weather Underground did not accept that API key'; } else if (r.status === 204) { PWS.state = 'quiet'; PWS.msg = `${P.id} has not reported for an hour`; } else if (r.status === 429) { PWS.state = 'quiet'; PWS.msg = 'Today’s Weather Underground calls are used up'; } else if (!r.ok) { PWS.state = 'bad'; PWS.msg = `No station called ${P.id}`; }
+    else {
+      const o = ((await r.json()).observations || [])[0], m = o && (o.metric || o.metric_si || o.uk_hybrid); if (!m) { PWS.state = 'bad'; PWS.msg = `No readings from ${P.id}`; }
+      else {
+        const t = num(m.temp), hi = num(m.heatIndex), wc = num(m.windChill); PWS.state = 'live'; PWS.msg = '';
+        PWS.obs = { at: o.epoch ? o.epoch * 1000 : Date.parse(o.obsTimeUtc) || Date.now(), name: o.neighborhood || P.id, lat: num(o.lat), lon: num(o.lon), temp: t, feels: t == null ? null : t < 10 && wc != null ? wc : t > 26 && hi != null ? hi : t, dew: num(m.dewpt), hum: num(o.humidity), wind: num(m.windSpeed), gust: num(m.windGust), dir: num(o.winddir), pres: num(m.pressure), rate: num(m.precipRate), rain: num(m.precipTotal), solar: num(o.solarRadiation), uv: num(o.uv) };
+        if (Date.now() - PWS.histAt > 25 * 60000) { PWS.histAt = Date.now(); try { const q = await fetch(url('all/1day')), L = q.ok && q.status !== 204 ? (await q.json()).observations || [] : []; if (prefs.pws === P) PWS.hist = L.map(o => { const m = o.metric || {}; return { t: o.epoch ? o.epoch * 1000 : Date.parse(o.obsTimeUtc), temp: num(m.tempAvg), hi: num(m.tempHigh), lo: num(m.tempLow), wind: num(m.windspeedAvg), gust: num(m.windgustHigh), pres: num(m.pressureMax), total: num(m.precipTotal) }; }).filter(o => o.t); } catch (e) { /* the charts can wait */ } }
+      }
+    }
+  } catch (e) { PWS.state = PWS.obs ? 'live' : 'quiet'; PWS.msg = 'Could not reach Weather Underground'; }
+  mergeWeather();
+}
+function mergeWeather() {
+  const st = pwsLive() ? PWS.obs : null, o = { ...OM }, H = st && PWS.hist && PWS.hist.length > 3 ? PWS.hist : null; o.src = st ? 'station' : 'om';
+  if (st) { for (const k of ['temp', 'feels', 'dew', 'hum', 'wind', 'gust', 'dir', 'pres', 'rate', 'rain', 'solar', 'uv', 'at']) if (st[k] != null) o[k] = st[k];
+    if (H) { const T = H.map(h => h.hi ?? h.temp).filter(v => v != null), B = H.map(h => h.lo ?? h.temp).filter(v => v != null), G = H.map(h => h.gust).filter(v => v != null); if (T.length) { o.hi = Math.max(...T, st.temp ?? -99); o.lo = Math.min(...B, st.temp ?? 99); } if (G.length) o.gustMax = Math.max(...G, st.gust ?? 0); o.hist = H.map((h, i) => ({ ...h, rain: h.total == null ? null : Math.max(0, h.total - (i ? H[i - 1].total ?? h.total : 0)) })); o.today = true; } }
+  if (o.gustMax == null && o.hist && o.hist.length) o.gustMax = Math.max(...o.hist.map(h => h.gust ?? 0));
+  { const L = o.hist || [], now = o.pres, ago = L.filter(h => h.pres != null && h.t <= Date.now() - 2.6 * 3600000).pop(); o.trend = now != null && ago ? (now - ago.pres) * 3 / Math.max(2.6, Math.min(4, (Date.now() - ago.t) / 3600000)) : null; }
+  weather.obs = o.temp == null && !OM.ok ? null : o; if (!weather.obs) { renderWxMenu(); showStation(); return; }
+  weather.code = o.code; weather.temp = o.temp; weather.wind = o.wind; weather.gust = o.gust; weather.windDeg = o.dir;
+  const wd = (o.dir ?? 240) * Math.PI / 180; weather.windX = -Math.sin(wd); weather.windZ = Math.cos(wd);
+  if (weather.live && (o.code != null || st)) {
+    let m = o.code == null ? 'cloudy' : wmoToMode(o.code); const wetSky = WX[m].base === 'rain', snowy = WX[m].base === 'snow';
+    if (st && st.rate != null) {   // the rain gauge decides whether it is raining and how hard; a gauge is no judge of snow, so that stays with Open-Meteo
+      if (st.rate > 0.1) { if (snowy || (st.temp != null && st.temp < 0.6)) m = st.rate > 2 ? 'heavysnow' : 'snow'; else if (m !== 'thunder' && m !== 'hail') m = st.rate < 0.5 ? 'drizzle' : st.rate < 4 ? 'rain' : 'heavyrain'; } else if (wetSky) m = (o.cloud ?? 100) < 25 ? 'clear' : 'cloudy';
+    }
+    const prev = weather.mode; weather.mode = m; if (prev !== m) pushAlert(WX[m].icon, `Live weather: ${WX[m].label}, ${fmtT(weather.temp)}`);
+  }
+  renderWxMenu(); showStation(); renderWx();
+}
+// ---- your own weather station (Weather Underground)
+function showStation() {
+  const P = prefs.pws, el = $('pwsNow'), o = PWS.obs; el.classList.toggle('hidden', !P); $('wuCredit').classList.toggle('hidden', !P); $('pwsBtn').textContent = P ? 'Disconnect' : 'Connect'; $('pwsId').disabled = $('pwsKey').disabled = !!P; if (!P) return; $('pwsId').value = P.id; $('pwsKey').value = '••••••••••••';
+  const live = pwsLive(), far = o && !live && o.lat != null && kmBetween(LAT, LON, o.lat, o.lon) >= 40, ago = o ? Math.max(0, Math.round((Date.now() - o.at) / 60000)) : 0; el.classList.toggle('bad', PWS.state === 'bad');
+  el.innerHTML = live ? `📡 Live from ${esc(P.id)} · ${esc(o.name)}<small>${fmtT(o.temp, 1)} · ${fmtW(o.wind)} ${WU} · ${ago < 1 ? 'just now' : ago + ' min ago'}</small>` : far ? `📡 ${esc(P.id)} is paused<small>It is ${Math.round(kmBetween(LAT, LON, o.lat, o.lon))} km from ${esc(placeName)}, so the weather there comes from Open-Meteo</small>` : PWS.state === 'off' ? `📡 Connecting to ${esc(P.id)}…` : `📡 ${esc(PWS.msg || 'No recent readings')}<small>Using Open-Meteo for now</small>`;
+}
+$('pwsBtn').onclick = async () => {
+  if (prefs.pws) { delete prefs.pws; Object.assign(PWS, { state: 'off', obs: null, hist: null, at: 0, histAt: 0, msg: '' }); $('pwsId').value = $('pwsKey').value = ''; savePrefs(); mergeWeather(); return; }
+  const id = $('pwsId').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''), key = $('pwsKey').value.trim(); if (!id || !key) { const el = $('pwsNow'); el.classList.remove('hidden'); el.classList.add('bad'); el.textContent = 'Enter both the station ID and the API key'; return; }
+  prefs.pws = { id, key }; savePrefs(); showStation(); await fetchStation(true); const o = PWS.obs;
+  if (PWS.state === 'bad') { const m = PWS.msg; delete prefs.pws; savePrefs(); PWS.state = 'off'; showStation(); $('pwsId').value = id; $('pwsKey').value = key; const el = $('pwsNow'); el.classList.remove('hidden'); el.classList.add('bad'); el.textContent = m; return; }
+  if (o && o.lat != null) { LAT = o.lat; LON = o.lon; placeName = o.name; locSet = true; TZ = null; prefs.loc = { lat: LAT, lon: LON, name: placeName, where: `${o.name} (your weather station)`, tz: null }; savePrefs(); setPreviewHour(null); window.refreshTreeSeason(); renderDecoSel(); weather.live = true; pushAlert('📡', `The city now follows ${id} at ${o.name}`); showLocation(); fetchWeather(); }
+};
+// ---- the weather instruments
+let wxOpen = false; function openWx(on) { wxOpen = on; $('wxp').classList.toggle('hidden', !on); if (on) { $('opts').classList.add('hidden'); $('gear').classList.remove('on'); renderWx(); $('wxp').scrollTop = 0; } }
+const COMP = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'], INK = 'var(--ink)', MUTE = 'var(--mute)', polar = (cx, cy, q, deg) => { const a = (deg - 90) * Math.PI / 180; return [(cx + q * Math.cos(a)).toFixed(1), (cy + q * Math.sin(a)).toFixed(1)]; };
+const trendWord = t => t == null ? 'Trend in a few hours' : Math.abs(t) < 0.5 ? 'Steady' : `${t > 0 ? 'Rising' : 'Falling'}${Math.abs(t) > 3.5 ? ' quickly' : Math.abs(t) < 1.6 ? ' slowly' : ''}`;
+const beaufort = k => ['Calm', 'Light air', 'Light breeze', 'Gentle breeze', 'Moderate breeze', 'Fresh breeze', 'Strong breeze', 'Near gale', 'Gale', 'Strong gale', 'Storm', 'Violent storm', 'Hurricane force'][[1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118].filter(v => k >= v).length];
+function compassSVG(o) { let q = ''; for (let i = 0; i < 36; i++) { const [a, b] = polar(70, 62, 52, i * 10), [c, d] = polar(70, 62, i % 9 ? 48 : 44, i * 10); q += `<path d="M${a} ${b}L${c} ${d}" stroke="${MUTE}" stroke-width="${i % 9 ? 1 : 2}"/>`; } ['N', 'E', 'S', 'W'].forEach((t, i) => { const [x, y] = polar(70, 62, 36, i * 90); q += `<text x="${x}" y="${+y + 4}" text-anchor="middle" font-size="11" font-weight="750" fill="${i ? MUTE : INK}">${t}</text>`; });
+  return `<svg viewBox="0 0 140 124" role="img" aria-label="Wind compass">${q}${o.dir == null || !o.wind ? '' : `<g transform="rotate(${o.dir} 70 62)"><path d="M70 23L63 7L70 11L77 7Z" fill="${ACCENT}"/></g>`}<text x="70" y="65" text-anchor="middle" font-size="25" font-weight="780" fill="${INK}">${fmtW(o.wind)}</text><text x="70" y="78" text-anchor="middle" font-size="10" font-weight="650" fill="${MUTE}">${WU}</text></svg>`; }
+function baroSVG(o) { const at = p => -130 + clamp((p - 960) / 90, 0, 1) * 260; let q = ''; for (let p = 960; p <= 1050; p += 5) { const [a, b] = polar(70, 66, 54, at(p)), [c, d] = polar(70, 66, p % 10 ? 50 : 46, at(p)); q += `<path d="M${a} ${b}L${c} ${d}" stroke="${MUTE}" stroke-width="${p % 10 ? 1 : 1.8}"/>`; } for (const [p, t] of [[968, 'Stormy'], [987, 'Rain'], [1005, 'Change'], [1023, 'Fair'], [1042, 'Dry']]) { const [x, y] = polar(70, 66, 36, at(p)); q += `<text x="${x}" y="${+y + 3}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${MUTE}">${t}</text>`; }
+  const hand = (p, c, w, l) => { const [x, y] = polar(70, 66, l, at(p)), [u, v] = polar(70, 66, -10, at(p)); return `<path d="M${u} ${v}L${x} ${y}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`; };
+  return `<svg viewBox="0 0 140 124" role="img" aria-label="Barometer">${q}${o.pres == null ? '' : (o.trend != null ? hand(o.pres - o.trend, 'rgba(120,110,100,.55)', 2, 44) : '') + hand(o.pres, ACCENT, 3, 50)}<circle cx="70" cy="66" r="4" fill="${INK}"/></svg>`; }
+function rainSVG(o) { const max = [5, 10, 25, 50, 100, 200].find(v => (o.rain || 0) <= v) || 300, h = 92 * clamp((o.rain || 0) / max, 0, 1); let q = ''; for (let i = 0; i <= 5; i++) q += `<path d="M78 ${106 - i * 18.4}h${i % 5 ? 6 : 10}" stroke="${MUTE}"/><text x="92" y="${109.5 - i * 18.4}" font-size="9" font-weight="650" fill="${MUTE}">${TF ? (max * i / 5 / 25.4).toFixed(1) : max * i / 5}</text>`; return `<svg viewBox="0 0 140 124" role="img" aria-label="Rain gauge"><path d="M36 6h38l-7 12v92a5 5 0 0 1-5 5H48a5 5 0 0 1-5-5V18Z" fill="none" stroke="${MUTE}" stroke-width="2"/><rect x="45" y="${(112 - h).toFixed(1)}" width="20" height="${h.toFixed(1)}" rx="2" fill="#5b9fc4"/>${q}</svg>`; }
+function thermoSVG(o) { const lo = Math.min(-10, Math.floor(((o.lo ?? 0) - 3) / 10) * 10), hi = Math.max(30, Math.ceil(((o.hi ?? 20) + 3) / 10) * 10), y = t => 98 - clamp((t - lo) / (hi - lo), 0, 1) * 88; let q = ''; for (let t = lo; t <= hi; t += 10) q += `<path d="M82 ${y(t)}h8" stroke="${MUTE}"/><text x="94" y="${y(t) + 3.5}" font-size="9" font-weight="650" fill="${MUTE}">${Math.round(inT(t))}°</text>`; const near = o.hi != null && o.lo != null ? Math.max(0, 11 - (y(o.lo) - y(o.hi))) / 2 : 0, mark = (t, c, off) => t == null ? '' : `<path d="M52 ${y(t).toFixed(1)}l-8 -4v8Z" fill="${c}"/><text x="41" y="${(y(t) + 3.5 + off).toFixed(1)}" text-anchor="end" font-size="9.5" font-weight="750" fill="${INK}">${Math.round(inT(t))}°</text>`;
+  return `<svg viewBox="0 0 140 124" role="img" aria-label="Thermometer"><rect x="60" y="4" width="16" height="104" rx="8" fill="none" stroke="${MUTE}" stroke-width="2"/><circle cx="68" cy="109" r="11" fill="#d9503a"/><rect x="65" y="${y(o.temp ?? lo).toFixed(1)}" width="6" height="${(106 - y(o.temp ?? lo)).toFixed(1)}" rx="3" fill="#d9503a"/>${q}${mark(o.hi, '#d9503a', -near)}${mark(o.lo, '#4a86c0', near)}</svg>`; }
+function chartSVG(L, keys, cols, fmt, zero, bars) { const P = L.filter(h => h[keys[0]] != null); if (P.length < 3) return ''; const w = 320, h = 62, vals = keys.flatMap(k => P.map(q => q[k])).filter(v => v != null); let lo = zero ? 0 : Math.min(...vals), hi = Math.max(...vals); const pad2 = zero ? 0 : Math.max(0.4, (hi - lo) * 0.12); lo -= pad2; hi += pad2; if (hi - lo < (bars ? 1 : 0.5)) hi = lo + (bars ? 1 : 0.5); const t0 = P[0].t, t1 = P[P.length - 1].t, X = t => (t - t0) / Math.max(1, t1 - t0) * w, Y = v => 4 + (1 - (v - lo) / (hi - lo)) * (h - 6);
+  const z = [P[0], P[Math.floor(P.length / 2)], P[P.length - 1]].map(q => { const d = new Date(q.t); try { return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: TZ || undefined }); } catch (e) { return ''; } }), bw = Math.max(1, w / P.length * 0.8);
+  return `<svg viewBox="0 0 ${w} ${h + 12}">${bars ? P.map(q => q[keys[0]] > 0 ? `<rect x="${(X(q.t) - bw / 2).toFixed(1)}" y="${Y(q[keys[0]]).toFixed(1)}" width="${bw.toFixed(1)}" height="${(h - 2 - Y(q[keys[0]])).toFixed(1)}" fill="${cols[0]}"/>` : '').join('') : keys.map((k, i) => `<polyline points="${P.filter(q => q[k] != null).map(q => `${X(q.t).toFixed(1)},${Y(q[k]).toFixed(1)}`).join(' ')}" fill="none" stroke="${cols[i]}" stroke-width="${i ? 1.3 : 2.2}" stroke-linejoin="round"/>`).reverse().join('')}<path d="M0 ${h - 1.5}H${w}" stroke="var(--line)"/><text x="0" y="${h + 10}" font-size="9" fill="${MUTE}">${z[0]}</text><text x="${w / 2}" y="${h + 10}" text-anchor="middle" font-size="9" fill="${MUTE}">${z[1]}</text><text x="${w}" y="${h + 10}" text-anchor="end" font-size="9" fill="${MUTE}">${z[2]}</text></svg>`; }
+function renderWx() {
+  if (!wxOpen) return; const o = weather.obs, el = $('wxp'), keep = el.scrollTop, close = '<button class="pclose" title="Close" aria-label="Close weather instruments">✕</button>'; if (!o) { el.innerHTML = `<div class="sth">Weather instruments${close}</div><div class="src">Waiting for the first readings…</div>`; return; }
+  const st = o.src === 'station', W = WX[weather.live ? weather.mode : o.code == null ? 'cloudy' : wmoToMode(o.code)], L = o.hist || [], ago = Math.max(0, Math.round((Date.now() - o.at) / 60000)), span = o.today ? 'today' : 'last 24 hours', mm = (k, f) => { const v = L.map(h => h[k]).filter(v => v != null); return v.length ? `${f(Math.min(...v))} to ${f(Math.max(...v))}` : ''; };
+  const chart = (t, note, svg) => svg ? `<div class="ti wide"><h4>${t}<span>${note}</span></h4>${svg}</div>` : '';
+  el.innerHTML = `<div class="sth">Weather · ${esc(placeName)}${close}</div><div class="src">${st ? `📡 ${esc(prefs.pws.id)}, ${ago < 1 ? 'just now' : ago + ' min ago'}. Clouds from Open-Meteo` : 'From Open-Meteo'}${weather.live ? '' : '. The city itself is set to ' + WX[weather.mode].label.toLowerCase()}</div>
+<div class="big"><b>${inT(o.temp ?? 0).toFixed(1)}°</b><div><strong>${W.icon} ${W.label}</strong>Feels like ${fmtT(o.feels)}${o.cloud != null ? ` · ${Math.round(o.cloud)}% cloud` : ''}</div></div>
+<div class="gr"><div class="ti"><h4>Wind</h4>${compassSVG(o)}<p>${o.wind ? `${COMP[Math.round((o.dir ?? 0) / 22.5) % 16]}, ${beaufort(o.wind).toLowerCase()}` : 'Calm'}<br><span>Gusting ${fmtW(o.gust)}, highest ${fmtW(o.gustMax)}</span></p></div>
+<div class="ti"><h4>Barometer</h4>${baroSVG(o)}<p>${inP(o.pres)}<br><span>${trendWord(o.trend)}</span></p></div>
+<div class="ti"><h4>Temperature</h4>${thermoSVG(o)}<p>${fmtT(o.temp, 1)}<br><span>High ${fmtT(o.hi)}, low ${fmtT(o.lo)}</span></p></div>
+<div class="ti"><h4>Rain today</h4>${rainSVG(o)}<p>${inR(o.rain)}<br><span>${o.rate > 0 ? `Falling at ${inR(o.rate)} an hour` : 'Not raining'}</span></p></div>
+<div class="ti"><h4>Humidity</h4><p style="font-size:20px">${o.hum == null ? '–' : Math.round(o.hum) + '%'}</p><p><span>Dew point ${fmtT(o.dew)}</span></p></div>
+<div class="ti"><h4>Sun</h4><p style="font-size:20px">UV ${o.uv == null ? '–' : Math.round(o.uv)}</p><p><span>${o.solar == null ? 'No reading' : Math.round(o.solar) + ' W/m²'}</span></p></div>
+${chart('Temperature', mm('temp', fmtT), chartSVG(L, ['temp'], ['#d9503a']))}${chart(`Wind and gusts, ${WU}`, L.length ? `Up to ${fmtW(o.gustMax)}` : '', chartSVG(L, ['wind', 'gust'], ['#4f8f7a', '#e8a33d'], null, true))}${chart('Pressure', mm('pres', v => TF ? inP(v) : v.toFixed(0)), chartSVG(L, ['pres'], ['#7a6ab0']))}${chart('Rain', span, chartSVG(L, ['rain'], ['#5b9fc4'], null, true, true))}</div>
+<div class="say"><button class="tg on" data-say="1">Ask the people to show it</button><button class="tg" data-go="1">Visit the station</button></div>`; el.scrollTop = keep;
+}
+$('wxp').addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('pclose')) openWx(false); else if (b.dataset.say) { sayT = 26; clockHold = false; updateHoldBtn(); flyArea('plaza'); if (matchMedia('(max-width: 760px)').matches) openWx(false); } else if (b.dataset.go) { select({ kind: 'place', ref: WXS }, true); openWx(false); } });
+$('wxpBtn').onclick = () => openWx(true); $('wxWind').style.cursor = 'pointer'; $('wxWind').onclick = () => openWx(!wxOpen);
+$('sayTempSel').value = String(prefs.sayTemp || 0); $('sayTempSel').onchange = e => { prefs.sayTemp = +e.target.value; savePrefs(); };
+WXS.card = () => { const o = weather.obs || {}; return { ic: '🌡️', sub: o.src === 'station' ? `Live from ${esc(prefs.pws.id)}` : 'On the green, by the duck pond', status: `${WX[weather.mode].label}, ${fmtT(weather.temp)}`, rows: { 'Wind': o.wind == null ? '–' : `${COMP[Math.round((o.dir ?? 0) / 22.5) % 16]} ${fmtW(o.wind)}, gusting ${fmtW(o.gust)} ${WU}`, 'Pressure': `${inP(o.pres)}${o.trend == null ? '' : ', ' + trendWord(o.trend).toLowerCase()}`, 'Rain today': inR(o.rain), 'Humidity': o.hum == null ? '–' : `${Math.round(o.hum)}%` } }; };
+showLocation(); showStation(); fetchWeather(); fetchStation(true);
+setInterval(() => { showLocation($('locNow').classList.contains('bad') ? $('locNow').firstChild.textContent : undefined); if (document.hidden || cityPaused) return; if (weather.live && Date.now() - (OM.tried || 0) > 15 * 60000) { OM.tried = Date.now(); fetchWeather(); } if (prefs.pws) { fetchStation(); showStation(); } renderWx(); }, 20000); OM.tried = Date.now();
 // lighting toggle
 const DN = { auto: '◐', day: '☀︎', night: '☾' };
 $('dnBtn').onclick = () => { lightMode = lightMode === 'auto' ? 'day' : lightMode === 'day' ? 'night' : 'auto'; $('dnBtn').textContent = `${DN[lightMode]} ${lightMode[0].toUpperCase() + lightMode.slice(1)}`; };
 // City Options panel (gear, bottom right) — like the 2D version, the scene stays clear unless you ask for more
-const prefs = (() => { try { return JSON.parse(localStorage.getItem('cc3d-ui')) || {}; } catch (e) { return {}; } })();
 function setPanel(key, on) {
   prefs[key] = on; try { localStorage.setItem('cc3d-ui', JSON.stringify(prefs)); } catch (e) {}
   // on a phone there is only room for one of the stats card and the city table, so opening one closes the other
@@ -6610,20 +6911,20 @@ if (prefs.traffic) { $('trafficR').value = prefs.traffic; $('trafficR').oninput(
 if (prefs.people) { $('peopleR').value = prefs.people; $('peopleR').oninput({ target: $('peopleR') }); }
 
 // ---- location: Open-Meteo geocoding sets the live weather and the sun's path
-$('locIn').placeholder = placeName === 'London' ? 'e.g. Manchester' : placeName;
+$('locIn').placeholder = 'Change to, e.g. Manchester';
 async function setLocation() {
   const q = $('locIn').value.trim(); if (!q) return;
   $('locBtn').textContent = '…';
   try {
     const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1`);
     const g = (await r.json()).results?.[0];
-    if (!g) { pushAlert('📍', `Couldn't find “${q}”`); }
+    if (!g) { pushAlert('📍', `Couldn't find “${q}”`); showLocation(`Couldn't find “${q}”`); }
     else {
       LAT = g.latitude; LON = g.longitude; placeName = g.name; locSet = true; TZ = g.timezone || null;
-      prefs.loc = { lat: LAT, lon: LON, name: placeName, tz: TZ }; savePrefs(); setPreviewHour(null); window.refreshTreeSeason(); renderAlarm(); renderDecoSel();
-      $('locIn').value = ''; $('locIn').placeholder = placeName; weather.live = true; fetchWeather(); pushAlert('📍', `Time, weather and sunlight now follow ${g.name}${g.country ? ', ' + g.country : ''}`);
+      prefs.loc = { lat: LAT, lon: LON, name: placeName, where: [...new Set([g.name, g.admin1, g.country].filter(Boolean))].join(', '), tz: TZ }; savePrefs(); setPreviewHour(null); showLocation(); mergeWeather(); window.refreshTreeSeason(); renderAlarm(); renderDecoSel();
+      $('locIn').value = ''; weather.live = true; fetchWeather(); pushAlert('📍', `Time, weather and sunlight now follow ${g.name}${g.country ? ', ' + g.country : ''}`);
     }
-  } catch (e) { pushAlert('📍', 'Location lookup failed (offline?)'); }
+  } catch (e) { pushAlert('📍', 'Location lookup failed (offline?)'); showLocation('Could not look that up. Are you offline?'); }
   $('locBtn').textContent = 'Set';
 }
 $('locBtn').onclick = setLocation; $('locIn').addEventListener('keydown', e => { if (e.key === 'Enter') setLocation(); });
@@ -6759,7 +7060,7 @@ function renderDetail(force) {
     ic = '🚉'; sub = r === STATIONS[0] ? 'Main station · City Loop' : 'City Loop station'; status = here ? `${here.name} at the platform` : `Next train in ~${stationEta(r)} s`;
     body = rows({ 'Waiting': peds.filter(p => p.state === 'platform' && p.plat === r).length, 'Regular commuters': peds.filter(p => p.station === r).length, 'Riders today (all)': stats.riders.toLocaleString(), 'Trains at Central today': stats.trainsToday });
   } else if (sel.kind === 'fountain') {
-    ic = '⛲'; sub = 'The colon between hours and minutes'; status = clockOn ? `Clock showing ${clockStr.slice(0, 2)}:${clockStr.slice(2)}` : `Next clock in ${60 - nowD.getSeconds()} s`;
+    ic = '⛲'; sub = 'The colon between hours and minutes'; status = clockOn ? `Clock showing ${clockSays()}` : `Next clock in ${60 - nowD.getSeconds()} s`;
     body = rows({ 'Clock regulars': NCLOCK, 'Per segment': 5, 'Clocks formed today': stats.clocks, 'Display time': '25 s each minute' });
   }
   else if (sel.kind === 'place') { const k = r.card(); ic = k.ic; sub = k.sub; status = k.status; body = rows(k.rows); }
@@ -6780,7 +7081,7 @@ function renderDetail(force) {
     body = rows({ 'Flour': `${FLOUR.bakery} sacks`, 'Next delivery': c ? 'Unloading now' : on ? 'On its way' : flourHours() ? 'Loading at the mill' : 'After 05:00', 'Flour from': MILL.name, 'Deliveries so far': FLOUR.trips });
   }
   const canFollow = ['ped', 'car', 'train', 'boat', 'tractor'].includes(sel.kind);
-  el.innerHTML = `<div class="dh"><div class="ic">${ic}</div><div><div class="tt">${title}</div><div class="st">${sub}</div></div><button class="x" id="dx">✕</button></div><div class="status">${status}</div>${body}${spark}<div class="dact">${canFollow ? `<button id="dfol" class="${following ? 'on' : ''}">${following ? 'Following' : 'Follow'}</button>` : ''}<button id="dfly">Fly to</button>${['car', 'train'].includes(sel.kind) ? `<button id="ddrv">${sel.kind === 'train' ? 'Cab view' : "Driver's view"}</button>` : ''}</div>`;
+  el.innerHTML = `<div class="dh"><div class="ic">${ic}</div><div><div class="tt">${title}</div><div class="st">${sub}</div></div><button class="x" id="dx">✕</button></div><div class="status">${status}</div>${body}${spark}<div class="dact">${canFollow ? `<button id="dfol" class="${following ? 'on' : ''}">${following ? 'Following' : 'Follow'}</button>` : ''}<button id="dfly">Fly to</button>${r === WXS ? '<button id="dwx" class="on">Instruments</button>' : ''}${['car', 'train'].includes(sel.kind) ? `<button id="ddrv">${sel.kind === 'train' ? 'Cab view' : "Driver's view"}</button>` : ''}</div>`;
 }
 // the card is re-rendered several times a second, so act on the press itself (a click can be lost
 // if its button is replaced between mouse-down and mouse-up)
@@ -6789,6 +7090,7 @@ $('detail').addEventListener('pointerdown', e => {
   if (b.id === 'dx') select(null, false);
   else if (b.id === 'dfol') { following = !following; renderDetail(true); }
   else if (b.id === 'dfly') select(sel, true);
+  else if (b.id === 'dwx') openWx(true);
   else if (b.id === 'ddrv') startDriving(sel);
 });
 const TRACKS = {
@@ -6852,7 +7154,7 @@ function renderKPIs() {
 function renderPill() {
   const s = nowD.getSeconds();
   $('pill').classList.toggle('live', clockOn || clockHold);
-  $('pillText').textContent = clockOn ? `People clock showing ${clockStr.slice(0, 2)}:${clockStr.slice(2)}` : `People gather for the clock in ${60 - s}s`;
+  $('pillText').textContent = clockOn ? `People clock showing ${clockSays()}` : `People gather for the clock in ${60 - s}s`;
 }
 if (matchMedia('(pointer: coarse)').matches) $('hint').textContent = 'Drag to move · Pinch to zoom · Twist to turn · Tap anyone';
 setTimeout(() => $('hint').style.opacity = 0, 9000);
@@ -7198,7 +7500,7 @@ if (SAVER) {
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
 window.cityAudio = { AUD, AMB, spots, hear };
-window.cityClock = { livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, CR, ducks, POND, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>

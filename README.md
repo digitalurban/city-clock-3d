@@ -46,6 +46,9 @@ The city is laid out as an **organic European old town** rather than a grid. The
 | **Kiosks** | The ten kiosks on the square and the news stand are hollow, with modelled interiors for each trade, side windows you can see through, and two staff who serve and fetch from the shelves |
 | **People indoors** | Anyone at home or at work takes a room of that very building, in their own clothes, and the light goes out when they go to bed. Follow someone and the camera finds them in their room. Shops have staff and customers, the school has its classes and the fire station its watch |
 | **Allotments** | 15 plots by the railway with sheds, greenhouses and a scarecrow. Twelve crops come and go through the gardening year, and more gardeners turn up at weekends. They walk out from town over the level crossing and along Farm Lane, and shelter in the sheds when it rains |
+| **Farm Shop and Duck Pond** | A shop on the edge of the farmyard selling what the farm grows, and a pond where people walk out along Farm Lane to feed the ducks. The ducks sleep on the bank at night |
+| **Cricket Ground** | On Sundays from May to September, 13:00 to 18:30, two village sides play 20 overs each with tea between the innings. Every ball is played out and the scoreboard keeps the real score. Rain stops it. The Event menu starts a match at any time |
+| **Weather Station** | Stevenson screen, rain gauge, turning cups, vane and windsock, all following the live wind |
 | **Post Office and Fire Station** | The mail van fetches mailbags off the train at Central Station, the postman starts his round here, and the queue is longest in December. The fire engine waits in its bay, turns out to chimney fires and cats up trees, and backs in again afterwards (`cityFire()` rings the bell) |
 | **Seasonal events** | Maypole dancing in early May, a summer fête on summer weekends, a ploughing match on October weekends, and carols round the tree from 10 to 24 December, from 16:00. City Options has an Event menu to see any of them at once |
 | **Parks** | Ponds, paths, trees and benches |
@@ -83,7 +86,7 @@ The city is laid out as an **organic European old town** rather than a grid. The
 - Area switcher, search, walk mode, **Auto-tour camera** (slow cinematic orbit between hero views), **Wallpaper mode (`H`)** (hides all HUD elements for a clean full-screen display) and the people clock.
 - **Preview time** 24-hour scrub slider (with one-tap **Live** reset), lighting toggle, decorations, **Visual polish** (live toggle for high-detail sandstone paving, mineral tarmac with rain puddles, facade bump relief, animated water ripples, contact shadows and filmic contrast), **Footfall trails** (live glowing pedestrian desire-line heatmap), ambient occlusion, model village blur, and optional clock banner, stats panel and city table.
 - Sound (train whistle, thunder, sirens, the ice-cream van, hourly cathedral chimes and the alarm), placed in the city so each gets louder and moves across as you approach, and sliders for traffic and people.
-- Location sets the city's local time, live weather and daylight. With no location set the clock keeps your device's time.
+- Location sets the city's local time, live weather and daylight. The place it is set to, with its country, coordinates and local time, is shown under the box. With no location set the clock keeps your device's time.
 - An alarm, which always rings on your device's own time, and alerts. With the app closed, iOS 26 rings it as a system alarm; the Mac and earlier iOS send a notification every 30 seconds for four minutes, until you stop or snooze it.
 
 ## Screen saver mode (Mac app)
@@ -93,6 +96,9 @@ The Mac app has a **Screen Saver** menu. Set it to start after 5, 10 or 20 idle 
 ## Weather and light
 
 - **Live** pulls current conditions for London, or the place you set, from [Open-Meteo](https://open-meteo.com) every 30 minutes, including temperature and wind direction (smoke and snow drift with the wind).
+- **Your own weather station**: enter a [Weather Underground](https://www.wunderground.com) station ID and your own API key in City Options. The station then supplies temperature, wind, gusts, pressure, humidity, sun and rain (about every 5 minutes), and sets the city's location. Clouds and sky, and snow, still come from Open-Meteo, because a station can't see them. If the station goes quiet for over an hour, or you set a place more than 40 km away, Open-Meteo takes over. The key is kept only on the device.
+- **Weather instruments** (tap the wind in the top bar, or City Options): compass, barometer, thermometer, rain gauge, humidity, sun and charts of the day. They work with or without a station.
+- **People show the temperature**: every minute, every 5 minutes, or when asked, the crowd spells the temperature instead of the time.
 - Manual modes, the same ten as the 2D version: Clear, Cloudy, Drizzle, Rain, Heavy rain, Thunderstorm (lightning and thunder), Hail, Fog, Snow and Heavy snow. Snow settles on roofs and the ground and melts away afterwards.
 - The sun position is computed for London's latitude and the real date and time. You get long low winter shadows, a golden hour, then night with lit windows, glowing street lamps, headlights and lit carriages. The ◐ button forces day or night.
 - A gradient **sky dome** follows the sun: blue at midday, peach and gold at sunrise and sunset, deep navy with stars at night, and grey under rain. The city sits in **open countryside** with a patchwork of fields and hedgerows, copses and rolling hills. They fade into the distance in a haze tinted to match the sky.
