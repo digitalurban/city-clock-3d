@@ -55,6 +55,16 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
+## What's New in 1.1 (Build 42)
+
+> • New: the coast. A sandy bay north of the town, with a pier, beach huts, a harbour and a lighthouse that sweeps the sea after dark
+> • The sea is as rough as the real one: live waves and tides, the wind from your own weather station, and boats that run for the harbour before a storm
+> • New: weather that leaves a mark. A wet week lifts the canal over the quay, a dry month turns the lawns to straw, and hard frost whitens the fields
+> • New: The City Chronicle, a daily newspaper written from what has really happened in your city, with the weather, tides and what's on
+> • New: The Regal cinema, Saturday football in winter, and anglers along the canal
+> • New: weather widgets for the Home Screen, Lock Screen and Mac (iOS 17, macOS 14 or later)
+> • Weather records for your city: hottest, coldest, wettest and windiest
+
 ## What's New in 1.0.1 (Build 41)
 
 > • New: connect your own Weather Underground station, and your garden's temperature, wind, rain and pressure run the city
@@ -133,4 +143,4 @@ Order (the first three show in search results):
 > • Tap the ⚙ button for City Options: Auto-tour camera, Wallpaper mode, Preview time slider, decorations, live weather, spatial City sounds, hourly chimes, alarm and walk mode.
 > • Tap any person or vehicle to follow it; vehicles and trains offer a driver's view.
 >
-> Network use: only for live weather. The default location is London. If the user types a place name in City Options, that name is sent to the Open-Meteo geocoding API, and the coordinates to the Open-Meteo forecast API. The app does not use Location Services, and nothing is stored off the device. Optional: a user who owns a personal weather station can enter its Weather Underground station ID and their own API key in City Options. The key is stored on the device and sent only to api.weather.com. This feature is not needed to review the app.
+> Network use: only for live weather. The default location is London. If the user types a place name in City Options, that name is sent to the Open-Meteo geocoding API, and the coordinates to the Open-Meteo forecast and marine APIs. The widgets use the same services for the same place. The app does not use Location Services, and nothing is stored off the device. Optional: a user who owns a personal weather station can enter its Weather Underground station ID and their own API key in City Options. The key is stored on the device and sent only to api.weather.com. This feature is not needed to review the app.

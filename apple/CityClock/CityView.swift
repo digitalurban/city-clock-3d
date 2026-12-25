@@ -34,6 +34,7 @@ struct CityView: PlatformViewRepresentable {
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(BundleSchemeHandler(), forURLScheme: BundleSchemeHandler.scheme)
         config.userContentController.add(AlarmScheduler.shared, name: AlarmScheduler.messageName)
+        config.userContentController.add(WidgetBridge.shared, name: WidgetBridge.messageName)
         #if os(macOS)
         config.userContentController.add(SaverController.shared, name: SaverController.messageName)
         #endif

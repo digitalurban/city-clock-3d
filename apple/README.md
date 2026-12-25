@@ -7,6 +7,8 @@ A native wrapper for the 3D city. It's a SwiftUI app with a full-screen `WKWebVi
 - **Always up to date:** before every build, Xcode runs `tools/sync-apple.sh`. It copies the latest `index.html`, `vendor/` and `sfx/` into `CityClock/Web`. Improve the web version and the app picks it up on the next build.
 - **Ready for App Store review:** it has a privacy manifest (no tracking, no data collected), declares that it uses no non-exempt encryption, and the Mac build is sandboxed with outgoing network access only.
 
+- **Weather widgets:** the `CityWidgetExtension` target (iOS 17 and macOS 14 or later). The city tells it which place and station to show through `WidgetBridge.swift`, using an app group: `group.org.digitalurban.cityclock3d` on iPhone and iPad, and the team ID followed by `.org.digitalurban.cityclock3d` on the Mac. With automatic signing, Xcode registers the group and the new bundle ID the first time you build.
+
 ## First run (about 5 minutes)
 
 1. Clone the repo on your Mac and open `apple/CityClock.xcodeproj` in Xcode 15 or later.
