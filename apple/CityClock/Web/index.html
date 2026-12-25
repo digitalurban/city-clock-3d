@@ -6359,8 +6359,16 @@ const HUTC = ['#e8645a', '#f2c94c', '#4f9fc4', '#6bb58a', '#f29c5a', '#b58ad0', 
   farmMesh(P.map(g => { g = ni(g); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'uv'].includes(k)) g.deleteAttribute(k); if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; }), scene).frustumCulled = false; }
 // lamps along the front, and the light itself
 const frontLamp = new THREE.MeshStandardMaterial({ color: '#fff3cf', emissive: '#ffd58a', emissiveIntensity: 0 }), frontPool = new THREE.MeshBasicMaterial({ map: glowTex, color: '#ffc878', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }); { const a = new THREE.InstancedMesh(new THREE.SphereGeometry(0.24, 8, 6), frontLamp, COAST.lampAt.length), b = new THREE.InstancedMesh(new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2), frontPool, COAST.lampAt.length); COAST.lampAt.forEach(([x, z], i) => { a.setMatrixAt(i, _m4.makeTranslation(x, 2.9, z - 1.9)); b.setMatrixAt(i, _m4.makeTranslation(x, 0.02, z - 1.2)); }); a.frustumCulled = b.frustumCulled = false; scene.add(a, b); }
-const lampG = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 1.7, 16), new THREE.MeshStandardMaterial({ color: '#fff2c8', emissive: '#ffd98a', emissiveIntensity: 0.2, roughness: 0.2 })); lampG.position.set(LIGHT.x, LIGHT.top + 1.25, LIGHT.z); scene.add(lampG);
-const beamM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying float l; varying vec3 n, v; void main() { l = uv.y; n = normalMatrix * normal; vec4 p = modelViewMatrix * vec4(position, 1.0); v = -p.xyz; gl_Position = projectionMatrix * p; }', fragmentShader: 'varying float l; varying vec3 n, v; uniform float k; void main() { float e = abs(dot(normalize(n + 1e-5), normalize(v))); gl_FragColor = vec4(vec3(1.0, 0.87, 0.6) * k * pow(clamp(l, 0.0001, 1.0), 2.2) * e * e * 1.7, 1.0); }' }), beams = new THREE.Group(); for (const e of [0, Math.PI]) beams.add(new THREE.Mesh(new THREE.ConeGeometry(5, 110, 24, 1, true).translate(0, -55, 0).rotateZ(Math.PI / 2).rotateY(e), beamM)); beams.position.copy(lampG.position); beams.visible = false; scene.add(beams);
+const lampG = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 1.7, 16), new THREE.MeshStandardMaterial({ color: '#fff2c8', emissive: '#ffd98a', emissiveIntensity: 0.2, roughness: 0.2 })); lampG.position.set(LIGHT.x, LIGHT.top + 1.25, LIGHT.z); lampG.material.emissive.set('#fff3d6'); scene.add(lampG);
+const beamM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying float l; varying vec3 n, v; void main() { l = uv.y; n = normalMatrix * normal; vec4 p = modelViewMatrix * vec4(position, 1.0); v = -p.xyz; gl_Position = projectionMatrix * p; }', fragmentShader: 'varying float l; varying vec3 n, v; uniform float k; void main() { float e = abs(dot(normalize(n + 1e-5), normalize(v))); gl_FragColor = vec4(vec3(1.0, 0.95, 0.82) * k * pow(clamp(l, 0.0001, 1.0), 2.2) * e * e * 1.7, 1.0); }' }), beams = new THREE.Group(); for (const e of [0, Math.PI]) beams.add(new THREE.Mesh(new THREE.ConeGeometry(5, 110, 24, 1, true).translate(0, -55, 0).rotateZ(Math.PI / 2).rotateY(e), beamM)); beams.position.copy(lampG.position); beams.visible = false; scene.add(beams);
+// the lamp follows Cromer's real pattern, Fl W 5s: about one second of light, four of dark. Two beams turn once in ten seconds on the real clock, and from wherever you
+// watch, the lantern is dark until a beam comes round to face you
+const FLASH = { every: 5, on: Math.cos(Math.PI / 10), k: 0 }, flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(128, 128, g => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 64); for (let i = 0; i <= 12; i++) { const t = i / 12; q.addColorStop(t, `rgba(255,255,255,${(Math.pow(1 - t, 2.6) * (0.35 + 0.65 * Math.exp(-t * 5))).toFixed(4)})`); } g.clearRect(0, 0, 128, 128); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }), color: '#fffaf0', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); flare.visible = false; scene.add(flare);
+function updateLamp(lit) {
+  const a = performance.now() / 1000 % (FLASH.every * 2) / (FLASH.every * 2) * Math.PI * 2, dx = camera.position.x - LIGHT.x, dz = camera.position.z - LIGHT.z, D = Math.hypot(dx, dz) || 1; beams.rotation.y = -a;
+  FLASH.k = lit > 0.2 ? smooth01(FLASH.on, 0.995, Math.abs(Math.cos(a) * dx + Math.sin(a) * dz) / D) : 0; lampG.material.emissiveIntensity = lit > 0.2 ? FLASH.k * 7 : 0.2; lampG.material.color.set(lit > 0.2 ? '#4a4a44' : '#fff2c8');
+  flare.visible = FLASH.k > 0.01; flare.material.opacity = FLASH.k * Math.min(1, lit); _v.copy(camera.position).sub(lampG.position).normalize(); flare.position.copy(lampG.position).addScaledVector(_v, 2.4); flare.scale.setScalar(6 + FLASH.k * 12);
+}
 // ---- boats: six yachts and three fishing boats. They lie in the harbour at night and when the sea gets up, and sail back in to do it
 const fleet = []; { const tri = (p, c) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0], 2)); g.computeVertexNormals(); return colorize(g, c); }, hull = (c, l) => colorize(new THREE.CylinderGeometry(0.75, 0.35, 0.7, 4, 1).rotateY(Math.PI / 4).scale(l, 1, 0.95).translate(0, 0.25, 0), c), two = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
   const slot = i => { const [x, d] = [[23.2, 6], [23.2, 12], [18.9, 5], [18.9, 11], [14.1, 5], [14.1, 11], [7.4, 6], [2.6, 5], [2.6, 11]][i]; return [x, shoreZ(x) - d]; };
@@ -6396,18 +6404,25 @@ function strollWay(h) {   // from the end of Mill Drove to somewhere on the fron
 function updateSeaside(dt, first) {
   const K = beachK(), SK = strollK(); BEACH.k = K; let nb = 0;
   paras.forEach((p, i) => { const up = p.f < K && bathers[i].at === 'out'; p.k = first ? (p.f < K ? 1 : 0) : p.k + clamp((up ? 1 : 0) - p.k, -dt / 1.2, dt / 1.2); const w = clamp(SEA.wind / 60, 0, 0.5) * 0.12 * Math.sin(simT * 2 + i); for (const m of [paraA, paraB, towels]) { if (p.k < 0.02) { m.setMatrixAt(i, HIDE); continue; } if (m === towels) { _q.setFromAxisAngle(_Y, 0.2 * (i % 3 - 1)); _v.set(p.x + 0.85, p.y + 0.05, p.z + 0.4); _s.set(1, 1, p.k); } else { _eul.set(0.1 + w, i, w); _q.setFromEuler(_eul); _v.set(p.x, p.y - 0.05, p.z); _s.set(0.25 + 0.75 * p.k, p.k, 0.25 + 0.75 * p.k); } m.setMatrixAt(i, _m4.compose(_v, _q, _s)); } }); for (const m of [paraA, paraB, towels]) m.instanceMatrix.needsUpdate = true;
-  const place = (n, h, go, y, lie) => { if (h.k < 0.02) { sidersB.setMatrixAt(n, HIDE); sidersH.setMatrixAt(n, HIDE); return; } _eul.set(0, h.hd, lie ? 1.45 : 0, 'YXZ'); _q.setFromEuler(_eul); _eul.order = 'XYZ'; _v.set(h.x, y + (lie ? 0.2 : go ? Math.abs(Math.sin(simT * 7 + h.ph)) * 0.045 : 0), h.z); _s.setScalar(h.sz * h.k); _m4.compose(_v, _q, _s); sidersB.setMatrixAt(n, _m4); sidersH.setMatrixAt(n, _m4); };
+  const place = (n, h, go, y, lie) => { h.go = go; h.lie = lie; h.py = y; if (h.k < 0.02) { sidersB.setMatrixAt(n, HIDE); sidersH.setMatrixAt(n, HIDE); return; } _eul.set(0, h.hd, lie ? 1.45 : 0, 'YXZ'); _q.setFromEuler(_eul); _eul.order = 'XYZ'; _v.set(h.x, y + (lie ? 0.2 : go ? Math.abs(Math.sin(simT * 7 + h.ph)) * 0.045 : 0), h.z); _s.setScalar(h.sz * h.k); _m4.compose(_v, _q, _s); sidersB.setMatrixAt(n, _m4); sidersH.setMatrixAt(n, _m4); };
   const walk = (h, tx, tz, sp) => { const dx = tx - h.x, dz = tz - h.z, D = Math.hypot(dx, dz), q = Math.min(D, sp * dt); if (D > 1e-4) { h.x += dx / D * q; h.z += dz / D * q; } if (D > 0.1) { let dh = Math.atan2(-dz, dx) - h.hd; dh -= Math.round(dh / 6.2832) * 6.2832; h.hd += dh * Math.min(1, dt * 7); } return D; };
   for (const h of bathers) {
     const want = h.f < K ? 'out' : 'in', paddler = !h.p, swim = paddler ? h.i % 3 === 0 && SEA.h < 1.2 : h.dip < 0 && SEA.h < 1.2; if (first) { h.at = want; h.k = want === 'out' ? 1 : 0; [h.x, h.z] = want === 'out' ? [h.x0, h.p ? h.z0 : waterEdge(h.x0) - 0.4] : h.hut; }
     if (h.at !== want && !h.to) { h.to = want; if (want === 'out') [h.x, h.z] = h.hut; } if ((h.dip -= dt) < -25) h.dip = 70 + R() * 160; let go = 0, tx = h.x0 + (paddler ? Math.sin(simT * 0.06 + h.ph) * 4 : 0), tz = paddler || swim ? waterEdge(h.x) - (swim ? 5 + h.i % 4 : 0.5 + Math.sin(simT * 0.5 + h.ph) * 0.5) : h.z0; if (h.to === 'in' || h.at === 'in') [tx, tz] = h.hut;
     if (h.at === 'out' || h.to) { const D = walk(h, tx, tz, swim && h.z < waterEdge(h.x) ? 0.5 : 1.15); go = D > 0.12; if (h.to && D < 0.25) { h.at = h.to; h.to = null; } } const vis = h.at === 'out' || h.to; h.k += clamp((vis ? 1 : 0) - h.k, -dt * 3, dt * 3); if (h.at === 'out') nb++;
-    const wet = h.z < waterEdge(h.x) - 0.6, lie = h.p && !go && h.i < NPARA && h.i % 2 === 0 && h.at === 'out' && !h.to; place(h.i, h, go, wet ? Math.max(seasideY(h.x, h.z), COAST.y - 0.62) + seaWave(h.x, h.z, simT) * COAST.amp * 0.4 : seasideY(h.x, h.z), lie); }
+    const wet = h.z < waterEdge(h.x) - 0.6, lie = h.p && !go && h.i < NPARA && h.i % 2 === 0 && h.at === 'out' && !h.to; h.wet = wet; place(h.i, h, go, wet ? Math.max(seasideY(h.x, h.z), COAST.y - 0.62) + seaWave(h.x, h.z, simT) * COAST.amp * 0.4 : seasideY(h.x, h.z), lie); }
   let ns = 0; for (const h of strollers) {
     const want = h.f < SK; if (first) { h.way = null; h.k = 0; h.at = 'home'; h.x = 36; h.z = MILL.z - MILL.ring; if (want && R() < 0.8) { const w = strollWay(h), j = 2 + Math.floor(R() * (w.length - 2)); [h.x, h.z] = w[j]; h.back = [...w.slice(0, j)].reverse(); h.at = 'there'; h.wait = R() * 20; h.k = 1; h.y = seasideY(h.x, h.z); } }
     let go = 0; if (h.way) { const [tx, tz] = h.way[0], D = walk(h, tx, tz, 1.2); go = 1; if (D < 0.2) { h.way.shift(); if (!h.way.length) { h.way = null; h.at = h.to; h.wait = h.at === 'home' ? 5 + R() * 40 : 12 + R() * 40; } } } else if ((h.wait -= dt) < 0) { if (h.at === 'home' && want) { h.x = 36; h.z = MILL.z - MILL.ring; h.dir = -h.dir; h.way = strollWay(h); h.back = [...h.way].reverse().slice(1); h.to = 'there'; } else if (h.at === 'there') { h.way = [...h.back, [36, MILL.z - MILL.ring]]; h.to = 'home'; } } else if (h.at === 'there') { let dh = 1.57 - h.hd; dh -= Math.round(dh / 6.2832) * 6.2832; h.hd += dh * Math.min(1, dt * 2); }
     const vis = h.at === 'there' || h.way; if (vis) ns++; h.k += clamp((vis ? 1 : 0) - h.k, -dt * 3, dt * 3); h.y += (seasideY(h.x, h.z) - h.y) * Math.min(1, dt * 6); place(NBATH + h.i, h, go, h.y, false); } BEACH.n = nb; BEACH.walk = ns; sidersB.instanceMatrix.needsUpdate = sidersH.instanceMatrix.needsUpdate = true;
 }
+// who they are, for the card when one of them is picked
+{ const q = mulberry32(1906), nm = () => `${FIRST[Math.floor(q() * FIRST.length)]} ${LAST[Math.floor(q() * LAST.length)]}`, water = () => SEA.temp != null && weather.live ? { 'Water': fmtT(SEA.temp) } : {};
+  for (const h of bathers) { h.name = nm(); const kid = h.i >= NPARA && h.i % 3 === 0, no = HUTS.findIndex(u => Math.abs(u.x - Math.sin(u.a) * 1.4 - h.hut[0]) < 0.01) + 1;
+    h.info = () => ({ ic: kid ? '🧒' : '🏖️', sub: kid ? 'At the seaside for the day' : 'Day at the beach', status: h.to === 'out' ? 'Coming down from the hut' : h.to === 'in' ? 'Packing up for the day' : h.at === 'in' ? 'In the beach hut' : h.wet ? 'In for a swim' : h.go ? 'Walking on the sand' : h.lie ? 'Lying in the sun' : h.p ? 'Under the parasol' : 'Paddling at the edge', rows: { 'Location': h.at === 'in' && !h.to ? `Beach hut ${no}` : h.wet ? 'The sea' : 'The Beach', 'Beach hut': `No. ${no}`, 'Sea': seaWord(), ...water() } }); }
+  for (const h of strollers) { h.name = nm(); const kid = h.i % 6 === 5, goal = h.i % 3 === 0 ? 'The end of the pier' : h.i % 7 === 1 ? 'The lighthouse' : 'Along the front';
+    h.info = () => { const out = h.at === 'there' && !h.way, home = h.at === 'home' && !h.way, where = home ? 'In town' : COAST.onPier(h.x, h.z) ? 'The Pier' : h.x > 232 ? 'The headland' : h.z > shoreZ(h.x) + 24 ? 'Mill Drove' : 'The promenade'; return { ic: kid ? '🧒' : '🚶', sub: 'Out for some sea air', status: home ? 'Gone home' : out ? 'Looking out to sea' : h.to === 'home' ? 'Heading home' : 'Out for a walk', rows: { 'Location': where, 'Going to': home || h.to === 'home' && h.way ? 'Home, past the mill' : goal, 'Speed': h.way ? `${(1.2 * 1.15 * 3.6).toFixed(1)} km/h` : '—', 'Sea': seaWord() } }; }; }
+  ['Curlew', 'Sandpiper', 'Marsh Harrier', 'Little Tern', 'Avocet', 'Sea Lavender', 'Girl Ivy', 'Provider', 'Two Brothers'].forEach((n, i) => { const b = fleet[i]; b.name = n; b.info = () => ({ ic: b.fish ? '🎣' : '⛵', sub: b.fish ? 'Fishing boat' : 'Sailing yacht', status: b.way ? b.to === 'out' ? 'Putting out to sea' : 'Coming in to harbour' : b.at === 'out' ? b.fish ? 'Fishing in the bay' : 'Sailing in the bay' : 'Moored in the harbour', rows: { 'Wind': `${Math.round(MPH ? SEA.wind * 0.621 : SEA.wind)} ${MPH ? 'mph' : 'km/h'}`, 'Sea': `${seaWord()}, waves ${waveText()}`, 'Tide': tideText() } }); }); }
 // gulls, seals and spray
 const gullW = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.045, 0.72).translate(0, 0, 0.36), clay({ color: '#ffffff' }), 28), gullB = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.17, 1).scale(1.7, 0.75, 0.8), clay({ color: '#ffffff' }), 14), gulls = Array.from({ length: 14 }, (_, i) => ({ cx: [262, 284, 300, 20, 14, 120, 118, 250, 290, 40, 170, 275, 8, 126][i], cz: 0, r: 7 + farmR(i, 1) * 14, y: 6 + farmR(i, 2) * 10, w: (farmR(i, 3) < 0.5 ? -1 : 1) * (0.16 + farmR(i, 4) * 0.12), a: farmR(i, 5) * 6 })); for (const g of gulls) g.cz = shoreZ(g.cx) - 6 - farmR(g.r, 2) * 16; for (const m of [gullW, gullB]) { m.frustumCulled = false; m.castShadow = true; scene.add(m); } gullB.setColorAt(0, _col.set('#ffffff'));
 const SEALS = [[-34, 1.6, 0.4], [-31.4, 0.7, 2.7], [-29, 1.9, 0.9], [-36.6, 0.9, 2.2], [-26.6, 1.1, 3.6]], sealIM = new THREE.InstancedMesh(mergeGeometries([new THREE.IcosahedronGeometry(0.36, 2).scale(2.4, 0.8, 1), new THREE.IcosahedronGeometry(0.21, 1).translate(0.92, 0.2, 0), new THREE.ConeGeometry(0.2, 0.5, 4).scale(1, 1, 0.35).rotateZ(Math.PI / 2).translate(-0.95, 0, 0)].map(ni)), clay({ color: '#ffffff' }), 5); sealIM.castShadow = true; sealIM.frustumCulled = false; scene.add(sealIM); SEALS.forEach((_, i) => sealIM.setColorAt(i, _col.set(['#7d7a74', '#9a948a', '#6a655e', '#8a8378', '#a8a297'][i])));
@@ -6417,7 +6432,7 @@ function updateCoastLife(dt) {
   SEALS.forEach(([x, d, a], i) => { if (SEA.h > 2.5 || SEA.tide > 0.75) { sealIM.setMatrixAt(i, HIDE); return; } const w = Math.sin(simT * 0.13 + i * 2) > 0.7 ? Math.sin(simT * 3 + i) * 0.1 : 0; _eul.set(0, a, 0.06 + w, 'YXZ'); _q.setFromEuler(_eul); _eul.order = 'XYZ'; _v.set(x, Math.max(sandY(d + 5), COAST.y) + 0.2, shoreZ(x) + d + 5); _s.setScalar(1.15 + (i % 3) * 0.15); sealIM.setMatrixAt(i, _m4.compose(_v, _q, _s)); }); sealIM.instanceMatrix.needsUpdate = true;
   if (SEA.h > 1.7 && (sprayT -= dt) < 0) { sprayT = 0.35 / Math.min(2, SEA.h - 1); const q = spray.filter(o => o.t > o.d || o.t >= 2).slice(0, 5), pier = R() < 0.35, x = pier ? -14 + R() * 24 : 252 + R() * 72, z = pier ? shoreZ(0) - 30 + Math.abs(x) * 0.35 : HEAD.cliff(x) - 2.6; for (const o of q) Object.assign(o, { t: 0, d: 0.9 + R() * 0.6, x: x + R() * 2.4 - 1.2, z: z - R(), vy: 3 + R() * Math.min(6, SEA.h * 1.5), vx: R() * 2 - 1, k: 0.6 + R() * 0.9 }); }
   for (const o of spray) { o.t += dt; if (!(o.t < o.d)) { sprayIM.setMatrixAt(o.i, HIDE); continue; } const u = o.t / o.d; _q.setFromAxisAngle(_Y, o.i); _v.set(o.x + o.vx * o.t, COAST.y + o.vy * o.t - 4.9 * o.t * o.t, o.z + 0.8 * o.t); _s.setScalar(o.k * (0.4 + u) * (1 - u * u)); sprayIM.setMatrixAt(o.i, _m4.compose(_v, _q, _s)); } sprayIM.instanceMatrix.needsUpdate = true;
-  const lit = Math.max(nightF, WB === 'fog' ? 0.7 : 0, WB === 'rain' ? 0.25 * ((WX[weather.mode] || {}).dark ? 1 : 0) : 0); LIGHT.lit = lit > 0.2; lampG.material.emissiveIntensity = 0.2 + lit * 6; beams.visible = lit > 0.2; beamM.uniforms.k.value = lit * (WB === 'fog' ? 0.34 : 0.21); beams.rotation.y = -simT * 0.52; frontLamp.emissiveIntensity = nightF * 2.4; frontPool.opacity = nightF * 0.5;
+  const lit = Math.max(nightF, WB === 'fog' ? 0.7 : 0, WB === 'rain' ? 0.25 * ((WX[weather.mode] || {}).dark ? 1 : 0) : 0); LIGHT.lit = lit > 0.2; updateLamp(lit); beams.visible = lit > 0.2; beamM.uniforms.k.value = lit * (WB === 'fog' ? 0.34 : 0.21); frontLamp.emissiveIntensity = nightF * 2.4; frontPool.opacity = nightF * 0.5;
   if (WB === 'fog' && AUD.on && AMB.master && AUD.ctx && AUD.ctx.state === 'running' && (hornT -= dt) < 0) { hornT = 42; const c = AUD.ctx, S = spot(LIGHT, { ref: 30, max: 210, life: 4 }), g = c.createGain(), f = c.createBiquadFilter(), t = c.currentTime; f.type = 'lowpass'; f.frequency.value = 420; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 0.25); g.gain.setValueAtTime(0.16, t + 1.9); g.gain.linearRampToValueAtTime(0, t + 2.6); for (const [q, w] of [[92, 'sawtooth'], [138.5, 'triangle']]) { const o = c.createOscillator(); o.type = w; o.frequency.value = q; o.connect(f); o.start(t); o.stop(t + 2.7); } f.connect(g).connect(S.in); }
 }
 // ---- the state of the sea
@@ -6434,7 +6449,7 @@ function updateSea(dt, first) {
 }
 const tideText = () => { const T = SEA.tides.filter(q => q.t > Date.now() + hourShift).slice(0, 2); return T.length ? T.map(q => `${q.hi ? 'High' : 'Low'} ${q.at}`).join(', ') : SEA.tide > 0.6 ? 'About high' : SEA.tide < -0.6 ? 'About low' : 'Between tides'; }, waveText = () => TF ? `${(SEA.goalH * 3.281).toFixed(SEA.goalH < 1 ? 1 : 0)} ft` : `${SEA.goalH.toFixed(1)} m`;
 const seaRows = () => ({ 'Sea': `${seaWord()}, waves ${waveText()}`, 'Tide': tideText(), ...(SEA.temp != null && weather.live ? { 'Water': fmtT(SEA.temp) } : {}) });
-LIGHT.card = () => ({ ic: '🗼', sub: 'On the headland, above the bay', status: LIGHT.lit ? (WB === 'fog' ? 'Lit, with the foghorn sounding' : 'Lit: one turn every twelve seconds') : 'Lights at dusk', rows: { 'Height': '17 m', ...seaRows(), 'Boats at sea': HARB.out || 0 } });
+LIGHT.card = () => ({ ic: '🗼', sub: 'On the headland, above the bay', status: LIGHT.lit ? (WB === 'fog' ? 'Lit, with the foghorn sounding' : 'Lit: one flash every five seconds') : 'Lights at dusk', rows: { 'Height': '17 m', 'Pattern': 'Fl W 5s, the same as Cromer', ...seaRows(), 'Boats at sea': HARB.out || 0 } });
 PIER.card = () => ({ ic: '🎡', sub: 'Halfway along the front', status: SEA.h > 4 ? 'Hold on to your hat' : nowHour >= 9 && nowHour < 21 ? 'Open' : 'Quiet', rows: { 'Length': '52 paces', 'On the front': BEACH.walk || 0, ...seaRows() } });
 BEACH.card = () => ({ ic: '🏖️', sub: 'North of the town, down Mill Drove', status: BEACH.k > 0.5 ? 'Busy' : BEACH.n ? 'A few people out' : WB === 'rain' ? 'Rained off' : 'Empty', rows: { 'On the sand': BEACH.n || 0, ...seaRows(), 'Beach huts': HUTS.length } });
 HARB.card = () => ({ ic: '⛵', sub: 'At the foot of Mill Drove', status: SEA.h > 2.2 ? 'Everyone is staying in' : HARB.out ? `${HARB.out} out at sea` : 'All boats in', rows: { 'Boats': fleet.length, 'At sea': HARB.out || 0, ...seaRows(), 'Seals on the bar': SEA.h > 2.5 || SEA.tide > 0.75 ? 'None: too much water' : SEALS.length } });
@@ -6555,6 +6570,8 @@ function selPos(s) {
   switch (s.kind) {
     case 'ped': if (r.hidden) { if (r.state === 'away') { const st = r.station || STATIONS[0]; return new THREE.Vector3(st.cx, 0.4, st.cz); } if (r.win) return new THREE.Vector3(r.win.x, 0.2, r.win.z); const n = pnodes[r.node ?? 0]; return new THREE.Vector3(n.x, 0.2, n.z); } return new THREE.Vector3(r.x + r.ox, r.y, r.z + r.oz);
     case 'car': return new THREE.Vector3(r.x, 0.1, r.z);
+    case 'folk': return new THREE.Vector3(r.x, (r.wet ? COAST.y + 0.05 : r.py || 0) + 0.05, r.z);
+    case 'sail': return new THREE.Vector3(r.x, COAST.y + 0.1, r.z);
     case 'train': return new THREE.Vector3(r.cars[0].x, 0.3, r.cars[0].z);
     case 'boat': return new THREE.Vector3(r.x, WATER_Y + 0.3, r.z);
     case 'venue': return new THREE.Vector3(r.x, 0.25, r.z);
@@ -6569,12 +6586,12 @@ function selPos(s) {
 }
 const ringSel = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide }));
 ringSel.rotation.x = -Math.PI / 2; ringSel.visible = false; ringSel.renderOrder = 5; scene.add(ringSel);
-const SEL_SIZE = { ped: 0.7, car: 1.6, train: 4.5, boat: 4.2, venue: 5.2, station: 14, fountain: 4, mill: 5, bakery: 3.4, farm: 15, tractor: 2.4 };
+const SEL_SIZE = { ped: 0.7, folk: 0.75, sail: 3.2, car: 1.6, train: 4.5, boat: 4.2, venue: 5.2, station: 14, fountain: 4, mill: 5, bakery: 3.4, farm: 15, tractor: 2.4 };
 function select(s, flyIn = true) {
-  sel = s; following = !!s && ['ped', 'car', 'train', 'boat', 'tractor'].includes(s.kind);
+  sel = s; following = !!s && ['ped', 'car', 'train', 'boat', 'tractor', 'folk', 'sail'].includes(s.kind);
   ringSel.visible = !!s;
   if (s && flyIn && !(s.kind === 'ped' && s.ref.hidden && s.ref.win && viewWindow(s.ref))) {
-    const p = selPos(s), d = { ped: 26, car: 34, train: 46, boat: 34, venue: 34, station: 60, fountain: 40, mill: 62, bakery: 26, farm: 64, tractor: 24, place: s.ref.dist }[s.kind] || 40;
+    const p = selPos(s), d = { ped: 26, folk: 26, sail: 42, car: 34, train: 46, boat: 34, venue: 34, station: 60, fountain: 40, mill: 62, bakery: 26, farm: 64, tractor: 24, place: s.ref.dist }[s.kind] || 40;
     const dir = camera.position.clone().sub(controls.target).normalize();
     flyTo(p.clone().setY(0), p.clone().setY(0).addScaledVector(dir, d), 1.1);
   }
@@ -6745,7 +6762,7 @@ function updateCamera(dt) {
   else if (sel && following) {
     const p = selPos(sel); if (p) { const delta = p.setY(0).sub(controls.target).multiplyScalar(1 - Math.exp(-dt * 4)); controls.target.add(delta); camera.position.add(delta); }
   }
-  controls.target.x = clamp(controls.target.x, WORLD.x0 - 70, WORLD.x1 + 74); controls.target.z = clamp(controls.target.z, WORLD.z0 - 150, WORLD.z1 + 60); controls.target.y = 0;
+  controls.target.x = clamp(controls.target.x, WORLD.x0 - 70, WORLD.x1 + 74); controls.target.z = clamp(controls.target.z, WORLD.z0 - 226, WORLD.z1 + 60); controls.target.y = 0;
 }
 function updateSelectionFx(time) {
   const lab = document.getElementById('label');
@@ -6754,7 +6771,7 @@ function updateSelectionFx(time) {
   const p = selPos(sel); if (!p) return;
   const s = (sel.ref.card ? sel.ref.r : SEL_SIZE[sel.kind]) * (1 + Math.sin(time * 4) * 0.06);
   ringSel.position.set(p.x, p.y + 0.04, p.z); ringSel.scale.set(s, s, s);
-  const h = { ped: sel.ref.hidden && sel.ref.win ? sel.ref.win.y + 0.75 : 1.3, car: 1.6, train: 3.2, boat: 1.4, venue: 5.0, station: 15, fountain: 2.5, mill: 13.5, bakery: 5.2, farm: 8.5, tractor: 2.9, place: sel.ref.h }[sel.kind];
+  const h = { ped: sel.ref.hidden && sel.ref.win ? sel.ref.win.y + 0.75 : 1.3, folk: 1.35, sail: sel.ref.fish ? 4 : 7.6, car: 1.6, train: 3.2, boat: 1.4, venue: 5.0, station: 15, fountain: 2.5, mill: 13.5, bakery: 5.2, farm: 8.5, tractor: 2.9, place: sel.ref.h }[sel.kind];
   _v.set(p.x, p.y + h, p.z).project(camera);
   if (_v.z > 1) { lab.style.display = 'none'; return; }
   lab.style.display = 'block'; lab.style.left = ((_v.x + 1) / 2 * innerWidth) + 'px'; lab.style.top = ((1 - _v.y) / 2 * innerHeight - 6) + 'px';
@@ -6762,7 +6779,7 @@ function updateSelectionFx(time) {
 }
 function selName(s) {
   const r = s.ref;
-  return { ped: () => r.name, car: () => r.type === 'bus' ? r.plate.replace('Route', 'Bus') : r.plate, train: () => `${r.name} · ${r.code}`, boat: () => `NB ${r.name}`, venue: () => r.name, station: () => r.name, fountain: () => 'Clock fountains', mill: () => r.name, bakery: () => r.name, place: () => r.name, farm: () => r.name, tractor: () => r.name }[s.kind]();
+  return { ped: () => r.name, folk: () => r.name, sail: () => r.name, car: () => r.type === 'bus' ? r.plate.replace('Route', 'Bus') : r.plate, train: () => `${r.name} · ${r.code}`, boat: () => `NB ${r.name}`, venue: () => r.name, station: () => r.name, fountain: () => 'Clock fountains', mill: () => r.name, bakery: () => r.name, place: () => r.name, farm: () => r.name, tractor: () => r.name }[s.kind]();
 }
 // picking
 const raycaster = new THREE.Raycaster();
@@ -6780,6 +6797,8 @@ function pickAt(cx, cy) {
   for (const c of cars) if (c.active) test(c.x, 0.4, c.z, { kind: 'car', ref: c });
   for (const m of farmMachines) test(m.x, 1, m.z, { kind: 'tractor', ref: m });
   for (const b of boats) test(b.x, WATER_Y + 0.4, b.z, { kind: 'boat', ref: b });
+  for (const l of [bathers, strollers]) for (const h of l) if (h.k > 0.3) test(h.x, h.py + 0.5, h.z, { kind: 'folk', ref: h });
+  for (const b of fleet) test(b.x, COAST.y + 1, b.z, { kind: 'sail', ref: b });
   for (const T of trains) T.cars.forEach(c => test(c.x, 1.3, c.z, { kind: 'train', ref: T }));
   if (best) return select(best);
   raycaster.setFromCamera(new THREE.Vector2(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1), camera);
@@ -7427,7 +7446,7 @@ $('gatherBtn').onclick = () => $('holdBtn').click();
 $('holdBtn').onclick = () => { clockHold = !clockHold; updateHoldBtn(); if (clockHold && curArea !== 'plaza') flyArea('plaza'); };
 // search
 function searchItems() {
-  return [...Object.values(SHOPS).filter(p => p.card).map(p => [p.name, { kind: 'place', ref: p }]), ...visits.map(c => [c.plate, { kind: 'car', ref: c }]), ...(engine ? [['Fire engine', { kind: 'car', ref: engine }]] : []), [FARM.name, { kind: 'farm', ref: FARM }], ...farmMachines.map(m => [`Tractor ${m.id + 1}`, { kind: 'tractor', ref: m }]), [MILL.name, { kind: 'mill', ref: MILL }], ...(MILL.bakery ? [[MILL.bakery.name, { kind: 'bakery', ref: MILL.bakery }]] : []), ...FLOUR.lorries.map(c => [c.plate, { kind: 'car', ref: c }]), ...VENUES.map(v => [v.name, { kind: 'venue', ref: v }]), ...STATIONS.map(st => [st.name, { kind: 'station', ref: st }]), ...trains.map(t => [t.name, { kind: 'train', ref: t }]), ...boats.map(b => [`NB ${b.name}`, { kind: 'boat', ref: b }]), ...peds.map(p => [p.name, { kind: 'ped', ref: p }])];
+  return [...Object.values(SHOPS).filter(p => p.card).map(p => [p.name, { kind: 'place', ref: p }]), ...visits.map(c => [c.plate, { kind: 'car', ref: c }]), ...(engine ? [['Fire engine', { kind: 'car', ref: engine }]] : []), [FARM.name, { kind: 'farm', ref: FARM }], ...farmMachines.map(m => [`Tractor ${m.id + 1}`, { kind: 'tractor', ref: m }]), [MILL.name, { kind: 'mill', ref: MILL }], ...(MILL.bakery ? [[MILL.bakery.name, { kind: 'bakery', ref: MILL.bakery }]] : []), ...FLOUR.lorries.map(c => [c.plate, { kind: 'car', ref: c }]), ...VENUES.map(v => [v.name, { kind: 'venue', ref: v }]), ...STATIONS.map(st => [st.name, { kind: 'station', ref: st }]), ...trains.map(t => [t.name, { kind: 'train', ref: t }]), ...boats.map(b => [`NB ${b.name}`, { kind: 'boat', ref: b }]), ...fleet.map(b => [b.name, { kind: 'sail', ref: b }]), ...peds.map(p => [p.name, { kind: 'ped', ref: p }]), ...[...bathers, ...strollers].map(h => [h.name, { kind: 'folk', ref: h }])];
 }
 $('searchList').innerHTML = searchItems().map(([n]) => `<option value="${n}">`).join('');
 $('search').addEventListener('change', e => { const q = e.target.value.trim().toLowerCase(); const it = searchItems().find(([n]) => n.toLowerCase() === q) || searchItems().find(([n]) => n.toLowerCase().includes(q)); if (it) { select(it[1]); e.target.value = ''; e.target.blur(); } });
@@ -7496,6 +7515,7 @@ function renderDetail(force) {
     ic = '⛲'; sub = 'The colon between hours and minutes'; status = clockOn ? `Clock showing ${clockSays()}` : `Next clock in ${60 - nowD.getSeconds()} s`;
     body = rows({ 'Clock regulars': NCLOCK, 'Per segment': 5, 'Clocks formed today': stats.clocks, 'Display time': '25 s each minute' });
   }
+  else if (sel.kind === 'folk' || sel.kind === 'sail') { const k = r.info(); ic = k.ic; sub = k.sub; status = k.status; body = rows(k.rows); }
   else if (sel.kind === 'place') { const k = r.card(); ic = k.ic; sub = k.sub; status = k.status; body = rows(k.rows); }
   else if (sel.kind === 'farm') {
     const jobs = [...new Set(farmMachines.filter(m => m.F).map(m => JOB[m.F.job]))], o = {}; ic = '🚜'; sub = `Arable and livestock · ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][farmMonth]} in the fields`;
@@ -7513,7 +7533,7 @@ function renderDetail(force) {
     ic = '🥖'; sub = `Baker's shop · ${r.road}`; status = c ? 'Flour delivery at the door' : r.baking ? 'Baking' : nowHour >= 6 && nowHour < 18 ? 'Open' : 'Closed';
     body = rows({ 'Flour': `${FLOUR.bakery} sacks`, 'Next delivery': c ? 'Unloading now' : on ? 'On its way' : flourHours() ? 'Loading at the mill' : 'After 05:00', 'Flour from': MILL.name, 'Deliveries so far': FLOUR.trips });
   }
-  const canFollow = ['ped', 'car', 'train', 'boat', 'tractor'].includes(sel.kind);
+  const canFollow = ['ped', 'car', 'train', 'boat', 'tractor', 'folk', 'sail'].includes(sel.kind);
   el.innerHTML = `<div class="dh"><div class="ic">${ic}</div><div><div class="tt">${title}</div><div class="st">${sub}</div></div><button class="x" id="dx">✕</button></div><div class="status">${status}</div>${body}${spark}<div class="dact">${canFollow ? `<button id="dfol" class="${following ? 'on' : ''}">${following ? 'Following' : 'Follow'}</button>` : ''}<button id="dfly">Fly to</button>${r === WXS ? '<button id="dwx" class="on">Instruments</button>' : ''}${r === NEWSP ? '<button id="dnews" class="on">Read the Chronicle</button>' : ''}${['car', 'train'].includes(sel.kind) ? `<button id="ddrv">${sel.kind === 'train' ? 'Cab view' : "Driver's view"}</button>` : ''}</div>`;
 }
 // the card is re-rendered several times a second, so act on the press itself (a click can be lost
@@ -7933,7 +7953,7 @@ if (SAVER) {
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
 window.cityAudio = { AUD, AMB, spots, hear };
-window.cityClock = { livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, SIDE: [bathers, strollers, fleet], LIGHT, CR, FB, MARK, goers: [filmgoers, anglers], ducks, POND, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, goers: [filmgoers, anglers], ducks, POND, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>
