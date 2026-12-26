@@ -127,7 +127,7 @@ Order (the first three show in search results):
 | iPad 13" | 1600 × 1200 | `city-clock-preview-ipad.mp4` |
 | Mac | 1920 × 1080 | `city-clock-preview-mac.mp4` |
 
-29.7 seconds, 30 fps, H.264 High with a stereo AAC track, within Apple's 15–30 second limit. Cut from the release film by `tools/film.py`, to the song *Model City*, mixed with the city's sounds by `tools/film-score.py`. Suggested poster frames: 0:06 (the people clock) or 0:09 (the windmill).
+29.7 seconds, 30 fps, H.264 High with a stereo AAC track, within Apple's 15–30 second limit. Cut from the 1.1 showcase film by `tools/showcase.py`, to the song *Model City*, mixed with the city's sounds by `tools/film-score.py`. Suggested poster frames: 0:06 (the people clock) or 0:09 (the river).
 
 ## Release film
 

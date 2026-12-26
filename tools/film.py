@@ -125,6 +125,7 @@ def lay(img, ov, a):
     if a <= 0: return img
     col, al = ov; m = cv2.cvtColor(cv2.convertScaleAbs(al, alpha=a), cv2.COLOR_GRAY2BGR)
     return cv2.add(cv2.multiply(img, 255 - m, scale=1 / 255), cv2.multiply(col, m, scale=1 / 255))
+TITLE = None   # the frame at which the opening title has gone, if before the end of its shot
 EXTRA = None   # a readout laid over a shot: f(shot, frame, frames, image)
 ramp = lambda x: 0 if x < 0 else 1 if x > 1 else x * x * (3 - 2 * x)
 
@@ -156,7 +157,7 @@ def cut(name, w, h, plan, wav, path, st, only=None, words=None, small='iPhone, i
                 a = (ramp((j - (0 if same(prv) else 10)) / (7 if shot in SEASONS else 14))) * (ramp((d - (0 if same(nxt) else 6)) / (7 if shot in SEASONS else 12)))
                 im = lay(im, caps[shot], a)
             if EXTRA: im = EXTRA(shot, j, n, im)
-            if shot in ('open', 'dawn'): im = lay(im, title, ramp((j - 12) / 24) * ramp((d - 8) / 20))
+            if shot in ('open', 'dawn'): im = lay(im, title, ramp((j - 12) / 24) * ramp((TITLE - j if TITLE else d - 8) / 20))
             if shot in ('end', 'finale'): im = lay(im, end, ramp((j - (n - 150 if n > 200 else 8)) / 26))
             if F < 12 and name in ('film', 'news', 'showcase'): im = cv2.convertScaleAbs(im, alpha=F / 12)
             if F > total - 16: im = cv2.convertScaleAbs(im, alpha=max(0, (total - 1 - F) / 15))

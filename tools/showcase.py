@@ -5,6 +5,7 @@
     python3 tools/showcase.py sound SONG          the song with the city's and the sea's sounds under it
     python3 tools/showcase.py check               stills from the finished cut, captions and readouts included
     python3 tools/showcase.py cut                 media/showcase-1.1.mp4
+    python3 tools/showcase.py previews            app/preview/city-clock-preview-{iphone,ipad,mac}.mp4, 29.7 s from the same frames
 """
 import importlib.util, math, os, sys
 os.environ.setdefault('WORK', '/tmp/showcase')
@@ -23,7 +24,7 @@ S = [
  ('tide',    5,   '2027,6,10,10,24,0',  'clear', 1981, "window.__tide=1;__step(500,false);" + MOOR + "__step(40,false);", TIDE + "look(mix(4,1,e),mix(-55,-58,e),mix(90,78,e),mix(-.86,-.6,e),mix(1.17,1.08,e),1)", 'Live local tides', 'A river that rises and falls', 'The mudflats appear, and the fishing boats settle and wait'),
  ('boats',   2.5, '2027,6,10,11,40,0',  'clear', 1.5, "window.__tide=1;__step(300,false);" + MOOR + "{const [a,b,c]=cityClock.RIVER.boats;a.at='hold';a.x=-1;a.z=-73;a.hd=-1.4;a.wait=0;c.land=6;for(let i=0;i<900&&!(a.way&&a.z>-66.5);i++)__step(1,false)}", "look(mix(6,8,e),mix(-61,-57,e),mix(27,33,e),mix(-1.25,-.85,e),mix(1.3,1.18,e),1.2)", 'Mill Quay', 'Home on the tide', 'Three fishing boats, and a catch to carry ashore'),
  ('coast',   3,   '2027,6,17,14,10,0',  'clear', 1, "window.__tide=.1;__step(900,false);", "look(mix(150,112,e),mix(-94,-106,e),mix(50,72,e),mix(.75,.35,e),mix(1.3,1.2,e),2)", 'Down to the sea', 'A day at the beach', 'Yachts, a pier, and bathers when it is warm enough'),
- ('storm',   2.5, '2027,9,20,15,30,0',  'thunder', 1, "{const q=document.querySelector('#seaSel');q.value='storm';q.onchange({target:q})}window.__tide=.6;__step(1800,false);", "look(mix(262,270,e),mix(-136,-128,e),mix(74,64,e),mix(-.95,-.6,e),mix(1.4,1.36,e),mix(9,11,e))", 'Live sea state', 'As rough as the real thing', 'Waves and wind from today’s forecast, or your own weather station'),
+ ('storm',   2.5, '2027,9,20,15,30,0',  'thunder', 1, "{const q=document.querySelector('#seaSel');q.value='storm';q.onchange({target:q})}window.__tide=.6;__step(1800,false);", "look(mix(262,270,e),mix(-136,-128,e),mix(74,64,e),mix(-.95,-.6,e),mix(1.4,1.36,e),mix(9,11,e))", 'Live sea state', 'As rough as the real thing', 'Waves and wind from today’s live forecast'),
  ('harvest', 2,   '2027,7,17,16,20,0',  'clear', 1.5, next(s for s in film.SHOTS if s[0] == 'harvest')[5], next(s for s in film.SHOTS if s[0] == 'harvest')[6], 'Through the year', 'Farms that follow the seasons', 'Lambs in spring, combines in August, ploughing in autumn'),
  ('train',   2,   '2027,5,12,17,35,0',  'clear', 1, next(s for s in film.SHOTS if s[0] == 'train')[5], next(s for s in film.SHOTS if s[0] == 'train')[6], 'All day long', 'Steam trains and daily rounds', 'Follow anyone, or ride in the cab'),
  ('paper',   2,   '2027,6,17,14,20,0',  'clear', 1, "__step(900,false);", "look(mix(126,122,e),mix(70,74,e),mix(48,42,e),mix(.5,.3,e),1.1,1)", 'The City Chronicle', 'News from your own city', 'With the weather, the tides and what’s on'),
@@ -64,11 +65,11 @@ PAPER = {}
 def extra(shot, j, n, im):
     if shot not in ('tide', 'storm', 'paper'): return im
     H, W = im.shape[:2]; r = film.ramp; a = r((j - 14) / 14) * r((n - j - 6) / 12)
-    if shot == 'tide': return put(im, tide_panel(HIGH + (LOW - HIGH) * j / (n - 1)), W - 500 - 70, 64, a)
-    if shot == 'storm': return put(im, PAPER.setdefault('sea', sea_panel()), W - 500 - 70, 64, a)
+    if shot == 'tide': return put(im, tide_panel(HIGH + (LOW - HIGH) * j / (n - 1)), W - 500 - 90, H - 306 - 84, a)
+    if shot == 'storm': return put(im, PAPER.setdefault('sea', sea_panel()), W - 500 - 90, H - 170 - 84, a)
     if 'news' not in PAPER: PAPER['news'] = Image.open(f'{film.WORK}/news.png').convert('RGBA')
-    p = PAPER['news']; e = r((j - 8) / 34); return put(im, p, W - p.width - 150, round(H + 30 - (H + 30 - 52) * e - 90 * j / n), r((n - j - 6) / 12))
-film.EXTRA = extra
+    p = PAPER['news']; e = r((j - 8) / 34); return put(im, p, W - p.width - 150, round(H + 30 - (H + 30 - 48) * e - 26 * j / n), r((n - j - 6) / 12))
+film.EXTRA = extra; film.TITLE = 158   # the title clears while the city is still rising into view
 
 def newspaper():
     """The Chronicle exactly as the app draws it, for the shot of the newspaper."""
@@ -76,13 +77,22 @@ def newspaper():
     g.evaluate("{const n=document.querySelector('#news');n.querySelector('.nx').style.display='none';n.style.cssText+=';width:640px;max-width:none;max-height:none;height:auto;left:0;top:0;transform:none;margin:0;zoom:1'}"); g.wait_for_timeout(300)
     g.locator('#news').screenshot(path=f'{film.WORK}/news.png'); print(g.errs, Image.open(f'{film.WORK}/news.png').size); st.close()
 
+# the App Store previews (13 bars; the store allows 30 s): shot, where to start in it, bars
+CUTS = [('open', .35, 1), ('clock', .5, 2), ('tide', .25, 2), ('boats', .2, 1), ('coast', .3, 1), ('storm', .3, 1), ('harvest', .2, 1), ('train', .2, .5), ('snow', .2, 1), ('light', .25, 1), ('end', 1, 1.5)]
+def preview():
+    t = film.timeline([(a, c) for a, b, c in CUTS]); n = dict((a, k) for a, _, k in PLAN); return [(a, round(b * (n[a] - t[a][1])), t[a][1]) for a, b, c in CUTS]
+
 if __name__ == '__main__':
     what, only = (sys.argv[1] if len(sys.argv) > 1 else 'stills'), sys.argv[2:]; os.makedirs(film.WORK, exist_ok=True)
     if what == 'stills': film.stills(only)
     elif what == 'render': film.render(only)
     elif what == 'news': newspaper()
     elif what == 'sound':
-        sp = importlib.util.spec_from_file_location('score', os.path.join(HERE, 'film-score.py')); sys.argv = ['', only[0]]; m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); m.SEASIDE = True; m.score(PLAN, f'{film.WORK}/showcase.wav')
+        sp = importlib.util.spec_from_file_location('score', os.path.join(HERE, 'film-score.py')); sys.argv = ['', only[0]]; m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); m.SEASIDE = True; m.score(PLAN, f'{film.WORK}/showcase.wav'); m.score(preview(), f'{film.WORK}/preview.wav')
+    elif what == 'previews':
+        film.EXTRA = None; film.TITLE = None; st = Stage(); P = os.path.join(ROOT, 'app/preview')
+        for name, w, h in (('iphone', 1920, 886), ('ipad', 1600, 1200), ('mac', 1920, 1080)): film.cut(name, w, h, preview(), f'{film.WORK}/preview.wav', f'{P}/city-clock-preview-{name}.mp4', st, words=WORDS)
+        st.close()
     else:
         if not os.path.exists(f'{film.WORK}/news.png'): newspaper()
         st = Stage(); a = dict(words=WORDS, small='iPhone, iPad, Mac and the web')
