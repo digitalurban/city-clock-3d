@@ -61,7 +61,8 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 > • The sea is as rough as the real one: live waves and tides, the wind from your own weather station, and boats that run for the harbour before a storm
 > • New: a tidal river past the windmill. It fills and empties with the real tide, with fishing boats, mudflats, wading birds and a footbridge
 > • Tide times: the next high and low water in the top bar, and a card with the day's curve
-> • Tides as big as your own coast's. Where the range is large, low water uncovers a wide beach and rock pools to explore
+> • Tides as big as your own coast's. Where the range is large, the sea goes out beyond the end of the pier, uncovering wide sands and rock pools, then comes back almost to the beach huts
+> • The lighthouse and keeper's cottage rebuilt, with rooms behind the windows, a glass lens, a walled garden, and grass and cliffs you can almost feel
 > • New: weather that leaves a mark. A wet week lifts the canal over the quay, a dry month turns the lawns to straw, and hard frost whitens the fields
 > • New: The City Chronicle, a daily newspaper written from what has really happened in your city, with the weather, tides and what's on
 > • New: The Regal cinema, Saturday football in winter, and anglers along the canal
