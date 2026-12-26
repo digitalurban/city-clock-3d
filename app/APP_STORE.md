@@ -55,7 +55,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 2.0 (Build 54)
+## What's New in 2.0 (Build 59)
 
 The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 
@@ -67,6 +67,7 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • Tide times in the top bar, and a card with the day's curve
 > • A tidal river, with fishing boats that come home on the tide
 > • The city keeps the local time of the place you choose
+> • The clock tower rings the Westminster chimes, and strikes on the hour
 >
 > WEATHER
 > • Connect your own Weather Underground station
@@ -80,6 +81,7 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • The City Chronicle, a daily paper written from what really happened
 > • People at home and at work behind their own windows
 > • An alarm that rings with the app closed
+> • Ride on board the yachts, fishing boats and narrowboats
 > • A screen saver mode on the Mac
 >
 > A NEW LOOK

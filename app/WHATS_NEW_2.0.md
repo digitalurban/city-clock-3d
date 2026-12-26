@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 54.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 59.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -8,11 +8,13 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - The alarm keeps ringing with the app closed (AlarmKit on iOS 26, repeated notifications on earlier versions)
 - The people can spell out the temperature as well as the time
 - A clockmaker, whose clocks all tell the right time
+- The clock tower plays the full Westminster Quarters, timed so that the first stroke of the great bell falls exactly on the hour
 
 ## Tides and the coast
 - A sandy bay with a pier, beach huts, a harbour, yachts and bathers
 - Live local tides, with a range as big as your own coast's. The sea can go out beyond the pier and come back almost to the huts
 - Rock pools at low water, and people looking in them
+- Pier Walk, a tree-lined avenue from the town to the sea, and festoon lights on the pier
 - Tide times in the top bar, and a card with the day's curve
 - Waves from the live forecast, from flat calm to storm
 - A lighthouse that sweeps the bay after dark, with a keeper's cottage and walled garden
@@ -38,6 +40,8 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - City sounds that come from where they happen
 - A longer Auto-Tour, with up to 21 stops that suit the hour
 - A screen saver mode on the Mac
+- Ride on board the yachts, fishing boats and narrowboats, with four views
+- Wallpaper mode hides the place names along with the buttons
 
 ## How it looks
 - Light with more atmosphere: deeper shade in the sun, haze over the rooftops, drifting cloud light, and lamps that come on early on a gloomy afternoon
@@ -47,6 +51,7 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - Kiosks on the square you can see into, with staff at work
 - A clearer sea, with shallows, foam and evening light on the water
 - Proper traffic lights, facing the drivers and standing on the pavement
+- Full, leafy trees that blossom, turn and carry snow, a weeping willow by the duck pond, and splashes and dripping roofs in the rain
 
 ## Fixed
 - People no longer jam at the kiosks or get stuck
