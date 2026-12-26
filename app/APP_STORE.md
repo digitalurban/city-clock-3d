@@ -55,55 +55,36 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 1.1 (Build 53)
+## What's New in 2.0 (Build 54)
 
-> • New: the coast. A sandy bay north of the town, with a pier, beach huts, a harbour and a lighthouse that sweeps the sea after dark
-> • The sea is as rough as the real one: live waves and tides, the wind from your own weather station, and boats that run for the harbour before a storm
-> • New: a tidal river past the windmill. It fills and empties with the real tide, with fishing boats, mudflats, wading birds and a footbridge
-> • The square dressed up: every kiosk has its own walls, tiled roof and painted sign, the terraces have proper shopfronts, and the church tower and station are in cut stone
-> • Light with more atmosphere: deeper shade in the sun, haze over the rooftops, drifting cloud light, and street lamps that come on early on a gloomy afternoon
-> • Proper traffic lights: red, amber and green, facing the drivers and standing on the pavement
-> • Every house, shop and warehouse finished properly: whole windows with real frames and sills, curtains, shutters and flower boxes, gable ends, cornices and ridge tiles
-> • Every building has more to look at: brick, stone, timber and tiles with real relief, proper sills and doorsteps, and rooms behind the windows of the mill, barn, pier and harbour
-> • Tide times: the next high and low water in the top bar, and a card with the day's curve
-> • Tides as big as your own coast's. Where the range is large, the sea goes out beyond the end of the pier, uncovering wide sands and rock pools, then comes back almost to the beach huts
-> • The lighthouse and keeper's cottage rebuilt, with rooms behind the windows, a glass lens, a walled garden, and grass and cliffs you can almost feel
-> • New: weather that leaves a mark. A wet week lifts the canal over the quay, a dry month turns the lawns to straw, and hard frost whitens the fields
-> • New: The City Chronicle, a daily newspaper written from what has really happened in your city, with the weather, tides and what's on
-> • New: The Regal cinema, Saturday football in winter, and anglers along the canal
-> • New: weather widgets for the Home Screen, Lock Screen and Mac (iOS 17, macOS 14 or later)
-> • A longer Auto-Tour, with up to 21 stops that suit the hour, now with the river, the harbour, the pier and the cinema
-> • Weather records for your city: hottest, coldest, wettest and windiest
+The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 
-## What's New in 1.0.1 (Build 41)
-
-> • New: connect your own Weather Underground station, and your garden's temperature, wind, rain and pressure run the city
-> • New: weather instruments, with a compass, barometer, thermometer, rain gauge and charts of the day. The people can spell out the temperature too
-> • New: a duck pond, a farm shop, a weather station, and village cricket on summer Sundays with a real scoreboard
-> • City Options now shows exactly which place the city is set to
-> • New: seasonal events, with a maypole, a summer fête and a ploughing match
-> • New: Farm Lane, with its own level crossing, joins the farm and the allotments to the town
-> • New: allotments, a post office with its mail van, and a fire station whose engine turns out to real calls
-> • New: a greengrocer, a clockmaker whose clocks all tell the right time, and a brewery with a horse-drawn dray
-> • New: a school, where children walk in each morning, play at break and go home at quarter past three
-> • New: farmland all round the city, with crops that change month by month, tractors, combines, farm hands, sheep and cows
-> • Choose the season in City Options to see the farm and trees change
-> • Mac: a new Screen Saver menu lets the city take over the screen when you step away
-> • New: a working windmill that turns to face the live wind, grinds corn and sends flour by lorry to the Windmill Bakery, and rests its sails overnight
-> • The city now keeps the local time of the place you set, along with its weather and daylight
-> • The alarm always rings on your own time. With the app closed, iOS 26 rings it as a full alarm with Stop and Snooze; the Mac and earlier versions of iOS send repeated notifications
-> • Brighter, richer light at every hour: glowing sunrises and sunsets, clear winter days and colour in the shade
-> • iPhone now gets the same soft shading and sharp shadows as iPad
-> • People go indoors for real: find residents pottering about their own rooms in the evening, staff at work, children in class and shopkeepers behind the glass
-> • The market square kiosks are real rooms now, with stocked shelves, a pizza oven, a proper bar and staff at work
-> • Sheep, lambs and cows graze, wander, lie down and keep clear of the sheepdog
-> • Look through the windows: furnished rooms, shop counters and shelves behind the glass, with the sky reflected in the panes
-> • Tiled roofs, furnished gardens and courtyards, softer clouds, clearer windows and brighter days
-> • City sounds now come from where they happen: trains, sirens, bells and singers grow as you approach and fade as you leave
-> • Clouds part so you can always read the time
-> • All four digits fit on an upright iPhone
-> • Auto-Tour glides smoothly between views and returns to the square for every clock
-> • Simpler City Options, and a truly clear Wallpaper mode
+> The biggest update yet. The city now has a coast, a countryside and weather you can feel.
+>
+> TIME AND TIDE
+> • A sandy bay with a pier, beach huts, a harbour and a lighthouse
+> • Live local tides, as big as your own coast's, with rock pools at low water
+> • Tide times in the top bar, and a card with the day's curve
+> • A tidal river, with fishing boats that come home on the tide
+> • The city keeps the local time of the place you choose
+>
+> WEATHER
+> • Connect your own Weather Underground station
+> • A compass, barometer, thermometer, rain gauge and charts of the day
+> • Weather that leaves a mark: high water, dry lawns and hoar frost
+> • Weather widgets for iPhone, iPad and Mac
+>
+> THE LIVING CITY
+> • A working windmill, and farms that follow the year
+> • A school, a fire station, a post office, a cinema, cricket and football
+> • The City Chronicle, a daily paper written from what really happened
+> • People at home and at work behind their own windows
+> • An alarm that rings with the app closed
+> • A screen saver mode on the Mac
+>
+> A NEW LOOK
+> • Every building rebuilt, with real brick, stone and tiles, and proper windows and roofs
+> • Richer light, with haze, drifting cloud and lamps that come on early on a gloomy afternoon
 
 ## Screenshots (in `app/screens/store/`)
 
