@@ -2362,14 +2362,28 @@ for (const A of cnodes) for (const bId of A.adj) {
   const da = dirOf(B, A), la = leftOf(da), sp = { x: A.x - da.x * 3.15 + la.x * 0.9, z: A.z - da.z * 3.15 + la.z * 0.9 };
   marks.push({ x: sp.x, z: sp.z, y: 0.006, sx: 0.15, sy: 0.01, sz: 1.6, ry: Math.atan2(-da.z, da.x), color: '#f6f3ec' });
   if (A.signal) {
-    const p = { x: A.x - da.x * 2.9 + la.x * 2.25, z: A.z - da.z * 2.9 + la.z * 2.25 };
-    signalPoles.push({ x: p.x, z: p.z, y: 0.18 + 1.1 });
-    signalLamps.push({ x: p.x, z: p.z, y: 0.18 + 2.25, node: A.id, phase: A.phase[bId] });
+    // the post goes on the near-side pavement by the stop line. Roads meet at all angles, so look for the closest spot that is
+    // clear of every carriageway, of the houses, and of the lamp posts and other signals
+    let best = null, bc = 1e9;
+    for (let back = 2.3; back < 14; back += 0.2) for (let lat = 2.05; lat < 6.5; lat += 0.1) {
+      const c = Math.abs(back - 2.9) + Math.abs(lat - 2.25) * 1.4; if (c >= bc) continue;
+      const x = A.x - da.x * back + la.x * lat, z = A.z - da.z * back + la.z * lat;
+      if (carSegs.some(q => distSeg(x, z, q.A, q.B) < HR + 0.24)) continue;
+      const k = c + (heightAt(x, z) > 0.1 ? 0 : 1.2); if (k >= bc || blocks.some(b => pip(b.ring, x, z)) || lamps.some(l => Math.hypot(l.x - x, l.z - z) < 0.6) || signalPoles.some(l => Math.hypot(l.x - x, l.z - z) < 0.7)) continue;
+      best = { x, z }; bc = k;
+    }
+    if (best) { const y = heightAt(best.x, best.z); signalPoles.push({ ...best, y: y + 1.1 }); signalLamps.push({ ...best, y: y + 2.42, ry: Math.atan2(-da.x, -da.z), node: A.id, phase: A.phase[bId] }); }
   }
 }
 instanced(new THREE.BoxGeometry(1, 1, 1), clay({ color: '#ffffff', roughness: .7 }), marks, false, true);
 instanced(new THREE.CylinderGeometry(0.06, 0.07, 2.2, 6), clay({ color: '#3d4045' }), signalPoles);
-const sigIM = instanced(new THREE.BoxGeometry(0.28, 0.55, 0.28), M.signal, signalLamps, false, false);
+// three lamps in a black head with a white-edged backing board, turned to face the drivers, and a hood over each lamp
+{ const at = (g, x, y, z) => g.translate(x, y, z), B = (w, h, d, x, y, z) => at(new THREE.BoxGeometry(w, h, d), x, y, z);
+  const head = [B(0.36, 1.08, 0.22, 0, 0, 0), ...[0.33, 0, -0.33].map(y => at(new THREE.CylinderGeometry(0.15, 0.15, 0.05, 14).rotateX(Math.PI / 2 - 0.22), 0, y, 0.115))]; for (const y of [0.33, 0, -0.33]) head.push(B(0.355, 0.03, 0.1, 0, y + 0.158, 0.155), B(0.025, 0.12, 0.08, 0.166, y + 0.1, 0.145), B(0.025, 0.12, 0.08, -0.166, y + 0.1, 0.145));
+  instanced(mergeGeometries(head), clay({ color: '#1d2024', roughness: .75 }), signalLamps);
+  instanced(B(0.62, 1.34, 0.03, 0, 0, -0.04), clay({ color: '#24282d', roughness: .8 }), signalLamps);
+  instanced(mergeGeometries([B(0.66, 0.035, 0.04, 0, 0.67, -0.04), B(0.66, 0.035, 0.04, 0, -0.67, -0.04), B(0.035, 1.34, 0.04, 0.315, 0, -0.04), B(0.035, 1.34, 0.04, -0.315, 0, -0.04)]), clay({ color: '#eceae4' }), signalLamps, false); }
+const sigIM = instanced(new THREE.CircleGeometry(0.138, 18).rotateX(-0.22), M.signal, signalLamps.flatMap(l => [0.33, 0, -0.33].map(y => ({ x: l.x + Math.sin(l.ry) * 0.146, z: l.z + Math.cos(l.ry) * 0.146, y: l.y + y, ry: l.ry }))), false, false);
 
 /* ------------------------------------------------ station doors, sidewalk links, plaza interior edges */
 for (const st of STATIONS) {
@@ -5514,7 +5528,14 @@ function renderPeds() {
   if (fx.polish) pedShadows.instanceMatrix.needsUpdate = true;
 }
 function renderSignals() {
-  signalLamps.forEach((l, i) => { const s = sig(l.node, l.phase); sigIM.setColorAt(i, _col.set(s === 'green' ? '#35d07f' : s === 'amber' ? '#ffb020' : '#ff4b3e')); });
+  // red, red and amber, green, amber. The traffic itself only looks at sig(): red until the green
+  let any = false;
+  for (let i = 0; i < signalLamps.length; i++) {
+    const l = signalLamps[i], n = cnodes[l.node], t = ((simT + n.off) % 16 + 16) % 16, s = sig(l.node, l.phase), soon = s === 'red' && (l.phase === 0 ? t > 14.8 : t > 6.8 && t < 8), k = s === 'green' ? 1 : s === 'amber' ? 2 : soon ? 4 : 3;
+    if (l.k === k) continue; l.k = k; any = true;
+    sigIM.setColorAt(i * 3, _col.set(k > 2 ? '#ff3a2c' : '#3b1512')); sigIM.setColorAt(i * 3 + 1, _col.set(k === 2 || k === 4 ? '#ffae1a' : '#3a2a0e')); sigIM.setColorAt(i * 3 + 2, _col.set(k === 1 ? '#2fe07c' : '#10301f'));
+  }
+  if (!any) return;
   sigIM.instanceColor.needsUpdate = true;
 }
 
