@@ -2756,13 +2756,24 @@ splitMesh(details, true, (L, mat) => mergeMesh(L, mat, true, true));
   const cityTrunkClassic = instanced(trunk, M.inst, trees.map(t => ({ ...t, sx: t.s, color: '#7a5a43' })));
   const cityCrownClassic = instanced(crown, M.inst, treeItems);
   POLISH_HIDE.push(cityTrunkClassic, cityCrownClassic);
-  // botanical procedural trees powered by @dgreenheck/ez-tree: real recursive branching trunks + organic leaf clusters, instanced for 60fps
+  // ultra-light stylized botanical trees powered by @dgreenheck/ez-tree (MIT license in vendor/ez-tree/LICENSE):
+  // low-poly branching trunks + compact single-quad leaf clusters with gamma-lifted toy-town colours & ground blob shadows for 60fps on iPhone
   const ezLeafMats = [];
   window.__ezLeafMats = ezLeafMats;
   const mkEzArchetype = (preset, targetH, customize) => {
     const t = new EzTree();
     t.loadPreset(preset);
-    if (customize) customize(t.options);
+    const o = t.options;
+    // aggressive low-poly budget so all ~150 instanced trees stay fast on mobile GPUs & generate in <40ms
+    o.branch.levels = Math.min(o.branch.levels, 2);
+    o.branch.sections = { 0: 5, 1: 4, 2: 3, 3: 2 };
+    o.branch.segments = { 0: 5, 1: 4, 2: 3, 3: 3 };
+    o.branch.children[0] = Math.min(o.branch.children[0] || 5, 6);
+    o.branch.children[1] = Math.min(o.branch.children[1] || 4, 4);
+    o.leaves.billboard = 'single';
+    o.leaves.count = Math.max(4, Math.round((o.leaves.count || 10) * 0.42));
+    o.leaves.size = (o.leaves.size || 3.5) * 1.65;
+    if (customize) customize(o);
     t.generate();
     t.branchesMesh.geometry.computeBoundingBox();
     t.leavesMesh.geometry.computeBoundingBox();
@@ -2770,8 +2781,8 @@ splitMesh(details, true, (L, mat) => mergeMesh(L, mat, true, true));
     const sc = targetH / maxY;
     const bGeo = t.branchesMesh.geometry.clone().scale(sc, sc, sc);
     const lGeo = t.leavesMesh.geometry.clone().scale(sc, sc, sc);
-    const bMat = new THREE.MeshStandardMaterial({ map: t.branchesMesh.material.map || null, normalMap: t.branchesMesh.material.normalMap || null, color: '#c4ad96', roughness: 0.92, metalness: 0 });
-    const lMat = new THREE.MeshStandardMaterial({ map: t.leavesMesh.material.map || null, alphaTest: 0.36, side: THREE.DoubleSide, color: '#ffffff', roughness: 0.78, metalness: 0 });
+    const bMat = new THREE.MeshLambertMaterial({ map: t.branchesMesh.material.map || null, color: '#c8b094' });
+    const lMat = new THREE.MeshLambertMaterial({ map: t.leavesMesh.material.map || null, alphaTest: 0.34, side: THREE.DoubleSide, color: '#ffffff' });
     ezLeafMats.push(lMat, bMat);
     return { bGeo, lGeo, bMat, lMat };
   };
@@ -2782,18 +2793,18 @@ splitMesh(details, true, (L, mat) => mergeMesh(L, mat, true, true));
     else if (m === 1 || m === 4 || m === 7) { limeItems.push(it); limeIdx.push(ti); }
     else { oakItems.push(it); oakIdx.push(ti); }
   });
-  // brighter sunlit tint palette for ez-tree (whose embedded leaf textures already carry natural green pigment)
+  // luminous clay-diorama tint palette for ez-tree leaves
   const EZ_PAL = {
-    spring: ['#dff5c8', '#d2f0b8', '#ebfad2', '#ffd8e4', '#ffe8f0'],
-    summer: ['#d8f0be', '#cce8b0', '#e4f6c8', '#c2e2a8', '#e8f8cc'],
-    autumn: ['#ffd278', '#f59c5c', '#ffe284', '#e88e58', '#d4dc8c'],
-    winter: ['#b8ccb4', '#c6d6c2', '#acc2ac', '#d8ded4', '#c8d2c6'],
+    spring: ['#b9e682', '#a8dc72', '#c8ee92', '#f7b8cc', '#fbd4e2'],
+    summer: ['#9fd66c', '#8ec85e', '#b2e07c', '#84be56', '#bbe686'],
+    autumn: ['#f2b84c', '#e07a3c', '#f5cb5c', '#d46c38', '#b8c45e'],
+    winter: ['#8aa884', '#9ab494', '#7e9c7a', '#b6c2b0', '#a2b09e'],
   };
   const ezTg = EZ_PAL[curSeason];
-  const ezOak = mkEzArchetype('Oak Medium', 4.65, o => { o.seed = 412; o.leaves.size = o.leaves.size * 1.48; o.leaves.count = Math.round(o.leaves.count * 1.35); });
-  const ezLime = mkEzArchetype('Ash Medium', 4.85, o => { o.seed = 719; o.leaves.size = o.leaves.size * 1.48; o.leaves.count = Math.round(o.leaves.count * 1.35); });
-  const ezPine = mkEzArchetype('Pine Medium', 5.2, o => { o.seed = 905; o.leaves.size = o.leaves.size * 1.35; });
-  const ezBush = mkEzArchetype('Bush 1', 1.65, o => { o.seed = 307; o.leaves.size = o.leaves.size * 1.45; });
+  const ezOak = mkEzArchetype('Oak Medium', 4.5, o => { o.seed = 412; });
+  const ezLime = mkEzArchetype('Ash Medium', 4.7, o => { o.seed = 719; });
+  const ezPine = mkEzArchetype('Pine Medium', 5.0, o => { o.seed = 905; o.leaves.size *= 0.9; });
+  const ezBush = mkEzArchetype('Bush 1', 1.55, o => { o.seed = 307; o.branch.levels = 1; o.leaves.count = 6; });
   window.__ezBush = ezBush;
   const uTreeSun = { value: new THREE.Vector3(0, 1, 0) }, uTreeSunC = { value: new THREE.Color('#fff1dc') }, uTreeBack = { value: 0 }, uTreeWind = { value: new THREE.Vector3(0, 0, 0) };
   window.__treeBackU = { dir: uTreeSun, col: uTreeSunC, amt: uTreeBack, wind: uTreeWind };
@@ -2816,44 +2827,65 @@ splitMesh(details, true, (L, mat) => mergeMesh(L, mat, true, true));
           transformed.z += (uTreeWind.y * 0.06 + wSway * (0.035 + abs(uTreeWind.y) * 0.045)) * swayH;
           vTreeP = (modelMatrix * vec4(transformed, 1.0)).xyz;
         #endif`);
+      // gamma-lift ez-tree's dark photographic leaf texture so foliage matches the bright clay-diorama palette
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTreeP; uniform vec3 uTreeSun, uTreeSunC; uniform float uTreeBack;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ndiffuseColor.rgb *= 1.45;\nif (uTreeBack > 0.001) { vec3 tV = normalize(cameraPosition - vTreeP); float back = pow(max(0.0, dot(tV, -uTreeSun)), 3.0); totalEmissiveRadiance += diffuseColor.rgb * uTreeSunC * vec3(1.15, 1.12, 0.72) * back * uTreeBack * 0.48; }');
+        .replace('#include <map_fragment>', `#include <map_fragment>
+        diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.001)), vec3(0.42)) * 1.18;`)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (uTreeBack > 0.001) { vec3 tV = normalize(cameraPosition - vTreeP); float back = pow(max(0.0, dot(tV, -uTreeSun)), 3.0); totalEmissiveRadiance += diffuseColor.rgb * uTreeSunC * vec3(1.15, 1.12, 0.72) * back * uTreeBack * 0.42; }');
     };
-    mat.customProgramCacheKey = () => 'ez-tree-leaf-sway';
+    mat.customProgramCacheKey = () => 'ez-tree-leaf-bright';
   };
   patchEzLeafWind(ezOak.lMat); patchEzLeafWind(ezLime.lMat); patchEzLeafWind(ezPine.lMat); patchEzLeafWind(ezBush.lMat);
   const mkInstPair = (arch, items) => {
     if (!items.length) return [null, null];
-    const tr = instanced(arch.bGeo, arch.bMat, items.map(t => ({ x: t.x, y: t.y, z: t.z, sx: t.sx, sy: t.sx, sz: t.sx, ry: t.ry })));
-    const lf = instanced(arch.lGeo, arch.lMat, items.map((t, i) => ({ x: t.x, y: t.y, z: t.z, sx: t.sx, sy: t.sx, sz: t.sx, ry: t.ry, color: ezTg[i % ezTg.length] })));
+    // use the soft ground contact shadow blobs (tShGeo below) instead of casting per-leaf shadows for 2x+ faster frames
+    const tr = instanced(arch.bGeo, arch.bMat, items.map(t => ({ x: t.x, y: t.y, z: t.z, sx: t.sx, sy: t.sx, sz: t.sx, ry: t.ry })), false, true);
+    const lf = instanced(arch.lGeo, arch.lMat, items.map((t, i) => ({ x: t.x, y: t.y, z: t.z, sx: t.sx, sy: t.sx, sz: t.sx, ry: t.ry, color: ezTg[i % ezTg.length] })), false, true);
     POLISH_SHOW.push(tr, lf);
     return [tr, lf];
   };
   const [, cityCrownOak] = mkInstPair(ezOak, oakItems);
   const [, cityCrownLime] = mkInstPair(ezLime, limeItems);
   const [, cityCrownTall] = mkInstPair(ezPine, tallItems);
-  // Hero Duck Pond Weeping Willow: real recursive branching ez-tree tuned with strong downward weeping gravity & lush hanging foliage
+  // Hero Duck Pond Weeping Willow: arched ez-tree trunk + cascading bright willow-green hanging tresses dipping toward the water
   if (window.__willowPos) {
-    const wp = window.__willowPos;
-    const ezWillow = mkEzArchetype('Ash Medium', 5.6, o => {
-      o.seed = 882;
-      o.branch.levels = 3;
-      o.branch.gnarliness[0] = 0.14; o.branch.gnarliness[1] = 0.22; o.branch.gnarliness[2] = 0.25;
-      o.branch.angle[1] = 56; o.branch.angle[2] = 66;
-      o.branch.children[0] = 7; o.branch.children[1] = 7; o.branch.children[2] = 6;
-      o.branch.length[0] = 16; o.branch.length[1] = 17; o.branch.length[2] = 14;
-      o.branch.force.direction = { x: 0.12, y: -1.0, z: 0.05 };
-      o.branch.force.strength = 0.052;
-      o.leaves.count = 16; o.leaves.size = 5.4; o.leaves.alphaTest = 0.38;
+    const wp = window.__willowPos, wr = mulberry32(419);
+    const ezW = mkEzArchetype('Ash Medium', 5.2, o => {
+      o.seed = 882; o.branch.levels = 2; o.branch.angle[1] = 62; o.branch.children[0] = 6; o.branch.children[1] = 3;
+      o.branch.force.direction = { x: 0.15, y: -1.0, z: 0.05 }; o.branch.force.strength = 0.068;
+      o.leaves.count = 5; o.leaves.size = 4.6;
     });
-    ezWillow.lMat.color.set('#e2f5b8');
-    patchEzLeafWind(ezWillow.lMat);
+    ezW.lMat.color.set('#b8de6c');
+    patchEzLeafWind(ezW.lMat);
     const wGroup = new THREE.Group();
-    const wTr = new THREE.Mesh(ezWillow.bGeo, ezWillow.bMat); wTr.castShadow = true; wTr.receiveShadow = true;
-    const wLf = new THREE.Mesh(ezWillow.lGeo, ezWillow.lMat); wLf.castShadow = true; wLf.receiveShadow = true;
-    wGroup.add(wTr, wLf);
+    const wTr = new THREE.Mesh(ezW.bGeo, ezW.bMat); wTr.receiveShadow = true;
+    const wLf = new THREE.Mesh(ezW.lGeo, ezW.lMat); wLf.receiveShadow = true;
+    // graceful cascading weeping willow curtains hanging from the arched boughs down toward the pond bank
+    const tressParts = [];
+    for (let ring = 0; ring < 2; ring++) {
+      const cnt = ring === 0 ? 18 : 12, rad = ring === 0 ? 2.15 : 1.35, topY = ring === 0 ? 3.95 : 4.45;
+      for (let k = 0; k < cnt; k++) {
+        const ang = (k + (wr() - 0.5) * 0.3) / cnt * Math.PI * 2, len = (ring === 0 ? 2.95 : 2.55) * (0.85 + wr() * 0.28);
+        const g = new THREE.PlaneGeometry(0.48 + wr() * 0.18, len, 1, 5).toNonIndexed();
+        const p = g.attributes.position, cols = new Float32Array(p.count * 3);
+        const cTop = new THREE.Color('#c2e478'), cBot = new THREE.Color('#8cb84e'), cc = new THREE.Color();
+        for (let i = 0; i < p.count; i++) {
+          const u = clamp(0.5 - p.getY(i) / len, 0, 1);
+          const arch = Math.sin(u * Math.PI * 0.65) * 0.45 + u * 0.18;
+          const taper = 1.0 - u * 0.45;
+          const lx = p.getX(i) * taper, lz = arch;
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          p.setXYZ(i, Math.cos(ang) * rad + lx * -sa + lz * ca, topY - u * len, Math.sin(ang) * rad + lx * ca + lz * sa);
+          cc.copy(cTop).lerp(cBot, u); cols[i * 3] = cc.r; cols[i * 3 + 1] = cc.g; cols[i * 3 + 2] = cc.b;
+        }
+        g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); g.computeVertexNormals(); tressParts.push(g);
+      }
+    }
+    const wCurtainMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    ezLeafMats.push(wCurtainMat);
+    const wCurtains = new THREE.Mesh(mergeGeometries(tressParts), wCurtainMat); wCurtains.receiveShadow = true;
+    wGroup.add(wTr, wLf, wCurtains);
     wGroup.position.set(wp.x, -0.22, wp.z);
-    wGroup.rotation.y = 0.4;
     scene.add(wGroup);
   }
   window.setTreeSeason = (sName) => {
@@ -7218,7 +7250,7 @@ const HUTC = ['#e8645a', '#f2c94c', '#4f9fc4', '#6bb58a', '#f29c5a', '#b58ad0', 
         ]) B4.push({ x: bx, y: by, z: bz, sx: bs, sy: bs, sz: bs, ry: q() * 6.28, color: ['#cce8a8', '#daf2b8', '#c0e09c'][B4.length % 3] });
         for (let i = 0; i < 22; i++) { const x = 234 + q() * 102, z = -80 + q() * 18; if (!inFarm(x, z, 1.2) && offPath(x, z) > 2.2 && headY(x, z) > 0.35) B4.push({ x, y: headY(x, z) - 0.24, z, sx: 0.8 + q() * 0.65, sy: 0.8 + q() * 0.65, sz: 0.8 + q() * 0.65, ry: q() * 6.28, color: ['#c8e4a4', '#d6f0b4', '#bcdc98'][i % 3] }); }
         for (let i = 0; i < 16; i++) { const x = 48 + q() * 165, z = shoreZ(x) + 25.5 + q() * 3.0; if (Math.abs(x - 120) > 6 && !inFarm(x, z, 1.0)) B4.push({ x, y: -0.14, z, sx: 0.75 + q() * 0.5, sy: 0.75 + q() * 0.5, sz: 0.75 + q() * 0.5, ry: q() * 6.28, color: ['#cce8a8', '#daf2b8', '#c0e09c'][i % 3] }); }
-        if (B4.length) { instanced(window.__ezBush.bGeo, window.__ezBush.bMat, B4); instanced(window.__ezBush.lGeo, window.__ezBush.lMat, B4); }
+        if (B4.length) { instanced(window.__ezBush.bGeo, window.__ezBush.bMat, B4, false, true); instanced(window.__ezBush.lGeo, window.__ezBush.lMat, B4, false, true); }
       }
     }
     const T3 = []; for (let i = 0; i < 4000 && T3.length < (HIQ ? 620 : 260); i++) { const x = 242 + q() * 92, z = HEAD.cliff(x) + 0.4 + q() * q() * 9; if (okAt(x, z, 1.2) && Math.sin(x * 0.7) + Math.sin(x * 0.23 + 1) + q() > 0.4) T3.push([x, z]); } const mon = new Date().getMonth(), pink = mon > 2 && mon < 8;
@@ -7970,10 +8002,12 @@ function updateDriving(dt) {
   const sd = pose.side || 0;   // the footplate driver leans out to one side to see past the boiler
   const gy = pose.y != null ? pose.y : heightAt(pose.x, pose.z);
   if (pose.isBoat && pose.drone) {
-    // smooth cinematic aerial drone orbit & follow tracking the boat
-    const orb = driving.yaw + Math.PI + Math.sin(simT * 0.16) * 0.75 + (driving.lookYaw || 0);
-    const dist = Math.abs(pose.fwd), alt = pose.h + Math.sin(simT * 0.28) * 0.9 + (driving.lookPitch || 0) * 6.0;
-    const tx = pose.x + Math.cos(orb) * dist, ty = Math.max(2.2, gy + alt), tz = pose.z - Math.sin(orb) * dist;
+    // smooth cinematic aerial drone follow; on the narrow canal stay cleanly over the water corridor & above warehouses
+    const isCanal = driving.kind === 'boat';
+    const orb = driving.yaw + Math.PI + Math.sin(simT * 0.16) * (isCanal ? 0.18 : 0.75) + (driving.lookYaw || 0);
+    const dist = Math.abs(pose.fwd), alt = (isCanal ? 11.5 : pose.h) + Math.sin(simT * 0.28) * 0.8 + (driving.lookPitch || 0) * 6.0;
+    let tx = pose.x + Math.cos(orb) * dist, ty = Math.max(isCanal ? 8.5 : 2.2, gy + alt), tz = pose.z - Math.sin(orb) * dist;
+    if (isCanal) tx = clamp(tx, CANAL.x0 + 1.6, CANAL.x1 - 1.6);
     camera.position.lerp(_dv.set(tx, ty, tz), Math.min(1, dt * 3.5));
     _dv.set(pose.x + fx * 2.0, gy + 1.1, pose.z + fz * 2.0);
     camera.lookAt(_dv);
@@ -9113,10 +9147,10 @@ void main() {
     vec2 g = (w.xz + w.y * 0.8 - uDrift) * 0.021; float c = smoothstep(0.3, 0.6, vn(g) * 0.68 + vn(g * 2.3 + 7.0) * 0.32); keep = 1.0 - uDap * emMask * (1.0 - c) * (1.0 - thick) * (1.0 - smoothstep(170.0, 380.0, d));   // far off, the patches would close up into streaks
     float k = uAir * (1.0 - exp(-max(0.0, d - uStart) / uLen)) * (0.55 + 0.45 * exp(-max(0.0, w.y) * 0.16)), s = pow(max(dot(v / d, uSunD), 0.0), 3.0) * uSunK;
     float mie = pow(max(dot(v / d, uSunD), 0.0), 7.0) * uSunK * 0.38 * smoothstep(32.0, 145.0, d);
-    // restrained low-lying water mist hugging only the canal, estuary & harbour (y < 2.2m) so wide views stay crisp and colourful
+    // subtle low-lying water mist hugging strictly y < 1.4m far over the estuary/harbour so wide views stay crisp and colourful
     float mistWisp = 0.68 + 0.32 * vn(w.xz * 0.028 - uDrift * 0.45);
-    float waterBoost = 1.0 + 0.35 * smoothstep(-40.0, -90.0, w.z) + 0.25 * (1.0 - smoothstep(10.0, 38.0, abs(w.x + 8.0)));
-    float mistK = clamp(uMist * exp(-max(0.0, w.y - 0.05) * 0.72) * smoothstep(45.0, 155.0, d) * mistWisp * waterBoost, 0.0, 0.22);
+    float waterBoost = 1.0 + 0.30 * smoothstep(-45.0, -95.0, w.z);
+    float mistK = clamp(uMist * exp(-max(0.0, w.y) * 1.25) * smoothstep(65.0, 185.0, d) * mistWisp * waterBoost, 0.0, 0.10);
     haze = mix(uHazeC, uSunC, clamp(s + mie, 0.0, 1.0)) * (k + mie * 0.32) + mix(uHazeC, uSunC, 0.42) * mistK; keep *= (1.0 - k) * (1.0 - mistK);
   }
   gl_FragColor = vec4(haze * solid, mix(1.0, a, intensity * solid) * mix(1.0, keep, solid)); }`;
@@ -9305,7 +9339,7 @@ function updateFx(dt = 1 / 60) {
     U.uStart.value = driving || walking ? 25 : D * 0.95; U.uLen.value = Math.max(60, D * 1.7); U.uAir.value = fx.polish ? lerp(lerp(0.3, 0.32, overF) + 0.14 * AIR.gold * (1 - overF) + 0.08 * gloomF, 0.22, n) * (fog ? 0.4 : 1) : 0;
     const dawnBell = smooth01(4.6, 6.4, nowHour) * (1 - smooth01(6.9, 9.2, nowHour));
     const duskBell = smooth01(17.2, 19.3, nowHour) * (1 - smooth01(20.2, 22.0, nowHour));
-    U.uMist.value = fx.polish && !fog ? Math.max(dawnBell * 0.18, duskBell * 0.12, wetAmt * 0.08 * (0.5 + 0.5 * n)) * (1 - n * 0.45) : 0;
+    U.uMist.value = fx.polish && !fog ? Math.max(dawnBell * 0.08, duskBell * 0.06) * (1 - n * 0.5) : 0;
     U.uDap.value = fx.polish ? (WB === 'cloudy' ? 0.52 : WB === 'clear' ? 0.24 : 0.28) * lerp(1, 0.25, n) : 0; U.uFog.value.set(fog || WB === 'rain' ? scene.fog.near * 0.6 : 1e5, fog || WB === 'rain' ? scene.fog.far * 0.7 : 2e5);
     const g = (weather.wind == null ? 1 : clamp(weather.wind / 15, 0.35, 3)) * 0.028 * Math.min(dt, 0.1) * 60; U.uDrift.value.x += (weather.windX || 0) * g; U.uDrift.value.y += (weather.windZ || 0) * g; }
 }

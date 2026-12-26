@@ -6,7 +6,7 @@ A living low-poly city whose plaza regulars walk into formation at the top of ev
 
 This is the 3D sibling of [City Clock](https://github.com/digitalurban/city-clock) (the original 2D canvas version, which is unchanged). It is rebuilt using the techniques from [Build your own World](https://github.com/bjorkgard/world):
 
-- **One file**: `index.html`, with HTML, CSS and JS in a single file. Three.js loads from a CDN, and there is no build step.
+- **One file**: `index.html`, with HTML, CSS and JS in a single file (using Three.js and [`@dgreenheck/ez-tree`](https://github.com/dgreenheck/ez-tree), MIT license in `vendor/ez-tree/LICENSE`), and no build step.
 - **Built entirely in code**, with no external models. It uses a toy-like clay look, soft shadows and one accent colour (`#E8A33D`) on warm grey.
 - **A clean screen like the 2D version**: a small clock and weather chip, and everything else in a ⚙ City Options panel.
 
