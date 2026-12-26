@@ -7161,7 +7161,7 @@ const seaU = { uT: { value: 0 }, uH: { value: 0.1 }, uDir: { value: new THREE.Ve
             vec2 toP = vP.xz - uBeamPos; float distL = length(toP);
             float al = dot(toP / max(distL, 0.01), uBeam);
             float bTrack = pow(max(0.0, al), 48.0) * smoothstep(10.0, 32.0, distL) * (1.0 - smoothstep(115.0, 185.0, distL));
-            totalEmissiveRadiance += vec3(1.0, 0.90, 0.66) * bTrack * (0.45 + 0.55 * ripS) * 0.52 * uBeamLit * (1.0 - seaFoam * 0.6);
+            totalEmissiveRadiance += vec3(1.0, 0.90, 0.66) * bTrack * smoothstep(0.35, 0.95, ripS) * smoothstep(8.0, 40.0, distL) * 0.17 * uBeamLit * (1.0 - seaFoam * 0.6);
           }
         } }`); };
   const m = COAST.sea = new THREE.Mesh(g, sea); m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
@@ -7349,7 +7349,7 @@ function updateLamp(lit) {
   flare.visible = FLASH.k > 0.01; flare.material.opacity = FLASH.k * Math.min(1, lit); _v.copy(camera.position).sub(lampG.position).normalize(); flare.position.copy(lampG.position).addScaledVector(_v, 2.4); flare.scale.setScalar(6 + FLASH.k * 13);
   lightSweepTarget.position.set(LIGHT.x + Math.cos(a) * 65, -2.0, LIGHT.z + Math.sin(a) * 65);
   seaU.uBeam.value.set(Math.cos(a), Math.sin(a)); seaU.uBeamLit.value = LIGHT.lit ? lit : 0;
-  lightSweep.intensity = HIQ && lit > 0.2 ? lit * (fx.polish ? 65 : 38) : 0;
+  lightSweep.intensity = HIQ && lit > 0.2 ? lit * (fx.polish ? 20 : 12) : 0;   // a glimmer on the water: any more and it looks like a second beam
   beamM.uniforms.uT.value = simT;
 }
 // ---- the finish: rooms behind the windows of the mill, the barn, the pier, the harbour and the rest, with the woodwork, ironwork and stonework round them

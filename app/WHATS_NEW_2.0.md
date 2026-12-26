@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 59.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 60.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
