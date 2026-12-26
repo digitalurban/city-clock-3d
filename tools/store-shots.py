@@ -14,27 +14,25 @@ area = lambda a: f"""document.querySelector('#areas [data-a="{a}"]').click();__s
 SCENES = [
  ('clock', 'The city tells the time', 'Every minute, 140 residents walk out and spell it', 0, '2027,5,12,9,24,30', 'clear', '',
   "cityFx.holdClock(true);__step(900,false);snapClock();__step(2,false);", "look(126,78,74*k,-0.28,0.84)"),
+ ('river', 'A river with a real tide', 'It fills and empties with the sea, and the fishing boats wait for it', 0, '2027,6,10,10,30,0', 'clear', '',
+  "window.__tide=1;__step(900,false);", "look(k>1.1?6:8,-55,(k>1.1?92:74)*k,-0.82,1.2,k>1.1?3:2)"),
+ ('coast', 'Down to the seaside', 'Live waves and tides, with yachts, a pier and beach huts', 0, '2027,6,17,14,10,0', 'clear', '',
+  "window.__tide=0;__step(900,false);", "look(k>1.1?112:116,-100,(k>1.1?74:62)*k,0.5,1.2,2)"),
+ ('light', 'A light to guide boats home', 'The beam sweeps the sea from dusk until dawn', 1, '2027,6,10,21,34,0', 'clear', '',
+  "__step(500,false);window.__cine=()=>{};for(let i=0;i<700;i++){const t=performance.now()/1000%30;if(t>16.2&&t<16.4)break;__step(1,false)}", "look(271,-126,(k>1.1?64:62)*k,-0.72,1.4,14)"),
+ ('paper', 'News from your own city', 'The City Chronicle, with the day’s weather, tides and what’s on', 0, '2027,6,17,14,20,0', 'clear', '',
+  "__step(700,false);cityClock.weather.temp=22;document.querySelector('[data-a=\"river\"]').click();__step(80,true);document.getElementById('newsBtn').click();__step(30,true);", ""),
  ('farm', 'Farms that follow the seasons', 'Ploughing, sowing, lambs and harvest, month by month', 0, '2027,7,17,16,20,0', 'clear', '',
   "__step(500,false);window.__m=cityClock.farmMachines.filter(m=>m.F).sort((a,b)=>/wheat|barley|corn/.test(b.F.crop)-/wheat|barley|corn/.test(a.F.crop))[0];", "{const m=window.__m;look(m.x+2,m.z-4,34*k,0.45,1.14,1)}"),
- ('mill', 'A windmill that turns to the wind', 'It grinds the corn, and lorries take the flour to the bakery', 0, '2027,6,20,15,30,0', 'clear', '',
-  "__step(700,false);", "look(cityClock.MILL.x+3,cityClock.MILL.z+7,58*k,-0.4,1.3,7.5)"),
- ('fete', 'Something for every season', 'A summer fête, maypole dancing and a ploughing match', 0, '2027,6,17,14,20,0', 'clear', '',
-  "__step(700,false);" + area('event'), "{const e=cityClock.EVENTS.fete;look(e.x+6,e.z-2,(k>1.1?60:54)*k,0.32,1.02,1)}"),
  ('night', 'Warm windows after dark', 'Real sun and moon, lamplight and candlelit cafés', 1, '2026,9,17,20,24,30', 'clear', '',
   "cityFx.holdClock(true);__step(900,false);snapClock();__step(2,false);", "look(126,76,82*k,0.26,0.9)"),
  ('inside', 'Look through the windows', 'Stocked shops, staff at work and people at home', 0, '2027,5,12,12,30,0', 'clear', '',
   "__step(700,false);window.__cine=()=>{};", "{const V=cityClock.VENUES.find(v=>v.name==='Flowers'),d=k>1.1?5.9:k<.9?4.3:5.2;look(V.x+.1,V.z-1.5,d,Math.PI-.14,1.43,1.42)}"),
- ('fire', 'Every street has a story', 'The fire engine turns out to real calls, and shops open on time', 0, '2027,4,12,11,10,0', 'clear', '',
-  "cityFire();__step(88,false);",
-  "{const F=cityClock.SHOPS.fire;look(F.x+F.out.x*1.5,F.z+F.out.z*1.5,24*k,Math.atan2(F.out.x,F.out.z)-.5,1.05,1.8)}"),
  ('snow', 'Your weather, in miniature', 'Live local conditions, with snow that settles on every roof', 0, '2027,0,19,11,59,30', 'heavysnow', '',
   "cityFx.snowU.value=.9;cityFx.holdClock(true);__step(900,false);snapClock();cityFx.snowU.value=.9;__step(2,false);", "look(125,76,84*k,-0.3,0.86)"),
  ('party', 'Wake up to a street party', 'Set an alarm and the bandstand rises in the square', 0, '2027,5,13,7,29,30', 'clear', '',
   "__step(300,false);cityParty(true);{const a=document.getElementById('alarmText');if(a)a.textContent='Alarm · 07:30'}__step(700,false);",
   "look(126,68,27*k,0.3,1.13,1.6)"),
- ('train', 'Steam trains all day long', 'Ride in the cab, follow anyone, or just let it run', 0, '2027,5,12,17,35,0', 'clear', '',
-  "__step(600,false);for(let i=0;i<900;i++){const t=cityClock.trains.find(t=>t.kind!=='goods'&&t.state==='run'&&t.v>4&&t.cars[0].z>150&&t.cars[0].x>60&&t.cars[0].x<150);if(t){window.__t=t;break}__step(5,false)}",
-  "{const t=window.__t||cityClock.trains[0],q=t.cars[0],l=t.cars[Math.min(2,t.cars.length-1)];look((q.x+l.x)/2,(q.z+l.z)/2-3,27*k,0.5,1.2,1.5)}"),
 ]
 STAND_BACK = {'iphone': 0.88, 'ipad': 1.12, 'mac': 1.0}
 
@@ -60,7 +58,7 @@ if __name__ == '__main__':
             size, page, r = DEVICES[d]
             g.set_viewport_size({'width': page[0], 'height': page[1]}); g.evaluate("dispatchEvent(new Event('resize'));__step(2,false)")
             if cam: g.evaluate(f"(k=>{{{cam}}})({STAND_BACK[d]})")
-            g.evaluate("__step(1,true)")
+            g.evaluate("__step(1,true);__step(1,true)")
             if cam: g.evaluate(f"(k=>{{{cam}}})({STAND_BACK[d]});__step(1,true)")
             raw = g.screenshot(type='jpeg', quality=95, timeout=300000)
             f = st.b.new_page(viewport={'width': size[0], 'height': size[1]}); f.set_content(card(raw, title, sub, night, size, r)); f.wait_for_timeout(200)
