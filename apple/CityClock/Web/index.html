@@ -307,7 +307,7 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit,body.saver #
 <div id="walkPill" class="glass hidden"><span>🚶 Walking · drag to look · Space to hop</span><button class="tg on" id="walkExit">Exit</button></div>
 <div id="joy" class="hidden"><i></i></div>
 <div id="winFrame" class="hidden"></div>
-<div id="drivePill" class="glass hidden"><span id="driveText">Driver's view</span><button class="tg" id="driveView" title="Change view">View</button><button class="tg on" id="driveExit">Exit</button></div>
+<div id="drivePill" class="glass hidden"><span id="driveText">Driver's view</span><button class="tg" id="driveView" title="Change view">View</button><button class="tg hidden" id="boatNext" title="Switch boat">⛵ Next boat</button><button class="tg on" id="driveExit">Exit</button></div>
 <button id="gear" title="City options">⚙</button>
 <button id="snapBtn" title="Save clean postcard PNG">📷 Save photo</button>
 <button id="cleanExit" title="Show interface (H)">Show UI</button>
@@ -4252,15 +4252,23 @@ const BZ0 = CANAL.z0 + 4.5, BZ1 = CANAL.z1 - 9;
 function updateBoats(dt, time) {
   for (const b of boats) {
     if (b.state === 'cruise') {
-      let vt = b.maxV;
-      for (const o of boats) { if (o === b) continue; if (o.dir === b.dir || o.state !== 'cruise') { const ahead = (o.z - b.z) * b.dir; if (ahead > 0 && ahead < (o.len + b.len) / 2 + 2.5) vt = 0; } }
-      b.v += (vt - b.v) * Math.min(1, dt * 0.8); b.z += b.v * b.dir * dt;
-      b.x += (laneX(b.dir) - b.x) * Math.min(1, dt * 0.5);
+      let vt = b.maxV, hardStop = false;
+      for (const o of boats) {
+        if (o === b) continue;
+        const sameLane = o.dir === b.dir || Math.abs(o.x - b.x) < 1.45 || o.state !== 'cruise';
+        if (sameLane) {
+          const ahead = (o.z - b.z) * b.dir, minGap = (o.len + b.len) / 2 + 2.6;
+          if (ahead > -0.5 && ahead < minGap) { vt = 0; if (ahead < (o.len + b.len) / 2 + 1.2) hardStop = true; }
+        }
+      }
+      b.v = hardStop ? 0 : b.v + (vt - b.v) * Math.min(1, dt * (vt === 0 ? 4.0 : 1.0));
+      b.z += b.v * b.dir * dt;
+      b.x += (laneX(b.dir) - b.x) * Math.min(1, dt * 1.4);
       b.status = vt === 0 ? 'Waiting for the boat ahead' : 'Cruising';
       if ((b.dir > 0 && b.z >= BZ1) || (b.dir < 0 && b.z <= BZ0)) { b.state = 'wait'; b.t = 5 + R() * 6; b.v = 0; b.status = b.dir > 0 ? 'Moored at the lock' : 'At the winding hole'; }
     } else if (b.state === 'wait') {
       b.t -= dt;
-      if (b.t <= 0 && boats.every(o => o === b || Math.abs(o.z - b.z) > (o.len + b.len) / 2 + 2)) { b.state = 'turn'; b.t = 0; b.fx = b.x; b.fr = b.rot; b.dir = -b.dir; b.status = 'Turning'; }
+      if (b.t <= 0 && boats.every(o => o === b || Math.abs(o.z - b.z) > (o.len + b.len) / 2 + 3.2)) { b.state = 'turn'; b.t = 0; b.fx = b.x; b.fr = b.rot; b.dir = -b.dir; b.status = 'Turning'; }
     } else if (b.state === 'turn') {
       b.t += dt / 6; const e = smooth(Math.min(1, b.t)); b.x = lerp(b.fx, laneX(b.dir), e); b.rot = b.fr + Math.PI * e;
       if (b.t >= 1) { b.state = 'cruise'; b.rot = boatRot(b.dir); }
@@ -7372,7 +7380,27 @@ function updateFleet(dt, first) {
   for (const b of fleet) {
     const want = fleetOut(b) ? 'out' : 'in'; if (first) { b.at = want; b.way = null; b.up = want === 'out' ? 1 : 0; if (want === 'in') { [b.x, b.z] = b.slot; b.hd = Math.PI / 2; } else [b.x, b.z] = ringPt(b, b.a); }
     if (!b.way && b.at !== want && (b.wait -= dt) < 0) { b.wait = 4 + R() * 18; const mid = [b.slot[0] < 15 ? 11 : 21.2, shoreZ(20) - 19]; if (want === 'out') { let k = 0, bd = Infinity; for (let i = 0; i < 24; i++) { const q = ringPt(b, i * 0.2618), D = Math.hypot(q[0] - gate[2][0], q[1] - gate[2][1]); if (D < bd) { bd = D; k = i * 0.2618; } } b.a = k; b.way = [mid, ...gate, ringPt(b, k)]; } else b.way = [...gate].reverse().concat([mid, b.slot]); b.to = want; }
-    let tx, tz, sp = (b.fish ? 1.7 : 1.1 + clamp(SEA.wind / 30, 0, 1) * 1.5); const near = b.z > shoreZ(b.x) - 26 && b.x < 34; if (near) sp = 0.9; if (b.way) { [tx, tz] = b.way[0]; if (Math.hypot(tx - b.x, tz - b.z) < (b.way.length > 1 ? 1.2 : 0.12)) { b.way.shift(); if (!b.way.length) { b.way = null; b.at = b.to; } } } else if (b.at === 'out') { b.a += sp * dt / Math.hypot(b.rx * Math.sin(b.a), b.rz * Math.cos(b.a)); [tx, tz] = ringPt(b, b.a); if (b.fish && Math.sin(simT * 0.05 + b.ph) > 0.2) { sp *= 0.25; b.a -= sp * dt * 0.08; } }
+    let tx, tz, sp = (b.fish ? 1.7 : 1.1 + clamp(SEA.wind / 30, 0, 1) * 1.5); const near = b.z > shoreZ(b.x) - 26 && b.x < 34; if (near) sp = 0.9;
+    // yield & avoid collisions with all other sea/harbour/river boats
+    const allSea = [...fleet, ...(typeof RIVER !== 'undefined' && RIVER.boats ? RIVER.boats : [])];
+    const moving = b.way || b.at === 'out';
+    if (moving) {
+      const fx = Math.cos(b.hd), fz = -Math.sin(b.hd);
+      let blockedAhead = false, pushX = 0, pushZ = 0;
+      for (const o of allSea) {
+        if (o === b) continue;
+        const ex = o.x - b.x, ez = o.z - b.z, D = Math.hypot(ex, ez);
+        if (D < 9.5 && D > 0.05) {
+          const fwd = (ex * fx + ez * fz) / D;
+          if (fwd > 0.35 && (D < 5.5 || (o.v || 0) > 0.05)) blockedAhead = true;
+          if (D < 5.2 && !near) { const k = (5.2 - D) / 5.2; pushX -= (ex / D) * k * 1.8 * dt; pushZ -= (ez / D) * k * 1.8 * dt; }
+        }
+      }
+      b.brk = clamp((b.brk ?? 1) + (blockedAhead ? -dt * 1.8 : dt * 0.8), 0.02, 1);
+      sp *= b.brk;
+      b.x += pushX; b.z += pushZ;
+    }
+    if (b.way) { [tx, tz] = b.way[0]; if (Math.hypot(tx - b.x, tz - b.z) < (b.way.length > 1 ? 1.2 : 0.12)) { b.way.shift(); if (!b.way.length) { b.way = null; b.at = b.to; } } } else if (b.at === 'out') { b.a += sp * dt / Math.hypot(b.rx * Math.sin(b.a), b.rz * Math.cos(b.a)); [tx, tz] = ringPt(b, b.a); if (b.fish && Math.sin(simT * 0.05 + b.ph) > 0.2) { sp *= 0.25; b.a -= sp * dt * 0.08; } }
     let v = 0; if (tx != null) { const dx = tx - b.x, dz = tz - b.z, D = Math.hypot(dx, dz); if (D > 1e-3) { const q = Math.min(D, sp * dt); b.x += dx / D * q; b.z += dz / D * q; v = q / Math.max(dt, 1e-4); if (D > 0.02) { let dh = (b.at === 'out' && !b.way ? Math.atan2(-Math.cos(b.a) * b.rz, -Math.sin(b.a) * b.rx) : Math.atan2(-dz, dx)) - b.hd; dh -= Math.round(dh / 6.2832) * 6.2832; b.hd += dh * Math.min(1, dt * 1.3); } } } else { let dh = Math.PI / 2 - b.hd; dh -= Math.round(dh / 6.2832) * 6.2832; b.hd += dh * Math.min(1, dt * 0.6); }
     if (b.at === 'out' || b.way) out++; b.up += clamp((b.at === 'out' || (b.way && !near) ? 1 : 0) - b.up, -dt / 5, dt / 5); b.sails.scale.y = Math.max(0.02, b.up); b.sails.visible = b.up > 0.03;
     const k = near ? 0.18 : 1, A = COAST.amp * k, c = Math.cos(b.hd), s2 = -Math.sin(b.hd), y = seaWave(b.x, b.z, simT) * A, pit = (seaWave(b.x + c, b.z + s2, simT) - seaWave(b.x - c, b.z - s2, simT)) * A / 2, rol = (seaWave(b.x - s2, b.z + c, simT) - seaWave(b.x + s2, b.z - c, simT)) * A / 2, lee = b.fish ? 0 : b.up * clamp(SEA.wind / 45, 0.04, 0.8) * 0.45 * ((SEA.wx * -s2 + SEA.wz * c) || 0);
@@ -7528,7 +7556,21 @@ function updateRiver(dt, first) {
       else if (b.at === 'out' && w === 'in' && COAST.y > -0.03) { b.to = 'hold'; b.wait = 0.5; b.way = [...[...RIVER.out].reverse().filter(p => p[1] < hold[1] - 2), hold]; }
       else if (b.at === 'hold' && wet && !RIVER.boats.some(o => o !== b && o.way && o.to === 'in')) { b.to = 'in'; b.wait = 25 + R() * 20; b.way = [...[...RIVER.out].reverse().filter(p => p[1] > hold[1] + 2 && p[1] < Math.min(-66, qz - 3)), [0.4, Math.min(-60, qz - 2)], ...(qz > -58 ? [[-0.4, qz - 1]] : []), [-0.2, qz + 1.6], [2.2, qz + 3.5], [4.9, qz + 3.1], [qx, qz + 1.2], b.berth]; }
       else b.wait = 1; }
-    const inR = b.x < 16 && b.z > shoreZ(b.x) - 22; let sp = inR ? 1.15 : 1.9, tx = null, tz, v = 0; b.brk = clamp((b.brk ?? 1) + (b.way && [...fleet, ...RIVER.boats].some(o => { if (o === b || !o.v) return false; const ex = o.x - b.x, ez = o.z - b.z, D = Math.hypot(ex, ez); return D < 8 && D > 0.5 && (ex * Math.cos(b.hd) - ez * Math.sin(b.hd)) / D > 0.4 && (o.i < b.i || o.sails); }) ? -dt : dt * 0.5), 0.02, 1); sp *= b.brk; if (b.at === 'out' && !b.way) { sp *= Math.sin(simT * 0.05 + b.ph) > 0.2 ? 0.25 : 0.9; b.a += sp * dt / Math.hypot(b.rx * Math.sin(b.a), b.rz * Math.cos(b.a)); [tx, tz] = ringPt(b, b.a); }
+    const inR = b.x < 16 && b.z > shoreZ(b.x) - 22; let sp = inR ? 1.15 : 1.9, tx = null, tz, v = 0;
+    const fxR = Math.cos(b.hd), fzR = -Math.sin(b.hd);
+    let rBlk = false;
+    if (b.way || b.at === 'out') {
+      for (const o of [...fleet, ...RIVER.boats]) {
+        if (o === b) continue;
+        const ex = o.x - b.x, ez = o.z - b.z, D = Math.hypot(ex, ez);
+        if (D < 9.5 && D > 0.05) {
+          const fwd = (ex * fxR + ez * fzR) / D;
+          if (fwd > 0.35 && (D < 5.5 || (o.v || 0) > 0.05)) rBlk = true;
+          if (D < 5.2 && !inR) { const k = (5.2 - D) / 5.2; b.x -= (ex / D) * k * 1.8 * dt; b.z -= (ez / D) * k * 1.8 * dt; }
+        }
+      }
+    }
+    b.brk = clamp((b.brk ?? 1) + (rBlk ? -dt * 1.8 : dt * 0.8), 0.02, 1); sp *= b.brk; if (b.at === 'out' && !b.way) { sp *= Math.sin(simT * 0.05 + b.ph) > 0.2 ? 0.25 : 0.9; b.a += sp * dt / Math.hypot(b.rx * Math.sin(b.a), b.rz * Math.cos(b.a)); [tx, tz] = ringPt(b, b.a); }
     if (b.way) { [tx, tz] = b.way[0]; const last = b.way.length === 1, D = Math.hypot(tx - b.x, tz - b.z); if (last) sp = Math.min(sp, 0.25 + D * 0.5); if (D < (last ? 0.06 : 1.3)) { b.way.shift(); if (!b.way.length) { b.way = null; b.at = b.to; b.to = null; if (b.at === 'in') b.land = 6; tx = null; } } }
     if (tx != null) { const dx = tx - b.x, dz = tz - b.z, D = Math.hypot(dx, dz), q = Math.min(D, sp * dt); if (D > 1e-3) { b.x += dx / D * q; b.z += dz / D * q; v = q / Math.max(dt, 1e-4); if (D > 0.02) { let dh = (b.at === 'out' && !b.way ? Math.atan2(-Math.cos(b.a) * b.rz, -Math.sin(b.a) * b.rx) : Math.atan2(-dz, dx)) - b.hd; dh -= Math.round(dh / 6.2832) * 6.2832; b.hd += dh * Math.min(1, dt * 1.3); } } } else { const goal = Math.PI / 2; let dh = goal - b.hd; dh -= Math.round(dh / 6.2832) * 6.2832; b.hd += dh * Math.min(1, dt * 0.6); }
     b.v = v; if (b.at !== 'in' && !inR || b.way && !inR) out++; const g = b.g, bed = b.at === 'in' && !b.way ? b.bed : -9, lv = Math.max(RIVER.level(b.z - shoreZ(b.x)), b.x > 16 ? COAST.y + 0.018 : -9), fl = lv - 0.15 > bed, k = b.wk = first ? (inR ? 0.12 : 1) : (b.wk ?? 0.12) + clamp((inR ? 0.12 : 1) - (b.wk ?? 0.12), -dt / 6, dt / 6), A = COAST.amp * k, c = Math.cos(b.hd), s2 = -Math.sin(b.hd), dry = clamp((bed + 0.15 - lv) / 0.12, 0, 1), W = fl ? seaWave(b.x, b.z, simT) * A : 0, pit = fl ? (seaWave(b.x + c, b.z + s2, simT) - seaWave(b.x - c, b.z - s2, simT)) * A / 2 : 0, rol = fl ? (seaWave(b.x - s2, b.z + c, simT) - seaWave(b.x + s2, b.z - c, simT)) * A / 2 : 0;
@@ -7845,11 +7887,47 @@ let driving = null;   // { kind, ref, yaw }
 const _dv = new THREE.Vector3();
 function driverPose(d) {
   if (d.kind === 'car') { const c = d.ref; if (!c.active) return null; return { x: c.x, z: c.z, rot: c.rot, h: c.type === 'bus' ? 1.55 : c.h > 0.8 ? c.h + 0.45 : 0.82, fwd: c.type === 'bus' ? 0.9 : 0.05 }; }
+  if (d.kind === 'boat' || d.kind === 'sail') {
+    const b = d.ref, isCanal = d.kind === 'boat', bv = BOAT_VIEWS[boatView];
+    const rot = isCanal ? b.rot : (b.hd ?? 0);
+    const by = isCanal ? (b.group ? b.group.position.y : WATER_Y) : (b.g ? b.g.position.y : COAST.y);
+    const fwd = isCanal ? bv.canalFwd : (b.sails ? bv.sailFwd : bv.fishFwd);
+    const h = isCanal ? bv.canalH : (b.sails ? bv.sailH : bv.fishH);
+    return { x: b.x, z: b.z, y: by, rot, h, fwd, side: bv.side || 0, drop: bv.drop, isBoat: true, drone: bv.id === 'drone' };
+  }
   // trains: lean out of the cab on either side, sit in the middle of the cab over the boiler, or take a seat by
   // the left-hand window of the first coach (the brake van on a goods train); positive side is to the right
   const T = d.ref, v = TRAIN_VIEWS[trainView];
   if (v.id === 'window') { const C = T.kind === 'pass' ? T.cars[2] : T.cars[T.cars.length - 1]; return { x: C.x, z: C.z, rot: C.g.rotation.y, h: 1.95, fwd: 0.6, side: -1.55, look: -1, ahead: 0.35, drop: 0.5 }; }
   const E = T.cars[0]; return { x: E.x, z: E.z, rot: E.g.rotation.y, h: v.h, fwd: -1.3, side: v.side, look: 0, ahead: 1, drop: v.drop };
+}
+const BOAT_VIEWS = [
+  { id: 'chase', label: 'Chase', canalFwd: -4.8, canalH: 2.35, sailFwd: -5.8, sailH: 2.95, fishFwd: -5.8, fishH: 2.95, drop: 1.05 },
+  { id: 'drone', label: 'Drone', canalFwd: -12.0, canalH: 7.5, sailFwd: -15.5, sailH: 9.2, fishFwd: -15.5, fishH: 9.2, drop: 0 },
+  { id: 'bow', label: 'Bow', canalFwd: 1.55, canalH: 0.95, sailFwd: 1.05, sailH: 1.05, fishFwd: 1.15, fishH: 1.12, drop: 0.35 },
+  { id: 'helm', label: 'Helm', canalFwd: -1.35, canalH: 1.28, sailFwd: -0.95, sailH: 1.38, fishFwd: -0.95, fishH: 1.48, drop: 0.45 },
+];
+let boatView = 0;
+function setBoatView(i) {
+  boatView = (i + BOAT_VIEWS.length) % BOAT_VIEWS.length;
+  $('driveView').textContent = `👁 ${BOAT_VIEWS[boatView].label}`;
+  if (driving && (driving.kind === 'boat' || driving.kind === 'sail')) {
+    driving.lookYaw = 0; driving.lookPitch = 0;
+    const icon = driving.kind === 'boat' ? '🛶' : (driving.ref.sails ? '⛵' : '🎣');
+    $('driveText').textContent = `${icon} Onboard · ${driving.ref.name}`;
+  }
+}
+function allBoardableBoats() {
+  const seaOut = [...fleet, ...RIVER.boats].filter(b => b.at === 'out' || b.way).map(b => ({ kind: 'sail', ref: b }));
+  const canal = boats.map(b => ({ kind: 'boat', ref: b }));
+  const seaIn = [...fleet, ...RIVER.boats].filter(b => b.at !== 'out' && !b.way).map(b => ({ kind: 'sail', ref: b }));
+  return [...canal, ...seaOut, ...seaIn];
+}
+function boardNextBoat(cur) {
+  const list = allBoardableBoats(); if (!list.length) return;
+  if (!cur) return startDriving(list[0]);
+  const idx = list.findIndex(x => x.ref === cur.ref);
+  startDriving(list[(idx + 1) % list.length]);
 }
 const TRAIN_VIEWS = [
   { id: 'left', label: 'Left', side: -0.95, h: 2.35, drop: 1.2 },
@@ -7865,30 +7943,55 @@ function setTrainView(i) {
   if (driving) { $('driveText').textContent = `🚂 ${TRAIN_VIEWS[trainView].id === 'window' ? 'Window seat' : 'Cab view'} · ${driving.ref.name}`; driving.yaw = driverPose(driving).rot; }
 }
 function startDriving(s) {
-  if (!s || !['car', 'train'].includes(s.kind)) return;
+  if (!s || !['car', 'train', 'boat', 'sail'].includes(s.kind)) return;
+  if (walking) stopWalking();
   const pose = driverPose({ kind: s.kind, ref: s.ref }); if (!pose) return;
-  driving = { kind: s.kind, ref: s.ref, yaw: pose.rot }; following = false; fly = null;
-  controls.enabled = false; camera.near = 0.05; camera.fov = 62; camera.updateProjectionMatrix();
-  $('driveText').textContent = s.kind === 'car' ? `${{ bus: '🚌', taxi: '🚕', van: '🚐' }[s.ref.type] || '🚗'} Driver's view · ${s.ref.plate}` : `🚂 Cab view · ${s.ref.name}`;
-  $('drivePill').classList.remove('hidden'); $('detail').classList.add('hidden');
-  $('driveView').classList.toggle('hidden', s.kind !== 'train'); if (s.kind === 'train') setTrainView(trainView);
+  const isBoat = s.kind === 'boat' || s.kind === 'sail';
+  driving = { kind: s.kind, ref: s.ref, yaw: pose.rot, lookYaw: 0, lookPitch: 0 }; following = false; fly = null;
+  controls.enabled = false; camera.near = 0.05; camera.fov = isBoat ? 64 : 62; camera.updateProjectionMatrix();
+  $('driveText').textContent = s.kind === 'car' ? `${{ bus: '🚌', taxi: '🚕', van: '🚐' }[s.ref.type] || '🚗'} Driver's view · ${s.ref.plate}` : s.kind === 'train' ? `🚂 Cab view · ${s.ref.name}` : `${s.kind === 'boat' ? '🛶' : (s.ref.sails ? '⛵' : '🎣')} Onboard · ${s.ref.name}`;
+  $('drivePill').classList.remove('hidden'); $('detail').classList.add('hidden'); $('opts').classList.add('hidden'); $('gear').classList.remove('on');
+  $('driveView').classList.toggle('hidden', s.kind !== 'train' && !isBoat);
+  $('boatNext').classList.toggle('hidden', !isBoat);
+  if (s.kind === 'train') setTrainView(trainView);
+  else if (isBoat) setBoatView(boatView);
 }
 function stopDriving() {
   if (!driving) return; const pose = driverPose(driving); driving = null;
   camera.near = 1.5; camera.fov = 35; camera.updateProjectionMatrix(); controls.enabled = true;
-  $('drivePill').classList.add('hidden'); $('winFrame').classList.add('hidden');
+  $('drivePill').classList.add('hidden'); $('winFrame').classList.add('hidden'); $('boatNext').classList.add('hidden');
   if (pose) { controls.target.set(pose.x, 0, pose.z); camera.position.set(pose.x + 18, 26, pose.z + 30); }
   renderDetail(true);
 }
 function updateDriving(dt) {
   const pose = driverPose(driving); if (!pose) { stopDriving(); return; }
-  let dy = pose.rot - driving.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); driving.yaw += dy * Math.min(1, dt * 6);   // ease round corners
+  let dy = pose.rot - driving.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); driving.yaw += dy * Math.min(1, dt * (pose.isBoat ? 4 : 6));   // ease round corners
   const fx = Math.cos(driving.yaw), fz = -Math.sin(driving.yaw);
   const sd = pose.side || 0;   // the footplate driver leans out to one side to see past the boiler
-  const ah = pose.ahead ?? 1, lk = pose.look || 0, gy = heightAt(pose.x, pose.z);   // look ahead, or out to the side from a window
-  camera.position.set(pose.x + fx * pose.fwd - fz * sd, gy + pose.h, pose.z + fz * pose.fwd + fx * sd);
-  _dv.set(camera.position.x + (fx * ah - fz * lk) * 30, gy + pose.h - (pose.drop ?? 1.2), camera.position.z + (fz * ah + fx * lk) * 30); camera.lookAt(_dv);
-  controls.target.set(pose.x + fx * 30, 0, pose.z + fz * 30);
+  const gy = pose.y != null ? pose.y : heightAt(pose.x, pose.z);
+  if (pose.isBoat && pose.drone) {
+    // smooth cinematic aerial drone orbit & follow tracking the boat
+    const orb = driving.yaw + Math.PI + Math.sin(simT * 0.16) * 0.75 + (driving.lookYaw || 0);
+    const dist = Math.abs(pose.fwd), alt = pose.h + Math.sin(simT * 0.28) * 0.9 + (driving.lookPitch || 0) * 6.0;
+    const tx = pose.x + Math.cos(orb) * dist, ty = Math.max(2.2, gy + alt), tz = pose.z - Math.sin(orb) * dist;
+    camera.position.lerp(_dv.set(tx, ty, tz), Math.min(1, dt * 3.5));
+    _dv.set(pose.x + fx * 2.0, gy + 1.1, pose.z + fz * 2.0);
+    camera.lookAt(_dv);
+    controls.target.copy(_dv);
+  } else if (pose.isBoat) {
+    camera.position.set(pose.x + fx * pose.fwd - fz * sd, gy + pose.h, pose.z + fz * pose.fwd + fx * sd);
+    const viewYaw = driving.yaw + (driving.lookYaw || 0);
+    const lfx = Math.cos(viewYaw), lfz = -Math.sin(viewYaw);
+    const pitchY = Math.sin(driving.lookPitch || 0) * 30;
+    _dv.set(camera.position.x + lfx * 30, gy + pose.h - (pose.drop ?? 0.4) + pitchY, camera.position.z + lfz * 30);
+    camera.lookAt(_dv);
+    controls.target.set(pose.x + lfx * 30, Math.max(0, gy), pose.z + lfz * 30);
+  } else {
+    camera.position.set(pose.x + fx * pose.fwd - fz * sd, gy + pose.h, pose.z + fz * pose.fwd + fx * sd);
+    const ah = pose.ahead ?? 1, lk = pose.look || 0;   // look ahead, or out to the side from a window
+    _dv.set(camera.position.x + (fx * ah - fz * lk) * 30, gy + pose.h - (pose.drop ?? 1.2), camera.position.z + (fz * ah + fx * lk) * 30); camera.lookAt(_dv);
+    controls.target.set(pose.x + fx * 30, 0, pose.z + fz * 30);
+  }
 }
 // ---- walk mode: explore on foot at pedestrian eye height, starting in the plaza
 let walking = null;   // { x, z, yaw, pitch, bob }
@@ -7982,10 +8085,15 @@ addEventListener('keydown', e => { if (walking && !/INPUT|TEXTAREA/.test(documen
 addEventListener('keypress', e => { if (walking && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) e.preventDefault(); });
 addEventListener('keyup', e => { walkKeys[e.code] = false; });
 addEventListener('blur', () => { for (const k in walkKeys) walkKeys[k] = false; });
-canvas.addEventListener('pointerdown', e => { if (!walking || look.id != null) return; look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; });
+canvas.addEventListener('pointerdown', e => { const onBoat = driving && (driving.kind === 'boat' || driving.kind === 'sail'); if ((!walking && !onBoat) || look.id != null) return; look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; });
 addEventListener('pointermove', e => {
-  if (!walking || e.pointerId !== look.id) return;
-  walking.yaw -= (e.clientX - look.x) * 0.005; walking.pitch = clamp(walking.pitch - (e.clientY - look.y) * 0.004, -1.1, 0.9);
+  if (e.pointerId !== look.id) return;
+  if (walking) {
+    walking.yaw -= (e.clientX - look.x) * 0.005; walking.pitch = clamp(walking.pitch - (e.clientY - look.y) * 0.004, -1.1, 0.9);
+  } else if (driving && (driving.kind === 'boat' || driving.kind === 'sail')) {
+    driving.lookYaw = (driving.lookYaw || 0) - (e.clientX - look.x) * 0.005;
+    driving.lookPitch = clamp((driving.lookPitch || 0) - (e.clientY - look.y) * 0.004, -0.65, 0.75);
+  }
   look.x = e.clientX; look.y = e.clientY;
 });
 addEventListener('pointerup', e => { if (e.pointerId === look.id) look.id = null; });
@@ -8752,7 +8860,8 @@ document.querySelector('.otabs').onclick = e => { const b = e.target.closest('bu
 $('gear').onclick = e => { e.stopPropagation(); const o = $('opts').classList.toggle('hidden'); $('gear').classList.toggle('on', !o); };
 $('opts').addEventListener('click', e => { if (!e.target.closest('#alertBtn')) closeMenus(); e.stopPropagation(); });
 $('driveExit').onclick = stopDriving;
-$('driveView').onclick = (e) => { e.stopPropagation(); setTrainView(trainView + 1); };
+$('driveView').onclick = (e) => { e.stopPropagation(); if (driving && (driving.kind === 'boat' || driving.kind === 'sail')) setBoatView(boatView + 1); else setTrainView(trainView + 1); };
+$('boatNext').onclick = (e) => { e.stopPropagation(); boardNextBoat(driving); };
 $('walkBtn').onclick = startWalking; $('walkExit').onclick = stopWalking;
 $('joy').addEventListener('pointerdown', e => { e.stopPropagation(); joy.on = true; joy.id = e.pointerId; const r = $('joy').getBoundingClientRect(); joy.x0 = r.left + r.width / 2; joy.y0 = r.top + r.height / 2; $('joy').setPointerCapture(e.pointerId); });
 $('joy').addEventListener('pointermove', e => { if (!joy.on || e.pointerId !== joy.id) return; let dx = e.clientX - joy.x0, dy = e.clientY - joy.y0; const m = Math.hypot(dx, dy); if (m > 50) { dx *= 50 / m; dy *= 50 / m; } joy.dx = dx; joy.dy = dy; $('joy').firstChild.style.transform = `translate(${dx}px,${dy}px)`; });
@@ -8853,7 +8962,7 @@ function renderDetail(force) {
     body = rows({ 'Flour': `${FLOUR.bakery} sacks`, 'Next delivery': c ? 'Unloading now' : on ? 'On its way' : flourHours() ? 'Loading at the mill' : 'After 05:00', 'Flour from': MILL.name, 'Deliveries so far': FLOUR.trips });
   }
   const canFollow = ['ped', 'car', 'train', 'boat', 'tractor', 'folk', 'sail'].includes(sel.kind);
-  el.innerHTML = `<div class="dh"><div class="ic">${ic}</div><div><div class="tt">${title}</div><div class="st">${sub}</div></div><button class="x" id="dx">✕</button></div><div class="status">${status}</div>${body}${spark}<div class="dact">${canFollow ? `<button id="dfol" class="${following ? 'on' : ''}">${following ? 'Following' : 'Follow'}</button>` : ''}<button id="dfly">Fly to</button>${r === WXS ? '<button id="dwx" class="on">Instruments</button>' : ''}${r === NEWSP ? '<button id="dnews" class="on">Read the Chronicle</button>' : ''}${['car', 'train'].includes(sel.kind) ? `<button id="ddrv">${sel.kind === 'train' ? 'Cab view' : "Driver's view"}</button>` : ''}</div>`;
+  el.innerHTML = `<div class="dh"><div class="ic">${ic}</div><div><div class="tt">${title}</div><div class="st">${sub}</div></div><button class="x" id="dx">✕</button></div><div class="status">${status}</div>${body}${spark}<div class="dact">${canFollow ? `<button id="dfol" class="${following ? 'on' : ''}">${following ? 'Following' : 'Follow'}</button>` : ''}<button id="dfly">Fly to</button>${r === WXS ? '<button id="dwx" class="on">Instruments</button>' : ''}${r === NEWSP ? '<button id="dnews" class="on">Read the Chronicle</button>' : ''}${['car', 'train', 'boat', 'sail'].includes(sel.kind) ? `<button id="ddrv">${sel.kind === 'train' ? 'Cab view' : sel.kind === 'car' ? "Driver's view" : '⛵ Onboard'}</button>` : ''}</div>`;
 }
 // the card is re-rendered several times a second, so act on the press itself (a click can be lost
 // if its button is replaced between mouse-down and mouse-up)
