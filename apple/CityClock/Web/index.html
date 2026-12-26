@@ -110,7 +110,7 @@ body.night #wxp{background:rgba(24,27,38,.9)}
 #alarmState{float:right;text-transform:none;letter-spacing:0;font-weight:650}
 #alarmPill{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;z-index:22;white-space:nowrap}
 #alarmPill:not(.hidden) ~ #pill{display:none}
-#walkPill{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;z-index:22;white-space:nowrap}
+#walkPill{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;color:var(--ink);z-index:22;white-space:nowrap}
 #joy{position:fixed;left:24px;bottom:70px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.6);z-index:23;touch-action:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #joy i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(232,163,61,.9);box-shadow:0 4px 12px rgba(0,0,0,.25)}
 /* carriage window frame round the window-seat view on a train ride: varnished wood with rounded corners */
@@ -259,10 +259,11 @@ tr.sel td{background:var(--accent-soft)}
   .oh{margin-bottom:6px}.otabs{margin-bottom:8px}.orow{margin-top:7px}
 }
 body.clean-ui #mini,body.clean-ui #bar,body.clean-ui #pill,body.clean-ui #kpis,body.clean-ui #detail,body.clean-ui #tracker,body.clean-ui #table,body.clean-ui #opts,body.clean-ui #gear,body.clean-ui #hint,body.clean-ui #label,body.clean-ui #wxp,body.clean-ui #news{opacity:0!important;pointer-events:none!important;transition:opacity .35s}
-#cleanExit{position:fixed;top:calc(14px + var(--st));right:calc(14px + var(--sr));z-index:30;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(20,22,26,.45);color:rgba(255,255,255,.85);font:500 12px/1 system-ui,sans-serif;backdrop-filter:blur(8px);cursor:pointer;opacity:.22;transition:opacity .25s;display:none}
-#cleanExit:hover{opacity:.95}
-body.clean-ui #cleanExit{display:block}
-body.saver,body.saver *{cursor:none!important}body.saver #cleanExit{display:none}
+#cleanExit,#snapBtn{position:fixed;top:calc(14px + var(--st));right:calc(14px + var(--sr));z-index:30;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(20,22,26,.45);color:rgba(255,255,255,.88);font:500 12px/1 system-ui,sans-serif;backdrop-filter:blur(8px);cursor:pointer;opacity:.25;transition:opacity .25s;display:none}
+#snapBtn{right:calc(96px + var(--sr))}
+#cleanExit:hover,#snapBtn:hover{opacity:.95}
+body.clean-ui #cleanExit,body.clean-ui #snapBtn{display:block}
+body.saver,body.saver *{cursor:none!important}body.saver #cleanExit,body.saver #snapBtn{display:none}
 #saverShade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40;transition:opacity 6s}
 </style>
 <script type="importmap">
@@ -303,11 +304,12 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit{display:none
 </div>
 
 <div id="alarmPill" class="glass hidden"><span>⏰</span><span id="alarmText">Alarm</span><button class="tg" id="snoozeBtn">Snooze 9 min</button><button class="tg on" id="dismissBtn">Dismiss</button></div>
-<div id="walkPill" class="glass hidden"><span>🚶 Walking · drag to look</span><button class="tg on" id="walkExit">Exit</button></div>
+<div id="walkPill" class="glass hidden"><span>🚶 Walking · drag to look · Space to hop</span><button class="tg on" id="walkExit">Exit</button></div>
 <div id="joy" class="hidden"><i></i></div>
 <div id="winFrame" class="hidden"></div>
 <div id="drivePill" class="glass hidden"><span id="driveText">Driver's view</span><button class="tg" id="driveView" title="Change view">View</button><button class="tg on" id="driveExit">Exit</button></div>
 <button id="gear" title="City options">⚙</button>
+<button id="snapBtn" title="Save clean postcard PNG">📷 Save photo</button>
 <button id="cleanExit" title="Show interface (H)">Show UI</button>
 <div id="opts" class="glass hidden">
   <div class="oh"><span>City Options</span><span class="tag">3D</span><button class="pclose" data-close="opts" title="Close" aria-label="Close City Options">✕</button></div>
@@ -942,11 +944,30 @@ const ballastBumpTex = dataCanvasTex(256, 256, (g) => {
   g.putImageData(id, 0, 0);
 });
 ballastBumpTex.repeat.set(0.18, 0.18);
-const glowTex = canvasTex(128, 128, (g) => {
-  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,214,150,1)'); gr.addColorStop(.4, 'rgba(255,190,110,.45)'); gr.addColorStop(1, 'rgba(255,170,90,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+function radialDataTex(w, h, fn) {
+  const data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const u = (x + 0.5) / w * 2 - 1, v = (y + 0.5) / h * 2 - 1;
+    const [r, g, b, a] = fn(u, v);
+    const i = (y * w + x) * 4;
+    data[i] = Math.round(clamp(r, 0, 1) * 255); data[i + 1] = Math.round(clamp(g, 0, 1) * 255);
+    data[i + 2] = Math.round(clamp(b, 0, 1) * 255); data[i + 3] = Math.round(clamp(a, 0, 1) * 255);
+  }
+  const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
+  t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+  return t;
+}
+// pure-math radial glow textures (avoids macOS CoreGraphics Canvas2D gradient dithering green speckles in WKWebView)
+const glowTex = radialDataTex(128, 128, (u, v) => {
+  const d = Math.min(1, Math.hypot(u, v));
+  const a = d < 0.4 ? lerp(1, 0.45, d / 0.4) : lerp(0.45, 0, (d - 0.4) / 0.6);
+  const k = a * a * (3 - 2 * a);
+  return [1, lerp(0.84, 0.67, d), lerp(0.59, 0.35, d), k];
 });
-const dotTex = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+const dotTex = radialDataTex(64, 64, (u, v) => {
+  const a = Math.max(0, 1 - Math.hypot(u, v));
+  return [1, 1, 1, a * a];
+});
 
 // ---------------------------------------------------------------- materials
 const clay = (o = {}) => new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0, flatShading: true, ...o });
@@ -2283,6 +2304,12 @@ if (cathedral) {
   const roseM = new THREE.Mesh(new THREE.CircleGeometry(1.05, 24), cathedralRoseMat);
   roseM.position.set(cathedral.x, 0.18 + 5.1, cathedral.z + 2.37);
   scene.add(roseM);
+  // coloured stained-glass light pool projected onto the courtyard flagstones in front of the cathedral at night
+  const roseSpillMat = new THREE.MeshBasicMaterial({ map: roseTex, color: '#ffdfaa', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 });
+  const roseSpill = new THREE.Mesh(new THREE.CircleGeometry(3.4, 24).rotateX(-Math.PI / 2), roseSpillMat);
+  roseSpill.position.set(cathedral.x, 0.21, cathedral.z + 5.5);
+  roseSpill.scale.set(1.0, 1.0, 1.35); roseSpill.renderOrder = 1; scene.add(roseSpill);
+  window.__roseSpillMat = roseSpillMat;
   const vm = clay({ color: '#c9a24a', metalness: 0.4, roughness: 0.4 });
   vane = new THREE.Group(); vane.position.set(cathedral.x, 0.18 + 30.75, cathedral.z);
   const shaft = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.07, 0.07), vm), head = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.5, 6).rotateZ(-Math.PI / 2), vm), tail = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.5, 0.03), vm);
@@ -2942,11 +2969,11 @@ splitMesh(details, true, (L, mat) => mergeMesh(L, mat, true, true));
   });
   const lampConesIM = instanced(coneGeo, M.lampCone, lamps.map(l => ({ x: l.x, y: l.y, z: l.z })), false, false);
   lampConesIM.renderOrder = 2; window.__lampConesIM = lampConesIM;
-  // view-aligned stretched wet-street reflection streaks beneath every streetlamp on rainy nights
-  const streakTex = canvasTex(64, 128, (g) => {
-    const gr = g.createRadialGradient(32, 64, 0, 32, 64, 56);
-    gr.addColorStop(0, 'rgba(255,224,162,0.9)'); gr.addColorStop(0.45, 'rgba(255,196,120,0.32)'); gr.addColorStop(1, 'rgba(255,175,90,0)');
-    g.save(); g.scale(0.42, 1.0); g.translate(44, 0); g.fillStyle = gr; g.fillRect(-44, 0, 160, 128); g.restore();
+  // view-aligned stretched wet-street reflection streaks beneath every streetlamp on rainy nights (pure-math DataTexture)
+  const streakTex = radialDataTex(64, 128, (u, v) => {
+    const d = Math.min(1, Math.hypot(u / 0.42, v / 0.88));
+    const a = d < 0.45 ? lerp(0.9, 0.32, d / 0.45) : lerp(0.32, 0, (d - 0.45) / 0.55);
+    return [1, lerp(0.88, 0.69, d), lerp(0.64, 0.35, d), Math.max(0, a)];
   });
   const streakGeo = new THREE.PlaneGeometry(1.15, 5.8); streakGeo.rotateX(-Math.PI / 2);
   M.wetStreak = new THREE.MeshBasicMaterial({ map: streakTex, color: '#ffcf86', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 });
@@ -4689,6 +4716,25 @@ const boatSmoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.14, 0)
 boatSmoke.frustumCulled = false; scene.add(boatSmoke);
 const boatSmokeData = [];
 for (let bi = 0; bi < boats.length; bi++) for (let k = 0; k < 4; k++) boatSmokeData.push({ b: boats[bi], age: k * 0.9 + R() * 0.5, life: 3.4 + R() * 1.0 });
+// living micro-atmosphere: warm lantern moths orbiting streetlamps at night + golden sunlit dust motes in golden hour
+const NMOTES = 150, motePos = new Float32Array(NMOTES * 3), moteSeed = [];
+{
+  const anchors = [];
+  if (typeof lamps !== 'undefined') for (let i = 0; i < lamps.length; i++) if (Math.abs(lamps[i].x - PCX) < 95 && Math.abs(lamps[i].z - PCZ) < 115) anchors.push([lamps[i].x, 3.05, lamps[i].z]);
+  for (let i = 0; i < NMOTES; i++) {
+    const isMoth = i < 90 && anchors.length > 0;
+    const a = isMoth ? anchors[i % anchors.length] : [PCX + (R() - 0.5) * 90, 1.2 + R() * 3.8, PCZ + (R() - 0.5) * 95];
+    moteSeed.push({ isMoth, ax: a[0], ay: a[1], az: a[2], rad: isMoth ? 0.32 + R() * 0.65 : 1.4 + R() * 3.5, spd: (isMoth ? 1.6 + R() * 2.2 : 0.25 + R() * 0.35) * (R() < 0.5 ? 1 : -1), ph: R() * 6.283, bob: 0.14 + R() * 0.28 });
+  }
+}
+const moteGeo = new THREE.BufferGeometry(); moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+const moteMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uCol: { value: new THREE.Color('#ffdf9a') }, uOp: { value: 0 }, uSz: { value: 5.5 } },
+  vertexShader: `uniform float uSz; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = clamp(uSz * (18.0 / max(1.0, -mv.z)), 1.5, 9.0); gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform vec3 uCol; uniform float uOp; void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.08, d); gl_FragColor = vec4(uCol, a * a * uOp); }`
+});
+const microMotes = new THREE.Points(moteGeo, moteMat); microMotes.frustumCulled = false; microMotes.visible = false; scene.add(microMotes);
 function updateCityAdditions(dt) {
   const n = nightF;
   // 1. house chimney smoke wisps: cold days (<= 11°C or winter), snowy days, chilly mornings (< 9:30), evenings & nights
@@ -4697,8 +4743,8 @@ function updateCityAdditions(dt) {
   for (let i = 0; i < chimData.length; i++) {
     const q = chimData[i]; q.age += dt; if (q.age > q.life) q.age = 0;
     if (!chimOn) { chimSmoke.setMatrixAt(i, HIDE); continue; }
-    const t = q.age / q.life, s = (0.35 + t * 1.45) * (t > 0.78 ? (1 - t) / 0.22 : 1) * (t < 0.1 ? t / 0.1 : 1);
-    _v.set(q.c.x + t * 2.6 * weather.windX + Math.sin(q.age * 1.6 + i) * 0.12, q.c.y + t * 3.1, q.c.z + t * 1.8 * weather.windZ);
+    const t = q.age / q.life, s = (0.38 + t * 1.65) * (t > 0.76 ? (1 - t) / 0.24 : 1) * (t < 0.1 ? t / 0.1 : 1);
+    _v.set(q.c.x + t * 2.8 * weather.windX + Math.sin(q.age * 1.5 + i) * 0.16, q.c.y + t * 3.7, q.c.z + t * 1.9 * weather.windZ + Math.cos(q.age * 1.1 + i) * 0.12);
     _s.set(s, s * 0.85, s); _q.identity(); _m4.compose(_v, _q, _s); chimSmoke.setMatrixAt(i, _m4);
   }
   chimSmoke.instanceMatrix.needsUpdate = true;
@@ -4854,6 +4900,7 @@ function updateCityAdditions(dt) {
   // 12. illuminated landmarks at night (station & cathedral clocks + cathedral stained-glass rose window)
   clockFaceMat.emissiveIntensity = n * 1.15;
   if (cathedralRoseMat) cathedralRoseMat.emissiveIntensity = n * 1.95;
+  if (window.__roseSpillMat) window.__roseSpillMat.opacity = n * (fx.polish ? 0.42 : 0.24);
   // 13. canal swans gliding smoothly in daylight, resting quietly near the bank at night
   const swanActive = n < 0.72;
   for (const sw of canalSwans) {
@@ -5009,6 +5056,26 @@ function updateCityAdditions(dt) {
       _m4.compose(_v, _q, _s); driftLeaves.setMatrixAt(i, _m4);
     }
     driftLeaves.instanceMatrix.needsUpdate = true;
+  }
+  // living micro-atmosphere: lantern moths at night & golden sunlit dust motes during sunny/golden hours
+  const nightMoth = clamp((lampF - 0.25) / 0.5, 0, 1) * (WB === 'rain' || WB === 'snow' ? 0.25 : 1);
+  const dayMote = (1 - n) * (1 - overF) * (0.32 + 0.68 * AIR.gold) * (WB === 'clear' || WB === 'cloudy' ? 1 : 0);
+  const moteK = fx.polish ? Math.max(nightMoth, dayMote) : 0;
+  microMotes.visible = moteK > 0.04;
+  if (microMotes.visible) {
+    const useNight = nightMoth >= dayMote;
+    moteMat.uniforms.uOp.value = moteK * (useNight ? (walking ? 0.85 : 0.55) : (walking ? 0.52 : 0.34));
+    moteMat.uniforms.uCol.value.set(useNight ? '#ffe29c' : '#fff0c2');
+    moteMat.uniforms.uSz.value = walking ? 6.8 : 4.8;
+    for (let i = 0; i < NMOTES; i++) {
+      const m = moteSeed[i], k = i * 3;
+      if ((useNight && !m.isMoth) || (!useNight && m.isMoth)) { motePos[k] = motePos[k + 1] = motePos[k + 2] = -9999; continue; }
+      const ang = simT * m.spd + m.ph;
+      motePos[k] = m.ax + Math.cos(ang) * m.rad;
+      motePos[k + 1] = m.ay + Math.sin(ang * 1.7 + m.ph) * m.bob;
+      motePos[k + 2] = m.az + Math.sin(ang) * m.rad;
+    }
+    moteGeo.attributes.position.needsUpdate = true;
   }
   const ffOn = parkList.length > 0 && n > 0.35 && !isCold && WB !== 'rain' && WB !== 'snow';
   parkFireflies.visible = ffOn;
@@ -5607,7 +5674,7 @@ const RELIEF_GLSL = `vec3 rfT = vec3(0.0), rfB = vec3(0.0); vec2 rfQ = vec2(0.0)
       float rfBrick(vec2 q) { q = rfCell(q, vec2(4.0, 11.0)); return smoothstep(0.02, 0.09, rfJoint(q, vec2(1.0, 0.42))) * (0.82 + 0.18 * snwH(floor(q))); }
       float rfBlock(vec2 q) { q = rfCell(q, vec2(1.15, 2.3)); return smoothstep(0.008, 0.04, rfJoint(q, vec2(1.0, 0.5))) * (0.85 + 0.15 * snwH(floor(q))); }
       void rfTone(inout vec3 c, vec2 n, vec2 k, float lo, float hi, vec3 mortar, float vary, float amt) { vec2 b = rfCell(rfQ, n); c = mix(c, mix(mortar, c * (1.0 + vary * (snwH(floor(b)) - 0.5)), smoothstep(lo, hi, rfJoint(b, k))), amt); }`;
-const uSeasonFx = { value: new THREE.Vector2(0, 0) };
+const uSeasonFx = { value: new THREE.Vector2(0, 0) }, uRainWet = { value: 0 };
 const SURFACE = {
   wall: `if (abs(vSnowN.y) < 0.5) { rfSet(); float wl = clamp(tint.r, 0.0, 1.0) * (1.0 - paneK); vec3 vc = max(vColor.rgb, 0.001); rfK *= smoothstep(0.6, 0.95, wl);
       float hs = fract(dot(vc, vec3(23.1, 9.7, 4.3))); rfS = vc.r / vc.g > 2.0 && vc.g / vc.b > 1.2 ? 0.0 : hs < 0.30 ? 1.0 : hs < 0.72 ? 2.0 : 3.0; if (rfS > 1.5) rfK = smoothstep(0.6, 0.95, wl) * (1.0 - smoothstep(0.03, 0.13, rfAA));
@@ -5644,8 +5711,14 @@ const SURFACE = {
       vec2 hd = normalize(rn.xz); float v = vSnowP.y / sqrt(1.0 - rn.y * rn.y) * 3.4, u = dot(vSnowP.xz, vec2(-hd.y, hd.x)) * 3.0;
       float row = floor(v), aa = max(fwidth(v), fwidth(u)), k = 1.0 - smoothstep(0.22, 0.75, aa); u += mod(row, 2.0) * 0.5;
       float tone = snwH(vec2(floor(u), row)) - 0.5, lip = 1.0 - smoothstep(0.0, 0.3, fract(v)), gap = 1.0 - smoothstep(0.0, 0.12, min(fract(u), 1.0 - fract(u)));
-      diffuseColor.rgb *= 1.0 + k * (tone * 0.3 - lip * 0.3 - gap * 0.13); }
-      diffuseColor.rgb *= 0.9 + 0.2 * snwN(vSnowP.xz * 0.9 + vSnowP.y); }`,
+      diffuseColor.rgb *= 1.0 + k * (tone * 0.34 - lip * 0.34 - gap * 0.15);
+      // subtle coastal lichen/moss mottling on shaded/north slopes + warm sun-bleached ridge lift
+      float moss = smoothstep(0.56, 0.86, snwN(vSnowP.xz * 0.55 + vec2(3.1, 7.4))) * smoothstep(0.35, -0.55, rn.z) * (1.0 - uSnow);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.25, 0.31, 0.20), moss * 0.22);
+      diffuseColor.rgb *= 0.94 + 0.09 * smoothstep(3.0, 12.0, vSnowP.y); }
+      diffuseColor.rgb *= 0.89 + 0.22 * snwN(vSnowP.xz * 0.9 + vSnowP.y);
+      // darken slightly when rain-soaked so wet slate & terracotta look rich
+      diffuseColor.rgb *= 1.0 - 0.18 * uRainWet * (1.0 - uSnow); }`,
   ground: `if (vSnowN.y > 0.9) { vec3 dc = diffuseColor.rgb; float lawn = smoothstep(1.03, 1.15, dc.g / max(dc.r, dc.b));
       float n1 = snwN(vSnowP.xz * 0.28), n2 = snwN(vSnowP.xz * 1.9), n3 = snwN(vSnowP.xz * 7.0), aa = max(fwidth(vSnowP.x), fwidth(vSnowP.z));
       float fine = 1.0 - smoothstep(0.05, 0.2, aa);
@@ -5675,7 +5748,7 @@ function addSnow(mat, k = 1) {
   mat.onBeforeCompile = (sh, rr) => {
     prev.call(mat, sh, rr);
     sh.uniforms.uSnow = snowU; sh.uniforms.uSnowK = kU; sh.uniforms.uDry = dryU; sh.uniforms.uFrost = frostU;
-    sh.uniforms.uLampGlow = uLampGlow; sh.uniforms.uLampMap = uLampMap; sh.uniforms.uSeasonFx = uSeasonFx;
+    sh.uniforms.uLampGlow = uLampGlow; sh.uniforms.uLampMap = uLampMap; sh.uniforms.uSeasonFx = uSeasonFx; sh.uniforms.uRainWet = uRainWet;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSnowN;\nvarying vec3 vSnowP;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
@@ -5686,7 +5759,7 @@ function addSnow(mat, k = 1) {
         vSnowP = (modelMatrix * vec4(transformed, 1.0)).xyz;
       #endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vSnowN; varying vec3 vSnowP; uniform float uSnow; uniform float uSnowK; uniform float uDry; uniform float uFrost; uniform float uLampGlow; uniform sampler2D uLampMap; uniform vec2 uSeasonFx;
+      varying vec3 vSnowN; varying vec3 vSnowP; uniform float uSnow; uniform float uSnowK; uniform float uDry; uniform float uFrost; uniform float uLampGlow; uniform sampler2D uLampMap; uniform vec2 uSeasonFx; uniform float uRainWet;
       float snwH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float snwN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(snwH(i), snwH(i + vec2(1.0, 0.0)), f.x), mix(snwH(i + vec2(0.0, 1.0)), snwH(i + 1.0), f.x), f.y); }
@@ -5705,10 +5778,13 @@ function addSnow(mat, k = 1) {
         float cover = smoothstep(h * 0.8 - 0.05, h * 0.8 + 0.12, uSnow * uSnowK);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.965, 1.0), up * cover);
       }
-      // full-resolution architectural base grounding: subtle contact darkening where vertical walls meet the pavement
-      if (abs(normalize(vSnowN).y) < 0.38 && vSnowP.y > -0.05 && vSnowP.y < 0.92) {
-        diffuseColor.rgb *= mix(0.83, 1.0, smoothstep(0.16, 0.86, vSnowP.y));
+      // full-resolution architectural base grounding: subtle contact darkening & damp plinth where vertical walls meet the pavement
+      if (abs(normalize(vSnowN).y) < 0.38 && vSnowP.y > -0.05 && vSnowP.y < 1.35) {
+        float baseG = smoothstep(0.12, 1.15, vSnowP.y);
+        diffuseColor.rgb *= mix(0.78 - 0.08 * uRainWet, 1.0, baseG);
       }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      ${kind === 'roof' ? `{ float rTile = snwH(floor(vSnowP.xz * 3.0)); roughnessFactor = clamp(mix(roughnessFactor + (rTile - 0.5) * 0.12, 0.20 + rTile * 0.10, uRainWet * (1.0 - uSnow)), 0.14, 1.0); }` : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       if (uLampGlow > 0.001) {
         vec2 luv = (vSnowP.xz - vec2(-100.0, -140.0)) / vec2(460.0, 400.0);
@@ -5820,6 +5896,7 @@ function updateEnvironment(dt) {
   if (window.__fountainGlows) for (const fm of window.__fountainGlows) fm.opacity = lampF * (fx.polish ? 0.42 : 0.25);
   // fixed warm point lights on the 6 plaza square lamps (never move or fade with camera distance) + world-space streetlamp lightmap for every building in town
   uLampGlow.value = lampF * (fx.polish ? 0.36 : 0.22) * (1 + 0.14 * wetAmt);
+  uRainWet.value = wetAmt;
   if (!lampLightsPlaced && typeof PLAZA_LAMPS !== 'undefined') {
     for (let i = 0; i < lampLights.length && i < PLAZA_LAMPS.length; i++) lampLights[i].position.set(PLAZA_LAMPS[i].x, 3.55, PLAZA_LAMPS[i].z);
     lampLightsPlaced = true;
@@ -5898,6 +5975,8 @@ function updateEnvironment(dt) {
     M.asphalt.envMapIntensity = lerp(0.012, 1.65, wetAmt) * wetNight;
     M.paving.roughness = lerp(0.96, 0.38, wetAmt);
     M.paving.envMapIntensity = lerp(0.012, 0.68, wetAmt) * wetNight;
+    M.roof.roughness = lerp(0.68, 0.26, wetAmt);
+    M.roof.envMapIntensity = lerp(0.24, 0.72, wetAmt);
   } else {
     M.asphalt.roughness = lerp(0.95, 0.22, wetAmt);
     M.asphalt.envMapIntensity = lerp(0.05, 1.1, wetAmt) * (1 - n * 0.5);
@@ -7010,7 +7089,7 @@ Object.assign(SEA, { R: 5, goalR: 5, range: null }); const tideLevel = T => { co
 const SEAWAY = [[21, -126], [17, -136], [33, -139.5], [45, -157.5], [51, -178], [53, -200]], deepAt = (x, z) => { const s = z - shoreZ(x); if (x < -24 || x > 66 || s > 3.5) return 0; let D = 1e9; for (let i = 1; i < SEAWAY.length; i++) { const [a, b] = SEAWAY[i - 1], [c, d] = SEAWAY[i], t = clamp(((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2), 0, 1); D = Math.min(D, Math.hypot(x - a - (c - a) * t, z - b - (d - b) * t)); }
   return Math.max(smooth01(-3, 1.5, x) * (1 - smooth01(25, 26.5, x)) * (1 - smooth01(-1.5, 3.5, s)) * smooth01(-31, -26, s), smooth01(-10, -16, s) * smooth01(15, 11.5, Math.hypot(x + 3.5, (z + 119) * 0.95)), s < -14 ? smooth01(12, 8, D) : 0); };
 const seaWave = (x, z, t) => { const a = SEA.dx, b = SEA.dz; return Math.sin((x * a + z * b) * 0.42 - t * 1.5) * 0.5 + Math.sin((x * (a * 0.8 - b * 0.6) + z * (b * 0.8 + a * 0.6)) * 0.27 - t * 1.05 + 1.3) * 0.36 + Math.sin((x * (a * 0.5 + b * 0.86) + z * (b * 0.5 - a * 0.86)) * 0.66 - t * 1.9 + 4) * 0.18; };
-const seaU = { uT: { value: 0 }, uH: { value: 0.1 }, uDir: { value: new THREE.Vector2(0, 1) }, uTide: { value: 0 }, uSeaY: { value: 0 }, uSl: { value: 0.0367 }, uCap: { value: 0 }, uSurf: { value: 0.2 }, uGrey: { value: 0 }, uNight: { value: 0 }, uHaze: { value: 0.6 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uDay: { value: 1 }, uK: { value: 0.3 } };
+const seaU = { uT: { value: 0 }, uH: { value: 0.1 }, uDir: { value: new THREE.Vector2(0, 1) }, uTide: { value: 0 }, uSeaY: { value: 0 }, uSl: { value: 0.0367 }, uCap: { value: 0 }, uSurf: { value: 0.2 }, uGrey: { value: 0 }, uNight: { value: 0 }, uHaze: { value: 0.6 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uDay: { value: 1 }, uK: { value: 0.3 }, uBeam: { value: new THREE.Vector2(0, -1) }, uBeamLit: { value: 0 } };
 { const V = [], N = [], UV = [], Dd = [], Dp = [], I = [], X = [], D = [-13, -9, -6, -3, 0, 2, 4, 6, 9, 12, 15, 18, 22, 26, 30]; for (let d = 35; d <= 115; d += 5) D.push(d); D.push(130, 160, 210, 300, 450, 700, 1000, 1400, 2100); for (let x = -2200; x < 2500; x += x >= -100 && x < 400 ? 3 : x > -700 && x < 1000 ? 20 : 100) X.push(x); const n = D.length;
   X.forEach((x, i) => D.forEach((d, j) => { const z = shoreZ(x) - d; V.push(x, 0, z); N.push(0, 1, 0); UV.push(x / 26, z / 15); Dd.push(d); Dp.push(d > 95 ? 0 : deepAt(x, z)); if (i && j) { const a = i * n + j; I.push(a, a - n - 1, a - 1, a, a - n, a - n - 1); } }));
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('aD', new THREE.Float32BufferAttribute(Dd, 1)); g.setAttribute('aDeep', new THREE.Float32BufferAttribute(Dp, 1)); g.setIndex(I);
@@ -7028,7 +7107,7 @@ const seaU = { uT: { value: 0 }, uH: { value: 0.1 }, uDir: { value: new THREE.Ve
       float bedY = aD < 2.0 ? -aD * 0.0367 : -0.0734 - (min(aD, 66.0) - 2.0) * 0.008 - max(0.0, aD - 66.0) * 0.08, dep = max(0.0, uSeaY - mix(bedY, min(bedY, -0.78), aDeep)); vDeep = aDeep;   // a trough never digs into the sand
       transformed.y += max(seaQ.x * seaK, -0.8 * dep) + vSw; vD = aD; vC = seaQ.x; vG = seaQ.yz * seaK; vP = transformed;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vD; varying float vC; varying float vSw; varying vec2 vG; varying vec3 vP; varying float vDeep; uniform float uSl; uniform float uT; uniform float uH; uniform float uTide; uniform float uCap; uniform float uSurf; uniform float uGrey; uniform float uNight; uniform float uHaze; uniform vec3 uSun; uniform float uDay; uniform float uK; vec3 seaN; float seaFoam;
+      varying float vD; varying float vC; varying float vSw; varying vec2 vG; varying vec3 vP; varying float vDeep; uniform float uSl; uniform float uT; uniform float uH; uniform float uTide; uniform float uCap; uniform float uSurf; uniform float uGrey; uniform float uNight; uniform float uHaze; uniform vec3 uSun; uniform float uDay; uniform float uK; uniform vec2 uBeam; uniform float uBeamLit; vec3 seaN; float seaFoam;
       float seH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } float seN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(seH(i), seH(i + vec2(1.0, 0.0)), f.x), mix(seH(i + vec2(0.0, 1.0)), seH(i + 1.0), f.x), f.y); }`)
       .replace('#include <fog_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar * 1.25, vFogDepth) * uHaze);')
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -7057,15 +7136,32 @@ const seaU = { uT: { value: 0 }, uH: { value: 0.1 }, uDir: { value: new THREE.Ve
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { vec3 V = normalize(cameraPosition - vP); float low = pow(1.0 - clamp(dot(V, normalize(vec3(seaN.x * 0.4, 1.0, seaN.z * 0.4))), 0.0, 1.0), 4.0) * (1.0 - seaFoam), back = pow(max(0.0, dot(V, normalize(vec3(-uSun.x, 0.12, -uSun.z)))), 3.0), crest = smoothstep(0.1, 0.95, vC) * min(1.0, uH * 2.2) * smoothstep(3.0, 18.0, vD + uTide);
         totalEmissiveRadiance += vec3(0.015, 0.20, 0.17) * crest * (0.08 + 0.8 * back) * uDay * clamp(uSun.y * 2.5, 0.0, 1.0) * (1.0 - seaFoam); diffuseColor.rgb *= 1.0 - low * 0.4; totalEmissiveRadiance += fogColor * low * mix(0.42, 0.2, clamp(uSun.y * 1.6, 0.0, 1.0)) * (0.25 + 0.75 * uDay);
-        // coastal sun & moon glitter path sparkling across the animated wave ripples
+        // dual-lobe coastal sun & moon glitter path ("moonbridge" / golden sun-track sparkling across animated wave ripples)
         vec3 sH = normalize(V + uSun);
-        float glit = pow(max(0.0, dot(seaN, sH)), 140.0) * (1.0 - seaFoam) * (1.0 - uGrey * 0.85);
-        vec3 glitC = mix(mix(vec3(1.0, 0.92, 0.78), vec3(1.0, 0.60, 0.26), smoothstep(0.35, 0.08, uSun.y)), vec3(0.72, 0.85, 1.0), uNight);
-        totalEmissiveRadiance += glitC * glit * mix(2.2, 0.95, uNight); }`); };
+        float ndh = max(0.0, dot(seaN, sH));
+        float glitTight = pow(ndh, 175.0) * 2.1, glitWide = pow(ndh, 24.0) * 0.28;
+        float glit = (glitTight + glitWide) * (1.0 - seaFoam) * (1.0 - uGrey * 0.85);
+        vec3 glitC = mix(mix(vec3(1.0, 0.92, 0.78), vec3(1.0, 0.56, 0.22), smoothstep(0.38, 0.06, uSun.y)), vec3(0.72, 0.85, 1.0), uNight);
+        totalEmissiveRadiance += glitC * glit * mix(1.35, 0.95, uNight);
+        // night water reflections: warm rippled festoon glow under The Pier, harbour beacons & sweeping lighthouse beam
+        if (uNight > 0.04) {
+          float ripS = 0.55 + 0.45 * clamp(seaN.x * 5.0 + seaN.z * 5.0, -0.5, 1.0);
+          float pierRef = exp(-pow((vP.x - 120.0) / 8.5, 2.0)) * smoothstep(-148.0, -124.0, vP.z) * (1.0 - smoothstep(-94.0, -78.0, vP.z));
+          float harbRef = exp(-pow((vP.x - 10.0) / 16.0, 2.0)) * exp(-pow((vP.z + 94.0) / 14.0, 2.0));
+          float portG = exp(-dot(vP.xz - vec2(17.5, -104.0), vP.xz - vec2(17.5, -104.0)) / 38.0);
+          float stbdG = exp(-dot(vP.xz - vec2(1.5, -104.0), vP.xz - vec2(1.5, -104.0)) / 38.0);
+          totalEmissiveRadiance += (vec3(1.0, 0.68, 0.28) * (pierRef * 0.42 + harbRef * 0.24) + vec3(1.0, 0.18, 0.12) * portG * 0.34 + vec3(0.14, 0.95, 0.48) * stbdG * 0.34) * ripS * uNight * (1.0 - seaFoam * 0.7);
+          if (uBeamLit > 0.05) {
+            vec2 toP = vP.xz - vec2(284.0, -124.0); float distL = length(toP);
+            float al = dot(toP / max(distL, 0.01), uBeam);
+            float bTrack = pow(max(0.0, al), 36.0) * smoothstep(10.0, 32.0, distL) * (1.0 - smoothstep(115.0, 210.0, distL));
+            totalEmissiveRadiance += vec3(1.0, 0.90, 0.66) * bTrack * (0.45 + 0.55 * ripS) * 0.52 * uBeamLit * (1.0 - seaFoam * 0.6);
+          }
+        } }`); };
   const m = COAST.sea = new THREE.Mesh(g, sea); m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
 { // sand down into the water, dry at the top; then the headland, grass above and three bands of rock below
   const V = [], K = [], I = [], D = [-84, -74, -66, -60, -55, -50, -46, -42, -38, -34, -31, -28, -25, -22, -19, -16, -13, -10, -6, -2, 1.5, 5, 9, 12, 15, 19], cs = [...Array(17).fill(0).map((_, i) => '#' + new THREE.Color('#b09b74').lerp(new THREE.Color('#bba379'), i / 16).getHexString()), '#b49b70', '#b79d70', '#bfa474', '#cbb07c', '#ddc592', '#e9d6a8', '#ecdbb0', '#e6d4a6', '#bfbf80'].map(c => new THREE.Color(c)), n = D.length; let k = 0; for (let x = -1320; x < 1560; x += x >= -30 && x < 66 ? 1 : x >= -60 && x < 400 ? 3 : 24, k++) D.forEach((d, j) => { V.push(x, sandY(d), shoreZ(x) + d + (j === n - 2 ? Math.sin(x * 0.19) : 0)); K.push(cs[j].r, cs[j].g, cs[j].b); if (k && j) { const a = k * n + j; I.push(a, a - n - 1, a - 1, a, a - n, a - n - 1); } });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I); g.computeVertexNormals(); if (g.attributes.normal.getY(5) < 0) { for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; g.setIndex(I); g.computeVertexNormals(); } const sm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }); sm.userData.surface = 'soil'; sm.userData.wet = true; sm.onBeforeCompile = sh => { sh.uniforms.uWet = COAST.wet; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aS; varying float vSandY; varying float vSandX; varying float vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSandY = position.y; vSandX = position.x; vS = aS;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vSandY; varying float vSandX; varying float vS; uniform float uWet;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n{ float w = 1.0 - smoothstep(uWet, uWet + 0.05, vSandY + sin(vSandX * 0.31) * 0.006 + sin(vSandX * 0.083) * 0.01); w *= 1.0 - smoothstep(10.0, 14.0, vS); float fl = 1.0 - smoothstep(-12.0, -3.0, vS), rp = sin(vS * 2.6 + sin(vSandX * 0.21) * 1.7 + sin(vSandX * 0.057 + vS * 0.13) * 2.6), lo = smoothstep(0.35, 1.2, sin(vS * 0.33 + sin(vSandX * 0.05) * 2.2) + 0.5 * sin(vSandX * 0.11 + vS * 0.21)); w = max(w, fl * (0.26 + 0.5 * lo)); diffuseColor.rgb *= 1.0 + 0.05 * fl * rp * (1.0 - lo); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.47, 0.50), fl * lo * 0.32); diffuseColor.rgb *= 1.0 - 0.34 * w; roughnessFactor = mix(roughnessFactor, 0.46, w); }'); }; g.setAttribute('aS', new THREE.Float32BufferAttribute(V.filter((_, i) => i % 3 === 2).map((z, i) => z - shoreZ(V[i * 3])), 1)); const m = COAST.sand = new THREE.Mesh(g, sm); m.receiveShadow = true; scene.add(m); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I); g.computeVertexNormals(); if (g.attributes.normal.getY(5) < 0) { for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; g.setIndex(I); g.computeVertexNormals(); } const sm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }); sm.userData.surface = 'soil'; sm.userData.wet = true; sm.onBeforeCompile = sh => { sh.uniforms.uWet = COAST.wet; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aS; varying float vSandY; varying float vSandX; varying float vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSandY = position.y; vSandX = position.x; vS = aS;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vSandY; varying float vSandX; varying float vS; uniform float uWet;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n{ float w = 1.0 - smoothstep(uWet, uWet + 0.05, vSandY + sin(vSandX * 0.31) * 0.006 + sin(vSandX * 0.083) * 0.01); w *= 1.0 - smoothstep(10.0, 14.0, vS); float fl = 1.0 - smoothstep(-12.0, -3.0, vS), rp = sin(vS * 2.6 + sin(vSandX * 0.21) * 1.7 + sin(vSandX * 0.057 + vS * 0.13) * 2.6), lo = smoothstep(0.35, 1.2, sin(vS * 0.33 + sin(vSandX * 0.05) * 2.2) + 0.5 * sin(vSandX * 0.11 + vS * 0.21)); w = max(w, fl * (0.26 + 0.5 * lo)); diffuseColor.rgb *= 1.0 + 0.05 * fl * rp * (1.0 - lo); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.47, 0.50), fl * lo * 0.32); diffuseColor.rgb *= 1.0 - 0.34 * w; roughnessFactor = mix(roughnessFactor, 0.15, w); }'); }; g.setAttribute('aS', new THREE.Float32BufferAttribute(V.filter((_, i) => i % 3 === 2).map((z, i) => z - shoreZ(V[i * 3])), 1)); const m = COAST.sand = new THREE.Mesh(g, sm); m.receiveShadow = true; scene.add(m); }
 const headPath = new THREE.CatmullRomCurve3([[222, shoreZ(222) + 21.5], [234, -83], [250, -88], [264, -98], [273, -111], [278, -121], [LIGHTAT[0] - 2.2, LIGHTAT[1] + 3.2]].map(([x, z]) => new THREE.Vector3(x, 0, z))).getPoints(110).map(v => [v.x, v.z]), offPath = (x, z) => headPath.reduce((d, p) => Math.min(d, Math.hypot(p[0] - x, p[1] - z)), 1e9), inGarden = (x, z, m = 1) => ((x - LIGHTAT[0] + 5) / 14) ** 2 + ((z - LIGHTAT[1] - 3.5) / 8.2) ** 2 < m;
 { const hr = mulberry32(61), V = [], K = [], I = [], nx = HIQ ? 170 : 110, nz = HIQ ? 52 : 34, c1 = new THREE.Color('#98b26e'), c2 = new THREE.Color('#84a15f'), dry = new THREE.Color('#bdb474'), worn = new THREE.Color('#b9a272'), field = new THREE.Color('#a9ba7c'), lawn = new THREE.Color('#93b86a'), c = new THREE.Color(), N2 = (x, y) => (Math.sin(x * 0.31 + Math.sin(y * 0.23) * 2) + Math.sin(y * 0.37 + Math.sin(x * 0.17) * 2.4)) / 4 + 0.5;
   const flip = g => { const q = Array.from(g.index.array); for (let i = 0; i < q.length; i += 3) [q[i], q[i + 1]] = [q[i + 1], q[i]]; g.setIndex(q); g.computeVertexNormals(); }, make = (mat, ax) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V.splice(0), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K.splice(0), 3)); g.setIndex(I.splice(0)); g.computeVertexNormals(); const q = g.attributes.normal; let t = 0; for (let i = 0; i < q.count; i++) t += ax === 'y' ? q.getY(i) : -q.getZ(i); if (t < 0) flip(g); for (let i = 0; i < q.count; i++) if (!(Math.abs(g.attributes.normal.getX(i)) + Math.abs(g.attributes.normal.getY(i)) + Math.abs(g.attributes.normal.getZ(i)) > 0.01)) g.attributes.normal.setXYZ(i, 0, 1, 0); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; scene.add(m); };
@@ -7189,6 +7285,15 @@ const pilingPos = [];
 const pilingFoamMat = new THREE.MeshBasicMaterial({ map: rainRipTex, color: '#eef7f8', transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 });
 const pilingFoam = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15, 1.15).rotateX(-Math.PI / 2), pilingFoamMat, pilingPos.length);
 pilingFoam.frustumCulled = false; scene.add(pilingFoam);
+// stormy sea-spray bursts off the harbour breakwater boulders & outer pier pilings when waves/wind pick up
+const NSPRAY = 48;
+const sprayMat = new THREE.MeshBasicMaterial({ color: '#eef8fc', transparent: true, opacity: 0.65, depthWrite: false });
+const seaSpray = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.18, 0), sprayMat, NSPRAY);
+seaSpray.frustumCulled = false; seaSpray.visible = false; scene.add(seaSpray);
+const spraySrc = [];
+for (let i = 15; i < 48; i += 3) { const t = i / 49, a = 3.95 - t * 3.0; spraySrc.push([-1 + Math.cos(a) * 16.5, shoreZ(0) - 13 - Math.sin(a) * 19]); }
+for (const pz of [shoreZ(120) - 24, shoreZ(120) - 32, shoreZ(120) - 38]) for (const ox of [-2.2, 2.2]) spraySrc.push([120 + ox, pz]);
+const sprayData = Array.from({ length: NSPRAY }, (_, i) => ({ s: i % spraySrc.length, age: R() * 1.4, life: 0.8 + R() * 0.7, vx: 0, vy: 1, vz: 0, x: 0, y: 0, z: 0 }));
 const lampG = new THREE.Mesh(new THREE.LatheGeometry(Array.from({ length: 23 }, (_, i) => { const t = i / 22, a = 0.24 + 0.42 * Math.sin(Math.PI * (0.1 + 0.8 * t)); return new THREE.Vector2(i % 2 ? a : a - 0.07 * Math.min(1, Math.abs(t - 0.5) * 5), (t - 0.5) * 1.2); }), 12), new THREE.MeshStandardMaterial({ color: '#fff2c8', emissive: '#ffd98a', emissiveIntensity: 0.2, roughness: 0.08, metalness: 0.55, flatShading: true }));   // a glass lens in rings, like Fresnel's, in a brass frame
 { const Q = []; for (const [y, r0] of [[-0.6, 0.42], [-0.13, 0.69], [0.13, 0.69], [0.6, 0.42]]) Q.push(colorize(new THREE.TorusGeometry(r0, 0.028, 6, 24).rotateX(Math.PI / 2).translate(LIGHT.x, LIGHT.top + 1.55 + y, LIGHT.z), '#c99a3a')); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832; for (const e of [-1, 1]) { const g = new THREE.CylinderGeometry(0.018, 0.018, 0.56, 5); g.rotateZ(e * 0.52); g.translate(0.56, e * 0.365, 0); g.rotateY(a); g.translate(LIGHT.x, LIGHT.top + 1.55, LIGHT.z); Q.push(colorize(g, '#c99a3a')); } } farmMesh(Q, scene); }
 lampG.position.set(LIGHT.x, LIGHT.top + 1.55, LIGHT.z); lampG.material.emissive.set('#fff3d6'); scene.add(lampG);
@@ -7218,7 +7323,7 @@ lightSweep.position.copy(lampG.position);
 const lightSweepTarget = new THREE.Object3D(); scene.add(lightSweep, lightSweepTarget); lightSweep.target = lightSweepTarget;
 // one beam, turning once in thirty seconds on the real clock (Happisburgh's half minute, but a single slow sweep in place of its three flashes). From wherever you
 // watch, the lantern has a warm interior glow and flares bright white-gold as the lens comes round to face you
-const FLASH = { every: 30, on: Math.cos(Math.PI / 30), k: 0 }, flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(128, 128, g => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 64); for (let i = 0; i <= 12; i++) { const t = i / 12; q.addColorStop(t, `rgba(255,255,255,${(Math.pow(1 - t, 2.6) * (0.35 + 0.65 * Math.exp(-t * 5))).toFixed(4)})`); } g.clearRect(0, 0, 128, 128); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }), color: '#fffaf0', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); flare.visible = false; scene.add(flare);
+const FLASH = { every: 30, on: Math.cos(Math.PI / 30), k: 0 }, flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialDataTex(128, 128, (u, v) => { const t = Math.min(1, Math.hypot(u, v)); return [1, 1, 1, Math.pow(1 - t, 2.6) * (0.35 + 0.65 * Math.exp(-t * 5))]; }), color: '#fffaf0', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); flare.visible = false; scene.add(flare);
 function updateLamp(lit) {
   const a = performance.now() / 1000 % FLASH.every / FLASH.every * Math.PI * 2, dx = camera.position.x - LIGHT.x, dz = camera.position.z - LIGHT.z, D = Math.hypot(dx, dz) || 1; beams.rotation.y = -a;
   FLASH.k = lit > 0.2 ? smooth01(FLASH.on, 0.9995, (Math.cos(a) * dx + Math.sin(a) * dz) / D) : 0;
@@ -7498,9 +7603,13 @@ const MONTHT = [6, 7, 10, 13, 17, 20, 23, 22, 19, 14, 10, 7], beachK = () => { c
 const strollK = () => clamp((WB === 'rain' ? 0.18 : WB === 'snow' ? 0.3 : 0.8) * (SEA.h > 3.5 ? 0.5 : 1) * smooth01(6.5, 9, nowHour) * (1 - smooth01(20, 22.5, nowHour)) + (isWeekend ? 0.15 : 0), 0, 1) * (nowHour > 6.5 && nowHour < 22.5 ? 1 : 0);
 const waterEdge = x => shoreZ(x) + edgeD(COAST.y), seasideY = (x, z) => COAST.onPier(x, z) ? 1.87 : x > 226 && z < HEAD.cliff(x) ? Math.max(sandY(z - shoreZ(x)), COAST.y - 0.35) : x < 15.5 && z < -28 && z > shoreZ(x) + 19.2 ? RIVER.walkY(x, z) : Math.abs(z + 51.5) < 6 && x < 32 && x > 15 ? 0.14 : z > shoreZ(x) + 19.2 ? Math.max(-0.1, headY(x, z) - 0.1, moundY(x, z) + 0.03) : x > 232 ? Math.max(headY(x, z) - 0.1, sandY(z - shoreZ(x)) + 0.05) : Math.max(sandY(z - shoreZ(x)), COAST.y - 0.35);
 function strollWay(h) {
-  if (h.i % 4 === 2) return RIVER.walk.slice(0, h.i % 8 === 2 ? RIVER.mid + 1 : RIVER.mid + 3 + Math.floor(R() * 14)).map((p, i, A) => i === A.length - 1 ? [p[0] + (h.i % 5 - 2) * 0.25, p[1] + (h.i % 3 - 1) * 0.2] : p);   // along the river bank to the footbridge   // from the end of Mill Drove to somewhere on the front, and back
+  if (h.i % 4 === 2) return RIVER.walk.slice(0, h.i % 8 === 2 ? RIVER.mid + 1 : RIVER.mid + 3 + Math.floor(R() * 14)).map((p, i, A) => i === A.length - 1 ? [p[0] + (h.i % 5 - 2) * 0.25, p[1] + (h.i % 3 - 1) * 0.2] : p);   // along the river bank to the footbridge
   const j = 9 + Math.floor(R() * 40), P = i => [PROM[i][0], PROM[i][1] + (h.i % 5 - 2) * 0.5], start = 13, seg = (a, b) => { const o = []; for (let i = a; i !== b; i += Math.sign(b - a)) o.push(P(i)); o.push(P(b)); return o; }, lane = [[36, -56], [35.7, shoreZ(35.7) + 23]], pi = 34; let go;
-  if (h.i % 3 === 0) go = [...lane, ...seg(start, pi), [120, shoreZ(120) + 21], [119 + h.i % 3, shoreZ(120) + 10], [119 + h.i % 4 * 0.7, shoreZ(120) - 33 - (h.i % 5) * 0.4]]; else if (h.i % 7 === 1) go = [...lane, ...seg(start, PROM.length - 2), ...COAST.path.filter((_, i) => i % 6 === 3 && i < 104)]; else go = [...lane, ...seg(start, clamp(h.dir > 0 ? start + j : start - j % 10, 8, PROM.length - 2))]; return go;
+  // route Pier-bound strollers directly along Pier Walk from Northgate straight onto The Pier!
+  if (h.i % 3 === 0) {
+    const ox = (h.i % 5 - 2) * 0.45;
+    go = [[120 + ox, -22], [120 + ox, -52], [120 + ox, shoreZ(120) + 22], [119 + h.i % 3, shoreZ(120) + 10], [119 + h.i % 4 * 0.7, shoreZ(120) - 33 - (h.i % 5) * 0.4]];
+  } else if (h.i % 7 === 1) go = [...lane, ...seg(start, PROM.length - 2), ...COAST.path.filter((_, i) => i % 6 === 3 && i < 104)]; else go = [...lane, ...seg(start, clamp(h.dir > 0 ? start + j : start - j % 10, 8, PROM.length - 2))]; return go;
 }
 function updateSeaside(dt, first) {
   const K = beachK(), SK = strollK(); BEACH.k = K; let nb = 0;
@@ -7513,8 +7622,9 @@ function updateSeaside(dt, first) {
     if (h.at === 'out' || h.to) { const D = walk(h, tx, tz, swim && h.z < waterEdge(h.x) ? 0.5 : 1.15); go = D > 0.12; if (h.to && D < 0.25) { h.at = h.to; h.to = null; } } const vis = h.at === 'out' || h.to; h.k += clamp((vis ? 1 : 0) - h.k, -dt * 3, dt * 3); if (h.at === 'out') nb++;
     const wet = h.z < waterEdge(h.x) - 0.6, lie = h.p && !go && h.i < NPARA && h.i % 2 === 0 && h.at === 'out' && !h.to; h.wet = wet; place(h.i, h, go, wet ? Math.max(seasideY(h.x, h.z), COAST.y - 0.62) + seaWave(h.x, h.z, simT) * COAST.amp * 0.4 : seasideY(h.x, h.z), lie); }
   let ns = 0; for (const h of strollers) {
-    const want = h.f < SK; if (first) { h.way = null; h.k = 0; h.at = 'home'; h.x = 36; h.z = MILL.z - MILL.ring; if (want && R() < 0.8) { const w = strollWay(h), j = 2 + Math.floor(R() * (w.length - 2)); [h.x, h.z] = w[j]; h.back = [...w.slice(0, j)].reverse(); h.at = 'there'; h.wait = R() * 20; h.k = 1; h.y = seasideY(h.x, h.z); } }
-    let go = 0; if (h.way) { const [tx, tz] = h.way[0], D = walk(h, tx, tz, 1.2); go = 1; if (D < 0.2) { h.way.shift(); if (!h.way.length) { h.way = null; h.at = h.to; h.wait = h.at === 'home' ? 5 + R() * 40 : 12 + R() * 40; } } } else if ((h.wait -= dt) < 0) { if (h.at === 'home' && want) { h.x = 36; h.z = MILL.z - MILL.ring; h.dir = -h.dir; h.way = strollWay(h); h.back = [...h.way].reverse().slice(1); h.to = 'there'; } else if (h.at === 'there') { h.way = [...h.back, [36, MILL.z - MILL.ring]]; h.to = 'home'; } } else if (h.at === 'there') { let dh = 1.57 - h.hd; dh -= Math.round(dh / 6.2832) * 6.2832; h.hd += dh * Math.min(1, dt * 2); }
+    const want = h.f < SK, homePt = h.i % 3 === 0 ? [120, -19.5] : [36, MILL.z - MILL.ring];
+    if (first) { h.way = null; h.k = 0; h.at = 'home'; [h.x, h.z] = homePt; if (want && R() < 0.8) { const w = strollWay(h), j = Math.min(w.length - 1, (h.i % 3 === 0 ? 0 : 2) + Math.floor(R() * Math.max(1, w.length - 2))); [h.x, h.z] = w[j]; h.back = [...w.slice(0, j)].reverse(); h.at = 'there'; h.wait = R() * 20; h.k = 1; h.y = seasideY(h.x, h.z); } }
+    let go = 0; if (h.way) { const [tx, tz] = h.way[0], D = walk(h, tx, tz, 1.2); go = 1; if (D < 0.2) { h.way.shift(); if (!h.way.length) { h.way = null; h.at = h.to; h.wait = h.at === 'home' ? 5 + R() * 40 : 12 + R() * 40; } } } else if ((h.wait -= dt) < 0) { if (h.at === 'home' && want) { [h.x, h.z] = homePt; h.dir = -h.dir; h.way = strollWay(h); h.back = [...h.way].reverse().slice(1); h.to = 'there'; } else if (h.at === 'there') { h.way = [...h.back, homePt]; h.to = 'home'; } } else if (h.at === 'there') { let dh = 1.57 - h.hd; dh -= Math.round(dh / 6.2832) * 6.2832; h.hd += dh * Math.min(1, dt * 2); }
     const vis = h.at === 'there' || h.way; if (vis) ns++; h.k += clamp((vis ? 1 : 0) - h.k, -dt * 3, dt * 3); h.y += clamp((seasideY(h.x, h.z) - h.y) * Math.min(1, dt * 6), -dt * 1.7, dt * 1.7); place(NBATH + h.i, h, go, h.y, false); } ROCKS.n = 0;
   for (const h of poolers) { const want = poolK() > h.f, spotAt = () => { const L = ROCKS.pools.filter(o => o.top > COAST.y + 0.04 && o.x < 300 && sandY(o.z - shoreZ(o.x)) > -0.17), p = L[Math.floor(R() * L.length)]; if (!p) return null; const a = R() * 6.283; h.pool = p; return [p.x + Math.cos(a) * (p.rad + 0.35), p.z + Math.sin(a) * (p.rad + 0.35)]; };
     if (first) { h.way = null; h.to = null; h.at = 'home'; h.k = 0; const q = want && spotAt(); if (q) { [h.x, h.z] = q; h.at = 'there'; h.k = 1; h.wait = 5 + R() * 20; h.y = seasideY(h.x, h.z); } }
@@ -7559,6 +7669,27 @@ function updateCoastLife(dt) {
     } else pilingFoam.setMatrixAt(i, HIDE);
   }
   pilingFoam.instanceMatrix.needsUpdate = true;
+  // stormy sea-spray bursts off breakwater & outer pier pilings
+  const sprayOn = SEA.h > 1.35 || (WB === 'rain' && SEA.wind > 20) || (WX[weather.mode] || {}).storm;
+  seaSpray.visible = sprayOn;
+  if (sprayOn) {
+    const spK = clamp((SEA.h - 1.1) / 2.2, 0.35, 1.2);
+    sprayMat.opacity = lerp(0.68, 0.35, nightF) * clamp(spK, 0.4, 1);
+    for (let i = 0; i < NSPRAY; i++) {
+      const p = sprayData[i]; p.age += dt;
+      if (p.age > p.life) {
+        const src = spraySrc[p.s];
+        p.age = 0; p.life = 0.65 + Math.random() * 0.7;
+        p.x = src[0] + (Math.random() - 0.5) * 1.4; p.y = COAST.y + 0.25; p.z = src[1] + (Math.random() - 0.5) * 1.4;
+        p.vx = (Math.random() - 0.5) * 1.8 + (weather.windX || 0) * 0.6; p.vy = (2.2 + Math.random() * 2.4) * spK; p.vz = (Math.random() - 0.5) * 1.8 + (weather.windZ || 0.4) * 0.6;
+      }
+      const u = p.age / p.life, yy = p.y + p.vy * p.age - 4.4 * p.age * p.age, sc = (0.4 + u * 1.4) * (1 - u);
+      if (yy < COAST.y - 0.2 || sc <= 0.02) { seaSpray.setMatrixAt(i, HIDE); continue; }
+      _q.identity(); _v.set(p.x + p.vx * p.age, yy, p.z + p.vz * p.age); _s.setScalar(sc);
+      seaSpray.setMatrixAt(i, _m4.compose(_v, _q, _s));
+    }
+    seaSpray.instanceMatrix.needsUpdate = true;
+  }
   if (WB === 'fog' && AUD.on && AMB.master && AUD.ctx && AUD.ctx.state === 'running' && (hornT -= dt) < 0) { hornT = 42; const c = AUD.ctx, S = spot(LIGHT, { ref: 30, max: 210, life: 4 }), g = c.createGain(), f = c.createBiquadFilter(), t = c.currentTime; f.type = 'lowpass'; f.frequency.value = 420; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 0.25); g.gain.setValueAtTime(0.16, t + 1.9); g.gain.linearRampToValueAtTime(0, t + 2.6); for (const [q, w] of [[92, 'sawtooth'], [138.5, 'triangle']]) { const o = c.createOscillator(); o.type = w; o.frequency.value = q; o.connect(f); o.start(t); o.stop(t + 2.7); } f.connect(g).connect(S.in); }
 }
 // ---- the state of the sea
@@ -7575,6 +7706,7 @@ let seaT = 0;
 function updateSea(dt, first) {
   if ((seaT -= dt) < 0 || first || !SEA.set) { seaT = 4; seaGoals(); } const j = first || !SEA.set; SEA.set = true; SEA.h = j ? SEA.goalH : SEA.h + clamp(SEA.goalH - SEA.h, -dt / 14, dt / 10); SEA.tide = j ? SEA.goalT : SEA.tide + clamp(SEA.goalT - SEA.tide, -dt / 20, dt / 20); { const k = j ? 1 : Math.min(1, dt * 0.12); SEA.dx += (SEA.tx - SEA.dx) * k; SEA.dz += (SEA.tz - SEA.dz) * k; const L = Math.hypot(SEA.dx, SEA.dz) || 1; SEA.dx /= L; SEA.dz /= L; }
   const h = clamp(SEA.h / 5, 0, 1), W = WX[weather.mode] || {}, grey = WB === 'clear' ? 0 : WB === 'cloudy' ? 0.5 : W.dark || W.storm ? 1 : 0.8; SEA.R = window.__range ?? (j ? SEA.goalR : SEA.R + clamp(SEA.goalR - SEA.R, -dt / 8, dt / 8)); COAST.y = tideLevel(SEA.tide); COAST.amp = 0.05 + Math.pow(h, 0.75) * 0.95; COAST.sea.position.y = COAST.y; { const q = COAST.y + 0.022 + 0.05 * Math.pow(h, 0.65) + (tideRising() ? 0 : 0.1 * clamp(SEA.R / 6.5, 0, 1) * (1 - SEA.tide) / 2); COAST.wet.value = j ? q : Math.max(q, COAST.wet.value - dt * 0.0006); } seaU.uT.value = simT; seaU.uH.value = COAST.amp; seaU.uDir.value.set(SEA.dx, SEA.dz); { const e = edgeD(COAST.y); seaU.uTide.value = e; seaU.uSeaY.value = COAST.y; seaU.uSl.value = lerp(0.008, 0.0367, smooth01(-7, 2, e)); } seaU.uCap.value = smooth01(16, 62, SEA.wind) * smooth01(0.3, 2.2, SEA.h); seaU.uSurf.value = Math.pow(h, 0.65); seaU.uGrey.value += (Math.max(grey, h * 0.7) - seaU.uGrey.value) * (j ? 1 : Math.min(1, dt * 0.3)); seaU.uNight.value = nightF; seaU.uHaze.value += ((WB === 'clear' ? 0.55 : WB === 'cloudy' ? 0.72 : 1) - seaU.uHaze.value) * (j ? 1 : Math.min(1, dt * 0.4)); COAST.tex.offset.set(simT * 0.006 * SEA.dx, simT * -0.012); seaU.uK.value = 0.16 + h * 0.5 + clamp(SEA.wind / 90, 0, 0.35); seaU.uSun.value.copy(sun.position).sub(sun.target.position).normalize(); seaU.uDay.value = (1 - nightF) * (1 - seaU.uGrey.value * 0.75); M.sea.roughness = 0.2 + h * 0.15 + seaU.uGrey.value * 0.4;
+  if (typeof beams !== 'undefined') { const ba = beams.rotation.y; seaU.uBeam.value.set(Math.sin(ba), Math.cos(ba)); seaU.uBeamLit.value = LIGHT.lit ? Math.max(nightF, WB === 'fog' ? 0.65 : 0) : 0; }
 }
 const tideText = () => { const T = SEA.tides.filter(q => q.t > Date.now() + hourShift).slice(0, 2); return T.length ? T.map(q => `${q.hi ? 'High' : 'Low'} ${q.at}`).join(', ') : SEA.tide > 0.6 ? 'About high' : SEA.tide < -0.6 ? 'About low' : 'Between tides'; }, waveText = () => TF ? `${(SEA.goalH * 3.281).toFixed(SEA.goalH < 1 ? 1 : 0)} ft` : `${SEA.goalH.toFixed(1)} m`;
 const rangeText = () => SEA.range == null ? 'About 5 m' : TF ? `${(SEA.range * 3.281).toFixed(0)} ft today` : `${SEA.range.toFixed(1)} m today`, seaRows = () => ({ 'Sea': `${seaWord()}, waves ${waveText()}`, 'Tide': tideText(), 'Tidal range': rangeText(), ...(SEA.temp != null && weather.live ? { 'Water': fmtT(SEA.temp) } : {}) });
@@ -7791,30 +7923,44 @@ function updateDriving(dt) {
 // ---- walk mode: explore on foot at pedestrian eye height, starting in the plaza
 let walking = null;   // { x, z, yaw, pitch, bob }
 const walkKeys = {}, joy = { on: false, id: null, x0: 0, y0: 0, dx: 0, dy: 0 }, look = { id: null, x: 0, y: 0 };
-function walkBlocked(x, z) {
+function walkBlocked(x, z, air = false) {
   const onPierWalk = Math.abs(x - 120) < 2.8 && z <= 2 && z > shoreZ(120) - 32;
   const onNorthLink = z <= 2 && z >= -9 && x >= 117 && x <= 129;
   if (onPierWalk || onNorthLink || COAST.onPier(x, z)) return false;
   if (z < -56) return x < -40 || x > 336 || (z > shoreZ(x) + 25.5 && x < 226 && Math.abs(x - 36) > 3.2) || z < (x > 240 ? HEAD.cliff(x) + 1 : waterEdge(x) + 0.3) || (x > 226 && z > -82);   // the front, the beach, the pier and the headland
   if (z < -40 && Math.abs(x - 36) < 3.2 && z < -53) return false;
   const drove = Math.abs(x - MILL.x) < (z > -26 ? 1.7 : 16) && z < 0 && z > MILL.z - 16;   // out over the crossing to the mill
-  if (drove) return blocked(x, z, 0.25) || (CROSS.k > 0.3 && (Math.abs(z - GATE_S) < 0.3 || Math.abs(z - GATE_N) < 0.3));
+  if (drove) return (!air && blocked(x, z, 0.25)) || (CROSS.k > 0.3 && (Math.abs(z - GATE_S) < 0.3 || Math.abs(z - GATE_N) < 0.3));
   if (z > 157.8 && z < 182 && Math.abs(x - LANE.x) < 1.7) return CROSS2.k > 0.3 && (Math.abs(z - 162.6) < 0.3 || Math.abs(z - 176.4) < 0.3);   // Farm Lane, then the farmyard and the allotment paths
   if (z > 180 && (inLane(x, z, -0.1) || (x > FARM.x + 0.5 && x < FARM.x + 7 && z > 195 && z < 212) || (x > FARM.x + 9 && x < FARM.x + 13.5 && z > 186 && z < 197.5) || (x > FARM.x + 5 && x < FARM.x + 13 && z > 193.5 && z < 197.5)
     || (z > 183 && z < ALLOT.z1 - 0.3 && (Math.abs(x - ALLOT.gx) < 0.6 || (x > ALLOT.x0 + 0.4 && x < ALLOT.x1 - 0.4 && [0, 1, 2].some(j => Math.abs(z - ALLOT.z0 - j * 10 - 9.55) < 0.4)))))) return false;
   if (GREENS.some(q => x > q[0] && x < q[1] && z > q[2] && z < q[3])) return Math.hypot((x - POND.x) / (POND.rx + 0.3), (z - POND.z) / (POND.rz + 0.3)) < 1 || (Math.abs(x - CRICKET.px) < 5.3 && z < CRICKET.pz + 1.3);
   if (x < WORLD.x0 + 2 || x > WORLD.x1 - 2 || z < WORLD.z0 + 2 || z > WORLD.z1 - 2) return true;
-  if (blocked(x, z, 0.25)) return true;
+  if (!air && blocked(x, z, 0.25)) return true;
   for (const b of blocks) if (b.type !== 'park' && b.type !== 'wharf' && pip(b.ring, x, z)) return true;
   return false;
 }
+function playFootstep(x, z) {
+  if (!AUD.on || !AUD.ctx || AUD.ctx.state !== 'running') return;
+  const ctx = AUD.ctx, t = ctx.currentTime;
+  const wood = COAST.onPier(x, z) || (Math.abs(x - 120) < 2.8 && z <= -7 && z >= -20);
+  const sand = z < shoreZ(x) + 17 && !wood;
+  const gravel = !wood && !sand && (z < -19 || z > 174 || Math.abs(x - MILL.x) < 18 && z < -20);
+  const len = Math.floor(ctx.sampleRate * (sand ? 0.075 : gravel ? 0.055 : 0.04));
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate), ch = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / len * (wood ? 9 : sand ? 4 : 6));
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = wood ? 320 : sand ? 520 : gravel ? 1350 : 880; f.Q.value = wood ? 2.4 : 1.1;
+  const g = ctx.createGain(); g.gain.setValueAtTime(wood ? 0.065 : gravel ? 0.05 : 0.04, t); g.gain.exponentialRampToValueAtTime(0.001, t + len / ctx.sampleRate);
+  src.connect(f).connect(g).connect(AMB.master || ctx.destination); src.start(t);
+}
 function startWalking() {
   if (driving) stopDriving(); fly = null; following = false; select(null, false);
-  walking = { x: PCX + 1.5, z: PCZ + 9.2, yaw: 0, pitch: -0.04, bob: 0 };
+  walking = { x: PCX + 1.5, z: PCZ + 9.2, yaw: 0, pitch: -0.04, bob: 0, vy: 0, jy: 0, stepDist: 0 };
   controls.enabled = false; camera.near = 0.05; camera.fov = 65; camera.updateProjectionMatrix();
   $('walkPill').classList.remove('hidden'); $('opts').classList.add('hidden'); $('gear').classList.remove('on');
   $('joy').classList.toggle('hidden', !matchMedia('(pointer: coarse)').matches);
-  pushAlert('🚶', 'Walk mode: WASD or arrow keys to walk (head north up Northgate St to Pier Walk), drag to look, Shift to hurry');
+  pushAlert('🚶', 'Walk mode: WASD/arrows to walk, Space to hop, Shift to hurry, drag to look');
 }
 function stopWalking() {
   if (!walking) return; const w = walking; walking = null;
@@ -7829,23 +7975,37 @@ function updateWalking(dt) {
   w.yaw += ((walkKeys.ArrowLeft ? 1 : 0) - (walkKeys.ArrowRight ? 1 : 0)) * 1.8 * dt;
   if (joy.on) { f -= joy.dy / 50; r += joy.dx / 50; }
   const mag = Math.hypot(f, r); if (mag > 1) { f /= mag; r /= mag; }
+  // Spacebar hop: lets you hop over benches, planters and kerbs
+  if (walkKeys.Space && w.jy <= 0.01) w.vy = 4.2;
+  if (w.jy > 0 || w.vy > 0) { w.jy += w.vy * dt; w.vy -= 14.0 * dt; if (w.jy <= 0) { w.jy = 0; w.vy = 0; } }
+  const air = w.jy > 0.22;
   const sp = (walkKeys.ShiftLeft || walkKeys.ShiftRight ? 4.6 : 2.2) * dt;
   const fx = -Math.sin(w.yaw), fz = -Math.cos(w.yaw), rx = Math.cos(w.yaw), rz = -Math.sin(w.yaw);
   const mx = (fx * f + rx * r) * sp, mz = (fz * f + rz * r) * sp;
-  if (!walkBlocked(w.x + mx, w.z + mz)) { w.x += mx; w.z += mz; }        // slide along walls
-  else if (!walkBlocked(w.x + mx, w.z)) w.x += mx; else if (!walkBlocked(w.x, w.z + mz)) w.z += mz;
-  const moving = Math.hypot(mx, mz) > 1e-4; if (moving) w.bob += sp * 7;
-  // smooth ground elevation including Pier Walk, railway crossing deck, Pier stairs -> deck (y=1.87) and seaside paths, at natural standing eye height (+1.35m)
+  const trapped = walkBlocked(w.x, w.z, air);
+  if (trapped || !walkBlocked(w.x + mx, w.z + mz, air)) { w.x += mx; w.z += mz; }
+  else if (!walkBlocked(w.x + mx, w.z, air)) w.x += mx;
+  else if (!walkBlocked(w.x, w.z + mz, air)) w.z += mz;
+  else {
+    // diagonal slide so angled walls & planters never wedge you in a corner
+    for (const a of [0.7, -0.7, 1.2, -1.2]) {
+      const ca = Math.cos(a), sa = Math.sin(a), sx = (mx * ca - mz * sa) * 0.75, sz = (mx * sa + mz * ca) * 0.75;
+      if (!walkBlocked(w.x + sx, w.z + sz, air)) { w.x += sx; w.z += sz; break; }
+    }
+  }
+  const distMoved = Math.hypot(mx, mz), moving = distMoved > 1e-4;
+  if (moving && w.jy <= 0.01) { w.bob += sp * 7; w.stepDist += distMoved; if (w.stepDist > 0.92) { w.stepDist = 0; playFootstep(w.x, w.z); } }
+  // smooth ground elevation including Pier Walk, railway crossing deck, Pier stairs -> deck (y=1.87) and seaside paths, at natural standing eye height (+1.05m)
   let gy = w.z < -42 ? seasideY(w.x, w.z) : heightAt(w.x, w.z);
   if (Math.abs(w.x - 120) < 2.8 && w.z <= -7 && w.z >= -20) gy = 0.32;   // timber railway crossing deck on Pier Walk
-  else if (Math.abs(w.x - 120) < 2.8 && w.z < -20 && w.z > shoreZ(120) + 23.6) gy = -0.02;   // Pier Walk stone avenue
+  else if (Math.abs(w.x - 120) < 2.8 && w.z < -20 && w.z > shoreZ(120) + 23.6) gy = 0.08;   // Pier Walk stone avenue
   const pierZ0 = shoreZ(120) + 20;
   if (Math.abs(w.x - 120) < 2.3 && w.z <= pierZ0 + 3.6 && w.z >= pierZ0 - 0.5) {
     gy = lerp(1.87, Math.max(0.0, seasideY(120, pierZ0 + 3.8)), clamp((w.z - pierZ0) / 3.6, 0, 1));
   }
-  camera.position.set(w.x, gy + 1.05 + (moving ? Math.sin(w.bob) * 0.028 : 0), w.z);
+  camera.position.set(w.x, gy + 1.05 + w.jy + (moving && w.jy <= 0.01 ? Math.sin(w.bob) * 0.028 : 0), w.z);
   camera.rotation.set(w.pitch, w.yaw, 0, 'YXZ');
-  controls.target.set(w.x + fx * 20, gy + 0.9, w.z + fz * 20);
+  controls.target.set(w.x + fx * 20, gy + 0.9 + w.jy, w.z + fz * 20);
 }
 const WALK_KEY = /^(Key[WASD]|Arrow|Space|Shift)/;
 addEventListener('keydown', e => { if (walking && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { walkKeys[e.code] = true; if (WALK_KEY.test(e.code)) e.preventDefault(); } });
@@ -8873,8 +9033,12 @@ void main() {
     float thick = smoothstep(uFog.x, uFog.y, d); a = mix(a, 1.0, thick);   // no contact shadows through thick fog
     vec2 g = (w.xz + w.y * 0.8 - uDrift) * 0.021; float c = smoothstep(0.3, 0.6, vn(g) * 0.68 + vn(g * 2.3 + 7.0) * 0.32); keep = 1.0 - uDap * emMask * (1.0 - c) * (1.0 - thick);
     float k = uAir * (1.0 - exp(-max(0.0, d - uStart) / uLen)) * (0.55 + 0.45 * exp(-max(0.0, w.y) * 0.16)), s = pow(max(dot(v / d, uSunD), 0.0), 3.0) * uSunK;
-    float mistK = uMist * exp(-max(0.0, w.y - 0.1) * 0.42) * smoothstep(22.0, 115.0, d);
-    haze = mix(uHazeC, uSunC, s) * k + mix(uHazeC, uSunC, 0.35) * mistK; keep *= (1.0 - k) * (1.0 - mistK);
+    float mie = pow(max(dot(v / d, uSunD), 0.0), 7.0) * uSunK * 0.42 * smoothstep(28.0, 140.0, d);
+    // layered valley, canal & harbour ground mist with slow wind-drifted wisps; leaves spires & lighthouse rising cleanly above
+    float mistWisp = 0.68 + 0.32 * vn(w.xz * 0.028 - uDrift * 0.45);
+    float waterBoost = 1.0 + 0.45 * smoothstep(-35.0, -85.0, w.z) + 0.35 * (1.0 - smoothstep(10.0, 42.0, abs(w.x + 8.0)));
+    float mistK = clamp(uMist * exp(-max(0.0, w.y - 0.15) * 0.36) * smoothstep(18.0, 105.0, d) * mistWisp * waterBoost, 0.0, 0.52);
+    haze = mix(uHazeC, uSunC, clamp(s + mie, 0.0, 1.0)) * (k + mie * 0.35) + mix(uHazeC, uSunC, 0.42) * mistK; keep *= (1.0 - k) * (1.0 - mistK);
   }
   gl_FragColor = vec4(haze * solid, mix(1.0, a, intensity * solid) * mix(1.0, keep, solid)); }`;
 Object.assign(aoPass.blendMaterial.uniforms, { tScene: { value: null }, tDepth: { value: aoPass.depthTexture }, uAir: { value: 0 }, uStart: { value: 60 }, uLen: { value: 200 }, uDap: { value: 0 }, uSunK: { value: 0 }, uMist: { value: 0 }, uFog: { value: new THREE.Vector2(1e5, 2e5) }, uDrift: { value: new THREE.Vector2() }, uHazeC: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uCam: { value: new THREE.Vector3() }, uInv: { value: new THREE.Matrix4() } });
@@ -8882,31 +9046,65 @@ Object.assign(aoPass.blendMaterial, { blendSrc: THREE.OneFactor, blendDst: THREE
 aoPass.blendMaterial.needsUpdate = true;
 aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: HIQ ? 7 : 6, rings: 2, samples: HIQ ? 16 : 8 });
 const bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.55, 0.95);
-// model village blur: a sharp band across the middle and a strong blur towards the top and bottom. The stock shader
-// blurs only in proportion to the distance from one line, which was too faint to see, so each pass is reshaped,
-// and the blur runs twice so wide blurs look smooth instead of doubled
+// depth-aware miniature bokeh + tilt-shift: blends real depth distance from the camera's focus point with soft miniature framing
 const tiltPasses = [HorizontalTiltShiftShader, VerticalTiltShiftShader, HorizontalTiltShiftShader, VerticalTiltShiftShader].map((sh) => {
   const p = new ShaderPass(sh);
-  p.material.fragmentShader = p.material.fragmentShader.replace(/float (\w+) = (\w) \* abs\( r - vUv\.y \);/, 'float $1 = $2 * smoothstep(0.1, 0.48, abs(r - vUv.y));');
+  p.uniforms.tDepth = { value: aoPass.depthTexture };
+  p.uniforms.uFocusZ = { value: 0.92 };
+  p.material.fragmentShader = p.material.fragmentShader
+    .replace('uniform float r;', 'uniform float r; uniform highp sampler2D tDepth; uniform float uFocusZ;')
+    .replace(/float (\w+) = (\w) \* abs\( r - vUv\.y \);/, 'float _dz = abs(texture2D(tDepth, vUv).x - uFocusZ); float _dof = clamp(smoothstep(0.008, 0.075, _dz) * 0.72 + smoothstep(0.12, 0.48, abs(r - vUv.y)) * 0.45, 0.0, 1.0); float $1 = $2 * _dof;');
   p.uniforms.r.value = 0.55;   // the band in focus sits a little below the middle, over the plaza
   return p;
 });
 const [tiltH, tiltV] = tiltPasses;
-// lightweight filmic contrast, rich shadow depth & soft radial vignette pass (runs after OutputPass in [0..1] sRGB space)
+// cinema-grade AgX highlight roll-off, golden-hour crepuscular sun shafts, subtle night anamorphic glint & radial vignette
 const gradePass = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uNight: { value: 0 }, uVig: { value: 0.2 }, uGloom: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uNight: { value: 0 }, uVig: { value: 0.2 }, uGloom: { value: 0 }, uGold: { value: 0 }, uShaft: { value: 0 }, uSunUV: { value: new THREE.Vector2(0.5, 0.5) }, uTexel: { value: new THREE.Vector2(1 / 1280, 1 / 800) } },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uNight, uVig, uGloom; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uNight, uVig, uGloom, uGold, uShaft; uniform vec2 uSunUV, uTexel; varying vec2 vUv;
     void main() {
       vec4 tex = texture2D(tDiffuse, vUv);
       vec3 c = clamp(tex.rgb, 0.0, 1.0);
-      // gentle filmic S-curve by day; ease off at night so roofs keep rich moonlit detail instead of crushing to black
+      // 1. golden-hour crepuscular sun-shaft bleed (fast 6-tap radial gather toward low sun)
+      if (uShaft > 0.005) {
+        vec2 delta = (uSunUV - vUv) * 0.11;
+        vec2 su = vUv; float acc = 0.0, w = 1.0;
+        for (int i = 0; i < 6; i++) {
+          su += delta;
+          vec3 s = texture2D(tDiffuse, clamp(su, 0.002, 0.998)).rgb;
+          float sl = dot(s, vec3(0.2126, 0.7152, 0.0722));
+          acc += smoothstep(0.74, 0.98, sl) * w;
+          w *= 0.80;
+        }
+        float sunDist = length((vUv - uSunUV) * vec2(1.4, 1.0));
+        c += vec3(1.0, 0.72, 0.38) * acc * uShaft * 0.058 * exp(-sunDist * 1.45);
+      }
+      // 2. subtle horizontal cinema anamorphic glint on the brightest night lights (lighthouse, harbour beacons, plaza lanterns)
+      if (uNight > 0.08) {
+        vec3 glint = vec3(0.0);
+        float offs[4]; offs[0] = 3.0; offs[1] = 7.0; offs[2] = 13.0; offs[3] = 21.0;
+        float wts[4];  wts[0] = 0.38; wts[1] = 0.28; wts[2] = 0.18; wts[3] = 0.10;
+        for (int i = 0; i < 4; i++) {
+          vec3 a = texture2D(tDiffuse, vec2(clamp(vUv.x - offs[i] * uTexel.x, 0.001, 0.999), vUv.y)).rgb;
+          vec3 b = texture2D(tDiffuse, vec2(clamp(vUv.x + offs[i] * uTexel.x, 0.001, 0.999), vUv.y)).rgb;
+          float la = smoothstep(0.84, 1.0, max(a.r, max(a.g, a.b)));
+          float lb = smoothstep(0.84, 1.0, max(b.r, max(b.g, b.b)));
+          glint += (a * la + b * lb) * wts[i];
+        }
+        c += glint * vec3(1.05, 0.92, 0.78) * 0.14 * uNight;
+      }
+      c = clamp(c, 0.0, 1.0);
+      // 3. gentle filmic S-curve by day; ease off at night so roofs keep rich moonlit detail instead of crushing to black
       vec3 sc = c * c * (3.0 - 2.0 * c);
       c = mix(c, sc, mix(0.34 + 0.12 * uGloom, 0.04, uNight));
       float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      // 4. AgX-inspired highlight roll-off: hottest cores soften into creamy warm white while fringes stay saturated
+      float hiDesat = smoothstep(0.78, 1.0, max(c.r, max(c.g, c.b)));
+      c = mix(c, vec3(luma * 1.02, luma * 1.005, luma * 0.97), hiDesat * 0.36);
       c += vec3(0.014, 0.019, 0.032) * uNight * (1.0 - luma);
-      c = mix(vec3(luma), c, mix(1.08, 1.06, uNight));
-      vec3 warmHi = vec3(1.02, 0.995, 0.95);
+      c = mix(vec3(luma), c, mix(1.09 + 0.06 * uGold, 1.07, uNight));
+      vec3 warmHi = mix(vec3(1.02, 0.995, 0.95), vec3(1.05, 0.98, 0.90), uGold);
       vec3 coolSh = mix(vec3(0.94, 0.98, 1.075), vec3(0.92, 0.96, 1.06), uNight);
       c *= mix(coolSh, warmHi, smoothstep(0.08, 0.75, luma));
       vec2 d = (vUv - 0.5) * vec2(1.25, 1.0);
@@ -8951,7 +9149,7 @@ function updateReflections(dt) {
   const old = envRT; envRT = pmrem.fromScene(envScene, 0.02, 1, 5000);
   for (const [m, k] of REFLECT) { m.envMap = envRT.texture; m.envMapIntensity = m === M.roof ? (fx.polish ? k : 0) : k; m.needsUpdate = !old; }
   M.asphalt.envMap = M.paving.envMap = envRT.texture; if (!old) M.asphalt.needsUpdate = M.paving.needsUpdate = true;
-  if (COAST && COAST.sand) { COAST.sand.material.envMap = envRT.texture; COAST.sand.material.envMapIntensity = fx.polish ? 0.38 : 0; if (!old) COAST.sand.material.needsUpdate = true; }
+  if (COAST && COAST.sand) { COAST.sand.material.envMap = envRT.texture; COAST.sand.material.envMapIntensity = fx.polish ? 0.68 : 0; if (!old) COAST.sand.material.needsUpdate = true; }
   applyEnvToPolish(!old);
   if (old) old.dispose();
 }
@@ -9013,12 +9211,22 @@ function updateFx(dt = 1 / 60) {
   for (const m of LABEL_MATS) { m.color.setScalar(lc); m.opacity = lo; }
   aoPass.blendIntensity = lerp(fx.polish ? 0.95 : 0.85, fx.polish ? 0.62 : 0.5, n);
   gradePass.uniforms.uNight.value = n; gradePass.uniforms.uGloom.value = gloomF * (1 - n);
+  gradePass.uniforms.uGold.value = AIR.gold * (1 - overF);
+  gradePass.uniforms.uTexel.value.set(1 / Math.max(1, innerWidth || 1280), 1 / Math.max(1, innerHeight || 800));
+  { const sv = _v.copy(camera.position).addScaledVector(AIR.sun, 600).project(camera);
+    const inFront = sv.z < 1.0 ? 1 : 0;
+    const ux = sv.x * 0.5 + 0.5, uy = sv.y * 0.5 + 0.5;
+    gradePass.uniforms.uSunUV.value.set(ux, uy);
+    const offEdge = Math.max(0, Math.hypot(ux - 0.5, uy - 0.5) - 0.85);
+    gradePass.uniforms.uShaft.value = fx.polish && inFront ? AIR.gold * (1 - overF) * (1 - n) * Math.max(0, 1 - offEdge * 1.4) : 0;
+    if (fx.tilt) { const fp = _v.copy(controls.target).project(camera); const fz = clamp(fp.z * 0.5 + 0.5, 0.5, 0.999); for (const tp of tiltPasses) tp.uniforms.uFocusZ.value = fz; } }
   { const U = aoPass.blendMaterial.uniforms, D = camera.position.distanceTo(controls.target), day = 1 - n, fog = WB === 'fog';
     U.uInv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); U.uCam.value.copy(camera.position); U.uSunD.value.copy(AIR.sun);
     U.uHazeC.value.copy(AIR.hor); U.uSunC.value.copy(sun.color).multiplyScalar(1.15); U.uSunK.value = day * (1 - overF) * (0.35 + 0.5 * AIR.gold);
     U.uStart.value = driving || walking ? 25 : D * 0.95; U.uLen.value = Math.max(60, D * 1.7); U.uAir.value = fx.polish ? lerp(lerp(0.3, 0.32, overF) + 0.14 * AIR.gold * (1 - overF) + 0.08 * gloomF, 0.22, n) * (fog ? 0.4 : 1) : 0;
-    const dawnBell = smooth01(4.8, 6.4, nowHour) * (1 - smooth01(6.8, 9.0, nowHour));
-    U.uMist.value = fx.polish && !fog && WB !== 'rain' ? dawnBell * 0.26 * (1 - n * 0.6) : 0;
+    const dawnBell = smooth01(4.6, 6.4, nowHour) * (1 - smooth01(6.9, 9.2, nowHour));
+    const duskBell = smooth01(17.2, 19.3, nowHour) * (1 - smooth01(20.2, 22.0, nowHour));
+    U.uMist.value = fx.polish && !fog ? Math.max(dawnBell * 0.34, duskBell * 0.22, wetAmt * 0.14 * (0.5 + 0.5 * n)) * (1 - n * 0.45) : 0;
     U.uDap.value = fx.polish ? (WB === 'cloudy' ? 0.52 : WB === 'clear' ? 0.24 : 0.28) * lerp(1, 0.25, n) : 0; U.uFog.value.set(fog || WB === 'rain' ? scene.fog.near * 0.6 : 1e5, fog || WB === 'rain' ? scene.fog.far * 0.7 : 2e5);
     const g = (weather.wind == null ? 1 : clamp(weather.wind / 15, 0.35, 3)) * 0.028 * Math.min(dt, 0.1) * 60; U.uDrift.value.x += (weather.windX || 0) * g; U.uDrift.value.y += (weather.windZ || 0) * g; }
 }
@@ -9043,6 +9251,13 @@ function setPhotoMode(on) {
 }
 $('photoBtn').onclick = () => setPhotoMode(!document.body.classList.contains('clean-ui'));
 $('cleanExit').onclick = () => setPhotoMode(false);
+$('snapBtn').onclick = () => {
+  if (fx.on) composer.render(0); else renderer.render(scene, camera);
+  const a = document.createElement('a');
+  a.download = `city-clock-${nowD.toISOString().slice(0, 16).replace(/[:T]/g, '-')}.png`;
+  a.href = canvas.toDataURL('image/png'); a.click();
+  pushAlert('📷', 'Saved postcard snapshot');
+};
 addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
   if (e.key === 'h' || e.key === 'H') setPhotoMode(!document.body.classList.contains('clean-ui'));
