@@ -16,17 +16,15 @@ This is the 3D sibling of [City Clock](https://github.com/digitalurban/city-cloc
 
 **[Watch the showcase film](media/showcase.mp4)** (1 min 19, 1080p, with sound). It is rendered straight from the app and is mostly about the city and the time: a sweep over the town, the people walking out to spell 12:00 as the bells chime, a steam train running past the town, snow falling on the digits, and a lamplit night where the clock shows 18:30. Christmas decorations and an alarm street party make brief appearances. Music: *Model City*. See [Making the film](#making-the-film). The App Store page is at [app/](app/).
 
-### Recent visual highlights (Builds 55–56)
+### Recent visual highlights (Builds 55–58)
 
-| Rainy night lighting, ripples & roof runoff | Pier at night, festoon lights & piling foam |
+| Golden hour over Drove Mill, River Drove & ez-tree Oaks | Market Square at night (20:45) & balanced lamp glow |
 |---|---|
-| ![Rainy night plaza](media/build55-rain-night.jpg) | ![Pier at night](media/build56-pier-night.jpg) |
-| **Pier Walk avenue from town to sea** | **Drove Mill, gravel yard & tufted mound** |
-| ![Pier Walk](media/build56-pier-walk.jpg) | ![Drove Mill hero](media/build56-mill-hero.jpg) |
-| **Tidal River Drove & Mill Quay** | **Station Farm, gravel yard & village green** |
-| ![Tidal River Drove](media/build55-river-tide.jpg) | ![Farm Shop and village green](media/build56-farm-hero.jpg) |
-| **Coast, pier & underwater sand ripples** | **Duck Pond Weeping Willow** |
-| ![Coast and pier shallows](media/build55-coast-shallows.jpg) | ![Duck Pond weeping willow](media/build55-pond-willow.jpg) |
+| ![Golden hour Drove Mill](media/build58-golden.jpg) | ![Market Square at night](media/build58-square-night.jpg) |
+| **Synced lighthouse beam, Pier festoons & clean horizon** | **Duck Pond & `@dgreenheck/ez-tree` Weeping Willow** |
+| ![Pier and lighthouse at night](media/build58-pier-night.jpg) | ![Duck Pond weeping willow](media/build58-pond-willow.jpg) |
+| **Rainy night lighting, ripples & roof runoff** | **Pier Walk avenue from town to sea** |
+| ![Rainy night plaza](media/build55-rain-night.jpg) | ![Pier Walk](media/build56-pier-walk.jpg) |
 
 ## Run it
 

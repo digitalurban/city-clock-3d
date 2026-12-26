@@ -382,6 +382,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { HorizontalTiltShiftShader } from 'three/addons/shaders/HorizontalTiltShiftShader.js';
 import { VerticalTiltShiftShader } from 'three/addons/shaders/VerticalTiltShiftShader.js';
+import { Tree as EzTree } from './vendor/ez-tree/ez-tree.es.js';
 
 /* =========================================================================
    CITY CLOCK 3D
@@ -2666,22 +2667,8 @@ function dijkstraTo(t) {
     greens.push(box(33, 0.1, 35, 116.5, -0.2, 235.5, '#a4c481')); details.push(blob(POND.rx + 0.9, POND.rz + 0.9, -0.14, 0.06, '#a08a66'));
     for (let i = 0; i < 90; i++) { const c = [0.5, 2.6, 5.2][i % 3], a = c + (gr() - 0.5) * 0.8, k = 0.93 + gr() * 0.12, h = 0.6 + gr() * 0.8; details.push(cyl(0.02, 0.035, h, 4, X + Math.cos(a) * POND.rx * k, h / 2 - 0.15, Z + Math.sin(a) * POND.rz * k, ['#7a9a4a', '#8fae58', '#6a8a42'][i % 3])); if (i % 5 === 0) details.push(cyl(0.05, 0.05, 0.22, 6, X + Math.cos(a) * POND.rx * k, h - 0.1, Z + Math.sin(a) * POND.rz * k, '#6b4a2e')); }
     for (let i = 0; i < 14; i++) { const a = 3.6 + gr() * 1.3, k = 0.5 + gr() * 0.34; details.push(cyl(0.3, 0.3, 0.02, 9, X + Math.cos(a) * POND.rx * k, -0.085, Z + Math.sin(a) * POND.rz * k, '#6f9f52')); if (i % 3 === 0) details.push(colorize(new THREE.IcosahedronGeometry(0.11, 0).translate(X + Math.cos(a) * POND.rx * k, 0, Z + Math.sin(a) * POND.rz * k), '#f3d3de')); }
-    // a sculpted weeping willow leaning gracefully over the duck pond with arched boughs and cascading wind-swaying tresses
-    { const wx = X - 11.8, wz = Z - 4.6;
-      const wTrunk = [
-        cyl(0.26, 0.50, 0.75, 9, wx, 0.22, wz, '#5e4736'),
-        cyl(0.20, 0.30, 1.95, 8, wx + 0.18, 1.45, wz + 0.08, '#6b5340'),
-      ];
-      // 4 arched primary boughs spreading out toward the pond
-      for (const [ang, len, elev] of [[0.35, 2.35, 0.58], [1.65, 2.15, 0.62], [3.15, 2.05, 0.64], [4.75, 2.25, 0.60]]) {
-        const bg = new THREE.CylinderGeometry(0.06, 0.13, len, 6);
-        bg.translate(0, len * 0.5, 0); bg.rotateZ(-elev); bg.rotateY(-ang);
-        bg.translate(wx + 0.22, 2.25, wz + 0.10);
-        wTrunk.push(colorize(bg, '#68503d'));
-      }
-      details.push(...wTrunk);
-      window.__willowPos = { x: wx + 0.25, z: wz + 0.12 };
-    }
+    // Duck Pond Weeping Willow anchor (built below with @dgreenheck/ez-tree weeping-gravity branching & foliage)
+    window.__willowPos = { x: X - 11.4, z: Z - 4.4 };
     for (const z of [-0.22, 0, 0.22]) details.push(box(1.9, 0.05, 0.16, X + 3, 0.32, Z - 10.4 + z, '#8a6a46')); details.push(box(1.9, 0.3, 0.05, X + 3, 0.62, Z - 10.75, '#8a6a46')); for (const o of [-0.8, 0.8]) details.push(box(0.08, 0.45, 0.5, X + 3 + o, 0.08, Z - 10.45, '#3d3f42'));
     details.push(tag('gravel', box(1.2, 0.04, 13, 118, -0.135, 223.5, '#b3a792')), tag('gravel', box(9, 0.04, 1.0, 122.8, -0.135, WXS.z, '#b3a792'))); trees.push({ x: 131.5, z: 250, y: -0.2, s: 1.3, ry: 1 }, { x: 101.5, z: 250.5, y: -0.2, s: 1.1, ry: 2 });
     const x = WXS.x, z = WXS.z; for (const [w, d, ox, oz] of [[5, 0.06, 0, -2.4], [5, 0.06, 0, 2.4], [0.06, 4.8, 2.5, 0], [0.06, 1.6, -2.5, -1.6], [0.06, 1.6, -2.5, 1.6]]) for (const y of [0.15, 0.5]) details.push(box(w, 0.06, d, x + ox, y, z + oz, '#f4f1ea')); for (const [ox, oz] of [[-2.5, -2.4], [2.5, -2.4], [-2.5, 2.4], [2.5, 2.4], [-2.5, -0.8], [-2.5, 0.8], [0, -2.4], [0, 2.4], [2.5, 0]]) details.push(box(0.1, 0.9, 0.1, x + ox, 0.25, z + oz, '#f4f1ea'));
@@ -2769,27 +2756,24 @@ splitMesh(details, true, (L, mat) => mergeMesh(L, mat, true, true));
   const cityTrunkClassic = instanced(trunk, M.inst, trees.map(t => ({ ...t, sx: t.s, color: '#7a5a43' })));
   const cityCrownClassic = instanced(crown, M.inst, treeItems);
   POLISH_HIDE.push(cityTrunkClassic, cityCrownClassic);
-  // sculpted architectural-maquette trees: tapered branched trunk + organic multi-cluster foliage with sunlit-to-shaded vertex AO & gentle wind sway
-  const mkLeafBlob = (r, sx, sy, sz, x, y, z, colTop, colBot, seed) => {
-    const g = new THREE.IcosahedronGeometry(r, 1).toNonIndexed(), p = g.attributes.position, n = p.count;
-    const cols = new Float32Array(n * 3), cT = new THREE.Color(colTop), cB = new THREE.Color(colBot), cc = new THREE.Color();
-    for (let i = 0; i < n; i++) {
-      const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
-      const bump = 0.87 + 0.24 * (0.5 + 0.5 * Math.sin(vx * 5.4 + seed) * Math.cos(vy * 4.9 - seed * 0.7) * Math.sin(vz * 5.1 + seed * 1.3));
-      p.setXYZ(i, vx * sx * bump + x, vy * sy * bump + y, vz * sz * bump + z);
-      const tY = clamp((vy / r + 1) * 0.5, 0, 1);
-      cc.copy(cB).lerp(cT, tY); cols[i * 3] = cc.r; cols[i * 3 + 1] = cc.g; cols[i * 3 + 2] = cc.b;
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); g.computeVertexNormals(); g.deleteAttribute('uv'); return g;
-  };
-  const mkTrunkGeo = () => {
-    const parts = [];
-    const base = new THREE.CylinderGeometry(0.11, 0.21, 0.36, 7); base.translate(0, 0.18, 0); parts.push(base);
-    const stem = new THREE.CylinderGeometry(0.085, 0.115, 0.92, 6); stem.translate(0, 0.78, 0); parts.push(stem);
-    const b1 = new THREE.CylinderGeometry(0.04, 0.07, 0.65, 5); b1.rotateZ(0.55); b1.translate(-0.22, 1.32, 0.08); parts.push(b1);
-    const b2 = new THREE.CylinderGeometry(0.04, 0.068, 0.62, 5); b2.rotateZ(-0.52); b2.rotateY(0.6); b2.translate(0.20, 1.35, -0.10); parts.push(b2);
-    const b3 = new THREE.CylinderGeometry(0.035, 0.06, 0.52, 5); b3.rotateX(0.48); b3.translate(0.03, 1.30, 0.18); parts.push(b3);
-    return mergeGeometries(parts.map(g => { const q = g.toNonIndexed(); q.deleteAttribute('uv'); return q; }));
+  // botanical procedural trees powered by @dgreenheck/ez-tree: real recursive branching trunks + organic leaf clusters, instanced for 60fps
+  const ezLeafMats = [];
+  window.__ezLeafMats = ezLeafMats;
+  const mkEzArchetype = (preset, targetH, customize) => {
+    const t = new EzTree();
+    t.loadPreset(preset);
+    if (customize) customize(t.options);
+    t.generate();
+    t.branchesMesh.geometry.computeBoundingBox();
+    t.leavesMesh.geometry.computeBoundingBox();
+    const maxY = Math.max(t.branchesMesh.geometry.boundingBox.max.y, t.leavesMesh.geometry.boundingBox.max.y, 1);
+    const sc = targetH / maxY;
+    const bGeo = t.branchesMesh.geometry.clone().scale(sc, sc, sc);
+    const lGeo = t.leavesMesh.geometry.clone().scale(sc, sc, sc);
+    const bMat = new THREE.MeshStandardMaterial({ map: t.branchesMesh.material.map || null, normalMap: t.branchesMesh.material.normalMap || null, color: '#c4ad96', roughness: 0.92, metalness: 0 });
+    const lMat = new THREE.MeshStandardMaterial({ map: t.leavesMesh.material.map || null, alphaTest: 0.36, side: THREE.DoubleSide, color: '#ffffff', roughness: 0.78, metalness: 0 });
+    ezLeafMats.push(lMat, bMat);
+    return { bGeo, lGeo, bMat, lMat };
   };
   const oakItems = [], oakIdx = [], limeItems = [], limeIdx = [], tallItems = [], tallIdx = [];
   treeItems.forEach((it, ti) => {
@@ -2798,116 +2782,88 @@ splitMesh(details, true, (L, mat) => mergeMesh(L, mat, true, true));
     else if (m === 1 || m === 4 || m === 7) { limeItems.push(it); limeIdx.push(ti); }
     else { oakItems.push(it); oakIdx.push(ti); }
   });
-  const cityTrunkPolish = instanced(mkTrunkGeo(), clay({ color: '#6e503b', roughness: 0.94 }), trees.map(t => ({ ...t, sx: t.s, ry: t.ry ?? 0 })));
-  POLISH_SHOW.push(cityTrunkPolish);
-  // English Oak: wide, spreading, irregular 8-cluster billowing crown
-  const oakCrownGeo = mergeGeometries([
-    mkLeafBlob(0.70, 1.24, 0.80, 1.18, 0.0, 2.24, 0.0, '#ffffff', '#bfd3b2', 13),
-    mkLeafBlob(0.62, 1.18, 0.78, 1.12, -0.62, 1.78, 0.26, '#e6f1dd', '#9eb591', 29),
-    mkLeafBlob(0.60, 1.16, 0.80, 1.14, 0.58, 1.84, -0.24, '#eff6e8', '#a8bf9b', 43),
-    mkLeafBlob(0.56, 1.16, 0.76, 1.10, 0.20, 1.58, 0.54, '#dcead2', '#95ac88', 59),
-    mkLeafBlob(0.54, 1.12, 0.78, 1.14, -0.28, 1.62, -0.52, '#dfecd5', '#9ab18d', 73),
-    mkLeafBlob(0.48, 1.10, 0.76, 1.08, 0.44, 2.08, 0.32, '#f5faef', '#b4c9a7', 89),
-    mkLeafBlob(0.46, 1.08, 0.74, 1.08, -0.44, 2.04, -0.28, '#eef5e6', '#adc2a0', 97),
-    mkLeafBlob(0.48, 1.14, 0.72, 1.12, 0.0, 1.46, 0.0, '#cde0c1', '#8ea582', 103),
-  ]);
-  // English Lime (Linden): graceful tall domed / heart-teardrop avenue crown
-  const limeCrownGeo = mergeGeometries([
-    mkLeafBlob(0.62, 1.02, 0.86, 1.02, 0.0, 1.56, 0.0, '#d9e8cf', '#95ad88', 149),
-    mkLeafBlob(0.54, 0.98, 0.90, 0.98, -0.34, 1.74, 0.20, '#e5f1dc', '#a4bc97', 163),
-    mkLeafBlob(0.54, 0.98, 0.90, 0.98, 0.34, 1.76, -0.20, '#eaf4e2', '#aac29d', 173),
-    mkLeafBlob(0.52, 0.96, 0.94, 0.96, 0.0, 2.18, 0.04, '#f4faee', '#b9cea9', 181),
-    mkLeafBlob(0.40, 0.88, 1.02, 0.88, 0.0, 2.66, 0.0, '#ffffff', '#cee0c2', 193),
-  ]);
-  // Tall Ornamental Poplar / Cypress
-  const tallCrownGeo = mergeGeometries([
-    mkLeafBlob(0.48, 0.96, 1.05, 0.96, 0.0, 1.52, 0.0, '#e0ecd7', '#9bb28f', 101),
-    mkLeafBlob(0.44, 0.92, 1.08, 0.92, 0.04, 2.04, -0.03, '#edf5e6', '#aec4a2', 113),
-    mkLeafBlob(0.36, 0.88, 1.12, 0.88, -0.03, 2.54, 0.02, '#f7fbf2', '#c1d5b6', 127),
-    mkLeafBlob(0.24, 0.82, 1.18, 0.82, 0.0, 2.94, 0.0, '#ffffff', '#d6e5cb', 139),
-  ]);
+  // brighter sunlit tint palette for ez-tree (whose embedded leaf textures already carry natural green pigment)
+  const EZ_PAL = {
+    spring: ['#dff5c8', '#d2f0b8', '#ebfad2', '#ffd8e4', '#ffe8f0'],
+    summer: ['#d8f0be', '#cce8b0', '#e4f6c8', '#c2e2a8', '#e8f8cc'],
+    autumn: ['#ffd278', '#f59c5c', '#ffe284', '#e88e58', '#d4dc8c'],
+    winter: ['#b8ccb4', '#c6d6c2', '#acc2ac', '#d8ded4', '#c8d2c6'],
+  };
+  const ezTg = EZ_PAL[curSeason];
+  const ezOak = mkEzArchetype('Oak Medium', 4.65, o => { o.seed = 412; o.leaves.size = o.leaves.size * 1.48; o.leaves.count = Math.round(o.leaves.count * 1.35); });
+  const ezLime = mkEzArchetype('Ash Medium', 4.85, o => { o.seed = 719; o.leaves.size = o.leaves.size * 1.48; o.leaves.count = Math.round(o.leaves.count * 1.35); });
+  const ezPine = mkEzArchetype('Pine Medium', 5.2, o => { o.seed = 905; o.leaves.size = o.leaves.size * 1.35; });
+  const ezBush = mkEzArchetype('Bush 1', 1.65, o => { o.seed = 307; o.leaves.size = o.leaves.size * 1.45; });
+  window.__ezBush = ezBush;
   const uTreeSun = { value: new THREE.Vector3(0, 1, 0) }, uTreeSunC = { value: new THREE.Color('#fff1dc') }, uTreeBack = { value: 0 }, uTreeWind = { value: new THREE.Vector3(0, 0, 0) };
   window.__treeBackU = { dir: uTreeSun, col: uTreeSunC, amt: uTreeBack, wind: uTreeWind };
-  const treeCrownMat = clay({ vertexColors: true, color: '#ffffff', roughness: 0.84 });
-  treeCrownMat.onBeforeCompile = sh => {
-    sh.uniforms.uTreeSun = uTreeSun; sh.uniforms.uTreeSunC = uTreeSunC; sh.uniforms.uTreeBack = uTreeBack; sh.uniforms.uTreeWind = uTreeWind;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uTreeWind;\nvarying vec3 vTreeP;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-      float swayH = smoothstep(0.95, 2.8, transformed.y);
-      #ifdef USE_INSTANCING
-        float swayPh = instanceMatrix[3].x * 0.65 + instanceMatrix[3].z * 0.45;
-        float sway = sin(uTreeWind.z * 1.9 + swayPh) * 0.65 + sin(uTreeWind.z * 3.7 + swayPh * 1.9) * 0.35;
-        transformed.x += (uTreeWind.x * 0.06 + sway * (0.025 + abs(uTreeWind.x) * 0.04)) * swayH;
-        transformed.z += (uTreeWind.y * 0.06 + sway * (0.025 + abs(uTreeWind.y) * 0.04)) * swayH;
-        vTreeP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
-      #else
-        float wPh = position.x * 0.85 + position.z * 0.75;
-        float wSway = sin(uTreeWind.z * 1.6 + wPh) * 0.65 + sin(uTreeWind.z * 3.1 + wPh * 1.7) * 0.35;
-        float hang = 1.0 - smoothstep(0.4, 3.6, transformed.y);   // willow fronds sway most near their hanging tips
-        transformed.x += (uTreeWind.x * 0.08 + wSway * (0.045 + abs(uTreeWind.x) * 0.05)) * (0.25 + 0.75 * hang);
-        transformed.z += (uTreeWind.y * 0.08 + wSway * (0.045 + abs(uTreeWind.y) * 0.05)) * (0.25 + 0.75 * hang);
-        vTreeP = (modelMatrix * vec4(transformed, 1.0)).xyz;
-      #endif`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTreeP; uniform vec3 uTreeSun, uTreeSunC; uniform float uTreeBack;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (uTreeBack > 0.001) { vec3 tV = normalize(cameraPosition - vTreeP); float back = pow(max(0.0, dot(tV, -uTreeSun)), 3.0); totalEmissiveRadiance += diffuseColor.rgb * uTreeSunC * vec3(1.15, 1.12, 0.72) * back * uTreeBack * 0.52; }');
-  };
-  treeCrownMat.customProgramCacheKey = () => 'tree-subsurface-sway';
-  const cityCrownOak = instanced(oakCrownGeo, treeCrownMat, oakItems);
-  const cityCrownLime = limeItems.length ? instanced(limeCrownGeo, treeCrownMat, limeItems) : null;
-  const cityCrownTall = tallItems.length ? instanced(tallCrownGeo, treeCrownMat, tallItems) : null;
-  POLISH_SHOW.push(cityCrownOak);
-  if (cityCrownLime) POLISH_SHOW.push(cityCrownLime);
-  if (cityCrownTall) POLISH_SHOW.push(cityCrownTall);
-    // build the sculpted Duck Pond weeping willow canopy (lush billowing dome + overlapping cascading foliage curtains)
-  if (window.__willowPos) {
-    const wp = window.__willowPos, wr = mulberry32(419), wParts = [];
-    // rich multi-lobed upper crown + mid-skirt shoulder clusters
-    wParts.push(
-      mkLeafBlob(1.65, 1.26, 0.62, 1.24, 0.0, 3.85, 0.0, '#b9d67c', '#7fa14d', 211),
-      mkLeafBlob(1.32, 1.20, 0.62, 1.18, 0.85, 3.35, 0.52, '#b2d074', '#749644', 223),
-      mkLeafBlob(1.28, 1.18, 0.62, 1.20, -0.88, 3.40, -0.44, '#a9c86c', '#709040', 233),
-      mkLeafBlob(1.22, 1.18, 0.60, 1.16, -0.45, 3.25, 0.82, '#aecb70', '#739443', 251),
-      mkLeafBlob(1.20, 1.16, 0.60, 1.18, 0.62, 3.28, -0.78, '#b4d176', '#769846', 263),
-      mkLeafBlob(1.08, 1.14, 0.62, 1.14, 0.05, 4.48, 0.02, '#c7e18c', '#94b55c', 241),
-    );
-    // dense overlapping draped willow curtains (softly tapered fluted sheets of weeping shoots)
-    const mkTress = (ang, rad, topY, len, w0, colTop, colBot) => {
-      const segs = 6, g = new THREE.CylinderGeometry(w0 * 0.65, w0 * 0.42, len, 6, segs, false).toNonIndexed();
-      const p = g.attributes.position, cols = new Float32Array(p.count * 3);
-      const cT = new THREE.Color(colTop), cB = new THREE.Color(colBot), cc = new THREE.Color();
-      for (let i = 0; i < p.count; i++) {
-        const u = clamp(0.5 - p.getY(i) / len, 0, 1);   // 0 at crown shoulder, 1 at drooping hem
-        const archOut = Math.sin(u * Math.PI * 0.6) * 0.48 + u * 0.16;
-        const flare = 0.85 + Math.sin(u * Math.PI) * 0.35 - u * 0.25;
-        const lx = p.getX(i) * flare * 1.45, lz = p.getZ(i) * flare * 0.68 + archOut;
-        const ca = Math.cos(ang), sa = Math.sin(ang);
-        const rx = lx * -sa + lz * ca, rz = lx * ca + lz * sa;
-        p.setXYZ(i, Math.cos(ang) * rad + rx, topY - u * len, Math.sin(ang) * rad + rz);
-        cc.copy(cT).lerp(cB, u); cols[i * 3] = cc.r; cols[i * 3 + 1] = cc.g; cols[i * 3 + 2] = cc.b;
-      }
-      g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); g.computeVertexNormals(); g.deleteAttribute('uv'); return g;
+  const patchEzLeafWind = (mat) => {
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uTreeSun = uTreeSun; sh.uniforms.uTreeSunC = uTreeSunC; sh.uniforms.uTreeBack = uTreeBack; sh.uniforms.uTreeWind = uTreeWind;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uTreeWind;\nvarying vec3 vTreeP;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+        float swayH = smoothstep(0.6, 3.2, transformed.y);
+        #ifdef USE_INSTANCING
+          float swayPh = instanceMatrix[3].x * 0.65 + instanceMatrix[3].z * 0.45 + position.x * 1.4;
+          float sway = sin(uTreeWind.z * 2.1 + swayPh) * 0.65 + sin(uTreeWind.z * 3.9 + swayPh * 1.7) * 0.35;
+          transformed.x += (uTreeWind.x * 0.05 + sway * (0.025 + abs(uTreeWind.x) * 0.035)) * swayH;
+          transformed.z += (uTreeWind.y * 0.05 + sway * (0.025 + abs(uTreeWind.y) * 0.035)) * swayH;
+          vTreeP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+        #else
+          float wPh = position.x * 1.2 + position.z * 1.1;
+          float wSway = sin(uTreeWind.z * 1.8 + wPh) * 0.65 + sin(uTreeWind.z * 3.3 + wPh * 1.6) * 0.35;
+          transformed.x += (uTreeWind.x * 0.06 + wSway * (0.035 + abs(uTreeWind.x) * 0.045)) * swayH;
+          transformed.z += (uTreeWind.y * 0.06 + wSway * (0.035 + abs(uTreeWind.y) * 0.045)) * swayH;
+          vTreeP = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        #endif`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTreeP; uniform vec3 uTreeSun, uTreeSunC; uniform float uTreeBack;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ndiffuseColor.rgb *= 1.45;\nif (uTreeBack > 0.001) { vec3 tV = normalize(cameraPosition - vTreeP); float back = pow(max(0.0, dot(tV, -uTreeSun)), 3.0); totalEmissiveRadiance += diffuseColor.rgb * uTreeSunC * vec3(1.15, 1.12, 0.72) * back * uTreeBack * 0.48; }');
     };
-    for (const [rad, cnt, topY, baseLen, cT, cB] of [
-      [2.05, 24, 3.35, 2.45, '#9ec062', '#7da248'],
-      [1.52, 18, 3.72, 2.25, '#aecf70', '#8bb052'],
-      [0.95, 12, 4.05, 1.95, '#bedd80', '#96b95c'],
-    ]) {
-      for (let k = 0; k < cnt; k++) {
-        const a = (k + (wr() - 0.5) * 0.35) / cnt * Math.PI * 2;
-        wParts.push(mkTress(a, rad * (0.92 + wr() * 0.16), topY + (wr() - 0.5) * 0.22, baseLen * (0.85 + wr() * 0.32), 0.38 + wr() * 0.10, cT, cB));
-      }
-    }
-    const willowMesh = new THREE.Mesh(mergeGeometries(wParts), treeCrownMat);
-    willowMesh.position.set(wp.x, 0, wp.z); willowMesh.castShadow = true; willowMesh.receiveShadow = true;
-    scene.add(willowMesh);
+    mat.customProgramCacheKey = () => 'ez-tree-leaf-sway';
+  };
+  patchEzLeafWind(ezOak.lMat); patchEzLeafWind(ezLime.lMat); patchEzLeafWind(ezPine.lMat); patchEzLeafWind(ezBush.lMat);
+  const mkInstPair = (arch, items) => {
+    if (!items.length) return [null, null];
+    const tr = instanced(arch.bGeo, arch.bMat, items.map(t => ({ x: t.x, y: t.y, z: t.z, sx: t.sx, sy: t.sx, sz: t.sx, ry: t.ry })));
+    const lf = instanced(arch.lGeo, arch.lMat, items.map((t, i) => ({ x: t.x, y: t.y, z: t.z, sx: t.sx, sy: t.sx, sz: t.sx, ry: t.ry, color: ezTg[i % ezTg.length] })));
+    POLISH_SHOW.push(tr, lf);
+    return [tr, lf];
+  };
+  const [, cityCrownOak] = mkInstPair(ezOak, oakItems);
+  const [, cityCrownLime] = mkInstPair(ezLime, limeItems);
+  const [, cityCrownTall] = mkInstPair(ezPine, tallItems);
+  // Hero Duck Pond Weeping Willow: real recursive branching ez-tree tuned with strong downward weeping gravity & lush hanging foliage
+  if (window.__willowPos) {
+    const wp = window.__willowPos;
+    const ezWillow = mkEzArchetype('Ash Medium', 5.6, o => {
+      o.seed = 882;
+      o.branch.levels = 3;
+      o.branch.gnarliness[0] = 0.14; o.branch.gnarliness[1] = 0.22; o.branch.gnarliness[2] = 0.25;
+      o.branch.angle[1] = 56; o.branch.angle[2] = 66;
+      o.branch.children[0] = 7; o.branch.children[1] = 7; o.branch.children[2] = 6;
+      o.branch.length[0] = 16; o.branch.length[1] = 17; o.branch.length[2] = 14;
+      o.branch.force.direction = { x: 0.12, y: -1.0, z: 0.05 };
+      o.branch.force.strength = 0.052;
+      o.leaves.count = 16; o.leaves.size = 5.4; o.leaves.alphaTest = 0.38;
+    });
+    ezWillow.lMat.color.set('#e2f5b8');
+    patchEzLeafWind(ezWillow.lMat);
+    const wGroup = new THREE.Group();
+    const wTr = new THREE.Mesh(ezWillow.bGeo, ezWillow.bMat); wTr.castShadow = true; wTr.receiveShadow = true;
+    const wLf = new THREE.Mesh(ezWillow.lGeo, ezWillow.lMat); wLf.castShadow = true; wLf.receiveShadow = true;
+    wGroup.add(wTr, wLf);
+    wGroup.position.set(wp.x, -0.22, wp.z);
+    wGroup.rotation.y = 0.4;
+    scene.add(wGroup);
   }
   window.setTreeSeason = (sName) => {
-    const pal = SEASON_PAL[sName] || SEASON_PAL.summer;
+    const pal = SEASON_PAL[sName] || SEASON_PAL.summer, epal = EZ_PAL[sName] || EZ_PAL.summer;
     for (let ti = 0; ti < trees.length; ti++) { _col.set(pal[ti % pal.length]); cityCrownClassic.setColorAt(ti, _col); }
-    for (let i = 0; i < oakIdx.length; i++) { _col.set(pal[oakIdx[i] % pal.length]); cityCrownOak.setColorAt(i, _col); }
-    if (cityCrownLime) for (let i = 0; i < limeIdx.length; i++) { _col.set(pal[limeIdx[i] % pal.length]); cityCrownLime.setColorAt(i, _col); }
-    if (cityCrownTall) for (let i = 0; i < tallIdx.length; i++) { _col.set(pal[tallIdx[i] % pal.length]); cityCrownTall.setColorAt(i, _col); }
-    cityCrownClassic.instanceColor.needsUpdate = cityCrownOak.instanceColor.needsUpdate = true;
+    if (cityCrownOak) for (let i = 0; i < oakIdx.length; i++) { _col.set(epal[oakIdx[i] % epal.length]); cityCrownOak.setColorAt(i, _col); }
+    if (cityCrownLime) for (let i = 0; i < limeIdx.length; i++) { _col.set(epal[limeIdx[i] % epal.length]); cityCrownLime.setColorAt(i, _col); }
+    if (cityCrownTall) for (let i = 0; i < tallIdx.length; i++) { _col.set(sName === 'autumn' ? '#b8d4a4' : epal[tallIdx[i] % epal.length]); cityCrownTall.setColorAt(i, _col); }
+    cityCrownClassic.instanceColor.needsUpdate = true;
+    if (cityCrownOak) cityCrownOak.instanceColor.needsUpdate = true;
     if (cityCrownLime) cityCrownLime.instanceColor.needsUpdate = true;
     if (cityCrownTall) cityCrownTall.instanceColor.needsUpdate = true;
   };
@@ -5575,7 +5531,7 @@ function updateLife(dt) {
 }
 
 // rain, snow and hail particles — each fades in and out on its own so weather changes cross-fade
-const NRAIN = isMobile ? 1600 : 3200;
+const NRAIN = isMobile ? 1600 : 4800;
 const rainGeo = new THREE.BufferGeometry(), rainPos = new Float32Array(NRAIN * 6);
 rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
 const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: '#b9cbd8', transparent: true, opacity: 0.55 })); rain.frustumCulled = false; scene.add(rain);
@@ -5624,7 +5580,9 @@ function updateWeatherFx(dt) {
   flash = Math.max(0, flash - dt * 5); boltT -= dt; if (boltT <= 0) bolt.visible = false;
   if (W.storm) { flashT -= dt; if (flashT <= 0) { flashT = 5 + R() * 12; flash = 1; strikeBolt(); setTimeout(() => { flash = Math.max(flash, 0.7); }, 160); if (window.playSfx) setTimeout(() => playSfx('thunder', 0.8), 700 + R() * 1800); } }
   const c = controls.target, camD = camera.position.distanceTo(c);
-  const span = Math.min(170, Math.max(60, camD * 1.1));
+  const cx = lerp(c.x, camera.position.x, 0.32), cz = lerp(c.z, camera.position.z, 0.32);
+  const span = Math.min(440, Math.max(65, camD * 2.15));
+  const hSpan = Math.max(44, camera.position.y * 1.25);
   const nR = Math.floor(NRAIN * wxAmt.rain), nS = Math.floor(NRAIN * wxAmt.snow), nH = Math.floor(NRAIN * 0.5 * wxAmt.hail);
   rain.visible = nR > 0; snow.visible = nS > 0; hail.visible = nH > 0;
   rain.material.opacity = W.rain && W.rain < 0.4 ? 0.35 : 0.55;
@@ -5636,20 +5594,20 @@ function updateWeatherFx(dt) {
     const d = drops[i];
     if (i < nR) {
       d.y -= 30 * d.s * dt; d.x += weather.windX * 3 * dt;
-      if (d.y < 0) { d.y += 40; d.x = (R() - 0.5) * span; d.z = (R() - 0.5) * span; }
-      const wx = c.x + wrap(d.x), wz = c.z + wrap(d.z), len = W.rain < 0.4 ? 0.5 : 0.9;
-      rainPos.set([wx, d.y, wz, wx - weather.windX * 0.12, d.y + len, wz], i * 6);
+      if (d.y < 0 || d.y > hSpan) { d.y = ((d.y % hSpan) + hSpan) % hSpan; d.x = (R() - 0.5) * span; d.z = (R() - 0.5) * span; }
+      const wx = cx + wrap(d.x), wz = cz + wrap(d.z), len = (W.rain < 0.4 ? 0.55 : 0.95) * (1 + camD * 0.0035);
+      rainPos.set([wx, d.y, wz, wx - weather.windX * 0.12 * (1 + camD * 0.003), d.y + len, wz], i * 6);
     }
     if (i < nS) {
-      const sy = (d.y + i * 0.37) % 40;  // offset from the rain so the two don't line up
-      const fy = 40 - ((40 - sy + simT * 2.2 * d.s) % 40);
+      const sy = (d.y + i * 0.37) % hSpan;  // offset from the rain so the two don't line up
+      const fy = hSpan - ((hSpan - sy + simT * 2.2 * d.s) % hSpan);
       const fx = d.x + Math.sin(simT * 0.9 + i) * 0.8 + weather.windX * simT * 0.5, fz = d.z + Math.cos(simT * 0.7 + i) * 0.6;
-      snowPos.set([c.x + wrap(fx), fy, c.z + wrap(fz)], i * 3);
+      snowPos.set([cx + wrap(fx), fy, cz + wrap(fz)], i * 3);
     }
     if (i < nH) {
-      if (d.b > 0) { d.b -= dt; d.hy += d.hv * dt; d.hv -= 30 * dt; if (d.hy < 0) { d.hy = 0; d.hv *= -0.35; } if (d.b <= 0) { d.hy = 35 + R() * 10; d.hx = (R() - 0.5) * span; d.hz = (R() - 0.5) * span; } }
-      else { if (d.hy == null) { d.hy = R() * 40; d.hx = d.x; d.hz = d.z; } d.hy -= 24 * dt; if (d.hy <= 0) { d.hy = 0; d.hv = 4 + R() * 3; d.b = 0.8; } }
-      hailPos.set([c.x + wrap(d.hx), d.hy + 0.1, c.z + wrap(d.hz)], i * 3);
+      if (d.b > 0) { d.b -= dt; d.hy += d.hv * dt; d.hv -= 30 * dt; if (d.hy < 0) { d.hy = 0; d.hv *= -0.35; } if (d.b <= 0) { d.hy = hSpan * 0.85 + R() * 10; d.hx = (R() - 0.5) * span; d.hz = (R() - 0.5) * span; } }
+      else { if (d.hy == null) { d.hy = R() * hSpan; d.hx = d.x; d.hz = d.z; } d.hy -= 24 * dt; if (d.hy <= 0) { d.hy = 0; d.hv = 4 + R() * 3; d.b = 0.8; } }
+      hailPos.set([cx + wrap(d.hx), d.hy + 0.1, cz + wrap(d.hz)], i * 3);
     }
   }
   rainGeo.setDrawRange(0, nR * 2); snowGeo.setDrawRange(0, nS); hailGeo.setDrawRange(0, nH);
@@ -5790,7 +5748,7 @@ function addSnow(mat, k = 1) {
         vec2 luv = (vSnowP.xz - vec2(-100.0, -140.0)) / vec2(460.0, 400.0);
         if (luv.x > 0.0 && luv.x < 1.0 && luv.y > 0.0 && luv.y < 1.0) {
           float lg = texture2D(uLampMap, luv).r;
-          float hFade = smoothstep(5.8, 0.3, vSnowP.y);
+          float hFade = smoothstep(4.2, 0.2, vSnowP.y);
           float wallBoost = mix(1.0, 0.25, smoothstep(0.65, 0.95, normalize(vSnowN).y));
           totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.70, 0.32) * lg * hFade * wallBoost * uLampGlow;
         }
@@ -5829,7 +5787,7 @@ function patchSnowMaterials() {
     const t = new THREE.CanvasTexture(c); t.flipY = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
     uLampMap.value = t;
   }
-  const skip = new Set([M.inst, M.instSmooth, M.water, M.sea, M.river, M.pool, M.glass, M.shopGlass, M.lampHead, M.signal, bMat, cloudMat, ...clouds.map(c => c.m.material)]);
+  const skip = new Set([M.inst, M.instSmooth, M.water, M.sea, M.river, M.pool, M.glass, M.shopGlass, M.lampHead, M.signal, bMat, cloudMat, ...clouds.map(c => c.m.material), ...(window.__ezLeafMats || [])]);
   addSnow(M.asphalt, 0.55); addSnow(M.paving, 0.9);
   scene.traverse(o => { if (!o.isMesh) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (!skip.has(m)) addSnow(m); }); });
 }
@@ -5895,13 +5853,13 @@ function updateEnvironment(dt) {
   plazaNightGlow.intensity = fx.polish ? lampF * 14 : lampF * 8;
   if (window.__fountainGlows) for (const fm of window.__fountainGlows) fm.opacity = lampF * (fx.polish ? 0.42 : 0.25);
   // fixed warm point lights on the 6 plaza square lamps (never move or fade with camera distance) + world-space streetlamp lightmap for every building in town
-  uLampGlow.value = lampF * (fx.polish ? 0.36 : 0.22) * (1 + 0.14 * wetAmt);
+  uLampGlow.value = lampF * (fx.polish ? 0.20 : 0.14) * (1 + 0.10 * wetAmt);
   uRainWet.value = wetAmt;
   if (!lampLightsPlaced && typeof PLAZA_LAMPS !== 'undefined') {
     for (let i = 0; i < lampLights.length && i < PLAZA_LAMPS.length; i++) lampLights[i].position.set(PLAZA_LAMPS[i].x, 3.55, PLAZA_LAMPS[i].z);
     lampLightsPlaced = true;
   }
-  const plInt = lampF > 0.01 ? lampF * (fx.polish ? 8.5 : 5.5) * (1 + 0.14 * wetAmt) : 0;
+  const plInt = HIQ && lampF > 0.01 ? lampF * (fx.polish ? 5.2 : 3.8) * (1 + 0.10 * wetAmt) : 0;
   for (const pl of lampLights) pl.intensity = plInt;
   // sunlight bounced off the paving and the walls opposite: low, warm and from the far side to the sun, so walls in
   // shade keep their colour and shape. It casts no shadow and hardly touches roofs or the ground
@@ -5946,7 +5904,7 @@ function updateEnvironment(dt) {
   if (WB === 'fog') { scene.fog.near = dist * 0.35; scene.fog.far = dist * 1.45; } else if (WB === 'rain') { scene.fog.near = dist * 0.9; scene.fog.far = Math.min(dist * 3, 1400); } else { scene.fog.near = Math.min(dist * 1.25, 420); scene.fog.far = clamp(dist * 3, 650, 1150); }
   if ((driving || walking) && WB !== 'fog') { scene.fog.near = Math.max(scene.fog.near, 60); scene.fog.far = Math.max(scene.fog.far, 420); }
   for (const bm of BLD_MATS) bm.emissiveIntensity = lampF * 0.82 + (WB === 'rain' || WB === 'fog' ? 0.1 : 0);
-  M.lampHead.emissiveIntensity = lampF * (fx.polish ? 2.8 : 2.2); M.glow.opacity = lampF * (fx.polish ? 0.78 : 0.6) * (1 + 0.25 * gloomF * (1 - n)) * (1 + 0.32 * wetAmt) * (WB === 'fog' ? 0.55 : 1);
+  M.lampHead.emissiveIntensity = lampF * (fx.polish ? 2.8 : 2.2); M.glow.opacity = lampF * (fx.polish ? 0.56 : 0.48) * (1 + 0.20 * gloomF * (1 - n)) * (1 + 0.18 * wetAmt) * (WB === 'fog' ? 0.55 : 1);
   if (M.lampCone) {
     const coneOp = lampF * (WB === 'fog' ? 0.55 : WB === 'rain' ? 0.30 : fx.polish ? 0.09 : 0);
     M.lampCone.uniforms.uOp.value = coneOp;
@@ -7089,7 +7047,7 @@ Object.assign(SEA, { R: 5, goalR: 5, range: null }); const tideLevel = T => { co
 const SEAWAY = [[21, -126], [17, -136], [33, -139.5], [45, -157.5], [51, -178], [53, -200]], deepAt = (x, z) => { const s = z - shoreZ(x); if (x < -24 || x > 66 || s > 3.5) return 0; let D = 1e9; for (let i = 1; i < SEAWAY.length; i++) { const [a, b] = SEAWAY[i - 1], [c, d] = SEAWAY[i], t = clamp(((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2), 0, 1); D = Math.min(D, Math.hypot(x - a - (c - a) * t, z - b - (d - b) * t)); }
   return Math.max(smooth01(-3, 1.5, x) * (1 - smooth01(25, 26.5, x)) * (1 - smooth01(-1.5, 3.5, s)) * smooth01(-31, -26, s), smooth01(-10, -16, s) * smooth01(15, 11.5, Math.hypot(x + 3.5, (z + 119) * 0.95)), s < -14 ? smooth01(12, 8, D) : 0); };
 const seaWave = (x, z, t) => { const a = SEA.dx, b = SEA.dz; return Math.sin((x * a + z * b) * 0.42 - t * 1.5) * 0.5 + Math.sin((x * (a * 0.8 - b * 0.6) + z * (b * 0.8 + a * 0.6)) * 0.27 - t * 1.05 + 1.3) * 0.36 + Math.sin((x * (a * 0.5 + b * 0.86) + z * (b * 0.5 - a * 0.86)) * 0.66 - t * 1.9 + 4) * 0.18; };
-const seaU = { uT: { value: 0 }, uH: { value: 0.1 }, uDir: { value: new THREE.Vector2(0, 1) }, uTide: { value: 0 }, uSeaY: { value: 0 }, uSl: { value: 0.0367 }, uCap: { value: 0 }, uSurf: { value: 0.2 }, uGrey: { value: 0 }, uNight: { value: 0 }, uHaze: { value: 0.6 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uDay: { value: 1 }, uK: { value: 0.3 }, uBeam: { value: new THREE.Vector2(0, -1) }, uBeamLit: { value: 0 } };
+const seaU = { uT: { value: 0 }, uH: { value: 0.1 }, uDir: { value: new THREE.Vector2(0, 1) }, uTide: { value: 0 }, uSeaY: { value: 0 }, uSl: { value: 0.0367 }, uCap: { value: 0 }, uSurf: { value: 0.2 }, uGrey: { value: 0 }, uNight: { value: 0 }, uHaze: { value: 0.6 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uDay: { value: 1 }, uK: { value: 0.3 }, uBeam: { value: new THREE.Vector2(1, 0) }, uBeamLit: { value: 0 }, uBeamPos: { value: new THREE.Vector2(LIGHTAT[0], LIGHTAT[1]) } };
 { const V = [], N = [], UV = [], Dd = [], Dp = [], I = [], X = [], D = [-13, -9, -6, -3, 0, 2, 4, 6, 9, 12, 15, 18, 22, 26, 30]; for (let d = 35; d <= 115; d += 5) D.push(d); D.push(130, 160, 210, 300, 450, 700, 1000, 1400, 2100); for (let x = -2200; x < 2500; x += x >= -100 && x < 400 ? 3 : x > -700 && x < 1000 ? 20 : 100) X.push(x); const n = D.length;
   X.forEach((x, i) => D.forEach((d, j) => { const z = shoreZ(x) - d; V.push(x, 0, z); N.push(0, 1, 0); UV.push(x / 26, z / 15); Dd.push(d); Dp.push(d > 95 ? 0 : deepAt(x, z)); if (i && j) { const a = i * n + j; I.push(a, a - n - 1, a - 1, a, a - n, a - n - 1); } }));
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('aD', new THREE.Float32BufferAttribute(Dd, 1)); g.setAttribute('aDeep', new THREE.Float32BufferAttribute(Dp, 1)); g.setIndex(I);
@@ -7107,7 +7065,7 @@ const seaU = { uT: { value: 0 }, uH: { value: 0.1 }, uDir: { value: new THREE.Ve
       float bedY = aD < 2.0 ? -aD * 0.0367 : -0.0734 - (min(aD, 66.0) - 2.0) * 0.008 - max(0.0, aD - 66.0) * 0.08, dep = max(0.0, uSeaY - mix(bedY, min(bedY, -0.78), aDeep)); vDeep = aDeep;   // a trough never digs into the sand
       transformed.y += max(seaQ.x * seaK, -0.8 * dep) + vSw; vD = aD; vC = seaQ.x; vG = seaQ.yz * seaK; vP = transformed;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vD; varying float vC; varying float vSw; varying vec2 vG; varying vec3 vP; varying float vDeep; uniform float uSl; uniform float uT; uniform float uH; uniform float uTide; uniform float uCap; uniform float uSurf; uniform float uGrey; uniform float uNight; uniform float uHaze; uniform vec3 uSun; uniform float uDay; uniform float uK; uniform vec2 uBeam; uniform float uBeamLit; vec3 seaN; float seaFoam;
+      varying float vD; varying float vC; varying float vSw; varying vec2 vG; varying vec3 vP; varying float vDeep; uniform float uSl; uniform float uT; uniform float uH; uniform float uTide; uniform float uCap; uniform float uSurf; uniform float uGrey; uniform float uNight; uniform float uHaze; uniform vec3 uSun; uniform float uDay; uniform float uK; uniform vec2 uBeam; uniform float uBeamLit; uniform vec2 uBeamPos; vec3 seaN; float seaFoam;
       float seH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } float seN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(seH(i), seH(i + vec2(1.0, 0.0)), f.x), mix(seH(i + vec2(0.0, 1.0)), seH(i + 1.0), f.x), f.y); }`)
       .replace('#include <fog_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar * 1.25, vFogDepth) * uHaze);')
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -7152,9 +7110,9 @@ const seaU = { uT: { value: 0 }, uH: { value: 0.1 }, uDir: { value: new THREE.Ve
           float stbdG = exp(-dot(vP.xz - vec2(1.5, -104.0), vP.xz - vec2(1.5, -104.0)) / 38.0);
           totalEmissiveRadiance += (vec3(1.0, 0.68, 0.28) * (pierRef * 0.42 + harbRef * 0.24) + vec3(1.0, 0.18, 0.12) * portG * 0.34 + vec3(0.14, 0.95, 0.48) * stbdG * 0.34) * ripS * uNight * (1.0 - seaFoam * 0.7);
           if (uBeamLit > 0.05) {
-            vec2 toP = vP.xz - vec2(284.0, -124.0); float distL = length(toP);
+            vec2 toP = vP.xz - uBeamPos; float distL = length(toP);
             float al = dot(toP / max(distL, 0.01), uBeam);
-            float bTrack = pow(max(0.0, al), 36.0) * smoothstep(10.0, 32.0, distL) * (1.0 - smoothstep(115.0, 210.0, distL));
+            float bTrack = pow(max(0.0, al), 48.0) * smoothstep(10.0, 32.0, distL) * (1.0 - smoothstep(115.0, 185.0, distL));
             totalEmissiveRadiance += vec3(1.0, 0.90, 0.66) * bTrack * (0.45 + 0.55 * ripS) * 0.52 * uBeamLit * (1.0 - seaFoam * 0.6);
           }
         } }`); };
@@ -7225,23 +7183,35 @@ const HUTC = ['#e8645a', '#f2c94c', '#4f9fc4', '#6bb58a', '#f29c5a', '#b58ad0', 
     { const x = 306, z = HEAD.cliff(306) + 3.4; g0(1.8, 0.08, 0.5, x, z, 0.42, '#8a6a46'); g0(1.8, 0.45, 0.07, x, z + 0.25, 0.76, '#8a6a46'); for (const o of [-0.7, 0.7]) g0(0.08, 0.45, 0.46, x + o, z, 0.2, '#5d4632'); } { const p = headPath[78]; g0(0.08, 1.1, 0.08, p[0] - 2.2, p[1], 0.5, '#5d4632'); put(colorize(new THREE.BoxGeometry(1.1, 0.07, 0.72).rotateX(0.6).rotateY(0.5).translate(p[0] - 2.2, ground(p[0] - 2.2, p[1]) + 1.12, p[1]), '#dfe8e4')); } }
   { // what grows on the headland: tussocks, thrift along the cliff, gorse in clumps, and stones coming through the turf
     const q = mulberry32(415), okAt = (x, z, m) => z > HEAD.cliff(x) + 0.5 && z < -80.5 && headY(x, z) > 0.45 && offPath(x, z) > m && !inGarden(x, z, 1.16), any = () => { const x = 232 + q() * 108; return [x, lerp(HEAD.cliff(x) + 0.5, -81, Math.pow(q(), 1.15))]; };
-    const tuft = mergeGeometries([0, 1, 2, 3, 4].map(k => ni(new THREE.ConeGeometry(0.05, 0.62, 3, 1, true).translate(0, 0.28, 0).rotateZ((k - 2) * 0.24).rotateY(k * 2.4).translate(Math.cos(k * 2.4) * 0.09, 0, Math.sin(k * 2.4) * 0.09)))), T2 = []; for (let i = 0; i < 9000 && T2.length < (HIQ ? 3400 : 1200); i++) { const [x, z] = any(); if (okAt(x, z, 1.1) && Math.sin(x * 0.42 + Math.sin(z * 0.3) * 2) + Math.sin(z * 0.51) + q() * 1.6 > 0.5) T2.push([x, z]); }
-    const inst = (g, mat, L, f) => { const m = new THREE.InstancedMesh(g, mat, L.length); L.forEach((p, i) => { f(p, i); m.setMatrixAt(i, _m4.compose(_v, _q, _s)); m.setColorAt(i, _col); }); m.castShadow = HIQ; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; };
+    const tuft = mergeGeometries([0, 1, 2, 3, 4].map(k => ni(new THREE.ConeGeometry(0.05, 0.62, 3, 1, true).translate(0, 0.28, 0).rotateZ((k - 2) * 0.24).rotateY(k * 2.4).translate(Math.cos(k * 2.4) * 0.09, 0, Math.sin(k * 2.4) * 0.09)))), T2 = []; for (let i = 0; i < 9000 && T2.length < (HIQ ? 3400 : 750); i++) { const [x, z] = any(); if (okAt(x, z, 1.1) && Math.sin(x * 0.42 + Math.sin(z * 0.3) * 2) + Math.sin(z * 0.51) + q() * 1.6 > 0.5) T2.push([x, z]); }
+    const inst = (g, mat, L, f, cast = false) => { const m = new THREE.InstancedMesh(g, mat, L.length); L.forEach((p, i) => { f(p, i); m.setMatrixAt(i, _m4.compose(_v, _q, _s)); m.setColorAt(i, _col); }); m.castShadow = cast; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; };
     inst(tuft, clay({ color: '#ffffff', side: THREE.DoubleSide }), T2, ([x, z], i) => { _q.setFromAxisAngle(_Y, i); _v.set(x, ground(x, z) - 0.03, z); const k = 0.6 + q() * 0.8; _s.set(k, k * (0.7 + q() * 0.6), k); _col.set(['#8fae58', '#a3b766', '#7d9f4e', '#b9b873', '#94a95c'][i % 5]); });
-    // extend lush grass tufts beyond the headland across the Windmill mound, Mill Quay, Duck Pond green, parks & promenade verge
-    { const T4 = [], maxT = HIQ ? 3000 : 1200;
+    // extend dense, lush 3D grass tufts & organic ez-tree shrubs across the Duck Pond green, Windmill mound, Mill Quay, parks, Pier Walk & promenade verges
+    { const T4 = [], maxT = HIQ ? 9500 : 1400;
       const addZone = (n, fn) => { for (let i = 0; i < n && T4.length < maxT; i++) { const p = fn(); if (p) T4.push(p); } };
-      // Duck Pond village green (avoiding pond water, paths & weather station)
-      addZone(550, () => { const x = 100.5 + q() * 32, z = 219 + q() * 33; if (Math.hypot((x - POND.x) / (POND.rx + 1.2), (z - POND.z) / (POND.rz + 1.2)) < 1 || (Math.abs(x - 118) < 1.2 && z < 231) || (Math.abs(x - WXS.x) < 3.2 && Math.abs(z - WXS.z) < 3.0)) return null; return [x, -0.15, z, 0.72]; });
+      // Duck Pond village green (lush meadow encircling the pond, avoiding paths & weather station)
+      addZone(1650, () => { const x = 100.5 + q() * 32, z = 219 + q() * 33; if (Math.hypot((x - POND.x) / (POND.rx + 1.1), (z - POND.z) / (POND.rz + 1.1)) < 1 || (Math.abs(x - 118) < 1.2 && z < 231) || (Math.abs(x - WXS.x) < 3.2 && Math.abs(z - WXS.z) < 3.0)) return null; return [x, -0.15, z, 0.85]; });
       // Windmill mound & surrounding green around Mill Quay
-      addZone(700, () => { const a = q() * 6.283, r = 4.2 + q() * 17.5, x = MILL.x + Math.cos(a) * r, z = MILL.z + Math.sin(a) * r; if (Math.abs(r - MILL.ring) < 2.2 || (Math.abs(x - MILL.x) < 2.4 && z > MILL.z - 2) || Math.hypot(x - (MILL.x + 12.4), z - (MILL.z + 0.4)) < 4.5 || Math.hypot(x - (MILL.x - 13.2), z - (MILL.z + 2.2)) < 4.2) return null; return [x, moundY(x, z) - 0.02, z, 0.78]; });
-      // Promenade grass verge behind the beach huts
-      addZone(480, () => { const x = 42 + q() * 180, z = shoreZ(x) + 23.6 + q() * 4.5; if (Math.abs(x - 120) < 4.5) return null; return [x, -0.12, z, 0.75]; });
-      // Feathered transition apron south of the lighthouse headland (erases the straight z = -80 vegetation cutoff)
-      addZone(900, () => { const x = 212 + q() * 136, z = -82 + q() * 26; if (inFarm(x, z, 0.8) || offPath(x, z) < 1.5 || q() > smooth01(-56 + Math.sin(x * 0.13) * 5, -81, z)) return null; return [x, Math.max(-0.24, headY(x, z) - 0.25), z, 0.78]; });
-      // Town parks
-      if (parkList.length) addZone(470, () => { const pk = parkList[Math.floor(q() * parkList.length)], x = pk.cx + (q() - 0.5) * 18, z = pk.cz + (q() - 0.5) * 18; if (!pip(pk.ring, x, z) || Math.hypot(x - pk.cx, z - pk.cz) < 3.2) return null; return [x, 0.20, z, 0.65]; });
-      if (T4.length) inst(tuft, clay({ color: '#ffffff', side: THREE.DoubleSide }), T4, ([x, y, z, s0], i) => { _q.setFromAxisAngle(_Y, i * 1.7); _v.set(x, y, z); const k = s0 * (0.55 + q() * 0.75); _s.set(k, k * (0.65 + q() * 0.55), k); _col.set(['#88ab54', '#9ab460', '#779a49', '#a6b668', '#83a452'][i % 5]); });
+      addZone(1850, () => { const a = q() * 6.283, r = 4.2 + q() * 19.5, x = MILL.x + Math.cos(a) * r, z = MILL.z + Math.sin(a) * r; if (Math.abs(r - MILL.ring) < 2.2 || (Math.abs(x - MILL.x) < 2.4 && z > MILL.z - 2) || Math.hypot(x - (MILL.x + 12.4), z - (MILL.z + 0.4)) < 4.5 || Math.hypot(x - (MILL.x - 13.2), z - (MILL.z + 2.2)) < 4.2) return null; return [x, moundY(x, z) - 0.02, z, 0.90]; });
+      // Promenade grass verge behind the beach huts + Pier Walk green shoulders
+      addZone(1450, () => { const x = 40 + q() * 186, z = shoreZ(x) + 23.4 + q() * 7.5; if (Math.abs(x - 120) < 3.8 || inFarm(x, z, 0.6)) return null; return [x, -0.12, z, 0.86]; });
+      addZone(650, () => { const side = q() < 0.5 ? -1 : 1, x = 120 + side * (3.2 + q() * 2.4), z = -76 + q() * 48; if (inFarm(x, z, 0.4)) return null; return [x, -0.16, z, 0.80]; });
+      // Feathered transition apron south of the lighthouse headland (lush coastal turf blending seamlessly inland)
+      addZone(2200, () => { const x = 205 + q() * 145, z = -82 + q() * 34; if (inFarm(x, z, 0.8) || offPath(x, z) < 1.4 || q() > smooth01(-48 + Math.sin(x * 0.13) * 6, -81, z)) return null; return [x, Math.max(-0.24, headY(x, z) - 0.25), z, 0.90]; });
+      // Town parks (dense soft lawn tufts)
+      if (parkList.length) addZone(1700, () => { const pk = parkList[Math.floor(q() * parkList.length)], x = pk.cx + (q() - 0.5) * 19, z = pk.cz + (q() - 0.5) * 19; if (!pip(pk.ring, x, z) || Math.hypot(x - pk.cx, z - pk.cz) < 3.0) return null; return [x, 0.20, z, 0.78]; });
+      if (T4.length) inst(tuft, clay({ color: '#ffffff', side: THREE.DoubleSide }), T4, ([x, y, z, s0], i) => { _q.setFromAxisAngle(_Y, i * 1.7); _v.set(x, y, z); const k = s0 * (0.65 + q() * 0.85); _s.set(k, k * (0.72 + q() * 0.62), k); _col.set(['#85aa52', '#97b45e', '#729746', '#a4b766', '#7fa24f'][i % 5]); });
+      // instanced organic ez-tree bushes around Duck Pond, Windmill mound, promenade & headland apron
+      if (window.__ezBush) {
+        const B4 = [];
+        for (const [bx, by, bz, bs] of [
+          [POND.x - 13.5, -0.18, POND.z + 5.5, 1.15], [POND.x - 9.5, -0.18, POND.z + 10.5, 0.95], [POND.x + 12.2, -0.18, POND.z + 8.0, 1.1], [POND.x + 13.5, -0.18, POND.z - 6.5, 1.0],
+          [MILL.x - 14.5, moundY(MILL.x - 14.5, MILL.z - 6.5) - 0.05, MILL.z - 6.5, 1.2], [MILL.x + 15.5, moundY(MILL.x + 15.5, MILL.z - 8.0) - 0.05, MILL.z - 8.0, 1.1], [MILL.x + 9.5, moundY(MILL.x + 9.5, MILL.z + 11.5) - 0.05, MILL.z + 11.5, 0.95],
+        ]) B4.push({ x: bx, y: by, z: bz, sx: bs, sy: bs, sz: bs, ry: q() * 6.28, color: ['#cce8a8', '#daf2b8', '#c0e09c'][B4.length % 3] });
+        for (let i = 0; i < 22; i++) { const x = 234 + q() * 102, z = -80 + q() * 18; if (!inFarm(x, z, 1.2) && offPath(x, z) > 2.2 && headY(x, z) > 0.35) B4.push({ x, y: headY(x, z) - 0.24, z, sx: 0.8 + q() * 0.65, sy: 0.8 + q() * 0.65, sz: 0.8 + q() * 0.65, ry: q() * 6.28, color: ['#c8e4a4', '#d6f0b4', '#bcdc98'][i % 3] }); }
+        for (let i = 0; i < 16; i++) { const x = 48 + q() * 165, z = shoreZ(x) + 25.5 + q() * 3.0; if (Math.abs(x - 120) > 6 && !inFarm(x, z, 1.0)) B4.push({ x, y: -0.14, z, sx: 0.75 + q() * 0.5, sy: 0.75 + q() * 0.5, sz: 0.75 + q() * 0.5, ry: q() * 6.28, color: ['#cce8a8', '#daf2b8', '#c0e09c'][i % 3] }); }
+        if (B4.length) { instanced(window.__ezBush.bGeo, window.__ezBush.bMat, B4); instanced(window.__ezBush.lGeo, window.__ezBush.lMat, B4); }
+      }
     }
     const T3 = []; for (let i = 0; i < 4000 && T3.length < (HIQ ? 620 : 260); i++) { const x = 242 + q() * 92, z = HEAD.cliff(x) + 0.4 + q() * q() * 9; if (okAt(x, z, 1.2) && Math.sin(x * 0.7) + Math.sin(x * 0.23 + 1) + q() > 0.4) T3.push([x, z]); } const mon = new Date().getMonth(), pink = mon > 2 && mon < 8;
     inst(mergeGeometries([ni(new THREE.IcosahedronGeometry(0.16, 0).scale(1.2, 0.55, 1.2)), ...[0, 1, 2, 3, 4].map(k => ni(new THREE.IcosahedronGeometry(0.055, 0).translate(Math.cos(k * 2.5) * 0.11, 0.17 + (k % 3) * 0.03, Math.sin(k * 2.5) * 0.11)))]), clay({ color: '#ffffff' }), T3, ([x, z], i) => { _q.setFromAxisAngle(_Y, i * 1.3); _v.set(x, ground(x, z) + 0.02, z); _s.setScalar(0.6 + q() * 0.55); _col.set(pink ? ['#d98ab0', '#e6a5c4', '#c9729c', '#f0c2d6'][i % 4] : ['#7f9a5a', '#8a9f62', '#74904f'][i % 3]); });
@@ -7330,7 +7300,8 @@ function updateLamp(lit) {
   lampG.material.emissiveIntensity = lit > 0.2 ? 0.85 + FLASH.k * 7.5 : 0.2; lampG.material.color.set(lit > 0.2 ? '#7a6c54' : '#fff2c8');
   flare.visible = FLASH.k > 0.01; flare.material.opacity = FLASH.k * Math.min(1, lit); _v.copy(camera.position).sub(lampG.position).normalize(); flare.position.copy(lampG.position).addScaledVector(_v, 2.4); flare.scale.setScalar(6 + FLASH.k * 13);
   lightSweepTarget.position.set(LIGHT.x + Math.cos(a) * 65, -2.0, LIGHT.z + Math.sin(a) * 65);
-  lightSweep.intensity = lit > 0.2 ? lit * (fx.polish ? 65 : 38) : 0;
+  seaU.uBeam.value.set(Math.cos(a), Math.sin(a)); seaU.uBeamLit.value = LIGHT.lit ? lit : 0;
+  lightSweep.intensity = HIQ && lit > 0.2 ? lit * (fx.polish ? 65 : 38) : 0;
   beamM.uniforms.uT.value = simT;
 }
 // ---- the finish: rooms behind the windows of the mill, the barn, the pier, the harbour and the rest, with the woodwork, ironwork and stonework round them
@@ -7451,22 +7422,22 @@ const RIVER = (() => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH; varying float vA; varying float vL; varying vec2 vXZ; varying vec3 vWP; uniform float uY; uniform float uMud; uniform float uT; uniform float uFlood; uniform vec3 uSun; uniform float uDay; uniform float uNight;')
       .replace('#include <color_fragment>', `#include <color_fragment>
     { float d = max(0.0, vL - vH);
-      // depth-based Beer-Lambert absorption: warm silty/sandy shallows -> estuarine teal -> deep river channel; flood tide brings clearer sea blue
-      vec3 shallowC = mix(vec3(0.50, 0.48, 0.36), vec3(0.32, 0.54, 0.50), uFlood * 0.65);
-      vec3 deepC = mix(vec3(0.09, 0.27, 0.29), vec3(0.05, 0.28, 0.38), uFlood * 0.72);
+      // depth-based estuarine absorption: silty Norfolk tidal creek -> muddy olive-teal channel
+      vec3 shallowC = mix(vec3(0.42, 0.39, 0.28), vec3(0.28, 0.42, 0.38), uFlood * 0.55);
+      vec3 deepC = mix(vec3(0.08, 0.19, 0.20), vec3(0.05, 0.20, 0.27), uFlood * 0.65);
       vec3 c = mix(shallowC, deepC, 1.0 - exp(-d * 3.8));
-      c = mix(c, vec3(0.36, 0.27, 0.15), uMud * (0.82 - 0.35 * uFlood));
-      // animated current streaks flowing with the tidal direction (uT reverses on flood vs ebb)
+      c = mix(c, vec3(0.34, 0.26, 0.15), uMud * (0.86 - 0.30 * uFlood));
+      // subtle current streaks flowing with the tidal direction (uT reverses on flood vs ebb)
       float st = sin(vXZ.x * 1.1 + sin(vXZ.y * 0.23 - uT * 0.42) * 2.1 + sin(vXZ.y * 0.61 - uT * 0.9) * 0.7) * sin(vXZ.y * 0.37 - uT * 1.05 + vXZ.x * 0.31);
-      c += vec3(0.065, 0.068, 0.058) * smoothstep(0.35, 1.0, st) * (0.35 + 0.65 * smoothstep(0.25, 0.9, uMud));
-      // sunlit caustics in the clear shallow margins (sampled from rotated dual-octave normalMap lace — organic, zero grid)
+      c += vec3(0.032, 0.035, 0.028) * smoothstep(0.45, 1.0, st) * (0.35 + 0.65 * smoothstep(0.25, 0.9, uMud));
+      // faint silty-shallow light ripple near the very edge (restrained so the creek never reads like a swimming pool)
       vec3 rt1 = texture2D(normalMap, vXZ * 0.095 + vec2(0.0, uT * 0.038)).xyz;
       vec3 rt2 = texture2D(normalMap, mat2(0.8, -0.6, 0.6, 0.8) * vXZ * 0.18 + vec2(-uT * 0.015, uT * 0.052)).xyz;
-      float ca = pow(min(rt1.z, rt2.z) * 1.25, 2.2);
-      c += vec3(0.16, 0.19, 0.13) * ca * uDay * smoothstep(0.02, 0.12, d) * (1.0 - smoothstep(0.24, 0.58, d)) * (1.0 - uMud * 0.75);
-      // delicate bank foam right along the water's edge
-      float edgeFoam = smoothstep(0.01, 0.032, d) * (1.0 - smoothstep(0.032, 0.09, d)) * smoothstep(0.25, 0.85, rt1.z * 0.6 + rt2.z * 0.6);
-      c = mix(c, vec3(0.86, 0.90, 0.88), edgeFoam * 0.36);
+      float ca = pow(min(rt1.z, rt2.z) * 1.15, 2.6);
+      c += vec3(0.045, 0.052, 0.036) * ca * uDay * smoothstep(0.02, 0.10, d) * (1.0 - smoothstep(0.18, 0.42, d)) * (1.0 - uMud * 0.85);
+      // delicate silt-tinted bank edge line
+      float edgeFoam = smoothstep(0.01, 0.032, d) * (1.0 - smoothstep(0.032, 0.08, d)) * smoothstep(0.32, 0.88, rt1.z * 0.6 + rt2.z * 0.6);
+      c = mix(c, vec3(0.76, 0.74, 0.66), edgeFoam * 0.18);
       diffuseColor.rgb = c;
       diffuseColor.a = vA * smoothstep(0.0, 0.055, d) * mix(0.76, 0.985, smoothstep(0.05, 0.45, d)); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -7706,7 +7677,6 @@ let seaT = 0;
 function updateSea(dt, first) {
   if ((seaT -= dt) < 0 || first || !SEA.set) { seaT = 4; seaGoals(); } const j = first || !SEA.set; SEA.set = true; SEA.h = j ? SEA.goalH : SEA.h + clamp(SEA.goalH - SEA.h, -dt / 14, dt / 10); SEA.tide = j ? SEA.goalT : SEA.tide + clamp(SEA.goalT - SEA.tide, -dt / 20, dt / 20); { const k = j ? 1 : Math.min(1, dt * 0.12); SEA.dx += (SEA.tx - SEA.dx) * k; SEA.dz += (SEA.tz - SEA.dz) * k; const L = Math.hypot(SEA.dx, SEA.dz) || 1; SEA.dx /= L; SEA.dz /= L; }
   const h = clamp(SEA.h / 5, 0, 1), W = WX[weather.mode] || {}, grey = WB === 'clear' ? 0 : WB === 'cloudy' ? 0.5 : W.dark || W.storm ? 1 : 0.8; SEA.R = window.__range ?? (j ? SEA.goalR : SEA.R + clamp(SEA.goalR - SEA.R, -dt / 8, dt / 8)); COAST.y = tideLevel(SEA.tide); COAST.amp = 0.05 + Math.pow(h, 0.75) * 0.95; COAST.sea.position.y = COAST.y; { const q = COAST.y + 0.022 + 0.05 * Math.pow(h, 0.65) + (tideRising() ? 0 : 0.1 * clamp(SEA.R / 6.5, 0, 1) * (1 - SEA.tide) / 2); COAST.wet.value = j ? q : Math.max(q, COAST.wet.value - dt * 0.0006); } seaU.uT.value = simT; seaU.uH.value = COAST.amp; seaU.uDir.value.set(SEA.dx, SEA.dz); { const e = edgeD(COAST.y); seaU.uTide.value = e; seaU.uSeaY.value = COAST.y; seaU.uSl.value = lerp(0.008, 0.0367, smooth01(-7, 2, e)); } seaU.uCap.value = smooth01(16, 62, SEA.wind) * smooth01(0.3, 2.2, SEA.h); seaU.uSurf.value = Math.pow(h, 0.65); seaU.uGrey.value += (Math.max(grey, h * 0.7) - seaU.uGrey.value) * (j ? 1 : Math.min(1, dt * 0.3)); seaU.uNight.value = nightF; seaU.uHaze.value += ((WB === 'clear' ? 0.55 : WB === 'cloudy' ? 0.72 : 1) - seaU.uHaze.value) * (j ? 1 : Math.min(1, dt * 0.4)); COAST.tex.offset.set(simT * 0.006 * SEA.dx, simT * -0.012); seaU.uK.value = 0.16 + h * 0.5 + clamp(SEA.wind / 90, 0, 0.35); seaU.uSun.value.copy(sun.position).sub(sun.target.position).normalize(); seaU.uDay.value = (1 - nightF) * (1 - seaU.uGrey.value * 0.75); M.sea.roughness = 0.2 + h * 0.15 + seaU.uGrey.value * 0.4;
-  if (typeof beams !== 'undefined') { const ba = beams.rotation.y; seaU.uBeam.value.set(Math.sin(ba), Math.cos(ba)); seaU.uBeamLit.value = LIGHT.lit ? Math.max(nightF, WB === 'fog' ? 0.65 : 0) : 0; }
 }
 const tideText = () => { const T = SEA.tides.filter(q => q.t > Date.now() + hourShift).slice(0, 2); return T.length ? T.map(q => `${q.hi ? 'High' : 'Low'} ${q.at}`).join(', ') : SEA.tide > 0.6 ? 'About high' : SEA.tide < -0.6 ? 'About low' : 'Between tides'; }, waveText = () => TF ? `${(SEA.goalH * 3.281).toFixed(SEA.goalH < 1 ? 1 : 0)} ft` : `${SEA.goalH.toFixed(1)} m`;
 const rangeText = () => SEA.range == null ? 'About 5 m' : TF ? `${(SEA.range * 3.281).toFixed(0)} ft today` : `${SEA.range.toFixed(1)} m today`, seaRows = () => ({ 'Sea': `${seaWord()}, waves ${waveText()}`, 'Tide': tideText(), 'Tidal range': rangeText(), ...(SEA.temp != null && weather.live ? { 'Water': fmtT(SEA.temp) } : {}) });
@@ -9031,14 +9001,14 @@ void main() {
   if (z < 0.99999) {
     vec4 q = uInv * vec4(vec3(vUv, z) * 2.0 - 1.0, 1.0); vec3 w = q.xyz / q.w, v = w - uCam; float d = length(v);
     float thick = smoothstep(uFog.x, uFog.y, d); a = mix(a, 1.0, thick);   // no contact shadows through thick fog
-    vec2 g = (w.xz + w.y * 0.8 - uDrift) * 0.021; float c = smoothstep(0.3, 0.6, vn(g) * 0.68 + vn(g * 2.3 + 7.0) * 0.32); keep = 1.0 - uDap * emMask * (1.0 - c) * (1.0 - thick);
+    vec2 g = (w.xz + w.y * 0.8 - uDrift) * 0.021; float c = smoothstep(0.3, 0.6, vn(g) * 0.68 + vn(g * 2.3 + 7.0) * 0.32); keep = 1.0 - uDap * emMask * (1.0 - c) * (1.0 - thick) * (1.0 - smoothstep(170.0, 380.0, d));   // far off, the patches would close up into streaks
     float k = uAir * (1.0 - exp(-max(0.0, d - uStart) / uLen)) * (0.55 + 0.45 * exp(-max(0.0, w.y) * 0.16)), s = pow(max(dot(v / d, uSunD), 0.0), 3.0) * uSunK;
-    float mie = pow(max(dot(v / d, uSunD), 0.0), 7.0) * uSunK * 0.42 * smoothstep(28.0, 140.0, d);
-    // layered valley, canal & harbour ground mist with slow wind-drifted wisps; leaves spires & lighthouse rising cleanly above
+    float mie = pow(max(dot(v / d, uSunD), 0.0), 7.0) * uSunK * 0.38 * smoothstep(32.0, 145.0, d);
+    // restrained low-lying water mist hugging only the canal, estuary & harbour (y < 2.2m) so wide views stay crisp and colourful
     float mistWisp = 0.68 + 0.32 * vn(w.xz * 0.028 - uDrift * 0.45);
-    float waterBoost = 1.0 + 0.45 * smoothstep(-35.0, -85.0, w.z) + 0.35 * (1.0 - smoothstep(10.0, 42.0, abs(w.x + 8.0)));
-    float mistK = clamp(uMist * exp(-max(0.0, w.y - 0.15) * 0.36) * smoothstep(18.0, 105.0, d) * mistWisp * waterBoost, 0.0, 0.52);
-    haze = mix(uHazeC, uSunC, clamp(s + mie, 0.0, 1.0)) * (k + mie * 0.35) + mix(uHazeC, uSunC, 0.42) * mistK; keep *= (1.0 - k) * (1.0 - mistK);
+    float waterBoost = 1.0 + 0.35 * smoothstep(-40.0, -90.0, w.z) + 0.25 * (1.0 - smoothstep(10.0, 38.0, abs(w.x + 8.0)));
+    float mistK = clamp(uMist * exp(-max(0.0, w.y - 0.05) * 0.72) * smoothstep(45.0, 155.0, d) * mistWisp * waterBoost, 0.0, 0.22);
+    haze = mix(uHazeC, uSunC, clamp(s + mie, 0.0, 1.0)) * (k + mie * 0.32) + mix(uHazeC, uSunC, 0.42) * mistK; keep *= (1.0 - k) * (1.0 - mistK);
   }
   gl_FragColor = vec4(haze * solid, mix(1.0, a, intensity * solid) * mix(1.0, keep, solid)); }`;
 Object.assign(aoPass.blendMaterial.uniforms, { tScene: { value: null }, tDepth: { value: aoPass.depthTexture }, uAir: { value: 0 }, uStart: { value: 60 }, uLen: { value: 200 }, uDap: { value: 0 }, uSunK: { value: 0 }, uMist: { value: 0 }, uFog: { value: new THREE.Vector2(1e5, 2e5) }, uDrift: { value: new THREE.Vector2() }, uHazeC: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uCam: { value: new THREE.Vector3() }, uInv: { value: new THREE.Matrix4() } });
@@ -9060,17 +9030,17 @@ const tiltPasses = [HorizontalTiltShiftShader, VerticalTiltShiftShader, Horizont
 const [tiltH, tiltV] = tiltPasses;
 // cinema-grade AgX highlight roll-off, golden-hour crepuscular sun shafts, subtle night anamorphic glint & radial vignette
 const gradePass = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uNight: { value: 0 }, uVig: { value: 0.2 }, uGloom: { value: 0 }, uGold: { value: 0 }, uShaft: { value: 0 }, uSunUV: { value: new THREE.Vector2(0.5, 0.5) }, uTexel: { value: new THREE.Vector2(1 / 1280, 1 / 800) } },
+  uniforms: { tDiffuse: { value: null }, uNight: { value: 0 }, uVig: { value: 0.2 }, uGloom: { value: 0 }, uGold: { value: 0 }, uShaft: { value: 0 }, uHiq: { value: HIQ ? 1 : 0 }, uSunUV: { value: new THREE.Vector2(0.5, 0.5) }, uTexel: { value: new THREE.Vector2(1 / 1280, 1 / 800) } },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uNight, uVig, uGloom, uGold, uShaft; uniform vec2 uSunUV, uTexel; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uNight, uVig, uGloom, uGold, uShaft, uHiq; uniform vec2 uSunUV, uTexel; varying vec2 vUv;
     void main() {
       vec4 tex = texture2D(tDiffuse, vUv);
       vec3 c = clamp(tex.rgb, 0.0, 1.0);
-      // 1. golden-hour crepuscular sun-shaft bleed (fast 6-tap radial gather toward low sun)
-      if (uShaft > 0.005) {
-        vec2 delta = (uSunUV - vUv) * 0.11;
+      // 1. golden-hour crepuscular sun-shaft bleed (HIQ only so mobile GPUs stay fast)
+      if (uHiq > 0.5 && uShaft > 0.01) {
+        vec2 delta = (uSunUV - vUv) * 0.12;
         vec2 su = vUv; float acc = 0.0, w = 1.0;
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 5; i++) {
           su += delta;
           vec3 s = texture2D(tDiffuse, clamp(su, 0.002, 0.998)).rgb;
           float sl = dot(s, vec3(0.2126, 0.7152, 0.0722));
@@ -9078,21 +9048,21 @@ const gradePass = new ShaderPass({
           w *= 0.80;
         }
         float sunDist = length((vUv - uSunUV) * vec2(1.4, 1.0));
-        c += vec3(1.0, 0.72, 0.38) * acc * uShaft * 0.058 * exp(-sunDist * 1.45);
+        c += vec3(1.0, 0.72, 0.38) * acc * uShaft * 0.056 * exp(-sunDist * 1.45);
       }
-      // 2. subtle horizontal cinema anamorphic glint on the brightest night lights (lighthouse, harbour beacons, plaza lanterns)
-      if (uNight > 0.08) {
+      // 2. subtle horizontal cinema anamorphic glint on brightest night lights (HIQ only)
+      if (uHiq > 0.5 && uNight > 0.12) {
         vec3 glint = vec3(0.0);
-        float offs[4]; offs[0] = 3.0; offs[1] = 7.0; offs[2] = 13.0; offs[3] = 21.0;
-        float wts[4];  wts[0] = 0.38; wts[1] = 0.28; wts[2] = 0.18; wts[3] = 0.10;
-        for (int i = 0; i < 4; i++) {
+        float offs[3]; offs[0] = 4.0; offs[1] = 10.0; offs[2] = 18.0;
+        float wts[3];  wts[0] = 0.42; wts[1] = 0.28; wts[2] = 0.14;
+        for (int i = 0; i < 3; i++) {
           vec3 a = texture2D(tDiffuse, vec2(clamp(vUv.x - offs[i] * uTexel.x, 0.001, 0.999), vUv.y)).rgb;
           vec3 b = texture2D(tDiffuse, vec2(clamp(vUv.x + offs[i] * uTexel.x, 0.001, 0.999), vUv.y)).rgb;
           float la = smoothstep(0.84, 1.0, max(a.r, max(a.g, a.b)));
           float lb = smoothstep(0.84, 1.0, max(b.r, max(b.g, b.b)));
           glint += (a * la + b * lb) * wts[i];
         }
-        c += glint * vec3(1.05, 0.92, 0.78) * 0.14 * uNight;
+        c += glint * vec3(1.05, 0.92, 0.78) * 0.13 * uNight;
       }
       c = clamp(c, 0.0, 1.0);
       // 3. gentle filmic S-curve by day; ease off at night so roofs keep rich moonlit detail instead of crushing to black
@@ -9226,7 +9196,7 @@ function updateFx(dt = 1 / 60) {
     U.uStart.value = driving || walking ? 25 : D * 0.95; U.uLen.value = Math.max(60, D * 1.7); U.uAir.value = fx.polish ? lerp(lerp(0.3, 0.32, overF) + 0.14 * AIR.gold * (1 - overF) + 0.08 * gloomF, 0.22, n) * (fog ? 0.4 : 1) : 0;
     const dawnBell = smooth01(4.6, 6.4, nowHour) * (1 - smooth01(6.9, 9.2, nowHour));
     const duskBell = smooth01(17.2, 19.3, nowHour) * (1 - smooth01(20.2, 22.0, nowHour));
-    U.uMist.value = fx.polish && !fog ? Math.max(dawnBell * 0.34, duskBell * 0.22, wetAmt * 0.14 * (0.5 + 0.5 * n)) * (1 - n * 0.45) : 0;
+    U.uMist.value = fx.polish && !fog ? Math.max(dawnBell * 0.18, duskBell * 0.12, wetAmt * 0.08 * (0.5 + 0.5 * n)) * (1 - n * 0.45) : 0;
     U.uDap.value = fx.polish ? (WB === 'cloudy' ? 0.52 : WB === 'clear' ? 0.24 : 0.28) * lerp(1, 0.25, n) : 0; U.uFog.value.set(fog || WB === 'rain' ? scene.fog.near * 0.6 : 1e5, fog || WB === 'rain' ? scene.fog.far * 0.7 : 2e5);
     const g = (weather.wind == null ? 1 : clamp(weather.wind / 15, 0.35, 3)) * 0.028 * Math.min(dt, 0.1) * 60; U.uDrift.value.x += (weather.windX || 0) * g; U.uDrift.value.y += (weather.windZ || 0) * g; }
 }
