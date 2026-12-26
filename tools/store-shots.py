@@ -1,6 +1,6 @@
 """App Store screenshots: ten scenes, framed with a headline, at the exact sizes App Store Connect asks for.
 
-    python3 tools/store-shots.py                      -> app/screens/store/{iphone,ipad,mac}-1..10.jpg
+    python3 tools/store-shots.py                      -> app/screens/store-2.0/{iphone,ipad,mac}-1..10.jpg
     python3 tools/store-shots.py --draft ipad 3 5     -> quick half-size drafts of just those, in /tmp/store-draft
 """
 import base64, html, os, sys
@@ -12,28 +12,35 @@ DEVICES = {'iphone': ((2868, 1320), (1130, 520), 46), 'ipad': ((2752, 2064), (11
 area = lambda a: f"""document.querySelector('#areas [data-a="{a}"]').click();__step(60,false);"""
 # name, headline, line under it, night frame?, date, weather, query, what to do, camera (k is how far to stand back on this device)
 SCENES = [
- ('clock', 'The city tells the time', 'Every minute, 140 residents walk out and spell it', 0, '2027,5,12,9,24,30', 'clear', '',
-  "cityFx.holdClock(true);__step(900,false);snapClock();__step(2,false);", "look(126,78,74*k,-0.28,0.84)"),
- ('river', 'A river with a real tide', 'It fills and empties with the sea, and the fishing boats wait for it', 0, '2027,6,10,10,30,0', 'clear', '',
-  "window.__tide=1;__step(900,false);", "look(k>1.1?6:8,-55,(k>1.1?92:74)*k,-0.82,1.2,k>1.1?3:2)"),
- ('coast', 'Down to the seaside', 'Live waves and tides, with yachts, a pier and beach huts', 0, '2027,6,17,14,10,0', 'clear', '',
-  "window.__tide=0;__step(900,false);", "look(k>1.1?112:116,-100,(k>1.1?74:62)*k,0.5,1.2,2)"),
- ('light', 'A light to guide boats home', 'The beam sweeps the sea from dusk until dawn', 1, '2027,6,10,21,34,0', 'clear', '',
-  "__step(500,false);window.__cine=()=>{};for(let i=0;i<700;i++){const t=performance.now()/1000%30;if(t>16.2&&t<16.4)break;__step(1,false)}", "look(271,-126,(k>1.1?64:62)*k,-0.72,1.4,14)"),
- ('paper', 'News from your own city', 'The City Chronicle, with the day’s weather, tides and what’s on', 0, '2027,6,17,14,20,0', 'clear', '',
-  "__step(700,false);cityClock.weather.temp=22;document.querySelector('[data-a=\"river\"]').click();__step(80,true);document.getElementById('newsBtn').click();__step(30,true);", ""),
- ('farm', 'Farms that follow the seasons', 'Ploughing, sowing, lambs and harvest, month by month', 0, '2027,7,17,16,20,0', 'clear', '',
-  "__step(500,false);window.__m=cityClock.farmMachines.filter(m=>m.F).sort((a,b)=>/wheat|barley|corn/.test(b.F.crop)-/wheat|barley|corn/.test(a.F.crop))[0];", "{const m=window.__m;look(m.x+2,m.z-4,34*k,0.45,1.14,1)}"),
- ('night', 'Warm windows after dark', 'Real sun and moon, lamplight and candlelit cafés', 1, '2026,9,17,20,24,30', 'clear', '',
-  "cityFx.holdClock(true);__step(900,false);snapClock();__step(2,false);", "look(126,76,82*k,0.26,0.9)"),
- ('inside', 'Look through the windows', 'Stocked shops, staff at work and people at home', 0, '2027,5,12,12,30,0', 'clear', '',
-  "__step(700,false);window.__cine=()=>{};", "{const V=cityClock.VENUES.find(v=>v.name==='Flowers'),d=k>1.1?5.9:k<.9?4.3:5.2;look(V.x+.1,V.z-1.5,d,Math.PI-.14,1.43,1.42)}"),
- ('snow', 'Your weather, in miniature', 'Live local conditions, with snow that settles on every roof', 0, '2027,0,19,11,59,30', 'heavysnow', '',
-  "cityFx.snowU.value=.9;cityFx.holdClock(true);__step(900,false);snapClock();cityFx.snowU.value=.9;__step(2,false);", "look(125,76,84*k,-0.3,0.86)"),
- ('party', 'Wake up to a street party', 'Set an alarm and the bandstand rises in the square', 0, '2027,5,13,7,29,30', 'clear', '',
-  "__step(300,false);cityParty(true);{const a=document.getElementById('alarmText');if(a)a.textContent='Alarm · 07:30'}__step(700,false);",
-  "look(126,68,27*k,0.3,1.13,1.6)"),
+ ('clock', 'The city tells the time', 'Every minute, 140 residents walk out and spell it', 0, '2027,5,12,9,24,30', 'clear', (16, 12, 240),
+  "cityFx.holdClock(true);__step(900,false);snapClock();__step(2,false);", "look(126,78,74*k,-0.28,0.84)", ''),
+ ('tide', 'Your coast’s own tides', 'The sea goes out past the pier, then comes back', 0, '2027,6,17,14,54,0', 'clear', (20, 12, 230),
+  "__step(900,false);", "look(k<.95?96:k>1.1?116:108,-108,(k>1.1?104:88)*k,-0.4,1.14,1)", 'tide'),
+ ('station', 'Your own weather station', 'Or the local forecast: live wind turns the sails', 0, '2027,6,20,15,30,0', 'cloudy', (17.4, 27, 225),
+  "__step(900,false);", "look(cityClock.MILL.x-(k<.95?13:8),cityClock.MILL.z+3,(k>1.1?50:46)*k,-.5,1.3,7)", 'wx'),
+ ('light', 'A light to guide boats home', 'The beam sweeps the sea from dusk until dawn', 1, '2027,6,10,21,34,0', 'clear', (14, 9, 240),
+  "__step(500,false);window.__cine=()=>{};for(let i=0;i<700;i++){const t=performance.now()/1000%30;if(t>16.2&&t<16.4)break;__step(1,false)}", "look(271,-126,(k>1.1?64:62)*k,-0.72,1.4,14)", ''),
+ ('snow', 'Whatever your sky is doing', 'Sun, rain, fog or snow that settles on every roof', 0, '2027,0,19,11,59,30', 'heavysnow', (-1, 15, 40),
+  "cityFx.snowU.value=.9;cityFx.holdClock(true);__step(900,false);snapClock();cityFx.snowU.value=.9;__step(2,false);", "look(125,76,84*k,-0.3,0.86)", ''),
+ ('river', 'Home on the tide', 'Fishing boats wait for enough water, then land their catch', 0, '2027,6,10,10,30,0', 'clear', (20, 12, 230),
+  "__step(900,false);", "look(k>1.1?6:8,-55,(k>1.1?92:74)*k,-0.82,1.2,k>1.1?3:2)", ''),
+ ('inside', 'Someone behind every counter', 'Shops and kiosks open, serve and close on time', 0, '2027,5,14,12,40,0', 'clear', (18, 12, 240),
+  "__step(700,false);window.__cine=()=>{};", "{const V=cityClock.VENUES.find(v=>v.name==='Pizzeria');look(V.x+2.2,V.z+.1,k>1.1?8.2:k<.9?6.2:7.2,Math.PI/2-.3,1.36,1.42)}", ''),
+ ('paper', 'News from your own city', 'The City Chronicle, written from what really happened', 0, '2027,6,17,14,20,0', 'clear', (22, 10, 240),
+  "__step(780,false);document.getElementById('newsBtn').click();__step(30,true);", "look(126,76,62*k,.35,1.02,1)", ''),
+ ('night', 'Night falls when yours does', 'Real sun and moon, lamplight and candlelit cafés', 1, '2026,9,17,20,24,30', 'clear', (13, 7, 240),
+  "cityFx.holdClock(true);__step(900,false);snapClock();__step(2,false);", "look(126,76,82*k,0.26,0.9)", ''),
+ ('farm', 'Farms that follow the seasons', 'Ploughing, sowing, lambs and harvest, month by month', 0, '2027,7,17,16,20,0', 'clear', (23, 11, 240),
+  "__step(500,false);window.__m=cityClock.farmMachines.filter(m=>m.F).sort((a,b)=>/wheat|barley|corn/.test(b.F.crop)-/wheat|barley|corn/.test(a.F.crop))[0];", "{const m=window.__m;look(m.x+2,m.z-4,34*k,0.45,1.14,1)}", ''),
 ]
+# the readings on show are examples: high water 10:24, low water 16:36, a 6.4 m range, and each scene's own temperature and wind
+TIDE = "window.__range=6.4;window.__tide=cityClock.SEA.tide=cityClock.SEA.goalT=(()=>{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return Math.cos(Math.PI*(h-10.4)/6.2)})();"
+READINGS = """([t,w,d,open])=>{const C=cityClock,X=__x,D=new Date(),day=new Date(D.getFullYear(),D.getMonth(),D.getDate()).getTime(),H=3600e3;
+  X.place(open=='wx'?'Your garden':'Your coast');C.SEA.hist=[...Array(60)].map((_,i)=>({t:day+(i-10)*H,v:3.2*Math.cos(Math.PI*(i-10-10.4)/6.2)}));C.SEA.range=6.4;C.SEA.wave=.6;C.SEA.temp=17;X.prefs.seaAt={key:'51.51,-0.13',at:[51.51,-.13]};
+  const hm=t=>{const q=new Date(Math.round(t/6e4)*6e4);return String(q.getHours()).padStart(2,'0')+':'+String(q.getMinutes()).padStart(2,'0')};C.SEA.tides=[-1,0,1,2,3,4,5].map(i=>{const t=day+(10.4+6.2*i)*H;return{t,hi:i%2==0,at:hm(t)}});
+  const now=Date.now(),L=[...Array(100)].map((_,i)=>({t:now-(99-i)*9e5,temp:t-5+5*Math.sin(i/99*1.7),wind:w*.7+5*Math.sin(i/7),gust:w*1.3+7*Math.sin(i/7),pres:1016-i*.04,rain:0}));
+  Object.assign(C.weather,{live:true,temp:t,wind:w,gust:w*1.6,windDeg:d});if(open=='wx'){C.weather.obs={src:'station',at:now-3e4,temp:t,feels:t-1.2,dew:t-6,hum:64,wind:w,gust:w*1.5,gustMax:w*1.9,dir:d,pres:1012.1,trend:-.9,rate:0,rain:1.8,uv:4,solar:412,cloud:55,hi:t+1.1,lo:t-6.3,today:true,hist:L};X.prefs.pws={id:'MYGARDEN1',key:'x'}}
+  if(open)X.open(open=='wx'?true:'tide');X.draw()}"""
 STAND_BACK = {'iphone': 0.88, 'ipad': 1.12, 'mac': 1.0}
 
 def card(shot, title, sub, night, size, radius):
@@ -48,18 +55,20 @@ def card(shot, title, sub, night, size, radius):
 if __name__ == '__main__':
     args = sys.argv[1:]; draft = '--draft' in args
     devs = [a for a in args if a in DEVICES] or list(DEVICES); nums = [int(a) for a in args if a.isdigit()] or range(1, len(SCENES) + 1)
-    out = '/tmp/store-draft' if draft else os.path.join(ROOT, 'app/screens/store'); os.makedirs(out, exist_ok=True)
+    out = '/tmp/store-draft' if draft else os.path.join(ROOT, 'app/screens/store-2.0'); os.makedirs(out, exist_ok=True)
     st = Stage()
     for i in nums:
-        name, title, sub, night, date, wx, q, do, cam = SCENES[i - 1]
-        g = st.open(date, DEVICES[devs[0]][1], 1 if draft else 2, q, wx)
-        g.evaluate(do)
+        name, title, sub, night, date, wx, (temp, wind, wdir), do, cam, panel = SCENES[i - 1]
+        g = st.open(date, DEVICES[devs[0]][1], 1 if draft else 2, '', wx)
+        g.add_style_tag(content='#mini,#mini *,#wxp,#wxp *{transition:none!important}.pclose{display:none!important}')
+        g.evaluate(TIDE + f'Object.assign(cityClock.weather,{{temp:{temp},wind:{wind},gust:{wind}*1.6,windDeg:{wdir},windX:-Math.sin({wdir}*Math.PI/180),windZ:Math.cos({wdir}*Math.PI/180)}});' + do + TIDE)
         for d in devs:
             size, page, r = DEVICES[d]
             g.set_viewport_size({'width': page[0], 'height': page[1]}); g.evaluate("dispatchEvent(new Event('resize'));__step(2,false)")
-            if cam: g.evaluate(f"(k=>{{{cam}}})({STAND_BACK[d]})")
+            if cam: g.evaluate(f"(k=>{{window.__cine=()=>{{}};{cam}}})({STAND_BACK[d]})")
             g.evaluate("__step(1,true);__step(1,true)")
-            if cam: g.evaluate(f"(k=>{{{cam}}})({STAND_BACK[d]});__step(1,true)")
+            if cam: g.evaluate(f"(k=>{{window.__cine=()=>{{}};{cam}}})({STAND_BACK[d]});__step(1,true)")
+            g.evaluate(READINGS, [temp, wind, wdir, panel])
             raw = g.screenshot(type='jpeg', quality=95, timeout=300000)
             f = st.b.new_page(viewport={'width': size[0], 'height': size[1]}); f.set_content(card(raw, title, sub, night, size, r)); f.wait_for_timeout(200)
             f.screenshot(path=f'{out}/{d}-{i}.jpg', type='jpeg', quality=70 if draft else 90, timeout=300000); f.close()

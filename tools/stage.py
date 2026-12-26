@@ -36,7 +36,7 @@ class Stage:
     def open(self, date, size, dsf=1, query='', weather='clear', film=False):
         """date: 'Y,M0,D,h,m,s' as for JavaScript's Date (January is 0)."""
         g = self.b.new_page(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=dsf, locale='en-GB')
-        g.errs = []
+        g.set_default_timeout(240000); g.errs = []
         g.on('pageerror', lambda e: g.errs.append(str(e)[:400]))
         # losing the graphics context (usually too little memory) also leaves blank or half-black pictures
         g.add_init_script("addEventListener('DOMContentLoaded',()=>document.getElementById('c').addEventListener('webglcontextlost',()=>console.error('Shader Error: graphics context lost')))")
@@ -44,9 +44,10 @@ class Stage:
         g.on('console', lambda m: g.errs.append(m.text[:3000]) if 'THREE.WebGLProgram' in m.text or 'Shader Error' in m.text else None)   # a shader that won't compile just leaves things out
         g.add_init_script(SHIM % date)
         g.route('**/index.html*', lambda r: r.fulfill(content_type='text/html', body=open(os.path.join(ROOT, 'index.html')).read()
-                .replace('composer.render(dt); }', 'window.__skip||composer.render(dt); }')))
+                .replace('composer.render(dt); }', 'window.__skip||composer.render(dt); }')
+                .replace("$('tideBtn').onclick = () => openWx('tide');", "$('tideBtn').onclick = () => openWx('tide');window.__x={prefs,open:openWx,draw(){renderWxMenu();renderTideBar();renderWx()},place(n){placeName=n}};")))
         g.goto(f'{self.url}?gfx=high{query}')
-        for _ in range(120):
+        for _ in range(400):
             time.sleep(0.5)
             if g.errs or g.evaluate('!!(window.cityClock&&window.__f)'): break
         if g.errs: raise RuntimeError(g.errs)
