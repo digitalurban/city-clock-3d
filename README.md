@@ -16,11 +16,15 @@ This is the 3D sibling of [City Clock](https://github.com/digitalurban/city-cloc
 
 **[Watch the showcase film](media/showcase.mp4)** (1 min 19, 1080p, with sound). It is rendered straight from the app and is mostly about the city and the time: a sweep over the town, the people walking out to spell 12:00 as the bells chime, a steam train running past the town, snow falling on the digits, and a lamplit night where the clock shows 18:30. Christmas decorations and an alarm street party make brief appearances. Music: *Model City*. See [Making the film](#making-the-film). The App Store page is at [app/](app/).
 
-### Recent visual highlights (Build 55)
+### Recent visual highlights (Builds 55–56)
 
-| Rainy night lighting, ripples & roof runoff | Tidal River Drove & Mill Quay |
+| Rainy night lighting, ripples & roof runoff | Pier at night, festoon lights & piling foam |
 |---|---|
-| ![Rainy night plaza](media/build55-rain-night.jpg) | ![Tidal River Drove](media/build55-river-tide.jpg) |
+| ![Rainy night plaza](media/build55-rain-night.jpg) | ![Pier at night](media/build56-pier-night.jpg) |
+| **Pier Walk avenue from town to sea** | **Drove Mill, gravel yard & tufted mound** |
+| ![Pier Walk](media/build56-pier-walk.jpg) | ![Drove Mill hero](media/build56-mill-hero.jpg) |
+| **Tidal River Drove & Mill Quay** | **Station Farm, gravel yard & village green** |
+| ![Tidal River Drove](media/build55-river-tide.jpg) | ![Farm Shop and village green](media/build56-farm-hero.jpg) |
 | **Coast, pier & underwater sand ripples** | **Duck Pond Weeping Willow** |
 | ![Coast and pier shallows](media/build55-coast-shallows.jpg) | ![Duck Pond weeping willow](media/build55-pond-willow.jpg) |
 
@@ -54,16 +58,16 @@ The city is laid out as an **organic European old town** rather than a grid. The
 | **Kiosks** | The ten kiosks on the square and the news stand are hollow, with modelled interiors for each trade, side windows you can see through, and two staff who serve and fetch from the shelves |
 | **People indoors** | Anyone at home or at work takes a room of that very building, in their own clothes, and the light goes out when they go to bed. Follow someone and the camera finds them in their room. Shops have staff and customers, the school has its classes and the fire station its watch |
 | **Allotments** | 15 plots by the railway with sheds, greenhouses and a scarecrow. Twelve crops come and go through the gardening year, and more gardeners turn up at weekends. They walk out from town over the level crossing and along Farm Lane, and shelter in the sheds when it rains |
-| **The coast** | North of the farm fields, down Mill Drove: a sandy bay with a harbour, 26 beach huts, a pier and striped cliffs (a nod to Hunstanton). Bathers come out of the huts when it is warm and dry, walkers stroll along the front and out on the pier, and five seals lie on the bar at low water |
+| **The coast** | North of the farm fields, reached straight from Northgate Street along the lamp- and tree-lined **Pier Walk** avenue: a sandy bay with a harbour, blinking red/green channel markers, 26 beach huts, a festoon-lit pier with animated waterline piling foam and striped cliffs (a nod to Hunstanton). Bathers come out of the huts when it is warm and dry, walkers stroll along the front and out on the pier, and five seals lie on the bar at low water |
 | **The tide** | Its size as well as its times come from the marine forecast for the nearest sea. With a range like Hunstanton's the sea goes out over wide flats, past the end of the pier at low water, and comes up nearly to the beach huts at high. A dredged channel keeps the harbour open. The Mediterranean hardly moves. With no forecast it uses 5 m |
-| **Surfaces** | Brick, painted brick, stucco, cut stone, weatherboard, planks, decking, corrugated iron and roof tiles all have relief worked out in the shader (`SURFACE` and `RELIEF` in index.html), which fades out with distance. Mark a new piece with `tag('brick', box(...))` |
+| **Surfaces** | Brick, painted brick, stucco, cut stone, weatherboard, planks, decking, corrugated iron, gravel yards, countryside meadows and roof tiles all have relief worked out in the shader (`SURFACE` and `RELIEF` in index.html), which fades out with distance. Mark a new piece with `tag('brick', box(...))` |
 | **House fronts** | Walls are cut to whole floors and whole windows (`wholeBays`, `bldBox`). Sills, frames, glazing bars, shutters, flower boxes, cornices, corner stones and ridge tiles are instanced boxes in map squares (`JOIN`), drawn only near the camera, with a shorter reach on a phone. A wall mostly hidden by the house next door is left blank |
-| **Air and light** | `overF`, `gloomF` and `lampF` say how overcast it is, how dark that makes the day and how far the lamps are on. Haze, dawn low-lying mist and `dt`-scaled patches of drifting cloud light are laid on in the luminance-aware occlusion pass. A linear HDR `PMREM` sky+ground reflection map lights glass, water, roofs and wet tarmac, paired with a directional sunrise/sunset sky (Belt of Venus), a world-space streetlamp & shopfront lightmap (`uLampMap`), volumetric lamp cones in fog/rain, stretched wet-street lamp & red brake-light reflections, and full-res wall-base grounding AO |
+| **Air and light** | `overF`, `gloomF` and `lampF` say how overcast it is, how dark that makes the day and how far the lamps are on. Haze, dawn low-lying mist and `dt`-scaled patches of drifting cloud light are laid on in the luminance-aware occlusion pass. A linear HDR `PMREM` sky+ground reflection map lights glass, water, ponds, roofs and wet tarmac, paired with a directional sunrise/sunset sky (Belt of Venus), sunset-lit clouds, a world-space streetlamp & shopfront lightmap (`uLampMap`), Fresnel-faded volumetric lamp mist in fog/rain, warm fountain uplights, stretched wet-street lamp & red brake-light reflections, and full-res wall-base grounding AO |
 | **Drove Head** | The lighthouse and the keeper's cottage have rooms behind their windows, a lens in the lantern and a walled garden. The grass, cliff, brick, flint and gravel have real relief, worked out in the shader with no picture files |
 | **Tide times** | The next high and low water sit in the top bar (on a phone, on a line under the time). Tap them, or use City Options or the weather menu, for a card with the day's curve, the next four tides and the best time for rock pools. Turn the bar's line off under Alarm & sound. Places with no sea within about 110 km show none |
 | **Rock Pools** | Under the cliffs below the light: 24 pools with starfish and anemones. The sea covers them, and a big low tide lays them bare. People come along the beach with nets and leave when the tide turns |
 | **The sea** | Three wave trains carry the shape, driven by the live wave height and wind. The rest is light: ripples at three scales, sky at a low angle, light through the backs of the crests, sun and moon glitter paths, dual-layer caustics over submerged sand-ripple ridges, sandbars and kelp/pebble mottling in the shallows, foam that breaks into lace, and glossy wet sand where the last wave reached |
-| **Drove Head Light** | The lighthouse on the headland. It lights at dusk and in fog, when it also sounds its horn. Its single beam sweeps round once every thirty seconds, and the lantern is dark until the beam faces you |
+| **Drove Head Light** | The lighthouse on the headland. It lights at dusk and in fog, when it also sounds its horn. Its single hero optical beam sweeps round once every thirty seconds with a real sweeping `SpotLight` across the cottage, cliffs and sea, and the lantern glows warmly between flashes before flaring bright white-gold as the beam faces you |
 | **River Drove** | A tidal river that comes in from the west, bends past Drove Mill and reaches the sea beside the harbour. Its flow reverses with the live tide — flooding inland with clearer seawater on a rising tide, pausing at slack water, and ebbing seaward on a falling tide — with sky reflections, shallow caustics, bank foam and depth absorption. Heavy rain turns it brown and fast. Swans, a heron and wading birds live along it, and walkers follow the bank to a footbridge |
 | **Mill Quay** | Three fishing boats, Boy Jack, Silver Darling and Mary Ann. They come and go when there is water enough, sit on the mud when there isn't, and wait in the channel if they are late for the tide. Three hands carry the catch ashore |
 | **The Harbour** | Six yachts and three fishing boats. The fishing boats leave before dawn and are home by early afternoon. All of them sail back in when the sea gets up |
@@ -71,7 +75,7 @@ The city is laid out as an **organic European old town** rather than a grid. The
 | **Football** | Saturdays from September to April, 14:00, on the cricket ground: eleven a side, two halves of 45 real minutes. The result is fixed by the date, so it is right whenever you look. Frozen or flooded pitches call it off |
 | **Anglers** | Up to six along the canal quays, in daylight. They lift their rods when a boat passes |
 | **The City Chronicle** | A daily paper, out at 06:00, read from the news stand or City Options. Stories come from the city's own weather, records, sport, fire calls and seasons, with a photograph taken in the city |
-| **Farm Shop and Duck Pond** | A shop on the edge of the farmyard selling what the farm grows, and a pond shaded by a swaying weeping willow where people walk out along Farm Lane to feed the ducks. The ducks sleep on the bank at night |
+| **Farm Shop and Duck Pond** | A shop on the edge of the gravel farmyard selling what the farm grows, and a sky-reflective pond with duck wake ripples and a swaying weeping willow on the tufted wildflower green where people walk out along Farm Lane to feed the ducks. The ducks sleep on the bank at night |
 | **Cricket Ground** | On Sundays from May to September, 13:00 to 18:30, two village sides play 20 overs each with tea between the innings. Every ball is played out and the scoreboard keeps the real score. Rain stops it. The Event menu starts a match at any time |
 | **Weather Station** | Stevenson screen, rain gauge, turning cups, vane and windsock, all following the live wind |
 | **Post Office and Fire Station** | The mail van fetches mailbags off the train at Central Station, the postman starts his round here, and the queue is longest in December. The fire engine waits in its bay, turns out to chimney fires and cats up trees, and backs in again afterwards (`cityFire()` rings the bell) |
@@ -104,7 +108,7 @@ The city is laid out as an **organic European old town** rather than a grid. The
 - **Search** finds people by name, venues, trains and boats.
 - Double-click (or double-tap) holds the people clock on screen.
 - **Driver's view**: pick a car, bus or train and press Drive to ride in the cab.
-- **Walk the town**: explore on foot from the plaza with WASD or the arrow keys (Shift to run), or the on-screen joystick.
+- **Walk the town**: explore on foot from Market Square at natural pedestrian eye height (`1.05 m`) with WASD or the arrow keys (Shift to run), or the on-screen joystick — head north up Northgate Street and along **Pier Walk** to stroll straight onto The Pier, the beach and up to Drove Head Light.
 
 ## City Options (⚙)
 
