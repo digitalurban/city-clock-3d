@@ -1,0 +1,62 @@
+<!doctype html><script type="importmap">{"imports":{"three":"../../vendor/three/build/three.module.js"}}</script><canvas id=o></canvas><script type=module>
+import * as T from 'three';
+const P=new URLSearchParams(location.search),V=P.get('v'),S=+P.get('s')||1024,N=+P.get('n')||96;
+const R=new T.WebGLRenderer({antialias:false});R.setSize(S,S,false);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.toneMapping=T.NoToneMapping;
+const sc=new T.Scene(),M=(c,r=.75)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:0});
+const add=(g,m,x=0,y=0,z=0,p=sc)=>{const o=new T.Mesh(g,typeof m=='object'?m:M(m));o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o};
+const box=(w,h,d,c,x,y,z,p)=>add(new T.BoxGeometry(w,h,d),c,x,y+h/2,z,p),cyl=(a,b,h,c,x,y,z,p,n=96)=>add(new T.CylinderGeometry(a,b,h,n),c,x,y+h/2,z,p);
+const peg=(x,y,z,c,s=1,p=sc,skin=0xf2c9a0)=>{const L=[[0,0],[.5,0],[.52,.06],[.5,.35],[.42,.8],[.3,1.12],[.16,1.24],[0,1.26]].map(a=>new T.Vector2(a[0]*s,a[1]*s));const b=add(new T.LatheGeometry(new T.SplineCurve(L.slice(1)).getPoints(40),48),c,x,y,z,p);b.material.side=2;add(new T.SphereGeometry(.37*s,40,28),skin,x,y+1.5*s,z,p)};
+const roof=(w,h,d,c,x,y,z,p)=>{const q=new T.Shape([[-w/2,0],[w/2,0],[0,h]].map(a=>new T.Vector2(...a)));const o=add(new T.ExtrudeGeometry(q,{depth:d,bevelEnabled:false}),c,x,y,z-d/2,p);return o};
+const hand=(len,w,c,ang,y,h=.35,p=sc,tail=.6)=>{const s=new T.Shape(),r=w/2;s.moveTo(-r,-tail);s.lineTo(-r,len-r);s.absarc(0,len-r,r,Math.PI,0,true);s.lineTo(r,-tail);s.absarc(0,-tail,r,0,Math.PI,true);const o=add(new T.ExtrudeGeometry(s,{depth:h,bevelEnabled:true,bevelSize:.05,bevelThickness:.05,bevelSegments:4,curveSegments:24}),c,0,y,0,p);o.rotation.set(-Math.PI/2,0,-ang);return o};
+const BR=[0xe9483a,0xf6b02c,0x2f9e58,0x2d7fc4,0xd6458c,0x7a4fc0];
+let bg=0xf39a35,cam=new T.PerspectiveCamera(16,1,1,300),tgt=[0,0,0],sun=[-.55,.75,.45];
+const H10=10/12*2*Math.PI+10/60*Math.PI/6*1,M10=10/60*2*Math.PI;
+if(V=='A'||V=='A2'){ // the people are the clock, in 3D
+ add(new T.PlaneGeometry(200,200),0xf08a2c).rotation.x=-Math.PI/2;
+ cyl(9.6,9.75,1.1,0xfff6e6,0,0,0,sc,160);{const t=add(new T.TorusGeometry(9.35,.3,24,160),0xffffff,0,1.12,0);t.rotation.x=Math.PI/2}
+ for(let i=0;i<12;i++){const a=i*Math.PI/6,big=i%3==0;peg(Math.sin(a)*7.6,1.1,-Math.cos(a)*7.6,big?0xf39a1f:BR[[0,2,3,4][i%4]],big?1.9:1.4)}
+ const row=(n,a,s,st,gap)=>{for(let i=0;i<n;i++){const r=st+i*gap;peg(Math.sin(a)*r,1.1,-Math.cos(a)*r,0x1d2740,s)}};
+ row(3,H10,1.5,1.9,1.3);row(4,M10,1.5,1.9,1.35);
+ cyl(1.15,1.25,.5,0xffffff,0,1.1,0);add(new T.SphereGeometry(.92,48,32),M(0x2f8fd0,.2),0,1.6,0);
+ cam.position.set(0,64,27);tgt=[0,.7,.15];cam.fov=18}
+if(V=='C'){ // the whole city as a clock face: houses for the hours, a lighthouse at 12, the sea
+ add(new T.PlaneGeometry(200,200),0xf08a2c).rotation.x=-Math.PI/2;
+ cyl(10,10.2,1.2,0x8b5a35,0,0,0,sc,160);cyl(10,10,.35,0x63b25a,0,1.2,0,sc,160);
+ { // sea across the top
+  const q=new T.Shape(),r=10.02,a0=.42,a1=Math.PI-.42;q.absarc(0,0,r,a0,a1,false);q.quadraticCurveTo(0,3.6,Math.cos(a0)*r,Math.sin(a0)*r);const o=add(new T.ExtrudeGeometry(q,{depth:.06,bevelEnabled:false,curveSegments:80}),M(0x1f97cf,.35),0,1.53,0);o.rotation.x=-Math.PI/2;
+  const q2=new T.Shape();q2.absarc(0,0,r-.01,a0-.09,a1+.09,false);q2.quadraticCurveTo(0,2.6,Math.cos(a0-.09)*r,Math.sin(a0-.09)*r);const o2=add(new T.ExtrudeGeometry(q2,{depth:.03,bevelEnabled:false,curveSegments:80}),0xf5dfa8,0,1.53,0);o2.rotation.x=-Math.PI/2}
+ cyl(5.9,5.9,.16,0xfff1d8,0,1.55,0,sc,128);
+ const col=[0xf4d9a8,0xe98f6b,0xf7ead2,0xd9695a,0x9cc3d8,0xf2c14e];
+ for(let i=0;i<12;i++){const a=i*Math.PI/6,rr=i==0?7.9:8.05,x=Math.sin(a)*rr,z=-Math.cos(a)*rr,g=new T.Group();if(i>1&&i<11)g.scale.setScalar(.92);g.position.set(x,1.55,z);g.rotation.y=-a;sc.add(g);
+  if(i==0){cyl(1.5,1.7,.35,0x7c8a5a,0,0,0,g);for(let k=0;k<5;k++)cyl(.92-.09*(k+1),.92-.09*k,.95,k%2?0xffffff:0xe0352b,0,.35+k*.95,0,g);cyl(.72,.72,.14,0x222a3a,0,5.1,0,g);cyl(.42,.42,.6,new T.MeshStandardMaterial({color:0xffe08a,emissive:0xffc94d,emissiveIntensity:.8}),0,5.24,0,g);cyl(.02,.6,.6,0xe0352b,0,5.84,0,g);continue}
+  if(i==11||i==1){const s=i==1?1:.8;const hull=add(new T.SphereGeometry(.9*s,32,16,0,7,Math.PI/2,Math.PI/2),0xffffff,0,.45,0,g);hull.scale.set(.6,.6,1.3);hull.material.side=2;g.rotation.y=.7;const dk=cyl(.8*s,.8*s,.05,0xc98a4b,0,.38,0,g);dk.scale.set(.6,1,1.3);const sl=new T.Shape([[0,0],[1.35,0],[0,2.7]].map(a=>new T.Vector2(a[0]*s,a[1]*s)));const o=add(new T.ExtrudeGeometry(sl,{depth:.05,bevelEnabled:false}),i==1?0xffffff:0xffc23a,0,.6,0,g);o.rotation.y=Math.PI/2;continue}
+  const h=1.7+((i*7)%3)*.35;box(2.6,h,1.9,col[i%6],0,0,0,g);const rf=roof(2.3,1.15,2.9,[0xc8432e,0x3d4f6b,0xb5542f][i%3],0,h,0,g);rf.rotation.y=Math.PI/2;rf.position.set(-1.45,h,0);
+  box(.4,.9,.4,0xa8563f,.75,h+.45,.25,g);
+  const inn=g;for(const xx of[-.7,.7])for(const yy of[.35])box(.55,.75,.08,0x34506e,xx,yy+.2,.96,inn);box(.5,1.05,.08,0x5b2f1f,0,0,.96,inn)}
+ hand(3.35,1.35,0x1b2540,H10,1.78,.5,sc,.7);hand(4.95,1.1,0x1b2540,M10,2.4,.45,sc,.7);cyl(1,1,1.35,0xe9483a,0,1.7,0);[[.1,5],[.62,4.7],[2.0,4.9],[2.5,3.9],[2.75,5],[3.3,4.4],[3.75,3.1],[4.0,4.9],[4.55,4.2],[5.0,4.9],[3.0,2.8],[5.75,4.4],[2.2,3.0]].forEach(([a,q],i)=>peg(Math.sin(a)*q,1.7,-Math.cos(a)*q,BR[i%6],.5));
+ cam.position.set(0,62,32);tgt=[0,1.3,-.75];cam.fov=19}
+if(V=='B'){ // the city's clock tower over the roofs and the bay
+ bg=0xffb45a;sun=[-.6,.5,.62];
+ add(new T.PlaneGeometry(400,400),M(0x1c86bd,.5),0,-9,-60).rotation.x=-Math.PI/2;
+ {const h=add(new T.SphereGeometry(16,64,32),0x57a653,17,-20.5,-34);h.scale.set(1.3,1,1)}
+ {const g=new T.Group();g.position.set(12.6,-5.2,-34);g.scale.setScalar(1.9);sc.add(g);for(let k=0;k<5;k++)cyl(.92-.09*(k+1),.92-.09*k,.95,k%2?0xffffff:0xe0352b,0,k*.95,0,g);cyl(.72,.72,.14,0x222a3a,0,4.75,0,g);cyl(.42,.42,.6,new T.MeshStandardMaterial({color:0xffe08a,emissive:0xffc94d,emissiveIntensity:1}),0,4.9,0,g);cyl(.02,.6,.6,0xe0352b,0,5.5,0,g)}
+ const br=0xc65a3c,st=0xfff0d6;box(9.4,24,9.4,br,0,-19,0);for(const x of[-4.5,4.5])box(1.3,24,1.3,st,x,-19,4.5);box(10.8,.9,10.8,st,0,4.9,0);box(10.2,.6,10.2,br,0,5.8,0);
+ const sp=add(new T.ConeGeometry(7.1,8.4,4),0x37486a,0,10.6,0);sp.rotation.y=Math.PI/4;add(new T.SphereGeometry(.45,24,16),0xffc23a,0,15,0);
+ const f=new T.Group();f.position.set(0,0,4.72);f.rotation.x=Math.PI/2;sc.add(f);cyl(4.75,4.75,.55,0x1b2540,0,0,0,f,128);cyl(4.3,4.3,.62,0xfffaf0,0,0,0,f,128);
+ for(let i=0;i<12;i++){const a=i*Math.PI/6,g=box(i%3?.3:.55,.12,i%3?.6:1,0x1b2540,Math.sin(a)*3.6,.6,-Math.cos(a)*3.6,f);g.rotation.y=-a}
+ hand(2.35,.75,0x1b2540,H10,.78,.2,f,.5);hand(3.4,.55,0x1b2540,M10,1.0,.2,f,.5);cyl(.55,.55,.9,0xe9483a,0,.6,0,f);
+ const rc=[0xc8432e,0x3d4f6b,0xb5542f,0xd8553a],wc=[0xf4d9a8,0xf7ead2,0xe98f6b,0x9cc3d8];
+ [[-8.6,-6.6,7,5.4,0],[8.7,-7.1,6.6,5.2,1],[-3.6,-8.6,12,6.2,2],[4.2,-8.9,12.5,6,3]].forEach(([x,y,z,w,k])=>{box(w,8,5,wc[k],x,y-8,z);const r=roof(w+.7,3,5.4,rc[k],x,y,z);for(const u of[-.24,.24])box(.95,1.5,.1,new T.MeshStandardMaterial({color:0xffd27a,emissive:0xffb53a,emissiveIntensity:.55}),x+u*w,y-2.3,z+2.5)});
+ cam.position.set(-5,3,75);tgt=[.7,1.3,0];cam.fov=15.2}
+cam.lookAt(...tgt);cam.updateProjectionMatrix();sc.background=new T.Color(bg);
+const L=new T.DirectionalLight(0xffffff,1);L.castShadow=true;L.shadow.mapSize.set(2048,2048);Object.assign(L.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:1,far:180});L.shadow.bias=-.0006;L.shadow.normalBias=.03;sc.add(L,L.target);
+const rt=new T.WebGLRenderTarget(S,S,{type:T.FloatType}),buf=new Float32Array(S*S*4),acc=new Float64Array(S*S*3);let rn=1;const h=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r};
+const nSun=Math.round(N*.4),nSky=N-nSun,sd=new T.Vector3(...sun).normalize();
+for(let i=0;i<N;i++){const s=i<nSun,a=h(i+1,2),b=h(i+1,3);let d;if(s){d=sd.clone().add(new T.Vector3(a-.5,h(i+1,5)-.5,b-.5).multiplyScalar(.16)).normalize();L.color.set(0xfff0d8);L.intensity=3.5}else{const ph=a*6.2832,ct=Math.sqrt(1-b*.94),st=Math.sqrt(1-ct*ct);d=V=='B'?new T.Vector3(Math.cos(ph)*st,ct*.7+.1,Math.sin(ph)*st*.8+.55).normalize():new T.Vector3(Math.cos(ph)*st,ct,Math.sin(ph)*st);L.color.set(0xe6eeff);L.intensity=1.75}
+ L.position.copy(d).multiplyScalar(80);cam.setViewOffset(S,S,h(i+1,2)-.5,h(i+1,3)-.5,S,S);R.setRenderTarget(rt);R.render(sc,cam);R.readRenderTargetPixels(rt,0,0,S,S,buf);const w=s?1/nSun:1/nSky;const bgc=sc.background;
+ for(let k=0,j=0;k<buf.length;k+=4,j+=3){acc[j]+=buf[k]*w;acc[j+1]+=buf[k+1]*w;acc[j+2]+=buf[k+2]*w}}
+const o=document.getElementById('o');o.width=o.height=S;const c=o.getContext('2d'),I=c.createImageData(S,S),C=sc.background,B=[C.r,C.g,C.b];
+const tm=x=>{x=Math.max(0,x);x=x<.7?x:.7+.3*(1-Math.exp(-(x-.7)/.3));return x<=.0031308?12.92*x:1.055*x**(1/2.4)-.055};
+for(let y=0;y<S;y++)for(let x=0;x<S;x++){const j=((S-1-y)*S+x)*3,k=(y*S+x)*4;let q=[acc[j],acc[j+1],acc[j+2]];if(V=='B'&&Math.abs(q[0]-2*B[0])<.02&&Math.abs(q[2]-2*B[2])<.02){const u=y/S;q=[1,.36+.42*u,.06+.38*u*u]}for(let e=0;e<3;e++)I.data[k+e]=255*tm(q[e]*(V=='B'?1:1.12-.42*Math.min(1,Math.hypot(x/S-.45,y/S-.2)/.95)));I.data[k+3]=255}
+c.putImageData(I,0,0);window.done=1;
+</script>

@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 60.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 61.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -51,6 +51,7 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - Kiosks on the square you can see into, with staff at work
 - A clearer sea, with shallows, foam and evening light on the water
 - Proper traffic lights, facing the drivers and standing on the pavement
+- A new icon: the city as a clock face, with houses for the hours and the lighthouse at twelve
 - Full, leafy trees that blossom, turn and carry snow, a weeping willow by the duck pond, and splashes and dripping roofs in the rain
 
 ## Fixed

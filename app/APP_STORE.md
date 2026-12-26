@@ -55,7 +55,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 2.0 (Build 60)
+## What's New in 2.0 (Build 61)
 
 The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 
@@ -88,9 +88,9 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • Every building rebuilt, with real brick, stone and tiles, and proper windows and roofs
 > • Richer light, with haze, drifting cloud and lamps that come on early on a gloomy afternoon
 
-## Screenshots (in `app/screens/store/`)
+## Screenshots (in `app/screens/store-2.0/`)
 
-Rendered from Build 46 by `python3 tools/store-shots.py` at each device's exact App Store Connect resolution, framed with a headline. Ten per device, which is Apple's maximum:
+Rendered from Build 60 by `python3 tools/store-shots.py` at each device's exact App Store Connect resolution, framed with a headline. Ten per device, which is Apple's maximum. The 1.x set is still in `app/screens/store/`.
 
 | Device | Size (landscape) | Files |
 |---|---|---|
@@ -99,16 +99,22 @@ Rendered from Build 46 by `python3 tools/store-shots.py` at each device's exact 
 | Mac | 2880 × 1800 | `mac-1…10.jpg` |
 
 Order (the first three show in search results):
-1. **The city tells the time** — 09:25 spelled out in Market Square
-2. **A river with a real tide** — River Drove at high water, with the quay and the mill
-3. **Down to the seaside** — the pier and the beach huts
-4. **A light to guide boats home** — the lighthouse at dusk
-5. **News from your own city** — The City Chronicle
-6. **Farms that follow the seasons** — the combine at work in August
-7. **Warm windows after dark** — 20:25 in lamplight
-8. **Look through the windows** — inside the flower kiosk
-9. **Your weather, in miniature** — noon in heavy snow
-10. **Wake up to a street party** — the alarm bandstand
+1. **The city tells the time**: 09:25 spelled out in Market Square
+2. **Your coast's own tides**: the sea on its way out, with the tide card
+3. **Your own weather station**: the windmill and the instruments
+4. **A light to guide boats home**: the lighthouse at dusk
+5. **Whatever your sky is doing**: noon in heavy snow
+6. **Home on the tide**: River Drove at high water, with a boat at the quay
+7. **Someone behind every counter**: lunchtime at the pizzeria
+8. **News from your own city**: The City Chronicle
+9. **Night falls when yours does**: 20:25 in lamplight
+10. **Farms that follow the seasons**: the combine at work in August
+
+The tide times, weather and station readings in them are examples.
+
+## Icon
+
+New in Build 61: the city as a clock face, with houses for the hours and the lighthouse at twelve. The scene is `tools/icon/city-clock.html` (serve the repository, open it with `?v=C&n=300`). The 1024 px picture is `app/screens/store-2.0/icon-1024.png`.
 
 ## App previews (in `app/preview/`)
 
