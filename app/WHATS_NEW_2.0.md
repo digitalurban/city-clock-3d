@@ -32,7 +32,7 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - A school day, a fire station that turns out to calls, a post office and its mail van, a greengrocer, and a brewery with a horse-drawn dray
 - Allotments, a farm shop, a duck pond, and Farm Lane with its level crossing
 - The Regal cinema, village cricket in summer, football in winter, and anglers on the canal
-- Seasonal events: May Day, the summer fête, the ploughing match and Bonfire Night
+- Seasonal events: May Day, the summer fête, the ploughing match and carols in the square
 - The City Chronicle, a daily newspaper written from what has really happened in your city
 - People at home, at work and in class, seen through their own windows
 - City sounds that come from where they happen
