@@ -130,8 +130,8 @@ New in Build 61: the city as a clock face, with houses for the hours and the lig
 
 `media/release-1.0.1.mp4`: 70.8 seconds, 1920 × 1080, 30 fps, for the web, YouTube and social posts. It is too long for an App Store preview, so use the files above there.
 
-## Promotional Header (in `app/screens/store/`)
-- `city-clock-header-5244x2950.png` — 16:9 ultra-high-res promotional banner rendered from Build 22.
+## Promotional Header (in `app/screens/store-2.0/`)
+- `header-5244x2950.png`: 16:9, the square at 10:10 with the bay behind, rendered from Build 61.
 
 ## Review notes
 
