@@ -3516,8 +3516,8 @@ function updateCars(dt) {
     if (c.lock != null && !c.turn && (c.a === c.lock && c.s >= HR + c.len / 2 + 0.2)) { if (cnodes[c.lock].lock === c) cnodes[c.lock].lock = null; c.lock = null; }
   }
   // render
-  const beamVis = nightF > 0.12;
-  carBeamMat.opacity = beamVis ? clamp((nightF - 0.12) / 0.45, 0, 1) * (0.42 + wetAmt * 0.24) : 0;
+  const beamVis = lampF > 0.12;
+  carBeamMat.opacity = beamVis ? clamp((lampF - 0.12) / 0.45, 0, 1) * (0.42 + wetAmt * 0.24) : 0;
   carBeam.visible = beamVis;
   for (const c of cars) {
     if (!c.active || c.mesh) { for (const m of [carBody, carCab, carBase, carHead, carTail, carBeam, carBeaconA, carBeaconB, carExtra]) m.setMatrixAt(c.id, HIDE); for (let k = 0; k < 4; k++) carWheel.setMatrixAt(c.id * 4 + k, HIDE); continue; }
@@ -5258,7 +5258,9 @@ function patchSnowMaterials() {
 }
 
 /* ===================================================================== DAY / NIGHT */
-let nightF = 0, nightT = 0, lightMode = 'auto';
+let nightF = 0, nightT = 0, overF = 0, gloomF = 0, lampF = 0;   // how overcast it is, how gloomy that makes the afternoon, and how far the lamps are on
+const AIR = { sun: new THREE.Vector3(0, 1, 0), hor: new THREE.Color(), day: 1, gold: 0, start: 60, len: 200 };
+let lightMode = 'auto';
 function sunPos(d) {
   const rad = Math.PI / 180, start = Date.UTC(d.getUTCFullYear(), 0, 0), doy = (d - start) / 864e5;
   const decl = 23.44 * rad * Math.sin(2 * Math.PI * (284 + doy) / 365);
@@ -5274,7 +5276,7 @@ const C = (h) => new THREE.Color(h);
 const PAL = { dayBg: C('#ece7df'), goldBg: C('#f0d6bc'), nightBg: C('#1b2131'), rainBg: C('#a9adb2'), fogBg: C('#d9dadb'), snowBg: C('#e3e7ec'),
   skyTop: C('#3a78cc'), skyHor: C('#a9c9ea'), goldTop: C('#5a6fae'), goldHor: C('#f6a96a'), nightTop: C('#050916'), nightHor: C('#1c2540'),
   rainTop: C('#69717b'), rainHor: C('#aab0b6'), cloudTop: C('#8b98a8'), cloudHor: C('#d9dde2'), fogSky: C('#d4d6d8'), snowTop: C('#a9b4c2'), snowHor: C('#e2e6eb'),
-  daySky: C('#e2ebf8'), nightSky: C('#5e76b2'), dayGnd: C('#cdb99a'), nightGnd: C('#2c3650'), bounce: C('#ffe3c4'), goldSky: C('#c6cfea'), sunDay: C('#fff1dc'), sunGold: C('#ffb36b'), moon: C('#b8cbff'), flash: C('#e8e6ff'), road: C('#8e9296'), wetRoad: C('#6c7075') };
+  daySky: C('#cfe0fa'), nightSky: C('#5e76b2'), dayGnd: C('#cdb99a'), nightGnd: C('#2c3650'), bounce: C('#ffe3c4'), goldSky: C('#c6cfea'), sunDay: C('#ffecd0'), sunGold: C('#ffb36b'), moon: C('#b8cbff'), flash: C('#e8e6ff'), road: C('#8e9296'), wetRoad: C('#6c7075') };
 const _c1 = new THREE.Color(), _c2 = new THREE.Color(), _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _st = new THREE.Vector3();
 function updateEnvironment(dt) {
   let { el, az } = sunPos(sunNow());
@@ -5284,8 +5286,12 @@ function updateEnvironment(dt) {
   nightF += (targetN - nightF) * Math.min(1, dt * 2); nightT = targetN;
   const gold = elDeg > -4 ? clamp(1 - Math.abs(elDeg - 4) / 10, 0, 1) : 0;
   const n = nightF;
-  // light direction: sun by day, moon by night
-  const ldEl = n > 0.5 ? 0.75 : Math.max(el, 0.08), ldAz = n > 0.5 ? az + Math.PI : az;
+  // a grey sky, and how dark that makes the day: a cloudy noon in June is bright, a cloudy December teatime needs the lamps on
+  { const W = WX[weather.mode] || WX.clear, k = Math.min(1, dt * 0.8 + (simT < 1 ? 1 : 0)), over = WB === 'clear' ? 0 : WB === 'cloudy' ? 0.85 : 1, deep = WB === 'clear' ? 0 : WB === 'cloudy' ? 0.1 : WB === 'rain' ? (W.dark ? 0.75 : 0.45) : WB === 'fog' ? 0.55 : 0.3, low = 1 - clamp((elDeg - 3) / 13, 0, 1);
+    overF += (over - overF) * k; gloomF += (over * Math.max(deep, low * 0.92) - gloomF) * k; lampF = Math.max(n, clamp((gloomF - 0.3) / 0.5, 0, 1) * 0.95); }
+  // light direction: sun by day, moon by night. Under cloud the light comes from higher up, wherever the sun is; and the
+  // midday sun is held a little lower than life, so that there are always shadows to give the streets their shape
+  const elS = el > 0.62 ? 0.62 + (el - 0.62) * 0.35 : el, ldEl = n > 0.5 ? 0.75 : Math.max(elS, lerp(0.08, 0.72, overF)), ldAz = n > 0.5 ? az + Math.PI : az;
   const ld = new THREE.Vector3(Math.sin(ldAz) * Math.cos(ldEl), Math.sin(ldEl), -Math.cos(ldAz) * Math.cos(ldEl)).normalize();
   const camD = camera.position.distanceTo(controls.target), half = clamp(Math.ceil(camD * 0.8 / 20) * 20, 60, 180);
   if (half !== sun.shadow.camera.right) { Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half, far: 300 + half }); sun.shadow.camera.updateProjectionMatrix(); }
@@ -5296,36 +5302,37 @@ function updateEnvironment(dt) {
   const pa = _st.dot(_sa), pb = _st.dot(_sb);
   _st.addScaledVector(_sa, Math.round(pa / tx) * tx - pa).addScaledVector(_sb, Math.round(pb / tx) * tx - pb);
   sun.target.position.copy(_st); sun.position.copy(_st).addScaledVector(ld, 260);
-  const WXc = WX[weather.mode] || WX.clear, wxDim = WB === 'rain' ? (WXc.dark ? 0.24 : WXc.rain < 0.4 ? 0.5 : 0.35) : WB === 'fog' ? 0.45 : WB === 'snow' ? 0.55 : WB === 'cloudy' ? 0.42 : 1;
-  _c1.copy(PAL.sunDay).lerp(PAL.sunGold, gold * 0.8); sun.color.copy(_c1).lerp(PAL.moon, n);
+  const WXc = WX[weather.mode] || WX.clear, wxDim = WB === 'rain' ? (WXc.dark ? 0.24 : WXc.rain < 0.4 ? 0.5 : 0.35) : WB === 'fog' ? 0.45 : WB === 'snow' ? 0.55 : WB === 'cloudy' ? 0.62 : 1;
+  _c1.copy(PAL.sunDay).lerp(PAL.sunGold, gold * 0.8 * (1 - 0.8 * overF)); sun.color.copy(_c1).lerp(PAL.moon, n);
   const sunBoost = fx.polish ? 1.12 : 1.0;
-  sun.intensity = lerp(3.0 * lerp(1, 0.86, clamp((elDeg - 20) / 35, 0, 1)) * sunBoost * wxDim * (0.84 + 0.16 * Math.min(1, Math.max(0, elDeg) / 25)), fx.polish ? 0.92 : 0.65, n);
+  sun.intensity = lerp(3.0 * lerp(1, 0.86, clamp((elDeg - 20) / 35, 0, 1)) * sunBoost * lerp(1.2, 1, overF) * wxDim * (1 - 0.3 * gloomF) * (0.84 + 0.16 * Math.min(1, Math.max(0, elDeg) / 25)), fx.polish ? 0.92 : 0.65, n);
   hemi.color.copy(PAL.daySky).lerp(PAL.nightSky, n); hemi.groundColor.copy(PAL.dayGnd).lerp(PAL.nightGnd, n);
   if (fx.polish) hemi.color.lerp(PAL.goldSky, gold * 0.4 * (1 - n));   // blue shade against the orange light at sunrise and sunset
   // stronger key-to-fill ratio by day, rich moonlit slate-blue architecture by night (no crushed black roofs)
-  const dayHemi = (fx.polish ? lerp(1.28, 0.74, clamp((elDeg - 18) / 34, 0, 1)) : 1.05) + (1 - wxDim) * 0.4;
+  const dayHemi = (fx.polish ? lerp(1.28, 0.74, clamp((elDeg - 18) / 34, 0, 1)) : 1.05) + (1 - wxDim) * 0.1;
+  hemi.color.lerp(_c1.set('#aebfdc'), gloomF * 0.6 * (1 - n));
   const nightHemi = fx.polish ? 0.74 : 0.62;
-  hemi.intensity = lerp(dayHemi, nightHemi, n) + flash * 2.2;
-  plazaNightGlow.intensity = fx.polish ? n * 26 : n * 10;
+  hemi.intensity = lerp(dayHemi * lerp(0.88, 0.7, overF) * (1 - 0.3 * gloomF), nightHemi, n) + flash * 2.2;
+  plazaNightGlow.intensity = fx.polish ? lampF * 26 : lampF * 10;
   // sunlight bounced off the paving and the walls opposite: low, warm and from the far side to the sun, so walls in
   // shade keep their colour and shape. It casts no shadow and hardly touches roofs or the ground
   bounceFill.position.set(sun.target.position.x - ld.x * 200, 34, sun.target.position.z - ld.z * 200); bounceFill.target = sun.target;
-  bounceFill.color.copy(PAL.bounce).lerp(PAL.sunGold, gold * 0.35);
-  bounceFill.intensity = fx.polish ? (1 - n) * 0.62 * (0.35 + 0.65 * wxDim) : 0;
+  bounceFill.color.copy(PAL.bounce).lerp(PAL.sunGold, gold * 0.35 * (1 - overF));
+  bounceFill.intensity = fx.polish ? (1 - n) * 0.46 * (0.2 + 0.8 * wxDim) : 0;
   // the eye adapts: open up as the sun sinks and under cloud, close down a little for snow and high summer sun
   if (fx.polish) {
     const lowSun = 1 - clamp((elDeg - 2) / 38, 0, 1);
-    renderer.toneMappingExposure = lerp(lerp(1.14, 1.42, lowSun * lowSun) * lerp(1.12, 1, wxDim) * (1 - 0.13 * snowU.value), 1.14, n);
+    renderer.toneMappingExposure = lerp(lerp(1.14, 1.42, lowSun * lowSun) * lerp(1.12, 1, wxDim) * (1 - 0.13 * snowU.value) * (1 - 0.13 * gloomF), 1.14, n);
   }
   // under cloud the shadows go soft and pale; in sun they're crisp
   // shadows stay at full strength: weakening them lit shaded slopes more than slopes facing away from the sun,
   // so roof ends turned darker than anything in shadow. The dimmer sun and brighter sky make overcast soft instead
   sun.shadow.intensity = 1;
   const U = sky.material.uniforms, wm = WB;
-  U.top.value.copy(PAL.skyTop).lerp(PAL.goldTop, gold * 0.8); _c2.copy(PAL.skyHor).lerp(PAL.goldHor, Math.min(1, gold * 1.25));
+  U.top.value.copy(PAL.skyTop).lerp(PAL.goldTop, gold * 0.8); _c2.copy(PAL.skyHor).lerp(PAL.goldHor, Math.min(1, gold * 1.25) * (1 - 0.7 * overF));
   const wk = { rain: [PAL.rainTop, PAL.rainHor, 0.85], cloudy: [PAL.cloudTop, PAL.cloudHor, 0.85], fog: [PAL.fogSky, PAL.fogSky, 0.92], snow: [PAL.snowTop, PAL.snowHor, 0.8] }[wm];
   if (wk) { U.top.value.lerp(wk[0], wk[2]); _c2.lerp(wk[1], wk[2]); }
-  U.top.value.lerp(PAL.nightTop, n); _c2.lerp(PAL.nightHor, n * n * (3 - 2 * n) * (1 - gold * 0.45)); if (flash > 0) { U.top.value.lerp(PAL.flash, flash * 0.6); _c2.lerp(PAL.flash, flash * 0.5); } U.horizon.value.copy(_c2);
+  U.top.value.lerp(PAL.nightTop, n); _c2.lerp(PAL.nightHor, n * n * (3 - 2 * n) * (1 - gold * 0.45)); if (flash > 0) { U.top.value.lerp(PAL.flash, flash * 0.6); _c2.lerp(PAL.flash, flash * 0.5); } U.top.value.lerp(_c1.set('#5d6a80'), gloomF * 0.4 * (1 - n)); U.horizon.value.copy(_c2).lerp(_c1.set('#8496b0'), wk ? gloomF * 0.45 * (1 - n) : 0);
   U.sunDir.value.copy(ld); U.sunCol.value.copy(n > 0.5 ? PAL.moon : sun.color);
   U.sunAmt.value = (n > 0.5 ? 0.35 : 1 - n) * (wm === 'clear' ? 1 : wm === 'cloudy' ? 0.45 : 0.12);
   U.stars.value = n * (wm === 'clear' || wm === 'cloudy' ? 1 : 0);
@@ -5333,18 +5340,19 @@ function updateEnvironment(dt) {
   ROOM.wTop.value.copy(U.top.value); ROOM.wHor.value.copy(_c2); ROOM.wSunD.value.copy(ld);
   ROOM.wGnd.value.copy(PAL.bounce).multiplyScalar((1 - n) * (0.16 + 0.30 * wxDim * Math.min(1, Math.max(0, elDeg) / 25 + 0.25)) + 0.25 * snowU.value * (1 - n)); ROOM.wGnd.value.r += 0.030 * n; ROOM.wGnd.value.g += 0.030 * n; ROOM.wGnd.value.b += 0.045 * n;
   ROOM.wSunC.value.copy(sun.color).multiplyScalar(wm === 'clear' ? (n > 0.5 ? 0.12 : 1 - n) : 0);
-  ROOM.wTime.value = simT; ROOM.wEve.value = n * 0.82 + (WB === 'rain' || WB === 'fog' ? 0.1 : 0);
+  ROOM.wTime.value = simT; ROOM.wEve.value = lampF * 0.82 + (WB === 'rain' || WB === 'fog' ? 0.1 : 0);
   ROOM.wDay.value = (1 - n) * (0.19 + 0.17 * wxDim);
-  ROOM.wShop.value = (nowHour >= 7.5 && nowHour < 18.5 ? 0.34 + 0.35 * n + 0.12 * (1 - wxDim) : 0.02 * n);
+  ROOM.wShop.value = (nowHour >= 7.5 && nowHour < 18.5 ? 0.34 + 0.35 * lampF + 0.12 * (1 - wxDim) : 0.02 * n);
   sky.position.copy(camera.position);
-  scene.fog.color.copy(_c2);
+  if (wk) _c2.lerp(_c1.set('#7f90ab'), gloomF * 0.55 * (1 - n)); scene.fog.color.copy(_c2);
+  AIR.sun.copy(ld); AIR.hor.copy(_c2); AIR.day = 1 - n; AIR.gold = gold;
   const dist = camera.position.distanceTo(controls.target);
   if (WB === 'fog') { scene.fog.near = dist * 0.35; scene.fog.far = dist * 1.45; } else if (WB === 'rain') { scene.fog.near = dist * 0.9; scene.fog.far = Math.min(dist * 3, 1400); } else { scene.fog.near = Math.min(dist * 1.25, 420); scene.fog.far = clamp(dist * 3, 650, 1150); }
   if ((driving || walking) && WB !== 'fog') { scene.fog.near = Math.max(scene.fog.near, 60); scene.fog.far = Math.max(scene.fog.far, 420); }
-  for (const bm of BLD_MATS) bm.emissiveIntensity = n * 0.82 + (WB === 'rain' || WB === 'fog' ? 0.1 : 0);
-  M.lampHead.emissiveIntensity = n * (fx.polish ? 2.8 : 2.2); M.glow.opacity = n * (fx.polish ? 0.78 : 0.6);
-  TM.win.emissiveIntensity = n * 0.9; TM.lamp.emissiveIntensity = 0.3 + n * 2.6; boats.forEach(b => b.win.material.emissiveIntensity = n * 0.9);
-  M.headL.color.setRGB(lerp(0.85, 1.6, n), lerp(0.85, 1.5, n), lerp(0.85, 1.2, n)); M.tailL.color.setRGB(lerp(0.48, 1.4, n), lerp(0.16, 0.12, n), lerp(0.16, 0.1, n));
+  for (const bm of BLD_MATS) bm.emissiveIntensity = lampF * 0.82 + (WB === 'rain' || WB === 'fog' ? 0.1 : 0);
+  M.lampHead.emissiveIntensity = lampF * (fx.polish ? 2.8 : 2.2); M.glow.opacity = lampF * (fx.polish ? 0.78 : 0.6) * (1 + 0.25 * gloomF * (1 - n)) * (WB === 'fog' ? 0.55 : 1);
+  TM.win.emissiveIntensity = lampF * 0.9; TM.lamp.emissiveIntensity = 0.3 + lampF * 2.6; boats.forEach(b => b.win.material.emissiveIntensity = lampF * 0.9);
+  M.headL.color.setRGB(lerp(0.85, 1.6, lampF), lerp(0.85, 1.5, lampF), lerp(0.85, 1.2, lampF)); M.tailL.color.setRGB(lerp(0.48, 1.4, n), lerp(0.16, 0.12, n), lerp(0.16, 0.1, n));
   if (fx.polish) {
     const wantPuddle = wetAmt > 0.18 ? asphaltPuddleRoughTex : asphaltRoughTex;
     if (M.asphalt.roughnessMap !== wantPuddle) { M.asphalt.roughnessMap = wantPuddle; M.asphalt.needsUpdate = true; }
@@ -5362,8 +5370,8 @@ function updateEnvironment(dt) {
   M.paving.color.setScalar(lerp(1, 0.7, wetAmt));   // wet stone darkens
   for (const k of kioskShopGlass) {
     const o = nowHour >= k.v.open[0] && nowHour < k.v.open[1];
-    k.v.isOpen = o; k.openG.visible = o; k.shutter.visible = !o; k.inMat.emissiveIntensity = o ? 0.42 + n * 0.45 : 0.02;
-    if (k.spillMat) k.spillMat.opacity = (o && fx.polish) ? n * 0.68 : 0;
+    k.v.isOpen = o; k.openG.visible = o; k.shutter.visible = !o; k.inMat.emissiveIntensity = o ? 0.42 + lampF * 0.45 : 0.02;
+    if (k.spillMat) k.spillMat.opacity = (o && fx.polish) ? lampF * 0.68 : 0;
   }
   if (document.body.classList.contains('night') !== n > 0.5) { document.body.classList.toggle('night', n > 0.5); renderWxMenu(); }   // the weather icon has a moon at night
   // cloud shadows
@@ -5378,7 +5386,7 @@ function updateEnvironment(dt) {
     const gust = weather.wind == null ? 1 : clamp(weather.wind / 15, 0.35, 3) * (WB === 'cloudy' || WB === 'rain' ? 1.3 : 1);
     c.gx += c.sp * dt * weather.windX * gust; c.gz += c.sp * dt * weather.windZ * gust;
     if (c.gx > 340) c.gx -= 420; if (c.gx < -80) c.gx += 420; if (c.gz > 230) c.gz -= 300; if (c.gz < -70) c.gz += 300;
-    c.m.visible = c.rank < nClouds; c.m.castShadow = n < 0.6 && !window.__noCloudShadow; c.m.position.set(c.gx, c.y, c.gz);
+    c.m.visible = c.rank < nClouds; c.m.castShadow = false;  c.m.position.set(c.gx, c.y, c.gz);
     if (!c.m.visible) continue;
     // seen from above they're solid; a cloud right in front of the lens thins out so it never blanks the view
     const above = clamp((camY - c.y + 6) / 14, 0, 1), near = clamp((Math.hypot(c.gx - cp.x, c.y - cp.y, c.gz - cp.z) - 14) / 26, 0, 1);
@@ -5608,7 +5616,7 @@ function updateMill(dt) {
       const u = [-0.32, -0.12, 0.08][i % 3] * (B.w - 0.5) + ((Math.floor(i / 3) % 2) - 0.5) * 0.32, o = 0.24 + Math.floor(i / 6) * 0.13;
       _q.setFromAxisAngle(_Y, B.ry + 0.3); _v.set(B.x + B.ux * u + B.ox * o, 0.6 + (i % 5) * 0.012, B.z + B.uz * u + B.oz * o); _s.set(1, 1, 1); W.loaves.setMatrixAt(i, _m4.compose(_v, _q, _s));
     }
-    W.loaves.instanceMatrix.needsUpdate = true; W.sign.emissiveIntensity = 0.12 + nightF * 0.6;
+    W.loaves.instanceMatrix.needsUpdate = true; W.sign.emissiveIntensity = 0.12 + lampF * 0.6;
   }
   const X = MILL.x, Z = MILL.z, dx = X + 9.7, n = Math.ceil(FLOUR.store / 4);
   for (let i = 0; i < 12; i++) {
@@ -6904,7 +6912,7 @@ let steamT = 0;
 function updateShops(dt) {
   updateCountry(dt);
   updateAllotments(dt); updateFireStation(dt); updatePost(dt); updateEvents(dt);
-  for (const m of shopSigns) m.emissiveIntensity = 0.12 + nightF * 0.6;
+  for (const m of shopSigns) m.emissiveIntensity = 0.12 + lampF * 0.6;
   if (SHOPS.grocer) updateStall(dt);
   if (clockWin) {
     const sec = Math.floor(nowD.getTime() / 1000), near = shopNear(SHOPS.clocks, 60); if (sec !== clockWin.last && (near || sec % 30 === 0 || clockWin.last < 0 || Math.abs(sec - clockWin.last) > 30)) { clockWin.last = sec; drawClockWindow(); }
@@ -8118,10 +8126,24 @@ aoPass.overrideVisibility = function () {
 aoPass.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.4, thickness: 2.5, scale: 1.1, samples: HIQ ? 16 : 8, screenSpaceRadius: false });
 // the occlusion is multiplied onto the picture, so it must only ever darken: clamp it, and treat anything invalid
 // (where the pass found no surface) as no occlusion, or those areas turn into pale blotches
-aoPass.blendMaterial.fragmentShader = `uniform float intensity; uniform sampler2D tDiffuse, tScene; varying vec2 vUv;
-void main() { vec4 t = texture2D(tDiffuse, vUv); float a = t.r; if (!(a >= 0.0 && a <= 1.0)) a = 1.0;
-  gl_FragColor = vec4(vec3(mix(1.0, a, intensity * clamp(texture2D(tScene, vUv).a, 0.0, 1.0))), 1.0); }`;
-aoPass.blendMaterial.uniforms.tScene = { value: null };
+// The same pass lays on the air, since it knows how far away everything is: haze that gathers with distance and low in the streets,
+// warmer towards the sun, and broad patches of lighter and darker ground where the cloud overhead is thinner and thicker.
+aoPass.blendMaterial.fragmentShader = `uniform float intensity, uAir, uStart, uLen, uDap, uSunK; uniform vec2 uFog, uDrift; uniform vec3 uHazeC, uSunC, uSunD, uCam; uniform mat4 uInv; uniform sampler2D tDiffuse, tScene; uniform highp sampler2D tDepth; varying vec2 vUv;
+float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
+void main() {
+  float a = texture2D(tDiffuse, vUv).r; if (!(a >= 0.0 && a <= 1.0)) a = 1.0;
+  float z = texture2D(tDepth, vUv).x, solid = clamp(texture2D(tScene, vUv).a, 0.0, 1.0); vec3 haze = vec3(0.0); float keep = 1.0;
+  if (z < 0.99999) {
+    vec4 q = uInv * vec4(vec3(vUv, z) * 2.0 - 1.0, 1.0); vec3 w = q.xyz / q.w, v = w - uCam; float d = length(v);
+    float thick = smoothstep(uFog.x, uFog.y, d); a = mix(a, 1.0, thick);   // no contact shadows through thick fog
+    vec2 g = (w.xz + w.y * 0.8 - uDrift) * 0.021; float c = smoothstep(0.3, 0.6, vn(g) * 0.68 + vn(g * 2.3 + 7.0) * 0.32); keep = 1.0 - uDap * (1.0 - c) * (1.0 - thick);
+    float k = uAir * (1.0 - exp(-max(0.0, d - uStart) / uLen)) * (0.55 + 0.45 * exp(-max(0.0, w.y) * 0.16)), s = pow(max(dot(v / d, uSunD), 0.0), 3.0) * uSunK;
+    haze = mix(uHazeC, uSunC, s) * k; keep *= 1.0 - k;
+  }
+  gl_FragColor = vec4(haze * solid, mix(1.0, a, intensity * solid) * mix(1.0, keep, solid)); }`;
+Object.assign(aoPass.blendMaterial.uniforms, { tScene: { value: null }, tDepth: { value: aoPass.depthTexture }, uAir: { value: 0 }, uStart: { value: 60 }, uLen: { value: 200 }, uDap: { value: 0 }, uSunK: { value: 0 }, uFog: { value: new THREE.Vector2(1e5, 2e5) }, uDrift: { value: new THREE.Vector2() }, uHazeC: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uCam: { value: new THREE.Vector3() }, uInv: { value: new THREE.Matrix4() } });
+Object.assign(aoPass.blendMaterial, { blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });   // haze + picture x shade
 aoPass.blendMaterial.needsUpdate = true;
 aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: HIQ ? 7 : 6, rings: 2, samples: HIQ ? 16 : 8 });
 const bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.55, 0.95);
@@ -8137,20 +8159,20 @@ const tiltPasses = [HorizontalTiltShiftShader, VerticalTiltShiftShader, Horizont
 const [tiltH, tiltV] = tiltPasses;
 // lightweight filmic contrast, rich shadow depth & soft radial vignette pass (runs after OutputPass in [0..1] sRGB space)
 const gradePass = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uNight: { value: 0 }, uVig: { value: 0.12 } },
+  uniforms: { tDiffuse: { value: null }, uNight: { value: 0 }, uVig: { value: 0.2 }, uGloom: { value: 0 } },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uNight, uVig; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uNight, uVig, uGloom; varying vec2 vUv;
     void main() {
       vec4 tex = texture2D(tDiffuse, vUv);
       vec3 c = clamp(tex.rgb, 0.0, 1.0);
       // gentle filmic S-curve by day; ease off at night so roofs keep rich moonlit detail instead of crushing to black
       vec3 sc = c * c * (3.0 - 2.0 * c);
-      c = mix(c, sc, mix(0.17, 0.04, uNight));
+      c = mix(c, sc, mix(0.34 + 0.12 * uGloom, 0.04, uNight));
       float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c += vec3(0.014, 0.019, 0.032) * uNight * (1.0 - luma);
       c = mix(vec3(luma), c, mix(1.08, 1.06, uNight));
       vec3 warmHi = vec3(1.02, 0.995, 0.95);
-      vec3 coolSh = mix(vec3(0.965, 0.985, 1.05), vec3(0.92, 0.96, 1.06), uNight);
+      vec3 coolSh = mix(vec3(0.94, 0.98, 1.075), vec3(0.92, 0.96, 1.06), uNight);
       c *= mix(coolSh, warmHi, smoothstep(0.08, 0.75, luma));
       vec2 d = (vUv - 0.5) * vec2(1.25, 1.0);
       c *= 1.0 - dot(d, d) * mix(uVig, uVig * 0.65, uNight);
@@ -8225,17 +8247,24 @@ function sizeFx() {
 // glow follows the dark: barely there by day, soft halos round lamps, windows and lanterns at night
 function updateFx() {
   const n = nightF;
-  bloomPass.strength = lerp(0.05, fx.polish ? 0.40 : 0.42, n) + (WB === 'rain' || WB === 'fog' ? 0.06 * n : 0);
-  bloomPass.threshold = lerp(1.2, fx.polish ? 0.94 : 0.92, n);
-  bloomPass.radius = lerp(0.3, fx.polish ? 0.50 : 0.5, n);
+  bloomPass.strength = lerp(0.05, fx.polish ? 0.40 : 0.42, lampF) + (WB === 'rain' || WB === 'fog' ? 0.06 * n : 0);
+  bloomPass.threshold = lerp(1.2, fx.polish ? 0.94 : 0.92, lampF);
+  bloomPass.radius = lerp(0.3, fx.polish ? 0.50 : 0.5, lampF);
   const lc = lerp(1, 0.62, n);
   const lo = (fx.polish && clockOn) ? 0.76 : 1.0;
   for (const m of LABEL_MATS) { m.color.setScalar(lc); m.opacity = lo; }
   aoPass.blendIntensity = lerp(fx.polish ? 0.95 : 0.85, fx.polish ? 0.62 : 0.5, n);
-  gradePass.uniforms.uNight.value = n;
+  gradePass.uniforms.uNight.value = n; gradePass.uniforms.uGloom.value = gloomF * (1 - n);
+  { const U = aoPass.blendMaterial.uniforms, D = camera.position.distanceTo(controls.target), day = 1 - n, fog = WB === 'fog';
+    U.uInv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); U.uCam.value.copy(camera.position); U.uSunD.value.copy(AIR.sun);
+    U.uHazeC.value.copy(AIR.hor); U.uSunC.value.copy(sun.color).multiplyScalar(1.15); U.uSunK.value = day * (1 - overF) * (0.35 + 0.5 * AIR.gold);
+    U.uStart.value = driving || walking ? 25 : D * 0.95; U.uLen.value = Math.max(60, D * 1.7); U.uAir.value = fx.polish ? lerp(lerp(0.3, 0.32, overF) + 0.14 * AIR.gold * (1 - overF) + 0.08 * gloomF, 0.22, n) * (fog ? 0.4 : 1) : 0;
+    U.uDap.value = fx.polish ? (WB === 'cloudy' ? 0.52 : WB === 'clear' ? 0.24 : 0.28) * lerp(1, 0.25, n) : 0; U.uFog.value.set(fog || WB === 'rain' ? scene.fog.near * 0.6 : 1e5, fog || WB === 'rain' ? scene.fog.far * 0.7 : 2e5);
+    const g = (weather.wind == null ? 1 : clamp(weather.wind / 15, 0.35, 3)) * 0.028; U.uDrift.value.x += (weather.windX || 0) * g; U.uDrift.value.y += (weather.windZ || 0) * g; }
 }
 // light and shadow laid on the ground: always win against the surface beneath, whatever the graphics chip's rounding
 for (const m of [M.glow, poolMat, carBeamMat, candleHaloMat, pedShadows.material, clockDiscs.material, ...kioskShopGlass.map(k => k.spillMat)]) if (m) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -6; }
+for (const m of [M.glow, carBeamMat, poolMat]) if (m) m.fog = false;   // light added on top must not add the colour of the fog as well
 applyFx();
 // sharpest texture filtering on every textured surface (most visible on paving and roads seen at a low angle)
 { const maxA = Math.min(renderer.capabilities.getMaxAnisotropy(), HIQ ? 16 : 8); scene.traverse((o) => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'roughnessMap', 'bumpMap']) if (m[k] && m[k].anisotropy < maxA) { m[k].anisotropy = maxA; m[k].needsUpdate = true; } }); }
