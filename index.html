@@ -31,6 +31,14 @@ button{font:inherit;color:inherit}
   body.banner #wxMore.on .wxi, body:has(#alarmPill:not(.hidden)) #wxMore.on .wxi{display:none}
 }
 @media (min-width:1150px){ body.banner #wxMore.on .x1, body:has(#alarmPill:not(.hidden)) #wxMore.on .x1{display:inline-flex} }
+/* tide times: beside the wind where there is room, otherwise on a slim line of their own under the time and weather */
+#wxTide{display:none;cursor:pointer;gap:6px;background:none;border:0;border-left:1px solid var(--line);height:26px;-webkit-appearance:none;appearance:none}
+#wxTide .k{margin-right:1px}
+body.tides #wxTide{display:inline-flex;white-space:nowrap}
+#wxTide .arr{color:#3f8fc0}
+body.tiderow{--tr:28px}
+body.tiderow #mini{height:74px;padding-bottom:28px}
+body.tiderow #wxTide{position:absolute;left:0;right:0;bottom:0;height:29px;justify-content:center;border-left:0;border-top:1px solid var(--line);padding:0 8px}
 .tag{font-size:10px;font-weight:800;background:var(--accent);color:#fff;border-radius:6px;padding:2px 5px;letter-spacing:.3px}
 .search{position:relative;margin-top:10px}
 #search{width:100%;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--chip);padding:0 10px 0 30px;font:inherit;font-size:13px;color:var(--ink);outline:none}
@@ -67,7 +75,8 @@ body.night .seg button.on{background:rgba(255,255,255,.14)}
 .locnow{margin-top:7px;padding:8px 10px;border-radius:9px;background:var(--accent-soft);font-size:12.5px;font-weight:650;line-height:1.35}
 .locnow small{display:block;color:var(--mute);font-weight:600;font-size:11.5px;font-variant-numeric:tabular-nums}
 .locnow.bad{background:rgba(200,60,40,.13)}
-#wxp{position:fixed;top:calc(66px + var(--st));left:calc(12px + var(--sl));width:372px;max-height:calc(100% - 150px - var(--st) - var(--sb));overflow:auto;padding:14px;z-index:26;background:color-mix(in srgb,var(--bg) 88%,transparent)}
+#wxp{position:fixed;top:calc(66px + var(--tr) + var(--st));left:calc(12px + var(--sl));width:372px;max-height:calc(100% - 150px - var(--tr) - var(--st) - var(--sb));overflow:auto;padding:14px;z-index:26;background:color-mix(in srgb,var(--bg) 88%,transparent)}
+body.night #wxp{background:rgba(24,27,38,.9)}
 #wxp .big{display:flex;align-items:center;gap:12px;margin:8px 0 10px}
 #wxp .big b{font-size:44px;line-height:1;font-weight:760;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 #wxp .big div{font-size:12.5px;line-height:1.45;color:var(--mute);font-weight:600}#wxp .big div strong{display:block;color:var(--ink);font-size:14px}
@@ -216,14 +225,14 @@ tr.sel td{background:var(--accent-soft)}
 }
 
 /* keep controls clear of the notch, the Dynamic Island and the home indicator (iPhone/iPad app and Safari) */
-:root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+:root{--tr:0px;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 #mini{top:calc(12px + var(--st));left:calc(12px + var(--sl))}
 #gear{right:calc(16px + var(--sr));bottom:calc(16px + var(--sb))}
 #opts{right:calc(16px + var(--sr));bottom:calc(70px + var(--sb));max-height:calc(100% - 140px - var(--st) - var(--sb))}
 #alarmPill,#pill{top:calc(12px + var(--st))}
 #walkPill,#drivePill{bottom:calc(16px + var(--sb))}
 #joy{left:calc(24px + var(--sl));bottom:calc(70px + var(--sb))}
-#kpis{top:calc(70px + var(--st));left:calc(12px + var(--sl))}
+#kpis{top:calc(70px + var(--tr) + var(--st));left:calc(12px + var(--sl))}
 #detail{top:calc(12px + var(--st));right:calc(12px + var(--sr))}
 #tracker{left:calc(12px + var(--sl));bottom:calc(16px + var(--sb))}
 #table{right:calc(72px + var(--sr));bottom:calc(16px + var(--sb))}
@@ -233,13 +242,13 @@ tr.sel td{background:var(--accent-soft)}
    the clock pill and the people-clock banner can't share the top row, and the city table must stay clear
    of the ⚙ button, the Dynamic Island and the home indicator */
 @media (max-width: 1100px){
-  #alarmPill,#pill{top:calc(66px + var(--st))}
-  #kpis{top:calc(112px + var(--st));left:calc(12px + var(--sl));max-height:calc(100% - 192px - var(--st) - var(--sb))}
+  #alarmPill,#pill{top:calc(66px + var(--tr) + var(--st))}
+  #kpis{top:calc(112px + var(--tr) + var(--st));left:calc(12px + var(--sl));max-height:calc(100% - 192px - var(--tr) - var(--st) - var(--sb))}
 }
 /* phones held sideways: no room for the day timeline under the stats card, so the card gets the height */
 @media (max-height: 500px){
   #tracker{display:none!important}
-  #kpis{max-height:calc(100% - 128px - var(--st) - var(--sb))}
+  #kpis{max-height:calc(100% - 128px - var(--tr) - var(--st) - var(--sb))}
   .srow{line-height:1.5}
 }
 @media (max-width: 980px){
@@ -272,6 +281,7 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit{display:none
   <div id="clock">--:--:--</div>
   <div class="menuWrap"><button class="btn" id="wxBtn" title="Weather"><span id="wxIcon">☀️</span><span id="wxLabel">Live</span></button><div class="menu glass" id="wxMenu"></div></div>
   <div id="wxMore"><span class="wxi x1" id="wxWind" title="Wind"></span></div>
+  <button class="wxi" id="wxTide" title="Tide times"></button>
 </div>
 
 <div id="pill" class="glass"><span class="dot"></span><span id="pillText">People clock</span><button id="holdBtn">Show now</button></div>
@@ -322,6 +332,7 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit{display:none
   <div class="orow"><span>City sounds</span><button class="tg" id="soundBtn">🔇 Off</button></div>
   <div class="orow"><span>People clock</span><button class="tg" id="gatherBtn">Gather now</button></div>
   <div class="orow"><span>Time &amp; weather bar</span><button class="tg" id="timebarBtn">On</button></div>
+  <div class="orow"><span>Tide times in the bar</span><button class="tg" id="tidebarBtn">On</button></div>
   <div class="orow"><span>People clock banner</span><button class="tg" id="bannerBtn">Off</button></div>
   <div class="orow col"><span>Preview time <b id="timeScrubV">Live</b> <button class="tg" id="timeLiveBtn" style="margin-left:6px;padding:2px 7px;font-size:11px">Live</button></span><input type="range" id="timeScrubR" min="0" max="23.95" step="0.05" value="12"></div>
   </div>
@@ -336,6 +347,7 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit{display:none
   <div class="locnow hidden" id="pwsNow"></div>
   <div class="onote">Your station sets the temperature, wind, rain and pressure. Clouds and sky still come from Open-Meteo. The key stays on this device.</div>
   <div class="orow"><span>Weather instruments</span><button class="tg" id="wxpBtn">Open</button></div>
+  <div class="orow"><span>Tide times</span><button class="tg" id="tideBtn">Open</button></div>
   <div class="orow"><span>People show the temperature</span><select id="sayTempSel" class="tg"><option value="0">Off</option><option value="5">Every 5 min</option><option value="1">Every minute</option></select></div>
   <div class="orow"><span>Weather leaves a mark</span><select id="marksSel" class="tg"><option value="auto">By the weather</option><option value="off">Off</option><option value="flood">🌊 High water</option><option value="drought">🌾 Drought</option><option value="frost">❄️ Hard frost</option></select></div>
   <div class="orow"><span>Sea</span><select id="seaSel" class="tg"><option value="auto">By the weather</option><option value="calm">Calm</option><option value="choppy">Choppy</option><option value="storm">🌊 Storm</option></select></div>
@@ -7032,12 +7044,12 @@ function renderWxMore() {
 }
 function renderWxMenu() {
   renderWxMore();
-  const items = [['live', '📡', `Live · ${placeName}`, weather.temp != null ? fmtT(weather.temp) : ''], ['panel', '🌡️', 'Weather instruments', ''], ...Object.entries(WX).map(([k, w]) => [k, w.icon, w.label, ''])];
+  const items = [['live', '📡', `Live · ${placeName}`, weather.temp != null ? fmtT(weather.temp) : ''], ['panel', '🌡️', 'Weather instruments', ''], ['tide', '🌊', 'Tide times', ''], ...Object.entries(WX).map(([k, w]) => [k, w.icon, w.label, ''])];
   $('wxMenu').innerHTML = items.map(([k, i, l, s]) => `<div class="mi ${(weather.live ? 'live' : weather.mode) === k ? 'on' : ''}" data-w="${k}"><span>${i}</span>${l}<small>${s}</small></div>`).join('');
   const W = WX[weather.mode]; $('wxIcon').textContent = nightF > 0.5 && weather.mode === 'clear' ? '🌙' : nightF > 0.5 && weather.mode === 'cloudy' ? '☁️' : W.icon; $('wxLabel').textContent = weather.live ? `${W.label}${weather.temp != null ? ' · ' + Math.round(inT(weather.temp)) + '°' : ''}` : W.label;
 }
 $('wxBtn').onclick = e => { e.stopPropagation(); const m = $('wxMenu'); const o = !m.classList.contains('open'); closeMenus(); if (o) m.classList.add('open'); };
-$('wxMenu').onclick = e => { e.stopPropagation(); const it = e.target.closest('.mi'); if (!it) return; const w = it.dataset.w; if (w === 'panel') { closeMenus(); openWx(true); return; } const prev = weather.mode; if (w === 'live') { weather.live = true; fetchWeather(); } else { weather.live = false; weather.mode = w; } if (weather.mode !== prev) pushAlert(WX[weather.mode].icon, `Weather: ${WX[weather.mode].label}`); renderWxMenu(); closeMenus(); };
+$('wxMenu').onclick = e => { e.stopPropagation(); const it = e.target.closest('.mi'); if (!it) return; const w = it.dataset.w; if (w === 'panel' || w === 'tide') { closeMenus(); openWx(w === 'tide' ? 'tide' : true); return; } const prev = weather.mode; if (w === 'live') { weather.live = true; fetchWeather(); } else { weather.live = false; weather.mode = w; } if (weather.mode !== prev) pushAlert(WX[weather.mode].icon, `Weather: ${WX[weather.mode].label}`); renderWxMenu(); closeMenus(); };
 // WMO weather codes (Open-Meteo) → our ten types
 function wmoToMode(k) {
   if (k <= 1) return 'clear'; if (k <= 3) return 'cloudy'; if (k <= 48) return 'fog';
@@ -7111,13 +7123,13 @@ function noteDay(quiet) {   // today's figures so far; a new record is news
   const K = Object.keys(A.days).sort(), last = n => K.filter(k => k <= t).slice(-n).map(k => A.days[k]), sum = n => last(n).reduce((a, q) => a + (q.rain || 0), 0), W = last(14).map(q => q.hi).filter(v => v != null); if (K.length >= 7) { MARK.week = sum(7); MARK.month = K.length >= 25 ? sum(30) : Math.max(28, sum(30)); MARK.warm = W.length ? W.reduce((a, b) => a + b, 0) / W.length : 12; let n = 0; for (const q of last(60).reverse()) { if ((q.rain || 0) >= 1) break; n++; } MARK.since = n; }
 }
 // ---- the real sea nearest the city: waves, tide and water temperature from Open-Meteo's marine forecast. Inland places look for the closest sea within 120 km
-let marT = 0;
+let marT = 0; const cityHM = t => { try { return new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: TZ || undefined }); } catch (e) { return ''; } };
 async function fetchMarine() {
-  marT = Date.now(); const key = `${LAT.toFixed(2)},${LON.toFixed(2)}`, base = 'https://marine-api.open-meteo.com/v1/marine?', cur = 'current=wave_height,wave_direction,wave_period,sea_surface_temperature', clear = () => { SEA.wave = SEA.waveDir = SEA.temp = SEA.hist = null; SEA.tides = []; };
+  marT = Date.now(); const key = `${LAT.toFixed(2)},${LON.toFixed(2)}`, base = 'https://marine-api.open-meteo.com/v1/marine?', cur = 'current=wave_height,wave_direction,wave_period,sea_surface_temperature', clear = () => { SEA.wave = SEA.waveDir = SEA.temp = SEA.hist = null; SEA.tides = []; renderTideBar(); };
   try {
     if (!prefs.seaAt || prefs.seaAt.key !== key) { clear(); const P = [[LAT, LON]], c = Math.max(0.2, Math.cos(LAT * Math.PI / 180)); for (const km of [20, 45, 75, 110]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; P.push([clamp(LAT + Math.cos(a) * km / 111, -89, 89), LON + Math.sin(a) * km / 111 / c]); } const j = await (await fetch(`${base}latitude=${P.map(p => p[0].toFixed(3)).join(',')}&longitude=${P.map(p => p[1].toFixed(3)).join(',')}&current=wave_height`)).json(), i = (Array.isArray(j) ? j : [j]).findIndex(q => q && q.current && q.current.wave_height != null); prefs.seaAt = { key, at: i < 0 ? null : P[i] }; savePrefs(); }
     if (key !== `${LAT.toFixed(2)},${LON.toFixed(2)}`) return; if (!prefs.seaAt.at) { clear(); seaT = 0; return; } const [a, b] = prefs.seaAt.at, j = await (await fetch(`${base}latitude=${a.toFixed(3)}&longitude=${b.toFixed(3)}&${cur}&hourly=sea_level_height_msl&past_hours=14&forecast_hours=26&timeformat=unixtime&timezone=auto`)).json(), q = j.current || {}, H = j.hourly || {}; SEA.wave = q.wave_height ?? null; SEA.waveDir = q.wave_direction ?? null; SEA.period = q.wave_period ?? null; SEA.temp = q.sea_surface_temperature ?? null;
-    const L = (H.time || []).map((t, i) => ({ t: t * 1000, v: (H.sea_level_height_msl || [])[i] })).filter(o => o.v != null); SEA.hist = L.length > 12 ? L : null; SEA.tides = []; if (SEA.hist) for (let i = 1; i < L.length - 1; i++) { const x = L[i - 1].v, y = L[i].v, z = L[i + 1].v, hi = y >= x && y > z, lo = y <= x && y < z; if (!hi && !lo) continue; const d = x - 2 * y + z, off = d ? clamp((x - z) / (2 * d), -0.5, 0.5) : 0, t = L[i].t + off * 3600000; let at = ''; try { at = new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: TZ || undefined }); } catch (e) { /* no zone */ } SEA.tides.push({ t, hi, at }); } seaT = 0;
+    const L = (H.time || []).map((t, i) => ({ t: t * 1000, v: (H.sea_level_height_msl || [])[i] })).filter(o => o.v != null); SEA.hist = L.length > 12 ? L : null; SEA.tides = []; if (SEA.hist) for (let i = 1; i < L.length - 1; i++) { const x = L[i - 1].v, y = L[i].v, z = L[i + 1].v, hi = y >= x && y > z, lo = y <= x && y < z; if (!hi && !lo) continue; const d = x - 2 * y + z, off = d ? clamp((x - z) / (2 * d), -0.5, 0.5) : 0, t = L[i].t + off * 3600000; SEA.tides.push({ t, hi, get at() { return cityHM(t); } }); } seaT = 0; renderTideBar(); renderWx();
   } catch (e) { /* offline: the wind makes the waves */ }
 }
 function mergeWeather() {
@@ -7170,8 +7182,35 @@ function chartSVG(L, keys, cols, fmt, zero, bars) { const P = L.filter(h => h[ke
 const niceDay = t => { const [y, m, d] = t.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(y !== cityNow().getFullYear() ? { year: 'numeric' } : {}) }); };
 function recordsHTML() { const Q = records(); if (Q.days < 2) return ''; const row = (a, b) => `<dt>${a}</dt><dd>${b}</dd>`; return `<div class="ti wide"><h4>Records<span>${Q.days} days, since ${niceDay(Q.since)}</span></h4><dl class="rows">${RECS.map(([k, n, , , f]) => Q[k] ? row(n, `${f(Q[k].v)} <small>${niceDay(Q[k].t)}</small>`) : '').join('')}</dl></div>
 <div class="ti wide"><h4>Its mark on the city</h4><dl class="rows">${row('Canal and pond', markWord())}${Object.entries(seaRows()).map(q => row(...q)).join('')}${row('Ground', groundWord())}${MARK.week == null ? '' : row('Rain, last 7 days', inR(MARK.week))}${MARK.since == null ? '' : row('Dry days in a row', MARK.since)}</dl></div>`; }
+// ---- tide times: the next two in the top bar, and a card with the day's curve
+const tidesAhead = () => SEA.tides.filter(q => q.t > Date.now() + hourShift);
+function renderTideBar() {
+  const T = prefs.tidebar === false ? [] : tidesAhead().slice(0, 2), on = T.length > 0, B = document.body.classList, W = innerWidth;
+  B.toggle('tides', on); B.toggle('tiderow', on && prefs.timebar !== false && (W <= 940 || (W < 1520 && (!!prefs.banner || !$('alarmPill').classList.contains('hidden')))));
+  const h = T.map(q => `<span><span class="arr">${q.hi ? '▲' : '▼'}</span> <span class="k">${q.hi ? 'High' : 'Low'}</span> ${q.at}</span>`).join(' '); if ($('wxTide').dataset.h !== h) { $('wxTide').dataset.h = h; $('wxTide').innerHTML = h && '🌊 ' + h; $('wxTide').setAttribute('aria-label', 'Tide times. ' + T.map(q => `${q.hi ? 'High' : 'Low'} water ${q.at}`).join(', ')); }
+}
+addEventListener('resize', () => renderTideBar());
+const inTime = ms => { const m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60); return m < 1 ? 'now' : 'in ' + (h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`); }, cityDay = t => { try { return new Date(t).toLocaleDateString('en-GB', { weekday: 'long', timeZone: TZ || undefined }); } catch (e) { return ''; } };
+function tideSVG(now) {   // three hours back and twenty-one ahead, with the sea filled in under the curve
+  const w = 320, h = 104, t0 = now - 3 * 3600000, t1 = now + 21 * 3600000, X = t => (t - t0) / (t1 - t0) * w, Y = v => 52 - v * 27, P = []; for (let i = 0; i <= 96; i++) { const t = t0 + (t1 - t0) * i / 96; P.push([t, 0]); }
+  const H = SEA.hist, lo = Math.min(...H.map(q => q.v)), hi = Math.max(...H.map(q => q.v)), at = t => { let i = H.findIndex(q => q.t > t); if (i < 0) return null; if (i < 1) i = 1; const g = k => H[clamp(k, 0, H.length - 1)].v, f = clamp((t - H[i - 1].t) / (H[i].t - H[i - 1].t), 0, 1), a = g(i - 2), b = g(i - 1), c = g(i), d = g(i + 1); return ((b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))) - lo) / Math.max(0.01, hi - lo) * 2 - 1; };
+  const L = P.map(([t]) => [X(t), at(t)]).filter(q => q[1] != null).map(([x, v]) => [x.toFixed(1), Y(v).toFixed(1)]); if (L.length < 3) return ''; const line = L.map(q => q.join(',')).join(' '), ny = Y(at(now) ?? 0);
+  const marks = SEA.tides.filter(q => q.t > t0 + 1.2 * 3600000 && q.t < t1 - 1.2 * 3600000).map(q => { const y = Y(at(q.t) ?? 0); return `<text x="${X(q.t).toFixed(1)}" y="${(y + (q.hi ? -8 : 17)).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="720" fill="${INK}">${q.at}</text>`; }).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Tide curve"><polygon points="${L[0][0]},${h} ${line} ${L[L.length - 1][0]},${h}" fill="#5b9fc4" opacity=".28"/><polyline points="${line}" fill="none" stroke="#3f8fc0" stroke-width="2.4" stroke-linejoin="round"/><path d="M${X(now).toFixed(1)} ${ny.toFixed(1)}V${h}" stroke="${ACCENT}" stroke-width="1.4" stroke-dasharray="3 3"/><circle cx="${X(now).toFixed(1)}" cy="${ny.toFixed(1)}" r="5" fill="${ACCENT}" stroke="#fff" stroke-width="1.6"/>${marks}</svg>`;
+}
+function renderTides() {
+  const el = $('wxp'), keep = el.scrollTop, now = Date.now() + hourShift, T = tidesAhead(), at = prefs.seaAt && prefs.seaAt.at, head = `<div class="sth">Tides · ${esc(placeName)}<button class="pclose" title="Close" aria-label="Close tide times">✕</button></div>`, row = (a, b) => `<dt>${a}</dt><dd>${b}</dd>`, go = `<div class="say"><button class="tg on" data-area="coast">See the coast</button><button class="tg" data-area="rocks">Rock pools</button></div>`;
+  if (!SEA.hist || !T.length) { el.innerHTML = `${head}<div class="src" style="margin:8px 0 2px">${prefs.seaAt && !at ? `There is no sea within about 110 km of ${esc(placeName)}, so there are no tide times to show. The city's own sea still rises and falls about twice a day.` : 'No tide forecast yet. It needs an internet connection, and tries again every few minutes.'}</div>${go}`; return; }
+  const q = T[0], km = Math.round(kmBetween(LAT, LON, at[0], at[1])), today = cityDay(now), low = T.find(o => !o.hi && +o.at.slice(0, 2) >= 8 && +o.at.slice(0, 2) < 17);
+  el.innerHTML = `${head}<div class="src">${km < 3 ? 'The sea here' : `The nearest sea in the forecast, about ${km} km away`}, from Open-Meteo</div>
+<div class="big"><b>${q.at}</b><div><strong>${q.hi ? '▲ High' : '▼ Low'} water ${inTime(q.t - now)}</strong>The tide is ${q.hi ? 'coming in' : 'going out'}</div></div>
+<div class="gr"><div class="ti wide"><h4>Now and the next 21 hours<span>${rangeText().replace(' today', ' range')}</span></h4>${tideSVG(now)}</div>
+<div class="ti wide"><h4>Coming up</h4><dl class="rows">${T.slice(0, 4).map(o => { const d = cityDay(o.t); return row(`${o.hi ? '▲ High' : '▼ Low'} water`, `${o.at}${d === today ? '' : ` <small>${d}</small>`}`); }).join('')}</dl></div>
+<div class="ti wide"><h4>The sea</h4><dl class="rows">${row('Waves', `${seaWord()}, ${waveText()}`)}${SEA.temp != null ? row('Water', fmtT(SEA.temp)) : ''}${low && SEA.R >= 2.5 ? row('Rock pools', `Best around ${low.at}${cityDay(low.t) === today ? '' : ` <small>${cityDay(low.t)}</small>`}`) : ''}</dl></div></div>
+${go}<div class="src" style="margin-top:9px">Forecast times, which can differ from official tide tables. Don't rely on them for safety on the shore or at sea.</div>`; el.scrollTop = keep;
+}
 function renderWx() {
-  if (!wxOpen) return; const o = weather.obs, el = $('wxp'), keep = el.scrollTop, close = '<button class="pclose" title="Close" aria-label="Close weather instruments">✕</button>'; if (!o) { el.innerHTML = `<div class="sth">Weather instruments${close}</div><div class="src">Waiting for the first readings…</div>`; return; }
+  if (!wxOpen) return; if (wxOpen === 'tide') { renderTides(); return; } const o = weather.obs, el = $('wxp'), keep = el.scrollTop, close = '<button class="pclose" title="Close" aria-label="Close weather instruments">✕</button>'; if (!o) { el.innerHTML = `<div class="sth">Weather instruments${close}</div><div class="src">Waiting for the first readings…</div>`; return; }
   const st = o.src === 'station', W = WX[weather.live ? weather.mode : o.code == null ? 'cloudy' : wmoToMode(o.code)], L = o.hist || [], ago = Math.max(0, Math.round((Date.now() - o.at) / 60000)), span = o.today ? 'today' : 'last 24 hours', mm = (k, f) => { const v = L.map(h => h[k]).filter(v => v != null); return v.length ? `${f(Math.min(...v))} to ${f(Math.max(...v))}` : ''; };
   const chart = (t, note, svg) => svg ? `<div class="ti wide"><h4>${t}<span>${note}</span></h4>${svg}</div>` : '';
   el.innerHTML = `<div class="sth">Weather · ${esc(placeName)}${close}</div><div class="src">${st ? `📡 ${esc(prefs.pws.id)}, ${ago < 1 ? 'just now' : ago + ' min ago'}. Clouds from Open-Meteo` : 'From Open-Meteo'}${weather.live ? '' : '. The city itself is set to ' + WX[weather.mode].label.toLowerCase()}</div>
@@ -7185,8 +7224,9 @@ function renderWx() {
 ${chart('Temperature', mm('temp', fmtT), chartSVG(L, ['temp'], ['#d9503a']))}${chart(`Wind and gusts, ${WU}`, L.length ? `Up to ${fmtW(o.gustMax)}` : '', chartSVG(L, ['wind', 'gust'], ['#4f8f7a', '#e8a33d'], null, true))}${chart('Pressure', mm('pres', v => TF ? inP(v) : v.toFixed(0)), chartSVG(L, ['pres'], ['#7a6ab0']))}${chart('Rain', span, chartSVG(L, ['rain'], ['#5b9fc4'], null, true, true))}${recordsHTML()}</div>
 <div class="say"><button class="tg on" data-say="1">Show it in the square</button><button class="tg" data-go="1">Visit the station</button></div>`; el.scrollTop = keep;
 }
-$('wxp').addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('pclose')) openWx(false); else if (b.dataset.say) { sayT = 26; clockHold = false; updateHoldBtn(); flyArea('plaza'); if (matchMedia('(max-width: 760px)').matches) openWx(false); } else if (b.dataset.go) { select({ kind: 'place', ref: WXS }, true); openWx(false); } });
-$('wxpBtn').onclick = () => openWx(true); $('wxWind').style.cursor = 'pointer'; $('wxWind').onclick = () => openWx(!wxOpen);
+$('wxp').addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('pclose')) openWx(false); else if (b.dataset.say) { sayT = 26; clockHold = false; updateHoldBtn(); flyArea('plaza'); if (matchMedia('(max-width: 760px)').matches) openWx(false); } else if (b.dataset.area) { flyArea(b.dataset.area); openWx(false); } else if (b.dataset.go) { select({ kind: 'place', ref: WXS }, true); openWx(false); } });
+$('wxpBtn').onclick = () => openWx(true); $('wxWind').style.cursor = 'pointer'; $('wxWind').onclick = () => openWx(wxOpen !== true);
+$('tideBtn').onclick = () => openWx('tide'); $('wxTide').onclick = e => { e.stopPropagation(); closeMenus(); openWx(wxOpen === 'tide' ? false : 'tide'); };
 $('seaSel').value = prefs.sea || 'auto'; $('seaSel').onchange = e => { prefs.sea = e.target.value; savePrefs(); seaT = 0; };
 $('marksSel').value = prefs.marks || 'auto'; $('marksSel').onchange = e => { prefs.marks = e.target.value; savePrefs(); markT = 0; };
 $('sayTempSel').value = String(prefs.sayTemp || 0); $('sayTempSel').onchange = e => { prefs.sayTemp = +e.target.value; savePrefs(); };
@@ -7248,9 +7288,9 @@ function drawHeadline() { const P = writePaper(); if (headKey === P.id + P.lead.
 // ---- tell the iPhone, iPad and Mac app where the city is, so its weather widgets show the same place
 const nativeWidget = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.cityWidget; let toldW = '';
 function tellWidget() { if (!nativeWidget) return; const m = { lat: LAT, lon: LON, name: placeName, tz: TZ || '', station: prefs.pws ? prefs.pws.id : '', key: prefs.pws ? prefs.pws.key : '', mph: MPH, fahrenheit: TF }, k = JSON.stringify(m); if (k === toldW) return; toldW = k; try { nativeWidget.postMessage(m); } catch (e) { toldW = ''; } }
-setInterval(() => { tellWidget(); drawHeadline(); }, 4000);
+setInterval(() => { tellWidget(); drawHeadline(); renderTideBar(); }, 4000);
 showLocation(); showStation(); fetchWeather().then(() => fetchStation(true)).then(fetchDays); fetchMarine(); almT = Date.now();
-setInterval(() => { if (!document.hidden && !cityPaused && Date.now() - almT > (almanac().at ? 4 * 3600000 : 60000)) { almT = Date.now(); fetchDays().then(saveAlm); } if (!document.hidden && !cityPaused && weather.live && Date.now() - marT > 50 * 60000) fetchMarine(); showLocation($('locNow').classList.contains('bad') ? $('locNow').firstChild.textContent : undefined); if (document.hidden || cityPaused) return; if (weather.live && Date.now() - (OM.tried || 0) > 15 * 60000) { OM.tried = Date.now(); fetchWeather(); } if (prefs.pws) { fetchStation(); showStation(); } renderWx(); }, 20000); OM.tried = Date.now();
+setInterval(() => { if (!document.hidden && !cityPaused && Date.now() - almT > (almanac().at ? 4 * 3600000 : 60000)) { almT = Date.now(); fetchDays().then(saveAlm); } if (!document.hidden && !cityPaused && Date.now() - marT > (SEA.hist || (prefs.seaAt && !prefs.seaAt.at) ? 50 : 3) * 60000) fetchMarine(); showLocation($('locNow').classList.contains('bad') ? $('locNow').firstChild.textContent : undefined); if (document.hidden || cityPaused) return; if (weather.live && Date.now() - (OM.tried || 0) > 15 * 60000) { OM.tried = Date.now(); fetchWeather(); } if (prefs.pws) { fetchStation(); showStation(); } renderWx(); }, 20000); OM.tried = Date.now();
 // lighting toggle
 const DN = { auto: '◐', day: '☀︎', night: '☾' };
 $('dnBtn').onclick = () => { lightMode = lightMode === 'auto' ? 'day' : lightMode === 'day' ? 'night' : 'auto'; $('dnBtn').textContent = `${DN[lightMode]} ${lightMode[0].toUpperCase() + lightMode.slice(1)}`; };
@@ -7263,11 +7303,13 @@ function setPanel(key, on) {
   if (key === 'table') $('table').classList.toggle('show', on);
   if (key === 'banner') document.body.classList.toggle('banner', on);
   if (key === 'timebar') document.body.classList.toggle('notimebar', !on);
-  const b = $({ stats: 'statsBtn', table: 'tableBtn', banner: 'bannerBtn', timebar: 'timebarBtn' }[key]); b.textContent = on ? 'On' : 'Off'; b.classList.toggle('on', on);
+  renderTideBar();
+  const b = $({ stats: 'statsBtn', table: 'tableBtn', banner: 'bannerBtn', timebar: 'timebarBtn', tidebar: 'tidebarBtn' }[key]); b.textContent = on ? 'On' : 'Off'; b.classList.toggle('on', on);
 }
-setPanel('stats', !!prefs.stats); setPanel('table', !!prefs.table); setPanel('banner', !!prefs.banner); setPanel('timebar', prefs.timebar !== false);   // the time bar starts on
+setPanel('stats', !!prefs.stats); setPanel('table', !!prefs.table); setPanel('banner', !!prefs.banner); setPanel('timebar', prefs.timebar !== false); setPanel('tidebar', prefs.tidebar !== false);   // the time bar starts on
 $('bannerBtn').onclick = () => setPanel('banner', !prefs.banner);
 $('timebarBtn').onclick = () => setPanel('timebar', prefs.timebar === false);
+$('tidebarBtn').onclick = () => setPanel('tidebar', prefs.tidebar === false);
 window.decoPref = prefs.deco || 'auto';
 function renderDecoSel() {
   const today = holidayFor(nowD);
