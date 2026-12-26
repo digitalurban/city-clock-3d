@@ -62,6 +62,7 @@ def score(plan, path):
         if shot in ('tide', 'boats', 'coast', 'light', 'open') and SEASIDE: bed(M.surf(d), a, b, .016 if shot == 'coast' else .010)
         if shot in ('tide', 'boats', 'coast') and SEASIDE: bed(M.gulls(d), a, b, .008, -.3)
         if shot == 'storm': bed(M.surf(d, 1), a, b, .035); bed(M.wind(d), a, b, .03, .3)
+        if shot == 'rain': x = bp(900, 7000, M.rng.standard_normal(int(d * SR))); bed(x, a, b, .02)
         if shot == 'paper': bed(M.crowd(d), a, b, .009)
         if shot in ('harvest', 'autumn'): bed(M.engine(d, 41), a, b, .022, -.2)
         if shot == 'fire':

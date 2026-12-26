@@ -120,11 +120,11 @@ New in Build 61: the city as a clock face, with houses for the hours and the lig
 
 | Device | Size (landscape) | File |
 |---|---|---|
-| iPhone 6.9" | 1920 × 886 | `city-clock-preview-iphone.mp4` |
-| iPad 13" | 1600 × 1200 | `city-clock-preview-ipad.mp4` |
-| Mac | 1920 × 1080 | `city-clock-preview-mac.mp4` |
+| iPhone 6.9" | 1920 × 886 | `city-clock-preview-2.0-iphone.mp4` |
+| iPad 13" | 1600 × 1200 | `city-clock-preview-2.0-ipad.mp4` |
+| Mac | 1920 × 1080 | `city-clock-preview-2.0-mac.mp4` |
 
-29.7 seconds, 30 fps, H.264 High with a stereo AAC track, within Apple's 15–30 second limit. Cut from the 1.1 showcase film by `tools/showcase.py`, to the song *Model City*, mixed with the city's sounds by `tools/film-score.py`. Suggested poster frames: 0:06 (the people clock) or 0:09 (the river).
+29.7 seconds, 30 fps, H.264 High with a stereo AAC track, within Apple's 15 to 30 second limit. Cut by `tools/preview-2.0.py` from the frames of the Version 2 film (`tools/day-film.py`), to the song *Model City*, mixed with the city's sounds by `tools/film-score.py`. Suggested poster frame: 00:06, when the people have spelled out 09:25. The 1.x previews are the files without `2.0` in the name. The readings on screen are examples.
 
 ## Release film
 
