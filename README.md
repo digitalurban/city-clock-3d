@@ -92,7 +92,7 @@ The city is laid out as an **organic European old town** rather than a grid. The
 
 ## City Options (⚙)
 
-- Area switcher, search, walk mode, **Auto-tour camera** (slow cinematic orbit between hero views), **Wallpaper mode (`H`)** (hides all HUD elements for a clean full-screen display) and the people clock.
+- Area switcher, search, walk mode, **Auto-tour camera** (up to 21 stops, one a minute, by water, town and country in turn; it skips places that are dark or shut, and returns to the square for every clock), **Wallpaper mode (`H`)** (hides all HUD elements for a clean full-screen display) and the people clock.
 - **Preview time** 24-hour scrub slider (with one-tap **Live** reset), lighting toggle, decorations, **Visual polish** (live toggle for high-detail sandstone paving, mineral tarmac with rain puddles, facade bump relief, animated water ripples, contact shadows and filmic contrast), **Footfall trails** (live glowing pedestrian desire-line heatmap), ambient occlusion, model village blur, and optional clock banner, stats panel and city table.
 - Sound (train whistle, thunder, sirens, the ice-cream van, hourly cathedral chimes and the alarm), placed in the city so each gets louder and moves across as you approach, and sliders for traffic and people.
 - Location sets the city's local time, live weather and daylight. The place it is set to, with its country, coordinates and local time, is shown under the box. With no location set the clock keeps your device's time.

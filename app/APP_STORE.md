@@ -64,6 +64,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 > • New: The City Chronicle, a daily newspaper written from what has really happened in your city, with the weather, tides and what's on
 > • New: The Regal cinema, Saturday football in winter, and anglers along the canal
 > • New: weather widgets for the Home Screen, Lock Screen and Mac (iOS 17, macOS 14 or later)
+> • A longer Auto-Tour, with up to 21 stops that suit the hour, now with the river, the harbour, the pier and the cinema
 > • Weather records for your city: hottest, coldest, wettest and windiest
 
 ## What's New in 1.0.1 (Build 41)
@@ -98,7 +99,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 
 ## Screenshots (in `app/screens/store/`)
 
-Rendered from Build 37 by `python3 tools/store-shots.py` at each device's exact App Store Connect resolution, framed with a headline. Ten per device, which is Apple's maximum:
+Rendered from Build 45 by `python3 tools/store-shots.py` at each device's exact App Store Connect resolution, framed with a headline. Ten per device, which is Apple's maximum:
 
 | Device | Size (landscape) | Files |
 |---|---|---|
@@ -108,15 +109,15 @@ Rendered from Build 37 by `python3 tools/store-shots.py` at each device's exact 
 
 Order (the first three show in search results):
 1. **The city tells the time** — 09:25 spelled out in Market Square
-2. **Farms that follow the seasons** — the combine at work in August
-3. **A windmill that turns to the wind** — the mill with a flour lorry loading
-4. **Something for every season** — the summer fête
-5. **Warm windows after dark** — 20:25 in lamplight
-6. **Look through the windows** — inside the flower kiosk
-7. **Every street has a story** — the fire engine turning out
-8. **Your weather, in miniature** — noon in heavy snow
-9. **Wake up to a street party** — the alarm bandstand
-10. **Steam trains all day long** — a goods train at Central Station
+2. **A river with a real tide** — River Drove at high water, with the quay and the mill
+3. **Down to the seaside** — the pier and the beach huts
+4. **A light to guide boats home** — the lighthouse at dusk
+5. **News from your own city** — The City Chronicle
+6. **Farms that follow the seasons** — the combine at work in August
+7. **Warm windows after dark** — 20:25 in lamplight
+8. **Look through the windows** — inside the flower kiosk
+9. **Your weather, in miniature** — noon in heavy snow
+10. **Wake up to a street party** — the alarm bandstand
 
 ## App previews (in `app/preview/`)
 

@@ -125,6 +125,7 @@ def lay(img, ov, a):
     if a <= 0: return img
     col, al = ov; m = cv2.cvtColor(cv2.convertScaleAbs(al, alpha=a), cv2.COLOR_GRAY2BGR)
     return cv2.add(cv2.multiply(img, 255 - m, scale=1 / 255), cv2.multiply(col, m, scale=1 / 255))
+EXTRA = None   # a readout laid over a shot: f(shot, frame, frames, image)
 ramp = lambda x: 0 if x < 0 else 1 if x > 1 else x * x * (3 - 2 * x)
 
 def cut(name, w, h, plan, wav, path, st, only=None, words=None, small='iPhone, iPad and Mac'):
@@ -140,7 +141,7 @@ def cut(name, w, h, plan, wav, path, st, only=None, words=None, small='iPhone, i
     title = overlay(st, w, h, '<div class=m><h1>City Clock <b>3D</b></h1><p>A living city that tells the time</p></div>')
     end = overlay(st, w, h, '<div class=m><h1>City Clock <b>3D</b></h1><p>A living city that tells the time</p><small>' + small + '</small></div>')
     out = None if only else subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{w}x{h}', '-r', str(FPS), '-i', '-', '-i', wav, '-map', '0:v', '-map', '1:a',
-        '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.0', '-preset', 'slow', '-crf', '20' if name in ('film', 'news') else '17', '-maxrate', '6M' if name in ('film', 'news') else '10M', '-bufsize', '20M', '-pix_fmt', 'yuv420p',
+        '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.0', '-preset', 'slow', '-crf', '20' if name in ('film', 'news') else '18' if name == 'showcase' else '17', '-maxrate', '6M' if name in ('film', 'news') else '14M' if name == 'showcase' else '10M', '-bufsize', '20M', '-pix_fmt', 'yuv420p',
         '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-t', f'{total / FPS:.3f}', '-movflags', '+faststart', path], stdin=subprocess.PIPE)
     F = 0
     for i, (shot, f0, n) in enumerate(plan):
@@ -154,9 +155,10 @@ def cut(name, w, h, plan, wav, path, st, only=None, words=None, small='iPhone, i
             if shot in caps:
                 a = (ramp((j - (0 if same(prv) else 10)) / (7 if shot in SEASONS else 14))) * (ramp((d - (0 if same(nxt) else 6)) / (7 if shot in SEASONS else 12)))
                 im = lay(im, caps[shot], a)
+            if EXTRA: im = EXTRA(shot, j, n, im)
             if shot in ('open', 'dawn'): im = lay(im, title, ramp((j - 12) / 24) * ramp((d - 8) / 20))
             if shot in ('end', 'finale'): im = lay(im, end, ramp((j - (n - 150 if n > 200 else 8)) / 26))
-            if F < 12 and name in ('film', 'news'): im = cv2.convertScaleAbs(im, alpha=F / 12)
+            if F < 12 and name in ('film', 'news', 'showcase'): im = cv2.convertScaleAbs(im, alpha=F / 12)
             if F > total - 16: im = cv2.convertScaleAbs(im, alpha=max(0, (total - 1 - F) / 15))
             if only: cv2.imwrite(f'{path}-{F:04d}.jpg', im)
             else: out.stdin.write(cv2.cvtColor(im, cv2.COLOR_BGR2RGB).tobytes())

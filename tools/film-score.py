@@ -9,6 +9,7 @@ import numpy as np
 from scipy.signal import butter, fftconvolve, sosfilt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import film
+SEASIDE = False
 SR, SONG = 48000, sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser('~/Downloads/Model City.mp3')
 sec = lambda d: np.arange(int(d * SR)) / SR
 bp = lambda lo, hi, x: sosfilt(butter(2, [lo, hi], 'bp', fs=SR, output='sos'), x)
@@ -34,6 +35,14 @@ class Mix:
     def crowd(s, d): n = int(d * SR); x = bp(260, 2400, s.rng.standard_normal(n)); m = np.abs(bp(1.5, 5, s.rng.standard_normal(n))); return x * (.6 + .8 * m / (m.max() + 1e-9))
     def wind(s, d): n = int(d * SR); x = bp(90, 650, s.rng.standard_normal(n)); return x * (.7 + .3 * np.sin(np.arange(n) / SR * 1.3))
     def engine(s, d, f=38): t = sec(d); return (np.sin(2 * np.pi * f * t) + .6 * np.sin(4 * np.pi * f * t + 1)) * (.75 + .25 * np.sin(2 * np.pi * f / 2 * t)) + .35 * bp(80, 400, s.rng.standard_normal(len(t)))
+    def surf(s, d, rough=.3): n = int(d * SR); t = np.arange(n) / SR; x = bp(120, 1500 + 2500 * rough, s.rng.standard_normal(n)); return x * (.45 + .55 * (.5 + .5 * np.sin(t * (.9 + rough) + 1)) ** 2)
+    def gulls(s, d):
+        x = np.zeros(int(d * SR)); t0 = .6
+        while t0 < d - 1.2:
+            for j in range(s.rng.integers(2, 5)):
+                t = sec(.24); f = 1250 + 500 * np.sin(np.pi * t / t[-1]); c = np.sin(2 * np.pi * np.cumsum(f) / SR); c = (c + .5 * np.sin(4 * np.pi * np.cumsum(f) / SR)) * np.sin(np.pi * t / t[-1]) ** 1.5 * .8 ** j; i = int((t0 + j * .3) * SR); x[i:i + len(c)] += c[:max(0, len(x) - i)]
+            t0 += s.rng.uniform(1.6, 3.2)
+        return x
     def chuff(s): t = sec(.22); return bp(280, 3200, s.rng.standard_normal(len(t))) * np.exp(-t * 17)
 
 def load(path): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout, np.float32).astype(float).reshape(-1, 2)
@@ -50,6 +59,10 @@ def score(plan, path):
         if shot in ('open', 'dawn', 'mill', 'harvest', 'sheep', 'spring', 'summer', 'fete'): bed(M.birds(d), a, b, .010, .3)
         if shot in ('open', 'dawn', 'mill', 'winter', 'snow', 'end', 'finale'): bed(M.wind(d), a, b, .014)
         if shot in ('clock', 'people', 'school', 'shops', 'clocks', 'pizza', 'fete', 'dusk', 'home', 'snow'): bed(M.crowd(d), a, b, .016 if shot == 'fete' else .009)
+        if shot in ('tide', 'boats', 'coast', 'light', 'open') and SEASIDE: bed(M.surf(d), a, b, .016 if shot == 'coast' else .010)
+        if shot in ('tide', 'boats', 'coast') and SEASIDE: bed(M.gulls(d), a, b, .008, -.3)
+        if shot == 'storm': bed(M.surf(d, 1), a, b, .035); bed(M.wind(d), a, b, .03, .3)
+        if shot == 'paper': bed(M.crowd(d), a, b, .009)
         if shot in ('harvest', 'autumn'): bed(M.engine(d, 41), a, b, .022, -.2)
         if shot == 'fire':
             x = sfx('sfx-siren.mp3')[:int((d - .6) * SR)]; x = x * np.minimum(1, np.arange(len(x))[::-1] / (.9 * SR)); M.add(x, a + .6, .1, .2, .2); bed(M.engine(d, 47), a, b, .02, .1)

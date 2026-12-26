@@ -6834,23 +6834,24 @@ addEventListener('pointermove', e => {
   look.x = e.clientX; look.y = e.clientY;
 });
 addEventListener('pointerup', e => { if (e.pointerId === look.id) look.id = null; });
-let autoTour = false, tourIdx = -1, tourT = 0, tourLeg = null;
+let autoTour = false, tourT = 0, tourLeg = null;
+// Where the tour goes, in order: a turn by the water, a turn in the town and a turn in the country, over and over. A stop may have hours
+// when it is worth seeing, and 'to' makes the camera glide along (the beach, the river) in place of circling
 function getTourStops() {
-  const stops = [
-    { tx: CANAL_CX, tz: liftBridge ? liftBridge.z : PCZ, r: 42, h: 28, a0: 0.9 },                       // Canal Lift Bridge & Wharf
-    { tx: PCX, tz: RAIL_Z0 + 5, r: 48, h: 30, a0: 0.25 },                                               // Central Station
-  ];
-  if (cathedral) stops.push({ tx: cathedral.x, tz: cathedral.z, r: 46, h: 34, a0: -0.6 });              // Cathedral Spire
-  if (eventOn) { const a = AREAS.event; stops.push({ tx: a.x, tz: a.z, r: a.d * Math.sin(a.po), h: a.d * Math.cos(a.po), a0: a.az - 0.3 }); }
-  stops.push({ tx: ALLOT.x, tz: ALLOT.z, r: 32, h: 22, a0: -0.1 });   // Allotments
-  if (SHOPS.school) stops.push({ tx: SHOPS.school.gateIn.x, tz: SHOPS.school.gateIn.z, r: 34, h: 26, a0: AREAS.school.az - 0.4 });   // School
-  if (SHOPS.brewery) stops.push({ tx: SHOPS.brewery.x, tz: SHOPS.brewery.z, r: 27, h: 19, a0: Math.atan2(SHOPS.brewery.ox, SHOPS.brewery.oz) - 0.5 });   // Brewery
-  stops.push({ tx: FARM.x + 14, tz: FARM.z + 2, r: 56, h: 27, a0: 0.15 });                               // Farm
-  stops.push({ tx: 115, tz: 230, r: 34, h: 20, a0: 0 }, { tx: CRICKET.x, tz: CRICKET.z - 3, r: 50, h: 24, a0: -0.05 });   // the green and the cricket ground
-  stops.push({ tx: MILL.x, tz: MILL.z + 4, r: 66, h: 19, a0: -0.95 });                                  // Windmill
-  stops.push({ tx: 118, tz: -100, r: 62, h: 26, a0: 0.1 }, { tx: 268, tz: -118, r: 66, h: 26, a0: -0.9 });   // the bay and the lighthouse
-  if (parkList.length) { const pk = parkList[0]; stops.push({ tx: pk.cx, tz: pk.cz, r: 38, h: 26, a0: 0.5 }); } // Park
-  return stops;
+  const day = nightF < 0.6, eve = nowHour >= 17 || nowHour < 0.5, out = [], add = (id, ok, v) => { if (ok && v) out.push({ id, ...v }); }, spot = (tx, tz, r, h, a0, to) => ({ tx, tz, r, h, a0, to });
+  const area = (k, da = -0.3, z = 1) => { const a = AREAS[k]; return a && spot(a.x, a.z, a.d * z * Math.sin(a.po), a.d * z * Math.cos(a.po), a.az + da); }, S = SHOPS, pk = parkList[0], term = !isWeekend && nowHour > 8 && nowHour < 16;
+  add('river', true, spot(4, -57, 76, 36, -0.95)); add('cathedral', cathedral, cathedral && spot(cathedral.x, cathedral.z, 46, 34, -0.6)); add('farm', day, spot(FARM.x + 14, FARM.z + 2, 56, 27, 0.15));
+  add('beach', true, spot(74, -100, 50, 20, 0.35, [186, -100])); add('bridge', true, spot(CANAL_CX, liftBridge ? liftBridge.z : PCZ, 42, 28, 0.9)); add('event', eventOn, area('event'));
+  add('light', true, spot(278, -124, 98, 23, -0.9)); add('school', term && S.school, S.school && spot(S.school.gateIn.x, S.school.gateIn.z, 34, 26, AREAS.school.az - 0.4)); add('mill', true, spot(MILL.x, MILL.z + 4, 66, 19, -0.95));
+  add('harbour', true, area('harbour')); add('cinema', eve && S.cinema, area('cinema')); add('station', true, spot(PCX, RAIL_Z0 + 5, 48, 30, 0.25)); add('allot', day, spot(ALLOT.x, ALLOT.z, 32, 22, -0.1));
+  add('pier', true, spot(118, -112, 58, 22, 0.3)); add('fire', S.fire, S.fire && spot(S.fire.x + S.fire.out.x * 2, S.fire.z + S.fire.out.z * 2, 26, 15, Math.atan2(S.fire.out.x, S.fire.out.z) - 0.5)); add('pond', day, spot(115, 230, 34, 20, 0));
+  add('quay', true, spot(6, -58, 33, 17, -1.2)); add('brewery', S.brewery, S.brewery && spot(S.brewery.x, S.brewery.z, 27, 19, Math.atan2(S.brewery.ox, S.brewery.oz) - 0.5)); add('cricket', day, spot(CRICKET.x, CRICKET.z - 3, 50, 24, -0.05));
+  add('bay', true, spot(150, -92, 128, 62, -0.6)); add('park', day && pk, pk && spot(pk.cx, pk.cz, 38, 26, 0.5));
+  return out;
+}
+let tourSeen = [], tourStop = null;
+function nextTourStop() {   // the next one not yet seen; the list changes with the hour, so it goes by name
+  const L = getTourStops(); let s = L.find(q => !tourSeen.includes(q.id)); if (!s) { const last = tourSeen[tourSeen.length - 1]; tourSeen = []; s = L.find(q => q.id !== last) || L[0]; } tourSeen.push(s.id); return s;
 }
 function setAutoTour(on) {
   autoTour = !!on;
@@ -6862,15 +6863,15 @@ function setAutoTour(on) {
 function updateTour(dt) {
   const atClock = clockOn || party || nowD.getSeconds() >= 51, key = atClock ? 'clock' : 'stop';
   if (!tourLeg || tourLeg.key !== key) {
-    if (key === 'stop') { tourIdx = (tourIdx + 1) % getTourStops().length; tourT = 0; }
+    if (key === 'stop') { tourStop = nextTourStop(); tourT = 0; }
     tourLeg = { key, t: 0, dur: 0, fp: camera.position.clone(), ft: controls.target.clone() };
   }
   let gx, gy, gz, tx, tz;
   if (atClock) {
     const a = plazaView(), g = camPosFor({ ...a, az: a.az + Math.sin(simT * 0.12) * 0.1 }); gx = g.x; gy = g.y; gz = g.z; tx = a.x; tz = a.z;
   } else {
-    tourT += dt; const st = getTourStops()[tourIdx], ang = st.a0 + tourT * 0.03;
-    gx = st.tx + Math.sin(ang) * st.r; gy = st.h; gz = st.tz + Math.cos(ang) * st.r; tx = st.tx; tz = st.tz;
+    tourT += dt; const st = tourStop, go = st.to ? smooth01(4, 62, tourT) : 0, cx = st.to ? lerp(st.tx, st.to[0], go) : st.tx, cz = st.to ? lerp(st.tz, st.to[1], go) : st.tz, ang = st.a0 + tourT * (st.to ? 0.006 : 0.03);
+    gx = cx + Math.sin(ang) * st.r; gy = st.h; gz = cz + Math.cos(ang) * st.r; tx = cx; tz = cz;
   }
   const L = tourLeg, D = Math.hypot(gx - L.fp.x, gy - L.fp.y, gz - L.fp.z);
   if (!L.dur) L.dur = clamp(4.5 + D / 28, 5, 9);
@@ -8084,7 +8085,7 @@ if (SAVER) {
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
 window.cityAudio = { AUD, AMB, spots, hear };
-window.cityClock = { livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, goers: [filmgoers, anglers], ducks, POND, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>
