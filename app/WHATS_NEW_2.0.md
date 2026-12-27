@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 74.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 75.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -140,3 +140,11 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - The bells are cleaner and the hour bell is brighter, and they carry across town without being muffled
 - Tap anywhere on a bus to choose it, including the people on board, then ride on the top deck
 - The fishing boats at Mill Quay sail as soon as they float, one after another
+
+## Explore, and High quality (Build 75)
+- Walk mode is now Explore. Walk up to a door, a stop, a platform or the ferry and a button says what you can do there
+- Catch the ferry, a bus or a train on foot, and get off where you like, including on the island of Tern Holm
+- Go inside The Local, Books & Co, Tempus & Daughter and the Pier Tea Room during opening hours. Every clock in Tempus & Daughter shows the right time
+- Climb the winding stair of Drove Head Light and step out on to the gallery
+- The Tern Inn on Tern Holm, with lit windows, tables outside and strings of bulbs. People on the evening ferries now have somewhere to go
+- A High quality picture setting in City Options: light shafts, shadows that soften with distance, leaves that glow with the sun behind them, and a sky with layered cloud. It is off to begin with, because it asks more of the device

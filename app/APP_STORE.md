@@ -55,7 +55,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 2.0 (Build 74)
+## What's New in 2.0 (Build 75)
 
 The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 
@@ -83,8 +83,10 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • An alarm that rings with the app closed
 >
 > GETTING ABOUT
+> • Explore on foot: board the ferry, buses and trains, and get off where you like
+> • Go inside the pub, the shops and the pier, and climb the lighthouse
 > • Double-decker buses on two routes, with stops, timetables and passengers on board
-> • A ferry, the Drove Belle, to the island of Tern Holm when the tide floats her
+> • A ferry, the Drove Belle, to Tern Holm and its inn when the tide floats her
 > • New cars, black cabs, vans and lorries, with people inside
 >
 > WILD PLACES
@@ -97,6 +99,7 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • A screen saver mode on the Mac
 >
 > A NEW LOOK
+> • An optional High quality setting, with shafts of light and softer shadows
 > • Every building rebuilt, with real brick, stone and tiles, and proper windows and roofs
 > • Richer light, with haze, drifting cloud and lamps that come on early on a gloomy afternoon
 

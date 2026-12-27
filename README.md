@@ -108,7 +108,7 @@ The city is laid out as an **organic European old town** rather than a grid. The
 - **Search** finds people by name, venues, trains and boats.
 - Double-click (or double-tap) holds the people clock on screen.
 - **Driver's view**: pick a car, bus or train and press Drive to ride in the cab.
-- **Walk the town**: explore on foot from Market Square at natural pedestrian eye height (`1.05 m`) with WASD or the arrow keys (Shift to run), or the on-screen joystick — head north up Northgate Street and along **Pier Walk** to stroll straight onto The Pier, the beach and up to Drove Head Light.
+- **Explore on foot**: board and get off the ferry, buses and trains, go inside The Local, Books & Co, Tempus & Daughter, the Pier Tea Room and The Tern Inn, climb Drove Head Light to its gallery, and walk the town from Market Square at natural pedestrian eye height (`1.05 m`) with WASD or the arrow keys (Shift to run), or the on-screen joystick — head north up Northgate Street and along **Pier Walk** to stroll straight onto The Pier, the beach and up to Drove Head Light.
 
 ## City Options (⚙)
 
