@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 71.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 72.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -107,3 +107,20 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 
 ## Fixes (Build 71)
 - Smoke comes out of the chimney pots on the kiosks and the bakery, and is softer.
+
+## Trains and track (Build 72)
+- New engines with spinning spoked wheels, moving rods, a crew, coal and nameplates
+- Coaches with seats and passengers you can see, doors that open at the platform, and lights inside after dark
+- Mixed goods wagons, and track with sleepers, chairs, stone ballast and polished rails
+
+## Paths and places (Build 72)
+- Pebble paths with brick edging in the parks, kerbs along the pavements, and links that used to stop short now join up
+- The path to the lighthouse has boards over the sand, timber steps, stone edges, a rope on the cliff side, a bench and signs
+- The promenade has kerbs, bins, signposts, blown sand and boards down to the beach
+- Drove Mill has a cobbled yard, cart ruts, millstones, sacks, barrels and a board, and the miller has a proper garden
+
+## The sea and the light (Build 72)
+- Waves break round Tern Holm. They follow the wave height, wind and tide of the day: small laps in a calm, rollers and spray on the weather side in a gale
+- The lighthouse lens stays dark until the beam comes round to you
+- Starlings and rooks are softer and friendlier, and the evening flock is lighter and higher
+- Lorries and vans turn their lights off when they are parked or loading
