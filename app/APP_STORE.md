@@ -55,7 +55,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 2.1 (Build 67)
+## What's New in 2.1 (Build 68)
 
 The details are in `WHATS_NEW_2.1.md`. This is the text for the App Store.
 
@@ -71,6 +71,7 @@ The details are in `WHATS_NEW_2.1.md`. This is the text for the App Store.
 > • An island in the bay, Tern Holm, with a ruined chapel, seals and nesting terns
 > • A ferry, the Drove Belle, from the harbour to the island and the pier. She sails when the tide floats her, and sits on the sand when it doesn't
 > • New cars, black cabs, vans and lorries, with people inside
+> • Cast-iron street lamps with glass lanterns that glow at dusk
 > • Crops you can recognise: corn that ripples, lavender, rape, beet and potatoes, cut row by row at harvest
 > • Real grass that moves in the wind, wild flowers in spring and summer, leafy hedges and planted flower beds
 >

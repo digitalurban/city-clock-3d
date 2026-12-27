@@ -34,6 +34,9 @@
 - She stays tied up for fog, storms, rough seas, strong wind and weather warnings. At low water she sits on the sand.
 - Up to 26 passengers walk down, queue, go aboard, sit on deck, look round the island and go home. Board her from the boat views.
 
+## Street lamps (Build 68)
+- Cast-iron columns with glass lanterns and a mantle inside: black in the streets, green in the parks, maroon on the stations. The square has six grander ones with three lanterns and gold bands. The front and the pier have painted columns with globes.
+
 ## Cars, vans and lorries (Build 66)
 - Four kinds of car, a black cab, and new vans, post van, police car, ambulance, fire engine, bin lorry, flour lorry and milk float. All have windows you can see through, a driver on the right and sometimes a passenger, UK number plates, lamps and mirrors.
 
