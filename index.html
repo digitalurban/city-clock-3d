@@ -5782,6 +5782,7 @@ const SURFACE = {
       float a = snwN(vSnowP.xz * vec2(11.0, 13.0)) - 0.5, b = snwN(vSnowP.xz * 3.1) - 0.5, c = snwN(vSnowP.xz * 0.22) - 0.5;
       float side = 1.0 - smoothstep(0.3, 0.8, vSnowN.y), stalk = snwH(vec2(floor((vSnowP.x + vSnowP.z) * 14.0), 3.0)) - 0.5;
       diffuseColor.rgb *= 1.0 + c * 0.22 + b * 0.34 * f2 + a * 0.75 * f1 * (1.0 - side) + stalk * 0.5 * side * f1; diffuseColor.rgb *= 1.0 - side * 0.28; }`,
+  plant: `diffuseColor.rgb *= 0.9 + 0.2 * snwN(vSnowP.xz * 0.35);`,
   blade: `{ float n1 = snwN(vSnowP.xz * 0.28), n2 = snwN(vSnowP.xz * 1.9); diffuseColor.rgb *= 0.86 + 0.26 * n1 + 0.14 * n2; diffuseColor.r *= 0.93 + 0.2 * n1 * n2; }`,
   soil: `diffuseColor.rgb *= 0.86 + 0.18 * snwN(vSnowP.xz * 0.5) + 0.12 * snwN(vSnowP.xz * 5.0);`,
   hedge: `diffuseColor.rgb *= 0.72 + 0.3 * snwN(vSnowP.xz * 1.6 + vSnowP.y * 2.0) + 0.26 * snwN(vSnowP.xz * 7.0 + vSnowP.y * 6.0);`,
@@ -6013,7 +6014,7 @@ function updateEnvironment(dt) {
   ROOM.wTime.value = simT; ROOM.wEve.value = lampF * 0.82 + (WB === 'rain' || WB === 'fog' ? 0.1 : 0);
   ROOM.wDay.value = (1 - n) * (0.19 + 0.17 * wxDim);
   ROOM.wShop.value = (nowHour >= 7.5 && nowHour < 18.5 ? 0.34 + 0.35 * lampF + 0.12 * (1 - wxDim) : 0.02 * n);
-  sky.position.copy(camera.position); updateGrass();
+  sky.position.copy(camera.position); updateGrass(); updatePlants();
   if (window.__treeBackU) {
     const wSpd = weather.wind == null ? 0.6 : clamp(weather.wind / 18, 0.25, 2.6);
     window.__treeBackU.dir.value.copy(skyLd); window.__treeBackU.col.value.copy(sun.color);
@@ -6348,7 +6349,7 @@ const STAGE = {
   ridge: ['#7e6046', '#745840', 0.26, '#8a6c50', 'Ridged for planting'], shoot: ['#93ad66', '#84a159', 0.16, '#8d7452', 'Green shoots'], low: ['#84ac55', '#78a04c', 0.36, '#7a7c4a', 'Growing'],
   tall: ['#9ab95c', '#8dae52', 0.66, '#7f8a4a', 'Tall and green'], ripen: ['#c9c064', '#bcb157', 0.8, '#a39a55', 'Turning'], gold: ['#f0cd68', '#e6bf58', 0.86, '#b99b5e', 'Ripe'], stubble: ['#d0b674', '#c2a663', 0.13, '#bb9e62', 'Stubble'],
   rape: ['#6d9455', '#62894b', 0.36, '#6f7848', 'Leafy green'], bloom: ['#f2da34', '#e8cc28', 0.86, '#a39a3c', 'In yellow flower'], pods: ['#bba867', '#ae9a59', 0.76, '#a08f55', 'Ripe pods'],
-  beet: ['#6f9a58', '#638d4e', 0.34, '#6f5a3e', 'Full leaf'], beetlet: ['#7da55b', '#739a52', 0.14, '#82664a', 'Seedlings'], haulm: ['#6d9259', '#7a9d65', 0.44, '#6d5a40', 'Full leaf'], flower: ['#7fa56d', '#dfe6d2', 0.46, '#6d5a40', 'In white flower'], die: ['#a69758', '#99894d', 0.26, '#7d6447', 'Dying back'],
+  beet: ['#86b368', '#78a65b', 0.32, '#6f5a3e', 'Full leaf'], beetlet: ['#7da55b', '#739a52', 0.14, '#82664a', 'Seedlings'], haulm: ['#6d9259', '#7a9d65', 0.44, '#6d5a40', 'Full leaf'], flower: ['#7fa56d', '#a3bd92', 0.46, '#6d5a40', 'In white flower'], die: ['#a69758', '#99894d', 0.26, '#7d6447', 'Dying back'],
   lavG: ['#93a284', '#87977a', 0.3, '#9a8d70', 'Grey-green bushes'], lavB: ['#9d95b4', '#8f9f80', 0.38, '#958a72', 'Coming into flower'], lavP: ['#9a88bd', '#8b78ae', 0.48, '#8d8268', 'In purple flower'],
   hay: ['#a9c678', '#9dbc6c', 0.32, '#98b96c', 'Long grass'], mown: ['#c3cf8c', '#b7c67f', 0.06, '#b5c884', 'Mown'], grass: ['#a5c580', '#a5c580', 0.02, '#9dc076', 'Grazing'],
 };
@@ -6364,6 +6365,7 @@ const CROPS = {
   pasture: ['Pasture', 'grass grass grass grass grass grass grass grass grass grass grass grass'],
 };
 const JOB = { feed: 'Spreading fertiliser', spray: 'Spraying', combine: 'Combining', plough: 'Ploughing', drill: 'Drilling seed', beet: 'Lifting sugar beet', ridge: 'Ridging for potatoes', lift: 'Lifting potatoes', mow: 'Mowing' };
+const PLANTS = { kinds: {}, dirty: true, x: 1e9, z: 1e9 };
 const GRASS = { on: false, u: null, parts: [], stale: 0 };
 // a hedge: lumpy along the top and sides, narrower at the top
 function hedgeGeo() {
@@ -6374,6 +6376,11 @@ function hedgeGeo() {
 const farmMat = kind => { const m = clay({ color: '#ffffff' }); m.userData.surface = kind; return m; }, NCROP = 7200, NF = FARM.fields.length;
 const cropIM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), farmMat('crop'), NCROP), soilIM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), farmMat('soil'), NF), hedgeIM = new THREE.InstancedMesh(hedgeGeo(), farmMat('hedge'), NF * 6);
 for (const m of [cropIM, soilIM, hedgeIM]) { m.frustumCulled = false; m.receiveShadow = true; scene.add(m); } hedgeIM.castShadow = true;
+// close to, the blocks give way to real plants (see CROPS, CLOSE TO)
+const cropU = { uCropC: { value: new THREE.Vector4(0, 0, 0, 0) } }, cropPl = new THREE.InstancedBufferAttribute(new Float32Array(NCROP), 1); cropIM.geometry.setAttribute('aPl', cropPl);
+cropIM.material.userData.key = '-near'; cropIM.material.onBeforeCompile = s => { Object.assign(s.uniforms, cropU); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPl; varying vec3 vCr;').replace('#include <project_vertex>', '#include <project_vertex>\nvCr = vec3((instanceMatrix * vec4(transformed, 1.0)).xz, aPl);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uCropC; varying vec3 vCr;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vCr.z > 0.5 && length(vCr.xy - uCropC.xy) + 1.6 * sin(vCr.x * 3.1 + vCr.y * 5.7) < uCropC.z - 3.2) discard;'); };
+cropIM.material.customProgramCacheKey = () => 'crop-near';
+const PLANTED = new Set(['shoot', 'low', 'tall', 'ripen', 'gold', 'stubble', 'rape', 'bloom', 'pods', 'beet', 'beetlet', 'haulm', 'flower', 'die', 'lavG', 'lavB', 'lavP', 'hay']);
 const putBox = (im, i, x, y, z, sx, sy, sz, c, ry = 0) => { _q.setFromAxisAngle(_Y, ry); _v.set(x, y, z); _s.set(sx, sy, sz); im.setMatrixAt(i, _m4.compose(_v, _q, _s)); im.setColorAt(i, _col.set(c)); };
 const ROW = 0.95, farmR = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 let cropN = 0, farmMonth = -1;
@@ -6395,6 +6402,7 @@ function leafHedges(runs) {
 function setCell(F, row, seg, st) {
   const S = STAGE[st], k = F.base + row * F.segs + seg, along = (seg + 0.5) * F.cell, across = (row + 0.5) * ROW, h = Math.max(0.02, S[2] * (0.88 + farmR(k, F.i) * 0.24)), w = S[2] > 0.5 ? 0.78 : 0.56;
   const x = F.long ? F.x0 + 1 + along : F.x0 + 1 + across, z = F.long ? F.z0 + 1 + across : F.z0 + 1 + along;
+  (F.st = F.st || [])[row * F.segs + seg] = st; cropPl.setX(k, PLANTED.has(st) ? 1 : 0); cropPl.needsUpdate = true; PLANTS.dirty = true;
   putBox(cropIM, k, x, -0.14, z, F.long ? F.cell + 0.02 : w, h, F.long ? w : F.cell + 0.02, farmR(row, F.i + 3) < 0.5 ? S[0] : S[1]);
 }
 let eventField = null;   // [field, stage] while a fête or ploughing match has it
@@ -6411,7 +6419,7 @@ function refreshFarm() {
   for (const F of FARM.fields) if (F.job && busy.length < 4 && !busy.some(q => q.job === F.job && q.crop === F.crop)) busy.push(F);
   for (const F of FARM.fields) if (F.job && busy.length < 4 && !busy.includes(F)) busy.push(F);
   for (const F of FARM.fields) {
-    const active = busy.includes(F); F.rows = F.crop === 'pasture' ? 0 : Math.floor(F.wide / ROW); F.segs = active ? 12 : 2; F.cell = F.len / F.segs; F.base = cropN; cropN += F.rows * F.segs;
+    const active = busy.includes(F); F.rows = F.crop === 'pasture' ? 0 : Math.floor(F.wide / ROW); F.st = null; F.segs = active ? 12 : 2; F.cell = F.len / F.segs; F.base = cropN; cropN += F.rows * F.segs;
     putBox(soilIM, F.i, (F.x0 + F.x1) / 2, -0.2, (F.z0 + F.z1) / 2, F.x1 - F.x0, 0.12, F.z1 - F.z0, STAGE[F.from][3]);
     for (let a = 0; a < F.rows; a++) for (let b = 0; b < F.segs; b++) setCell(F, a, b, F.from);
     // hedges, with a gateway in the side nearest the town
@@ -9493,16 +9501,16 @@ function mapGrass() {
   scene.background = bg; scene.fog = fg; renderer.toneMapping = tm; renderer.shadowMap.autoUpdate = sh; renderer.setRenderTarget(oldRT); renderer.setClearColor(oldCol, oldA); rt.dispose(); for (const m of made.values()) m.dispose(); black.dispose(); hMat.dispose();
   const green = (A, k) => A[k + 1] > 26 && A[k + 1] > A[k] * 1.06 && A[k + 1] > A[k + 2] * 1.3, ok = new Uint8Array(W * H), hy = new Uint16Array(W * H), hv = new Float32Array(1), hi32 = new Uint32Array(hv.buffer);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const n = j * W + i, k = n * 4, x = X0 + (i + 0.5) * CELL, z = Z1 - (j + 0.5) * CELL, high = (x > 226 && z < -78) || Math.hypot(x - MILL.x, z - MILL.z) < MILL.R + 1, A = high ? aH : aL, B = high ? bH : bL; if (!green(A, k)) continue; ok[n] = 1; hy[n] = THREE.DataUtils.toHalfFloat((B[k] + B[k + 1] / 255) / 255 * 16 - 4); px[k] = A[k]; px[k + 1] = A[k + 1]; px[k + 2] = A[k + 2]; }
-  // crops that nobody is working in grow the same way, leaves and ears coming out of the top of every row
-  const crop = new Uint8Array(W * H);
-  for (const F of FARM.fields) if (F.crop !== 'pasture') { const i0 = Math.max(0, Math.floor((F.x0 - 0.5 - X0) / CELL)), i1 = Math.min(W - 1, Math.ceil((F.x1 + 0.5 - X0) / CELL)), j0 = Math.max(0, Math.floor((Z1 - F.z1 - 0.5) / CELL)), j1 = Math.min(H - 1, Math.ceil((Z1 - F.z0 + 0.5) / CELL)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const n = j * W + i, k = n * 4; ok[n] = 0; if (F.segs !== 2 || !F.rows || bL[k] < 64) continue; crop[n] = 1; hy[n] = THREE.DataUtils.toHalfFloat((bL[k] + bL[k + 1] / 255) / 255 * 16 - 4.06); px[k] = aL[k]; px[k + 1] = aL[k + 1]; px[k + 2] = aL[k + 2]; px[k + 3] = 74; } }
+  // the crops have plants of their own; a hay meadow between cuts is grass like any other
+  const mead = F => F.crop === 'pasture' || (F.from === 'grass' && !F.job);
+  for (const F of FARM.fields) if (!mead(F)) { const i0 = Math.max(0, Math.floor((F.x0 - 0.5 - X0) / CELL)), i1 = Math.min(W - 1, Math.ceil((F.x1 + 0.5 - X0) / CELL)), j0 = Math.max(0, Math.floor((Z1 - F.z1 - 0.5) / CELL)), j1 = Math.min(H - 1, Math.ceil((Z1 - F.z0 + 0.5) / CELL)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const n = j * W + i, k = n * 4; ok[n] = 0; } }
   // how long it grows: cropped in the parks and gardens, longer on the banks and verges, longest where nobody mows
   const nz = (x, z) => 0.5 + 0.25 * (Math.sin(x * 0.31 + Math.sin(z * 0.23) * 1.7) + Math.sin(z * 0.37 + Math.sin(x * 0.19) * 2.1)), rim = Math.max(1, Math.round(0.3 / CELL)), wide = Math.round(1.1 / CELL);
-  for (let j = wide; j < H - wide; j++) for (let i = wide; i < W - wide; i++) { const n = j * W + i; if (!ok[n] || crop[n]) continue; if (!(ok[n - rim] && ok[n + rim] && ok[n - rim * W] && ok[n + rim * W])) continue;
+  for (let j = wide; j < H - wide; j++) for (let i = wide; i < W - wide; i++) { const n = j * W + i; if (!ok[n]) continue; if (!(ok[n - rim] && ok[n + rim] && ok[n - rim * W] && ok[n + rim * W])) continue;
     const x = X0 + (i + 0.5) * CELL, z = Z1 - (j + 0.5) * CELL, y = ((x > 226 && z < -78) ? bH : bL)[n * 4], town = y >= 64, edge = !(ok[n - wide] && ok[n + wide] && ok[n - wide * W] && ok[n + wide * W]), q = nz(x, z); let s;
     if (town) s = 0.17 + 0.08 * q + (edge ? 0.09 : 0); else if (z < -80 && x > 226) s = 0.5 + 0.5 * q; else if (z < shoreZ(x) + 34) s = 0.5 + 0.5 * q; else if (Math.abs(x - CRICKET.x) < 26 && Math.abs(z - CRICKET.z) < 22) s = 0.16; else if (x > ALLOT.x0 && x < ALLOT.x1 && z > ALLOT.z0 && z < ALLOT.z1) s = 0.2 + 0.08 * q + (edge ? 0.08 : 0); else s = 0.4 + 0.5 * q * q + (edge ? 0.2 : 0);
     px[n * 4 + 3] = Math.round(clamp(s, 0, 1) * 255); }
-  for (const F of FARM.fields) if (F.crop === 'pasture') { for (let z = F.z0; z < F.z1; z += CELL) for (let x = F.x0; x < F.x1; x += CELL) { const i = Math.floor((x - X0) / CELL), j = Math.floor((Z1 - z) / CELL), k = (j * W + i) * 4 + 3; if (i > 0 && i < W && j > 0 && j < H && px[k]) px[k] = Math.round(70 + 50 * nz(x * 2, z * 2)); } }
+  for (const F of FARM.fields) if (mead(F)) { for (let z = F.z0; z < F.z1; z += CELL) for (let x = F.x0; x < F.x1; x += CELL) { const i = Math.floor((x - X0) / CELL), j = Math.floor((Z1 - z) / CELL), k = (j * W + i) * 4 + 3; if (i > 0 && i < W && j > 0 && j < H && px[k]) px[k] = Math.round(70 + 50 * nz(x * 2, z * 2)); } }
   const tC = new THREE.DataTexture(px, W, H, THREE.RGBAFormat, THREE.UnsignedByteType), tH = new THREE.DataTexture(hy, W, H, THREE.RedFormat, THREE.HalfFloatType); tC.needsUpdate = tH.needsUpdate = true; for (const t of [tC, tH]) { t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.unpackAlignment = 1; }
   if (GRASS.u) { GRASS.u.uGMap.value.dispose(); GRASS.u.uGHgt.value.dispose(); GRASS.u.uGMap.value = tC; GRASS.u.uGHgt.value = tH; return; }
   GRASS.u = { uGMap: { value: tC }, uGHgt: { value: tH }, uGOrg: { value: new THREE.Vector4(X0, Z1, 1 / CELL, 1) }, uGC: { value: new THREE.Vector2() }, uGWind: window.__treeBackU ? window.__treeBackU.wind : { value: new THREE.Vector3() }, uGFade: { value: 1 }, uGBloom: { value: 0 }, uSnowG: snowU };
@@ -9546,7 +9554,55 @@ function updateGrass() {
   _gd.copy(t).sub(camera.position); _gd.y = 0; const L = _gd.length() || 1, go = Math.min(L * 0.8, 13); U.uGC.value.set(camera.position.x + _gd.x / L * go, camera.position.z + _gd.z / L * go); U.uGFade.value = f * [0.62, 0.62, 0.72, 0.86, 1, 1.08, 1.05, 1, 0.92, 0.84, 0.74, 0.66][seasonMonth(nowD)];
   U.uGBloom.value = [0, 0, 0.35, 0.8, 1, 1, 1, 0.9, 0.42, 0.05, 0, 0][seasonMonth(nowD)]; GRASS.parts[2].visible = U.uGBloom.value > 0;
 }
-plantGrass();
+/* ===================================================================== CROPS, CLOSE TO
+   From a distance a field is rows of simple blocks. Near the view those blocks clear away and real plants stand in their place:
+   corn that ripples, lavender in spikes, beet in leaf. They are set out again as the view moves, so only the near ones are drawn. */
+function sowPlants() {
+  const q = mulberry32(909), col = new THREE.Color(), CAP = HIQ ? 5200 : 1500;
+  const kit = () => { const P = [], C = [], N = [], K = {};
+    K.tri = (a, b, c, ca, cb = ca, cc = cb, up = 1) => { P.push(...a, ...b, ...c); for (const k of [ca, cb, cc]) C.push(...k); for (let i = 0; i < 3; i++) N.push(0, up, 0); };
+    K.c = (h, k = 1) => { col.set(h); return [col.r * k, col.g * k, col.b * k]; };
+    // a stem or a leaf: a ribbon that bends over towards its tip
+    K.rib = (x, z, h, f, ln, w, c0, c1, droop = 0, y0 = 0) => { const dx = Math.cos(f), dz = Math.sin(f), pt = (t, e) => [x + dx * ln * t * t - dz * w * e, y0 + h * t - droop * t * t * t, z + dz * ln * t * t + dx * w * e], A = pt(0, 0.6), B = pt(0, -0.6), D = pt(0.55, 1), E = pt(0.55, -1), T = pt(1, 0), m = c0.map((v, i) => (v + c1[i]) / 2); K.tri(A, B, D, c0, c0, m); K.tri(B, E, D, c0, m, m); K.tri(D, E, T, m, m, c1); return T; };
+    // an ear, a spike or a flower head: two diamonds set across each other
+    K.ear = (x, y, z, h, w, c0, c1, lx = 0, lz = 0) => { for (const [a, b] of [[1, 0], [0, 1]]) { const m = y + h * 0.42, L = [x + lx * 0.4 - a * w, m, z + lz * 0.4 - b * w], R2 = [x + lx * 0.4 + a * w, m, z + lz * 0.4 + b * w]; K.tri([x, y, z], L, R2, c0, c1, c1); K.tri(L, R2, [x + lx, y + h, z + lz], c1, c1, c1.map(v => v * 1.15)); } };
+    K.star = (x, y, z, r, c, c2) => { for (let i = 0; i < 5; i++) { const a = i * 1.2566, b = a + 0.9; K.tri([x, y, z], [x + Math.cos(b) * r, y + 0.02, z + Math.sin(b) * r], [x + Math.cos(a) * r, y + 0.02, z + Math.sin(a) * r], c2, c, c); } };
+    K.done = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; }; return K; };
+  // every shape is one step of a row: 0.5 along (x), and as wide as the row (z)
+  const D = 0.5, spot = (n, i, w) => [(i + q()) / n * D - D / 2, (q() - 0.5) * w], R7 = () => q() * 6.283;
+  const corn = (n, h, c0, c1, ear, awn) => { const K = kit(); for (let i = 0; i < n; i++) { const [x, z] = spot(n, i, 0.92), hh = h * (0.84 + q() * 0.26), f = R7(), T = K.rib(x, z, hh, f, 0.05 + q() * 0.07, 0.011, K.c(c0, 0.55), K.c(c1)); if (ear) { const e = K.c(ear, 0.88 + q() * 0.24), lx = Math.cos(f) * 0.07, lz = Math.sin(f) * 0.07; K.ear(T[0], T[1] - 0.02, T[2], 0.19, 0.028, e, e, lx, lz); if (awn) for (const o of [-0.35, 0.35]) K.tri([T[0] + lx * 0.7, T[1] + 0.1, T[2] + lz * 0.7], [T[0] + lx + 0.012, T[1] + 0.13, T[2] + lz], [T[0] + lx * 1.6 + o * 0.12, T[1] + 0.36, T[2] + lz * 1.6 + o * 0.1], e, e, K.c('#fff0b8')); } if (i % 2) K.rib(x, z, hh * 0.62, R7(), 0.2, 0.017, K.c(c0, 0.62), K.c(c1, 0.95), 0.08, hh * 0.1); } return K.done(); };
+  const leafy = (n, h, c0, c1, w = 0.018, wide = 0.55, ln = 0.14) => { const K = kit(); for (let i = 0; i < n; i++) { const [x, z] = spot(n, i, wide); K.rib(x, z, h * (0.7 + q() * 0.5), R7(), ln * (0.5 + q()), w, K.c(c0, 0.6), K.c(c1, 0.9 + q() * 0.25)); } return K.done(); };
+  // broad leaves in a rosette: beet, rape and potatoes
+  const rosette = (n, h, r, c0, c1, o = {}) => { const K = kit(); for (const cx of o.at || [0]) { for (let i = 0; i < n; i++) { const f = i / n * 6.283 + q() * 0.5, up = i % 3 ? 1 : 1.35; K.rib(cx + Math.cos(f) * 0.03, Math.sin(f) * 0.03, h * up * (0.8 + q() * 0.4), f, r * (i % 3 ? 1 : 0.55) * (0.85 + q() * 0.3), o.w || 0.075, K.c(o.vein || c0, 0.62), K.c(q() < 0.5 ? c0 : c1, 0.95 + q() * 0.25), h * 0.42); } if (o.flower) for (let i = 0; i < 4; i++) { const f = R7(), d = q() * r * 0.5; K.star(cx + Math.cos(f) * d, h * (0.8 + q() * 0.18), Math.sin(f) * d, 0.052, K.c(o.flower), K.c('#f2c62f')); } } return K.done(); };
+  const rape = (top, c, n = 7) => { const K = kit(), g0 = K.c('#4f7d3c', 0.6), g1 = K.c('#7da05a'); for (let i = 0; i < n; i++) { const [x, z] = spot(n, i, 0.86), h = 0.72 * (0.85 + q() * 0.28); K.rib(x, z, h, R7(), 0.06, 0.013, g0, g1); K.rib(x, z, h * 0.5, R7(), 0.24, 0.05, g0, g1, 0.12); for (let k = 0; k < (top ? 5 : 6); k++) { const a = R7(), d = 0.025 + q() * 0.075, y = h * 0.8 + q() * 0.2; if (top) K.star(x + Math.cos(a) * d, y + 0.06, z + Math.sin(a) * d, 0.055, K.c(c, 0.92 + q() * 0.2), K.c('#e8c410')); else K.rib(x, z, 0.13, a, 0.13, 0.01, K.c(c, 0.7), K.c(c), 0, y - 0.12); } } return K.done(); };
+  const lav = (spike, h) => { const K = kit(), g0 = K.c('#66755a', 0.7), g1 = K.c('#a3b391'); const n = HIQ ? 30 : 18; for (let i = 0; i < n; i++) { const f = i * 2.4, r = 0.06 + q() * 0.17, x = Math.cos(f) * r * 0.75, z = Math.sin(f) * r, hh = (0.34 - r * 0.5) * (0.9 + q() * 0.3); K.rib(x * 0.5, z * 0.5, hh, f, r * 0.8, 0.02, g0, g1); if (spike && i % 6 < 5) { const T = K.rib(x * 0.6, z * 0.6, h * (0.9 + q() * 0.25) - r * 0.35, f, r * 0.95, 0.006, g0, g1), c = K.c(spike, 0.82 + q() * 0.4); K.ear(T[0], T[1] - 0.02, T[2], 0.14, 0.019, c, c, Math.cos(f) * 0.03, Math.sin(f) * 0.03); } } return K.done(); };
+  const M8 = HIQ ? 1 : 0.62, N = n => Math.max(4, Math.round(n * M8)), geos = {
+    shoot: leafy(N(15), 0.2, '#6d9a45', '#a3c86c', 0.012, 0.3, 0.09), low: leafy(N(26), 0.4, '#5f9240', '#97c05c', 0.016, 0.62, 0.16), tall: corn(N(19), 0.66, '#5d8a3c', '#9dbd62', '#a9c46c'), ripen: corn(N(19), 0.7, '#8c9a4c', '#c4b85c', '#d4c065'), gold: corn(N(20), 0.7, '#b08f45', '#dcb95c', '#eec566'),
+    bristle: corn(N(17), 0.62, '#b0924a', '#e0c470', '#f0d58a', true), stubble: leafy(N(15), 0.17, '#b8985a', '#e2ca88', 0.011, 0.3, 0.02), rape: rosette(9, 0.32, 0.36, '#5d8a54', '#7fa870', { at: [-0.12, 0.13], w: 0.07, vein: '#8fb083' }), bloom: rape(true, '#ffe22e', N(8)), pods: rape(false, '#c9b26c', N(8)),
+    beet: rosette(12, 0.36, 0.34, '#4f8a3e', '#76ad55', { w: 0.085, vein: '#9cc474' }), beetlet: rosette(6, 0.15, 0.15, '#6fa04c', '#93c06a', { at: [-0.12, 0.13], w: 0.04 }), haulm: rosette(13, 0.4, 0.33, '#4e7f42', '#6f9f58', { w: 0.06 }), flower: rosette(13, 0.42, 0.33, '#4e7f42', '#729f5c', { w: 0.06, flower: '#fbf7ff' }), die: rosette(9, 0.2, 0.36, '#8f7f43', '#b3a35c', { w: 0.045 }),
+    lavG: lav(null, 0), lavB: lav('#8f86b8', 0.52), lavP: lav('#8a5fd0', 0.6), hay: (() => { const a = leafy(N(20), 0.42, '#7ba34e', '#b4cd7a', 0.012, 0.95, 0.14), b = corn(N(6), 0.44, '#8fae5a', '#c9cd8c', '#d3c795'); return mergeGeometries([a, b]); })() };
+  const U = { ...GRASS.u, ...cropU };
+  for (const k in geos) { const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), corny = /tall|ripen|gold|bristle|hay|bloom/.test(k), wave = corny ? 1 : k.startsWith('lav') ? 0.45 : 0.18; m.userData.surface = 'plant'; m.userData.key = '-plant' + wave;
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uGWind; uniform float uSnowG; uniform vec4 uCropC;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      { vec2 at = instanceMatrix[3].xz; float d = length(at - uCropC.xy), grow = 1.0 - smoothstep(uCropC.z - 5.0, uCropC.z - 0.5, d + 1.6 * sin(at.x * 3.1 + at.y * 5.7)); transformed *= vec3(0.5 + 0.5 * grow, grow, 0.5 + 0.5 * grow) * step(0.03, grow); transformed.y *= 1.0 - 0.6 * smoothstep(0.25, 0.9, uSnowG);
+        vec2 wd = normalize(uGWind.xy + vec2(0.001)); float sp = length(uGWind.xy), roll = sin(uGWind.z * 1.5 - dot(at, wd) * 0.42 + sin(dot(at, vec2(-wd.y, wd.x)) * 0.17) * 1.6), k = transformed.y * transformed.y * ${(1.15 * wave).toFixed(3)};
+        vec2 w = (uGWind.xy * (0.32 + 0.42 * roll) + vec2(0.05, 0.04) * sin(uGWind.z * 4.3 + at.x * 7.0)) * k; vec3 ax = instanceMatrix[0].xyz, az = instanceMatrix[2].xyz; transformed.x += dot(w, ax.xz) / dot(ax, ax); transformed.z += dot(w, az.xz) / dot(az, az); transformed.y -= k * 0.22 * sp * (1.0 + roll);
+        vColor.rgb *= 1.0 + ${(0.2 * wave).toFixed(3)} * roll * min(1.0, sp + 0.2) * step(0.2, position.y); vSnowN = vec3(0.0, 1.0, 0.0); vSnowP = (instanceMatrix * vec4(transformed, 1.0)).xyz; }`); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); };
+    m.customProgramCacheKey = () => 'plant-raw' + wave; addSnow(m, 0); const im = new THREE.InstancedMesh(geos[k], m, CAP); im.count = 0; im.frustumCulled = false; im.receiveShadow = true; im.userData.grass = true; for (let i = 0; i < CAP; i++) im.setColorAt(i, _col.setRGB(1, 1, 1)); scene.add(im); PLANTS.kinds[k] = im; }
+  cropIM.userData.grass = true; PLANTS.R = HIQ ? 34 : 20;
+}
+const plantFor = (F, st) => F.crop === 'barley' && (st === 'gold' || st === 'ripen') ? 'bristle' : st;
+function updatePlants() {
+  if (!PLANTS.R) return; const t = controls.target, d = camera.position.distanceTo(t), R0 = PLANTS.R * (pace.level > 1 ? 0.6 : pace.level ? 0.8 : 1), f = (1 - smooth01(60, 96, d)) * (1 - smooth01(30, 60, camera.position.y)); _gd.copy(t).sub(camera.position); _gd.y = 0; const L = _gd.length() || 1, go = Math.min(L * 0.85, R0 * 0.62), x = camera.position.x + _gd.x / L * go, z = camera.position.z + _gd.z / L * go;
+  cropU.uCropC.value.set(x, z, R0 * f, 0); const on = f > 0.05; for (const k in PLANTS.kinds) PLANTS.kinds[k].visible = on && PLANTS.kinds[k].count > 0; if (!on) return;
+  if (!PLANTS.dirty && Math.hypot(x - PLANTS.x, z - PLANTS.z) < 2.5) return; PLANTS.dirty = false; PLANTS.x = x; PLANTS.z = z; const n = {}, R = R0 + 3, STEP = 0.5; for (const k in PLANTS.kinds) n[k] = 0;
+  for (const F of FARM.fields) { if (!F.rows || !F.st || x < F.x0 - R || x > F.x1 + R || z < F.z0 - R || z > F.z1 + R) continue; const ca = F.long ? z - F.z0 - 1 : x - F.x0 - 1, cl = F.long ? x - F.x0 - 1 : z - F.z0 - 1;
+    for (let a = Math.max(0, Math.floor((ca - R) / ROW)); a < Math.min(F.rows, Math.ceil((ca + R) / ROW)); a++) { const across = (a + 0.5) * ROW, h = Math.sqrt(Math.max(0, R * R - (across - ca) ** 2)); for (let b = Math.max(0, Math.floor((cl - h) / STEP)); b < Math.min(Math.floor(F.len / STEP), Math.ceil((cl + h) / STEP)); b++) {
+      const along = (b + 0.5) * STEP, st = F.st[a * F.segs + Math.min(F.segs - 1, Math.floor(along / F.cell))], k = plantFor(F, st), im = PLANTS.kinds[k]; if (!im || n[k] >= im.instanceMatrix.count) continue; const r = farmR(a * 57 + b, F.i + 1), r2 = farmR(b * 31 + a, F.i + 7), X = F.long ? F.x0 + 1 + along : F.x0 + 1 + across, Z = F.long ? F.z0 + 1 + across : F.z0 + 1 + along;
+      _q.setFromAxisAngle(_Y, F.long ? 0 : Math.PI / 2); _v.set(X + (r - 0.5) * 0.1, -0.15, Z + (r2 - 0.5) * 0.1); _s.set(r < 0.5 ? 1.04 : -1.04, 0.86 + r2 * 0.28, r2 < 0.5 ? 1 : -1); im.setMatrixAt(n[k], _m4.compose(_v, _q, _s)); const c = 0.87 + farmR(a, F.i + 3) * 0.12 + r * 0.14; im.setColorAt(n[k]++, _col.setRGB(c * 1.02, c, c * 0.97)); } } }
+  for (const k in PLANTS.kinds) { const im = PLANTS.kinds[k]; im.count = n[k]; im.visible = n[k] > 0; im.instanceMatrix.needsUpdate = im.instanceColor.needsUpdate = true; }
+}
+plantGrass(); sowPlants();
 renderAlerts(); renderWxMenu(); renderTracker(); renderTable();
 pushAlert('🏙️', 'Welcome to City Clock 3D — the plaza regulars spell out the time each minute');
 /* ---- picture finishing: ambient occlusion, night glow, optional tilt-shift, then tone mapping.
@@ -9992,7 +10048,7 @@ if (SAVER) {
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
 window.cityAudio = { AUD, AMB, spots, hear };
-window.cityClock = { VEH, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>
