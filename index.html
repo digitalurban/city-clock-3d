@@ -87,6 +87,11 @@ body.night #wxp{background:rgba(24,27,38,.9)}
 #wxp .ti svg{display:block;width:100%;height:auto}
 #wxp .ti p{margin:3px 0 0;font-size:12px;font-weight:650;line-height:1.35}#wxp .ti p span{color:var(--mute);font-weight:600}
 #wxp .wide{grid-column:1/-1}#wxp .rows{margin:2px 0 0}#wxp .rows small{color:var(--mute);font-weight:600;margin-left:4px}
+#warnPill{position:fixed;top:calc(66px + var(--tr) + var(--st));left:calc(12px + var(--sl));z-index:19;display:flex;align-items:center;gap:9px;max-width:min(360px,calc(100% - 100px));padding:7px 13px 7px 9px;border:0;border-radius:12px;text-align:left;font:inherit;cursor:pointer;color:#221a08;background:#ffd23c;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+#warnPill.hidden{display:none}#warnPill.l2{background:#ff9f2e}#warnPill.l3{background:#d3262c;color:#fff}#warnPill i{font-style:normal;font-size:19px}
+#warnPill b{display:block;font-size:13px;font-weight:750;line-height:1.25}#warnPill small{display:block;font-size:11px;font-weight:620;opacity:.82;line-height:1.3}
+#wxp .wl{border-left:5px solid #ffd23c;padding-left:9px;margin-top:8px}#wxp .wl.l2{border-color:#ff9f2e}#wxp .wl.l3{border-color:#d3262c}#wxp .wl strong{display:block;font-size:14.5px;line-height:1.3}#wxp .wl a{color:inherit;font-weight:700}
+#wxp ul.does{margin:5px 0 0;padding-left:17px;font-size:12.5px;font-weight:620;line-height:1.5}
 #news{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 20px));max-height:calc(100% - 28px - var(--st) - var(--sb));overflow:auto;z-index:28;background:#f7f1e3;color:#2a2520;border-radius:5px;box-shadow:0 22px 60px rgba(0,0,0,.42);padding:16px 20px 18px;font-family:Georgia,"Times New Roman",serif}
 #news .nx{position:sticky;top:0;float:right;width:32px;height:32px;margin:-6px -10px 0 0;border:0;border-radius:50%;background:#e6dcc6;color:#2a2520;font-size:14px;cursor:pointer;z-index:2}
 #news h1{font-size:clamp(25px,7.4vw,35px);line-height:1.05;margin:0 0 0 26px;text-align:center;letter-spacing:-.02em;font-weight:700}
@@ -111,6 +116,7 @@ body.night #wxp{background:rgba(24,27,38,.9)}
 #alarmPill{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;z-index:22;white-space:nowrap}
 #alarmPill:not(.hidden) ~ #pill{display:none}
 #walkPill{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;color:var(--ink);z-index:22;white-space:nowrap}
+@media (pointer:coarse){#walkPill .kb{display:none}}
 #joy{position:fixed;left:24px;bottom:70px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.6);z-index:23;touch-action:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #joy i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(232,163,61,.9);box-shadow:0 4px 12px rgba(0,0,0,.25)}
 /* carriage window frame round the window-seat view on a train ride: varnished wood with rounded corners */
@@ -258,11 +264,12 @@ tr.sel td{background:var(--accent-soft)}
   #opts{top:calc(10px + var(--st));right:calc(72px + var(--sr));bottom:auto;max-height:calc(100% - 20px - var(--st) - var(--sb));padding:10px 14px}
   .oh{margin-bottom:6px}.otabs{margin-bottom:8px}.orow{margin-top:7px}
 }
-body.clean-ui #mini,body.clean-ui #bar,body.clean-ui #pill,body.clean-ui #kpis,body.clean-ui #detail,body.clean-ui #tracker,body.clean-ui #table,body.clean-ui #opts,body.clean-ui #gear,body.clean-ui #hint,body.clean-ui #label,body.clean-ui #wxp,body.clean-ui #news{opacity:0!important;pointer-events:none!important;transition:opacity .35s}
+body.saver #mini,body.clean-ui #bar,body.clean-ui #pill,body.clean-ui #kpis,body.clean-ui #detail,body.clean-ui #tracker,body.clean-ui #table,body.clean-ui #opts,body.clean-ui #gear,body.clean-ui #hint,body.clean-ui #label,body.clean-ui #wxp,body.saver #warnPill,body.clean-ui #news{opacity:0!important;pointer-events:none!important;transition:opacity .35s}
 #cleanExit,#snapBtn{position:fixed;top:calc(14px + var(--st));right:calc(14px + var(--sr));z-index:30;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(20,22,26,.45);color:rgba(255,255,255,.88);font:500 12px/1 system-ui,sans-serif;backdrop-filter:blur(8px);cursor:pointer;opacity:.25;transition:opacity .25s;display:none}
 #snapBtn{right:calc(96px + var(--sr))}
 #cleanExit:hover,#snapBtn:hover{opacity:.95}
 body.clean-ui #cleanExit,body.clean-ui #snapBtn{display:block}
+body.clean-ui #mini,body.clean-ui #warnPill{pointer-events:none}
 body.saver,body.saver *{cursor:none!important}body.saver #cleanExit,body.saver #snapBtn{display:none}
 #saverShade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40;transition:opacity 6s}
 </style>
@@ -295,6 +302,7 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit,body.saver #
 <aside id="detail" class="glass hidden"></aside>
 <div id="tracker" class="glass hidden"></div>
 
+<button id="warnPill" class="hidden" aria-live="polite"></button>
 <div id="wxp" class="glass hidden"></div>
 <div id="news" class="hidden" role="dialog" aria-label="The City Chronicle"></div>
 
@@ -304,13 +312,13 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit,body.saver #
 </div>
 
 <div id="alarmPill" class="glass hidden"><span>⏰</span><span id="alarmText">Alarm</span><button class="tg" id="snoozeBtn">Snooze 9 min</button><button class="tg on" id="dismissBtn">Dismiss</button></div>
-<div id="walkPill" class="glass hidden"><span>🚶 Walking · drag to look · Space to hop</span><button class="tg on" id="walkExit">Exit</button></div>
+<div id="walkPill" class="glass hidden"><span>🚶 Walking · drag to look<span class="kb"> · Space to hop</span></span><button class="tg on" id="walkExit">Exit</button></div>
 <div id="joy" class="hidden"><i></i></div>
 <div id="winFrame" class="hidden"></div>
 <div id="drivePill" class="glass hidden"><span id="driveText">Driver's view</span><button class="tg" id="driveView" title="Change view">View</button><button class="tg hidden" id="boatNext" title="Switch boat">⛵ Next boat</button><button class="tg on" id="driveExit">Exit</button></div>
 <button id="gear" title="City options">⚙</button>
 <button id="snapBtn" title="Save clean postcard PNG">📷 Save photo</button>
-<button id="cleanExit" title="Show interface (H)">Show UI</button>
+<button id="cleanExit" title="Show the buttons">Show UI</button>
 <div id="opts" class="glass hidden">
   <div class="oh"><span>City Options</span><span class="tag">3D</span><button class="pclose" data-close="opts" title="Close" aria-label="Close City Options">✕</button></div>
   <div class="seg otabs" role="tablist"><button data-p="see" class="on" role="tab">Explore</button><button data-p="time" role="tab">Alarm &amp; sound</button><button data-p="town" role="tab">City</button></div>
@@ -321,7 +329,7 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit,body.saver #
   <div class="orow"><span>The City Chronicle</span><button class="tg on" id="newsBtn">📰 Read today's</button></div>
   <div class="orow"><span>Walk the town</span><button class="tg on" id="walkBtn">🚶 Start</button></div>
   <div class="orow"><span>Auto-tour camera</span><button class="tg" id="tourBtn">Off</button></div>
-  <div class="orow"><span>Wallpaper mode (H)</span><button class="tg" id="photoBtn">Off</button></div>
+  <div class="orow"><span>Wallpaper mode</span><button class="tg" id="photoBtn">Off</button></div>
   <div class="orow hidden" id="saverRow"><span>Screen saver</span><button class="tg" id="saverBtn">Start now</button></div>
   <div class="orow"><span>Model village blur</span><button class="tg" id="tiltBtn">Off</button></div>
   <div class="orow"><span>Footfall trails</span><button class="tg" id="heatBtn">Off</button></div>
@@ -350,6 +358,8 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit,body.saver #
   <div class="onote">Your station sets the temperature, wind, rain and pressure. Clouds and sky still come from Open-Meteo. The key stays on this device.</div>
   <div class="orow"><span>Weather instruments</span><button class="tg" id="wxpBtn">Open</button></div>
   <div class="orow"><span>Tide times</span><button class="tg" id="tideBtn">Open</button></div>
+  <div class="orow"><span>Weather warnings</span><select id="warnSel" class="tg"><option value="on">The city reacts</option><option value="clock">React, keep the clock</option><option value="off">Off</option></select></div>
+  <div class="orow"><span>Try a warning</span><select id="tryLvSel" class="tg"><option value="0">Off</option><option value="1">🟡 Yellow</option><option value="2">🟠 Amber</option><option value="3">🔴 Red</option></select><select id="tryTypeSel" class="tg"><option value="wind">Wind</option><option value="rain">Rain</option><option value="thunder">Thunder</option><option value="snow">Snow</option><option value="ice">Ice</option><option value="fog">Fog</option><option value="heat">Heat</option></select></div>
   <div class="orow"><span>People show the temperature</span><select id="sayTempSel" class="tg"><option value="0">Off</option><option value="5">Every 5 min</option><option value="1">Every minute</option></select></div>
   <div class="orow"><span>Weather leaves a mark</span><select id="marksSel" class="tg"><option value="auto">By the weather</option><option value="off">Off</option><option value="flood">🌊 High water</option><option value="drought">🌾 Drought</option><option value="frost">❄️ Hard frost</option></select></div>
   <div class="orow"><span>Sea</span><select id="seaSel" class="tg"><option value="auto">By the weather</option><option value="calm">Calm</option><option value="choppy">Choppy</option><option value="storm">🌊 Storm</option></select></div>
@@ -2010,6 +2020,7 @@ const VENUES = [
 ];
 const seats = [];
 const obstacles = []; // {x0,x1,z0,z1} or {cx,cz,r}
+let parasolIM = null, parasolPole = null;
 const kioskShopGlass = [];
 const marketVegItems = [];   // produce meshes on Market & weekend veg stall that deplete as stats.veg drops
 // painted shelves for each kind of kiosk, seen through the open hatch
@@ -2918,7 +2929,7 @@ splitMesh(details, true, (L, mat) => mergeMesh(L, mat, true, true));
   const chair = mergeGeometries([colorize(new THREE.BoxGeometry(0.4, 0.05, 0.4).translate(0, 0.4, 0), '#3d3f42'), colorize(new THREE.BoxGeometry(0.05, 0.4, 0.4).translate(-0.18, 0.62, 0), '#3d3f42')].map(ni));
   instanced(chair, M.vc, chairs.map(c => ({ ...c, ry: c.ry + Math.PI })));
   const umb = new THREE.ConeGeometry(1.0, 0.4, 8); umb.translate(0, 2.05, 0);
-  instanced(umb, M.inst, umbrellasStatic);
+  parasolIM = instanced(umb, M.inst, umbrellasStatic);
   const pole = new THREE.CylinderGeometry(0.035, 0.035, 2.0, 5); pole.translate(0, 1.0, 0);
   instanced(pole, M.inst, umbrellasStatic.map(u => ({ ...u, color: '#e8e2d6' })), false);
   instanced(new THREE.BoxGeometry(0.34, 0.16, 1.5), M.inst, sleepers, false, true);
@@ -3007,6 +3018,8 @@ const inBox = (x, z, b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;
 const peds = [];
 const crossOcc = Object.create(null);
 let clockOn = false, clockHold = false, clockStr = '0000', party = false;
+// weather warnings: lv 0 none, 1 yellow, 2 amber, 3 red. Everything in the city that reacts looks here; updateWarn() keeps it
+const WARN = { lv: 0, type: 'wind', top: null, list: [], src: 'none', key: '', heat: false, windy: false, keepIn: false, sea: 1, walk: 1, shut: [], cancel: false, sign: 0, bunt: 0, official: null, forecast: [], tryLv: 0, tryType: 'wind', at: 0 };
 let introShow = 20, introSnap = true;   // on launch: show the time at once, with people already in place
 const HAIR_COLS = ['#2c221c', '#4f3524', '#7a5230', '#b88b4a', '#9c4c2e', '#9ea3a8', '#3a3430'];
 const BEANIE_COLS = ['#9b3434', '#2f6b4f', '#355c8a', '#d89b32', '#6b456d', '#d8d2c6', '#c85a32'];
@@ -3154,7 +3167,7 @@ function routeTo(p, dest, finalPt, onArrive) { return setPath(p, buildRoute(p, d
 
 /* ------------------------------------------------ seats, wander points */
 function freeSeat(venue, nearX, nearZ) {
-  const list = (venue ? venue.seats : seats).filter(s => s.occ < 0);
+  if (WARN.cancel) return null; const list = (venue ? venue.seats : seats).filter(s => s.occ < 0 && !(s.venue && WARN.shut[VENUES.indexOf(s.venue)]));
   if (!list.length) return null;
   if (nearX != null) { list.sort((a, b) => Math.hypot(a.x - nearX, a.z - nearZ) - Math.hypot(b.x - nearX, b.z - nearZ)); return list[Math.floor(R() * Math.min(4, list.length))]; }
   return list[Math.floor(R() * list.length)];
@@ -3201,7 +3214,10 @@ function kidDesire(p) {
   if (isWeekend && h > 12.3 && h < 13.2) return 'home';   // home for lunch
   return light ? 'park' : 'home';
 }
-function desire(p) {
+function desire(p) {   // amber keeps most people in, red keeps everyone where they are or sends them home
+  const w = desire0(p); if (WARN.lv < 2 || (WARN.heat && WARN.lv < 3)) return w; if (WARN.lv > 2) return p.state === 'inside' ? p.at : 'home'; return w === 'home' || w === 'work' || p.id % 10 > 6 ? w : 'home';
+}
+function desire0(p) {
   if (p.kid) return kidDesire(p);
   const ph = phaseOf(p);
   if (ph === 'sleeping' || ph === 'going_home') return 'home';
@@ -3292,6 +3308,8 @@ function arrive(p) {
       p.state = 'away'; p.hidden = true; p.due = false; stats.riders++; T.load++; break;
     }
     case 'slot': p.state = 'stand'; p.cst = 'stand'; p.heading = -Math.PI / 2; break;
+    case 'wslot': p.state = 'stand'; p.cst = 'wstand'; p.heading = -Math.PI / 2; break;
+    case 'whome': p.state = 'stand'; p.hidden = p.wgone = true; break;
     case 'dance': p.state = 'stand'; p.cst = 'dance'; p.heading = Math.PI / 2; break;
     case 'wander': case 'wanderOut': p.idleT = 2 + R() * 7; break;
     case 'shelter': if (p.shelter) { p.state = 'stand'; p.heading = p.shelter.hd; } break;
@@ -3322,7 +3340,8 @@ function updatePeds(dt) {
   const newStr = sayT > 0 || saySec ? tempGlyphs() : pad(nowD.getHours()) + pad(nowD.getMinutes());   // now and then the people spell the temperature instead
   const wasOn = clockOn;
   if (introShow > 0) introShow -= dt;
-  clockOn = !party && (clockHold || secs < 25 || introShow > 0 || sayT > 0 || saySec);
+  WARN.cancel = WARN.lv > 2 && prefs.warn !== 'clock' && !clockHold && !party;   // a red warning sends the people home. Show now calls them out all the same
+  clockOn = !party && !WARN.cancel && (clockHold || secs < 25 || introShow > 0 || sayT > 0 || saySec);
   if (newStr !== clockStr || clockOn !== wasOn) {
     clockStr = newStr;
     for (let i = 0; i < NCLOCK; i++) { const p = peds[i]; p.slotLit = !!(GLYPHS[clockStr[p.slot.d]] || DIGITS[+clockStr[p.slot.d]])[p.slot.s]; }
@@ -3415,6 +3434,14 @@ function followPath(p, dt) {
   p.steps += step / 0.35; p.walkPh += step * 9;
 }
 function updateClockPed(p, dt) {
+  if (WARN.cancel) {
+    if (p.wgone) return; if (p.shelter) releaseShelter(p); if (p.state === 'sit') standUp(p);
+    if (WARN.sign > -(p.id % 28) * 0.55) {   // first they spell out the warning, then drift off home a few at a time
+      if (p.cst !== 'wgo' && p.cst !== 'wstand') { p.cst = 'wgo'; const q = WARN.slots[p.id % WARN.slots.length]; if (introSnap) { p.x = q.x; p.z = q.z; p.path = null; p.state = 'stand'; p.cst = 'wstand'; p.heading = -Math.PI / 2; } else setPath(p, [{ x: q.x, z: q.z, free: plazaRect }], 'wslot', 2.6 + R() * 0.8); }
+    } else if (p.cst !== 'whome') { p.cst = 'whome'; let b = plazaNodes[0], bd = Infinity; for (const n of plazaNodes) { const d = Math.hypot(pnodes[n].x - p.x, pnodes[n].z - p.z); if (d < bd) { bd = d; b = n; } } const q = innerPoint(b); setPath(p, [{ x: q.x, z: q.z, free: plazaRect }, { x: pnodes[b].x, z: pnodes[b].z, free: plazaRect }], 'whome', 1.5 + R() * 0.9); }
+    return;
+  }
+  if (p.wgone) { p.wgone = p.hidden = false; p.cst = null; p.state = 'idle'; p.idleT = R() * 5; p.free = plazaRect; const q = innerPoint(nearestPlazaNode(p)); p.x = q.x; p.z = q.z; }
   if (p.shelter && (party || (clockOn && p.slotLit) || !wantShelter(p))) releaseShelter(p);
   if (party) {   // alarm: every plaza regular heads to the dance floor in front of the bandstand
     if (p.state === 'sit') standUp(p);
@@ -3657,6 +3684,7 @@ function carTarget() {
   const h = nowHour; let n;
   if (h < 5) n = 30; else if (h < 7) n = 55; else if (h < 9.5) n = 125; else if (h < 16) n = 95; else if (h < 19) n = 120; else if (h < 22) n = 75; else n = 42;
   if (isWeekend) n = Math.round(n * 0.8); if (isMobile) n = Math.round(n * 0.75);
+  if (!WARN.heat) n *= [1, 1, 0.5, 0.12][WARN.lv];
   return Math.min(MAX_CARS, Math.round(n * trafficK));
 }
 function spawnCar(car, atBoundary) {
@@ -3718,7 +3746,7 @@ function updateCars(dt) {
   serviceTick(dt); updateVisits(dt);
   const target = carTarget(); let active = 0; for (const c of cars) if (c.active) active++;
   if (active < target && R() < dt * 3) { const c = cars.find(c => !c.active && !c.flour); if (c) spawnCar(c, true); }
-  if (active > target && R() < dt * 0.6) { const c = cars.find(c => c.active && !c.flour && !c.leaving && R() < 0.1); if (c) c.leaving = true; }
+  if (active > target && R() < dt * (WARN.lv > 1 ? 4 : 0.6)) { const c = cars.find(c => c.active && !c.flour && !c.leaving && R() < 0.1); if (c) c.leaving = true; }
   carEdges.clear();
   for (const c of cars) if (c.active && !c.off && !(c.engine && c.engine.state === 'in') && !(c.turn && c.turn.toMill)) {
     const key = c.turn ? c.b * 1000 + c.next : c.a * 1000 + c.b;
@@ -3831,7 +3859,7 @@ function updateCars(dt) {
       const tLen = (braking ? 2.4 : 1.35) * (1 + wetAmt * 0.45), tW = c.w * (braking ? 1.55 : 1.05);
       put(carTailGlow, -c.len / 2 - tLen * 0.38, 1, tLen, tW, 0.048);
     } else { carBeam.setMatrixAt(c.id, HIDE); carTailGlow.setMatrixAt(c.id, HIDE); }
-    carBody.setColorAt(c.id, _col.set(c.color));
+    carBody.setColorAt(c.id, _col.set(c.grit ? '#f0a21c' : c.color));
     // beacons and livery
     const roofY = 0.14 + c.h + c.cab[1], flashOn = (simT * (c.siren ? 3 : 1.6) + c.id * 0.37) % 1 < 0.5;
     const lit = c.siren || (c.type === 'bin') || (c.type === 'milk') || c.dropT > 0;
@@ -4167,7 +4195,7 @@ function updateTrains(dt) {
   for (const T of trains) {
     if (T.kind === 'pass') {
       if (T.state === 'dwell') {
-        T.t -= dt; T.v = 0;
+        T.t -= dt; T.v = 0; if (WARN.lv > 2) T.t = Math.max(T.t, 2.2);   // a red warning holds the passenger trains in the stations
         if (!T.doors && T.t < (T.at === STATIONS[0] ? DWELL + 4 : DWELL) - 1.5 && T.t > 2.5) openDoors(T);
         if (T.doors && T.t < 2) closeDoors(T);
         if (T.t <= 0) {
@@ -4186,7 +4214,7 @@ function updateTrains(dt) {
         else T.s += step;
         T.depT = Math.max(0, T.depT - dt);
       }
-    } else { T.v += clamp(T.vmax - T.v, -2 * dt, 0.6 * dt); T.s += T.v * T.dir * dt; }
+    } else { T.v += clamp(T.vmax * (WARN.lv > 2 ? 0.4 : 1) - T.v, -2 * dt, 0.6 * dt); T.s += T.v * T.dir * dt; }
     T.s = mod(T.s, T.path.L); T.dist += T.v * dt;
     placeTrain(T); animateLoco(T, dt);
   }
@@ -5237,8 +5265,8 @@ function buildDecor(key) {
       lightPos.push(at((k + 0.5) / nF));
     }
   });
-  if (flagGeos.length) { const fm = new THREE.Mesh(mergeGeometries(flagGeos), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); G.add(fm); }
-  G.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(strPts), new THREE.LineBasicMaterial({ color: '#4a443d' })));
+  if (flagGeos.length) { const fm = new THREE.Mesh(mergeGeometries(flagGeos), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); G.add(fm); decoFx.bunt = [fm]; }
+  { const ln = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(strPts), new THREE.LineBasicMaterial({ color: '#4a443d' })); G.add(ln); (decoFx.bunt = decoFx.bunt || []).push(ln); } WARN.bunt0 = -1;
   const twinkle = (pts, cols, size = 0.07) => {   // little bulbs that blink independently
     const im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(size, 0), new THREE.MeshBasicMaterial({ color: '#ffffff' }), pts.length);
     pts.forEach((p, i) => { _m4.makeTranslation(p.x, p.y, p.z); im.setMatrixAt(i, _m4); im.setColorAt(i, _col.set(cols[i % cols.length])); });
@@ -5504,26 +5532,26 @@ function updateLife(dt) {
   const h = nowHour, mo = seasonMonth(nowD), n = nightF;
   const pop = P => { P.k = clamp(P.k + (P.on ? dt : -dt) * 1.2, 0, 1); P.g.visible = P.k > 0; const e = P.k * P.k * (3 - 2 * P.k); P.g.scale.set(1, Math.max(0.001, e), 1); setPieceObs(P, P.on || P.k > 0.5); return P.g.visible; };
   // market
-  const mOn = lifeWant('market', isWeekend && h >= 8 && h < 16);
+  const calm = WARN.lv < 2 || (WARN.heat && WARN.lv < 3), mOn = calm && lifeWant('market', isWeekend && h >= 8 && h < 16);
   for (const P of market) {
     P.on = mOn; if (!pop(P)) continue;
     for (const m of P.people) { const ph = m.userData.ph; m.rotation.y = Math.sin(simT * 0.4 + ph) * 0.8; m.position.y = Math.abs(Math.sin(simT * 0.9 + ph)) * 0.03; }
     P.vendor.rotation.y = Math.sin(simT * 0.7 + P.vendor.userData.ph) * 0.6;
   }
   // newspaper stand
-  const nOpen = lifeWant('news', h >= 6 && h < 13);
+  const nOpen = WARN.lv < 3 && lifeWant('news', h >= 6 && h < 13);
   news.openG.visible = nOpen; news.shutter.visible = !nOpen; news.inMat.emissiveIntensity = nOpen ? 0.42 + n * 0.45 : 0.02;
   news.buyT -= dt; if (news.buyT <= 0) news.buyT = 6 + R() * 14;
   news.buyer.visible = nOpen && news.buyT < 6;
   // busker
-  busker.on = lifeWant('busker', h >= 10 && h < 20 && !isWet() && !party);
+  busker.on = calm && lifeWant('busker', h >= 10 && h < 20 && !isWet() && !party);
   if (pop(busker)) {
     busker.man.position.y = Math.abs(Math.sin(simT * 6)) * 0.04; busker.man.rotation.y = Math.sin(simT * 1.3) * 0.25;
     for (const m of busker.crowd) { const ph = m.userData.ph; m.position.y = Math.max(0, Math.sin(simT * 3 + ph)) ** 8 * 0.08; m.rotation.y = Math.sin(simT * 0.5 + ph) * 0.4; }
     for (const q of busker.notes) { q.t += dt; if (q.t > 3) q.t = 0; q.sp.position.set(0.3 + Math.sin(q.t * 2 + q.sp.id) * 0.4, 1.1 + q.t * 0.9, 0.2); q.sp.material.opacity = Math.sin(q.t / 3 * Math.PI) * busker.k; }
   }
   // ice-cream van
-  van.on = lifeWant('van', mo >= 3 && mo <= 8 && h >= 12 && h < 18 && !isWet());
+  van.on = calm && lifeWant('van', mo >= 3 && mo <= 8 && h >= 12 && h < 18 && !isWet());
   if (van.on && !vanWasOn && window.playSfx && van.k === 0) { playAt('icecream', 0.55, () => VAN, { ref: 20, max: 170 }); }
   vanWasOn = van.on;
   if (pop(van)) {
@@ -5566,7 +5594,7 @@ function updateLife(dt) {
     a.setXYZ(0, ox + rx * 0.2, (o.y || y) + 0.42, oz + rz * 0.2); a.setXYZ(1, d.x + hx * 0.2 * d.s, y + 0.38 * d.s, d.z + hz * 0.2 * d.s); a.needsUpdate = true;
   }
   // cyclists
-  const nBikes = lifeWant('bikes', h >= 6.5 && h < 21.5) ? (isWet() ? 2 : bikes.length) : 0;
+  const nBikes = lifeWant('bikes', h >= 6.5 && h < 21.5) ? (WARN.lv > 1 && !WARN.heat ? 0 : isWet() ? 2 : bikes.length) : 0;
   bikes.forEach((b, i) => {
     b.k = clamp(b.k + (i < nBikes ? dt : -dt) * 0.8, 0, 1); b.g.visible = b.k > 0; if (!b.g.visible) return;
     b.s += b.v * dt; const P = bikeAt(b.s);
@@ -5992,7 +6020,7 @@ function updateEnvironment(dt) {
   M.asphalt.color.copy(PAL.road).lerp(PAL.wetRoad, wetAmt);
   M.paving.color.setScalar(lerp(1, 0.7, wetAmt));   // wet stone darkens
   for (const k of kioskShopGlass) {
-    const o = nowHour >= k.v.open[0] && nowHour < k.v.open[1];
+    const o = nowHour >= k.v.open[0] && nowHour < k.v.open[1] && !WARN.shut[VENUES.indexOf(k.v)];
     k.v.isOpen = o; k.openG.visible = o; k.shutter.visible = !o; k.inMat.emissiveIntensity = o ? 0.42 + lampF * 0.45 : 0.02;
     if (k.spillMat) k.spillMat.opacity = (o && fx.polish) ? lampF * 0.68 : 0;
   }
@@ -6216,10 +6244,10 @@ for (const [z, sx, C, cx] of [[GATE_S, -1, CROSS, MILL.x], [GATE_N, 1, CROSS, MI
   const lampsX = [-0.22, 0.22].map(o => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.16, 10).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#4a1512' })); l.position.set(px + sx * 0.45 + o, 2.0, z); scene.add(l); return l.material; });
   barriers.push({ arm, sx, C, lamps: lampsX });
 }
-const millOpen = () => nowHour >= 5 && nowHour < 21;   // the miller's day; overnight the brake is on and the sails rest as a diagonal cross
+const millOpen = () => !(WARN.lv > 1 && WARN.windy) && nowHour >= 5 && nowHour < 21;   // the miller's day; overnight the brake is on and the sails rest as a diagonal cross
 function millStatus() {
   const w = windKmh();
-  return !millOpen() ? 'Stopped for the night' : windMill.turning ? 'Turning into the wind' : w < 7 ? 'Becalmed: not enough wind to turn' : w > 62 ? 'Sails stopped in the gale' : FLOUR.store >= FLOUR.MAX ? 'Granary full: sails turning free' : 'Grinding corn';
+  return WARN.lv > 1 && WARN.windy ? 'Sails tied down for the warning' : !millOpen() ? 'Stopped for the night' : windMill.turning ? 'Turning into the wind' : w < 7 ? 'Becalmed: not enough wind to turn' : w > 62 ? 'Sails stopped in the gale' : FLOUR.store >= FLOUR.MAX ? 'Granary full: sails turning free' : 'Grinding corn';
 }
 let bakePuff = 0, millInit = false, millFirst = true;
 function updateMill(dt) {
@@ -6434,7 +6462,7 @@ const farmLab = textSprite(FARM.name, { h: 1.2, accent: '#7fae5f' }); farmLab.po
 { const hit = new THREE.Mesh(new THREE.BoxGeometry(26, 6, 20), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(FARM.x, 3, FARM.z - 1); hit.userData = { kind: 'farm', ref: FARM }; scene.add(hit); pickables.push(hit); }
 // long days at harvest, short ones in winter; heavy rain and snow stop the work
 const farmDay = () => (farmMonth === 6 || farmMonth === 7 ? [6, 21.5] : farmMonth >= 3 && farmMonth <= 8 ? [6.5, 19] : [7.5, 17]);
-const farmWet = () => WB === 'snow' || (WB === 'rain' && (WX[weather.mode] || {}).rain >= 0.4);
+const farmWet = () => WARN.lv > 2 || (WARN.lv > 1 && !WARN.heat) || WB === 'snow' || (WB === 'rain' && (WX[weather.mode] || {}).rain >= 0.4);
 const farmWorking = () => { const [a, b] = farmDay(); return nowHour >= a && nowHour < b && !farmWet(); };
 const machineStatus = m => !m.F ? 'Parked in the yard' : m.rest > 0 ? 'Field finished' : !farmWorking() ? (farmWet() ? 'Stopped by the weather' : 'Finished for the day') : JOB[m.F.job];
 refreshFarm();
@@ -6572,8 +6600,8 @@ const grocerHand = porter('#4f8f4a'), brewHand = porter('#6b4a2e'), pubHand = po
 grocerHand.sack.geometry = new THREE.BoxGeometry(0.5, 0.26, 0.36); grocerHand.sack.material = clay({ color: '#7fae5a' });
 // ---- the school day
 const SCHOOL = SHOPS.school, kids = [], NKID = 30, NADULT = 7;
-const schoolDay = () => nowD.getDay() % 6 !== 0 && !(nowD.getMonth() === 11 && (nowD.getDate() === 25 || nowD.getDate() === 26)) && !(nowD.getMonth() === 0 && nowD.getDate() === 1);
-const schoolNow = () => { const h = nowHour; if (!schoolDay()) return ['Closed today', null]; if (h < 8.3) return ['Opens at 08:30', 'home']; if (h < 8.83) return ['Children arriving', 'yard']; if (h < 10.5) return ['Morning lessons', 'in']; if (h < 10.75) return ['Morning break', 'yard']; if (h < 12) return ['Lessons', 'in']; if (h < 12.9) return ['Lunchtime', 'yard']; if (h < 15.25) return ['Afternoon lessons', 'in']; if (h < 15.7) return ['Home time', 'home']; return ['Closed until morning', 'home']; };
+const schoolDay = () => WARN.lv < 3 && nowD.getDay() % 6 !== 0 && !(nowD.getMonth() === 11 && (nowD.getDate() === 25 || nowD.getDate() === 26)) && !(nowD.getMonth() === 0 && nowD.getDate() === 1);
+const schoolNow = () => { const h = nowHour; if (!schoolDay()) return [WARN.lv > 2 ? 'Closed by the weather warning' : 'Closed today', null]; if (h < 8.3) return ['Opens at 08:30', 'home']; if (h < 8.83) return ['Children arriving', 'yard']; if (h < 10.5) return ['Morning lessons', 'in']; if (h < 10.75) return ['Morning break', 'yard']; if (h < 12) return ['Lessons', 'in']; if (h < 12.9) return ['Lunchtime', 'yard']; if (h < 15.25) return ['Afternoon lessons', 'in']; if (h < 15.7) return ['Home time', 'home']; return ['Closed until morning', 'home']; };
 const kidBody = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.13, 0.2, 0.5, 8).translate(0, 0.3, 0), clay({ color: '#ffffff' }), NKID + NADULT), kidHead = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.16, 1).translate(0, 0.68, 0), clay({ color: '#ffffff' }), NKID + NADULT), kidHair = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 8, 5, 0, 7, 0, 1.5).translate(0, 0.7, 0), clay({ color: '#ffffff' }), NKID + NADULT), kidBag = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.24, 0.22).translate(-0.2, 0.42, 0), clay({ color: '#ffffff' }), NKID);
 const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 1), clay({ color: '#f4f1ea' })); ball.castShadow = true; ball.visible = false; scene.add(ball); const ballP = { x: 0, z: 0, gx: 0, gz: 0, t: 0 };
 let lolly = null, schoolHour = -1;
@@ -6726,7 +6754,7 @@ let eventOn = null, eventG = null, eventFx = {}; const NCROWD = 96, crowd = [];
 const crowdIM = [new THREE.InstancedMesh(new THREE.CylinderGeometry(0.13, 0.2, 0.5, 8).translate(0, 0.3, 0), clay({ color: '#ffffff' }), NCROWD), new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.16, 1).translate(0, 0.68, 0), clay({ color: '#ffffff' }), NCROWD), new THREE.InstancedMesh(new THREE.SphereGeometry(0.175, 8, 5, 0, 7, 0, 1.5).translate(0, 0.7, 0), clay({ color: '#ffffff' }), NCROWD)];
 for (const m of crowdIM) { m.frustumCulled = false; m.castShadow = true; scene.add(m); } for (let i = 0; i < NCROWD; i++) { crowdIM[0].setColorAt(i, _col.set(PED_COLORS[(i * 7) % PED_COLORS.length])); crowdIM[1].setColorAt(i, _col.set(SKIN[(i * 5) % SKIN.length])); crowdIM[2].setColorAt(i, _col.set(['#3a2618', '#6b4426', '#c99a4a', '#1f1a17', '#d9bf78', '#8a4a2a'][(i * 3) % 6])); for (const m of crowdIM) m.setMatrixAt(i, HIDE); }
 function eventDue() {
-  const pickd = prefs.event || 'auto'; if (pickd === 'off') return null; if (EVENTS[pickd]) return nowHour >= 8 && nowHour < 22 ? pickd : null; if (farmWet() && WB === 'rain') return null;
+  const pickd = prefs.event || 'auto'; if (pickd === 'off' || WARN.lv > 2 || (WARN.lv > 1 && !WARN.heat)) return null; if (EVENTS[pickd]) return nowHour >= 8 && nowHour < 22 ? pickd : null; if (farmWet() && WB === 'rain') return null;
   const m = nowD.getMonth(), d = nowD.getDate(), h = nowHour, sm = seasonMonth(nowD); if (m === 11 && d >= 10 && d <= 24 && monthPick == null && h >= (isWeekend ? 12 : 16) && h < 20.5) return 'carols';
   const cr = nowD.getDay() === 0 && cricketDue() ? 'cricket' : nowD.getDay() === 6 && footballDue() && sm !== 9 ? 'football' : null; if (sm === 4 && (d <= 7 || (isWeekend && d <= 14)) && h >= 11 && h < 17) return 'maypole'; if (sm >= 5 && sm <= 7 && isWeekend && h >= 11 && h < 17.5) return 'fete'; if (sm === 9 && isWeekend && h >= 9.5 && h < 16) return 'plough'; return cr;
 }
@@ -7033,7 +7061,7 @@ if (CINE) {
 }
 function updateCinema(dt, first) {
   if (!CINE) return; const B = CINE, S = showsOf(nowD), nx = S.find(h => h + 1.9 > nowHour), key = `${filmOf(nowD)[0]}|${nx || ''}`; if (key !== B.key) { B.key = key; const g = B.board.image.getContext('2d'), T = filmOf(nowD)[0].toUpperCase(); g.fillStyle = '#f7f0dc'; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#23262a'; g.textAlign = 'center'; g.textBaseline = 'middle'; let z = 84; do { g.font = `800 ${z}px "Arial Narrow", Arial, sans-serif`; z -= 3; } while (g.measureText(T).width > 970); g.fillText(T, 512, 58); g.fillStyle = '#a3202c'; g.font = '700 42px Arial, sans-serif'; g.fillText(nx ? `${nx > 19 ? 'TONIGHT' : 'TODAY'}  ${hm(nx)}` : 'TOMORROW', 512, 126); B.board.needsUpdate = true; }
-  let rank = 0; for (const h of filmgoers) { let want = 'home'; for (const t of S) { const a = t - 0.52 + h.f * 0.24, d = t - 0.2 + h.i * 0.006; if (nowHour >= a && nowHour < d) want = 'wait'; else if (nowHour >= d && nowHour < t + 1.9 + h.f * 0.05) want = 'in'; } const r = want === 'wait' ? rank++ : 0, [x, z] = B.at(B.w * 0.3 - 0.95 - Math.floor(r / 2) * 0.6), o = r % 2 ? 0.55 : 0.05; stepGoer(h, dt, first, want, [x + B.ox * o, z + B.oz * o], B.in); }
+  let rank = 0; for (const h of filmgoers) { let want = 'home'; if (WARN.lv < 3) for (const t of S) { const a = t - 0.52 + h.f * 0.24, d = t - 0.2 + h.i * 0.006; if (nowHour >= a && nowHour < d) want = 'wait'; else if (nowHour >= d && nowHour < t + 1.9 + h.f * 0.05) want = 'in'; } const r = want === 'wait' ? rank++ : 0, [x, z] = B.at(B.w * 0.3 - 0.95 - Math.floor(r / 2) * 0.6), o = r % 2 ? 0.55 : 0.05; stepGoer(h, dt, first, want, [x + B.ox * o, z + B.oz * o], B.in); }
   const lit = nowHour >= S[0] - 1 && nowHour < 22.6; B.glow.material.opacity = lit ? nightF * 0.6 : 0; B.lamp.intensity = lit ? nightF * 9 : 0; if (Math.floor(simT * 5) !== B.tick) { B.tick = Math.floor(simT * 5); for (let i = 0; i < 32; i++) B.bulbs.setColorAt(i, _col.set(!lit ? '#8a8272' : (Math.floor(i / 2) + B.tick) % 4 ? '#ffe9b0' : '#b98a3c')); B.bulbs.instanceColor.needsUpdate = true; }
 }
 // ---- anglers on the canal: they walk down to the quay with a rod, and lift it when a boat comes by
@@ -7047,7 +7075,7 @@ ANG.card = () => ({ ic: '🎣', sub: 'On the quay by the canal', status: anglers
 let angDay = '';
 function updateAnglers(dt, first) {
   if (!anglers.length) return; const d = nowD.toDateString(), W = WX[weather.mode] || {}; if (d !== angDay) { angDay = d; ANG.n = 0; ANG.best = null; if (nowHour > 9 && WB !== "snow") { ANG.n = Math.floor((Math.min(16, nowHour) - 8.5) * (isWeekend ? 9 : 5)); if (ANG.n > 2) ANG.best = [FISHES[ANG.n % 5][0], FISHES[ANG.n % 5][1] * 1.1]; } }
-  const bad = W.storm || WB === 'snow' || (W.rain || 0) > 0.8 || MARK.level > 0.6 || (weather.live && weather.temp != null && weather.temp < -2), n = isWeekend ? 6 : 3, end = farmMonth >= 3 && farmMonth <= 8 ? 19 : 15.7;
+  const bad = WARN.lv > 1 || W.storm || WB === 'snow' || (W.rain || 0) > 0.8 || MARK.level > 0.6 || (weather.live && weather.temp != null && weather.temp < -2), n = isWeekend ? 6 : 3, end = farmMonth >= 3 && farmMonth <= 8 ? 19 : 15.7;
   for (const h of anglers) {
     const want = h.i < n && !bad && nowHour > 7 + h.f * 1.5 && nowHour < end - h.f ? 'wait' : 'home'; stepGoer(h, dt, first, want, [h.p.x, h.p.z], [h.p.x, h.p.z]); const sat = h.at === 'wait' && !h.path; h.kit.visible = sat; h.flo.visible = h.line.visible = sat; h.brolly.visible = sat && WB === 'rain'; if (!sat) { h.fish.visible = false; continue; }
     h.g.position.y = h.y + 0.08; const boat = boats.some(b => Math.abs(b.z - h.p.z) < b.len / 2 + 2.2 && (h.p.tw > 0 ? b.x < CANAL_CX + 0.4 : b.x > CANAL_CX - 0.4)); h.bite -= dt; if (h.bite < 0 && !boat) { h.bite = 500 + R() * 1400; h.show = 5; const F = FISHES[Math.floor(R() ** 1.6 * 6)], w = F[1] * (0.6 + R() * 0.9); ANG.n++; if (!ANG.best || w > ANG.best[1]) { ANG.best = [F[0], w]; if (w > 6) { pushAlert('🎣', `A ${w.toFixed(1)} lb ${F[0].toLowerCase()} from the canal`); logNews('fish', { what: F[0].toLowerCase(), lb: w.toFixed(1) }); } } }
@@ -7413,7 +7441,7 @@ const fleet = []; { const tri = (p, c) => { const g = new THREE.BufferGeometry()
   const slot = i => { const [x, d] = [[23.2, 6], [23.2, 12], [18.9, 5], [18.9, 11], [14.1, 5], [14.1, 11], [7.4, 6], [2.6, 5], [2.6, 11]][i]; return [x, shoreZ(x) - d]; };
   ['#c5342b', '#3f6fb5', '#e8a33d', '#4d7a6a', '#c5342b', '#2f8f8a', '#2f6b8a', '#4f8f4a', '#b5432f'].forEach((c, i) => { const fish = i > 5, g = new THREE.Group(), s = fish ? 1.15 : 1.25; farmMesh(fish ? [hull(c, 2.7), box(1.2, 1.1, 0.95, -0.6, 0.95, 0, '#f4efe2'), box(1.3, 0.1, 1.05, -0.6, 1.53, 0, '#3a4650'), box(0.05, 0.4, 0.7, 0.02, 1.1, 0, '#3a4650'), cyl(0.04, 0.05, 2.4, 5, 0.55, 1.6, 0, '#5a4632'), box(0.6, 0.3, 0.6, 1.0, 0.7, 0, '#d98a4a')] : [hull(c, 2.6), box(1.3, 0.24, 0.6, -0.3, 0.7, 0, '#f4efe2'), cyl(0.05, 0.06, 5, 6, 0.2, 3, 0, '#e8e2d6'), box(2.1, 0.06, 0.06, -0.85, 0.98, 0, '#b58a5a')], g);
     const sails = new THREE.Group(); if (!fish) { const m = new THREE.Mesh(mergeGeometries([tri([0.1, 0, 0, 0.1, 4.35, 0, -1.95, 0, 0.3], '#fdfaf2'), tri([0.35, 0, 0, 0.35, 3.65, 0, 1.95, -0.15, 0.25], c)].map(ni)), two); m.castShadow = true; sails.add(m); sails.position.y = 0.98; g.add(sails); } g.scale.setScalar(s); scene.add(g); const [x, z] = slot(i), e = i * 1.7; fleet.push({ g, sails, fish, i, x, z, hd: Math.PI / 2, slot: [x, z], at: 'in', way: null, a: e, cx: [70, 165, 205, 25, 190, 105, 150, 60, 215][i], cz: [-206, -210, -192, -212, -238, -240, -186, -222, -214][i], rx: [26, 30, 17, 28, 34, 36, 14, 12, 13][i], rz: [10, 12, 8, 14, 16, 14, 7, 5, 8][i], up: 0, wait: R() * 20, ph: R() * 6 }); }); }
-const fleetOut = b => { const day = nowHour > (b.fish ? 5 : 9 + b.i * 0.35) && nowHour < (b.fish ? 13 + b.i * 0.4 : 18 - b.i * 0.25) && (b.fish || nightF < 0.35); return day && SEA.h < (b.fish ? 2.2 : 1.5) && SEA.wind < (b.fish ? 48 : 40) && WB !== 'fog' && !(WX[weather.mode] || {}).storm && (b.fish || (WB !== 'snow' && (WB !== 'rain' || b.i < 2) && (isWeekend || b.i < 4))); };
+const fleetOut = b => { const day = nowHour > (b.fish ? 5 : 9 + b.i * 0.35) && nowHour < (b.fish ? 13 + b.i * 0.4 : 18 - b.i * 0.25) && (b.fish || nightF < 0.35); return day && !WARN.keepIn && SEA.h < (b.fish ? 2.2 : 1.5) && SEA.wind < (b.fish ? 48 : 40) && WB !== 'fog' && !(WX[weather.mode] || {}).storm && (b.fish || (WB !== 'snow' && (WB !== 'rain' || b.i < 2) && (isWeekend || b.i < 4))); };
 const ringPt = (b, a) => [b.cx + Math.cos(a) * b.rx, b.cz + Math.sin(a) * b.rz];
 function updateFleet(dt, first) {
   const gate = [[33.5, -136.5], [47.5, -155.5], [56, -180]]; let out = 0;
@@ -7567,7 +7595,7 @@ RIVER.walkY = riverY = (x, z) => { const b = RIVER.onBridge(x, z); if (b != null
 const tideRising = () => { const n = Date.now() + hourShift; return tideAt(n + 9e5) > tideAt(n); };
 // a berth dries out for half of every tide. Boy Jack fishes the flood, Mary Ann the ebb, and Silver Darling goes out on the morning tide and comes home on the next one
 function boatWants(b) {
-  if (SEA.h > 2.2 || SEA.wind > 48 || WB === 'fog' || (WX[weather.mode] || {}).storm) return 'in'; const h = nowHour; if (h < 4.5 || h > 21.5) return 'in'; const T = SEA.tide, up = tideRising();
+  if (WARN.keepIn || SEA.h > 2.2 || SEA.wind > 48 || WB === 'fog' || (WX[weather.mode] || {}).storm) return 'in'; const h = nowHour; if (h < 4.5 || h > 21.5) return 'in'; const T = SEA.tide, up = tideRising();
   if (b.i === 0) return T > 0.5 && up || (b.at === 'out' && T > 0.94) ? 'out' : 'in'; if (b.i === 2) return T > 0.62 && !up ? 'out' : 'in'; if (T > 0.5) return h < 12 ? 'out' : 'in'; return b.to === 'out' || b.at === 'out' && !b.to ? (h > 18 ? 'in' : 'out') : 'in';
 }
 const afloat = b => COAST.y + 0.018 - 0.15 > b.bed;
@@ -7650,10 +7678,10 @@ const bathers = [], strollers = [], paras = []; { const q = mulberry32(73); for 
   for (let i = 0; i < NSTROLL; i++) strollers.push({ i, f: q(), k: 0, at: 'home', way: null, x: 36, z: MILL.z - MILL.ring, hd: 1.57, ph: q() * 6, sz: i % 6 === 5 ? 0.75 : 1.12, dir: q() < 0.5 ? 1 : -1, wait: q() * 30, y: 0 }); for (let i = 0; i < NBATH + NSTROLL + NPOOL; i++) { sidersB.setColorAt(i, _col.set(i < NBATH ? HUTC[(i * 5) % 8] : PED_COLORS[((i - NBATH) * 5 + (i - NBATH >> 2) * 3) % PED_COLORS.length])); sidersH.setColorAt(i, _col.set(SKIN[(i * 3) % SKIN.length])); } }
 // people looking in the rock pools. They come along from the end of the front when the tide has gone out far enough, and go back before it turns on them
 const poolers = Array.from({ length: NPOOL }, (_, i) => ({ i, f: farmR(i, 5) * 0.75, k: 0, at: 'home', to: null, way: null, x: 222, z: shoreZ(222) + 20, hd: 0, ph: i * 1.7, sz: i % 2 ? 0.74 : 1.12, wait: i * 6, y: 0, pool: null })), nets = new THREE.InstancedMesh(mergeGeometries([ni(new THREE.CylinderGeometry(0.02, 0.02, 1.0, 4).translate(0, 0.5, 0)), ni(new THREE.TorusGeometry(0.13, 0.025, 4, 8).translate(0, 1.1, 0)), ni(new THREE.ConeGeometry(0.11, 0.24, 6, 1, true).rotateX(-Math.PI / 2).translate(0, 1.1, -0.1))]), clay({ color: '#e9dcb4', side: THREE.DoubleSide }), NPOOL); nets.frustumCulled = false; scene.add(nets);
-const poolK = () => (WB === 'rain' || WB === 'fog' || SEA.h > 1.8 ? 0 : WB === 'snow' ? 0.15 : 0.9) * smooth01(7.5, 9, nowHour) * (1 - smooth01(17.5, 20, nowHour)) * (1 - nightF) * smooth01(-0.2, -0.3, COAST.y);
+const poolK = () => (WARN.sea < 1 ? 0 : 1) * (WB === 'rain' || WB === 'fog' || SEA.h > 1.8 ? 0 : WB === 'snow' ? 0.15 : 0.9) * smooth01(7.5, 9, nowHour) * (1 - smooth01(17.5, 20, nowHour)) * (1 - nightF) * smooth01(-0.2, -0.3, COAST.y);
 const poolWay = P => { const o = [[224, shoreZ(224) + 8], [228, shoreZ(228) + 1.5]], n = Math.max(1, Math.ceil((P[0] - 230) / 2.4)); for (let i = 0; i <= n; i++) { const x = lerp(230, P[0], i / n); o.push([x, Math.min(shoreZ(x) - 0.9, HEAD.cliff(x) - 2.6)]); } o.push(P); return o; };
-const MONTHT = [6, 7, 10, 13, 17, 20, 23, 22, 19, 14, 10, 7], beachK = () => { const t = weather.live && weather.temp != null ? weather.temp : MONTHT[farmMonth < 0 ? 0 : farmMonth] + 1, sky = WB === 'clear' ? 1 : WB === 'cloudy' ? 0.62 : 0; return clamp((t - 12) / 10, 0, 1) * sky * (SEA.wind > 45 ? 0.15 : SEA.wind > 30 ? 0.55 : 1) * smooth01(8.8, 11, nowHour) * (1 - smooth01(17, 19.4, nowHour)) * (isWeekend ? 1 : 0.7); };
-const strollK = () => clamp((WB === 'rain' ? 0.18 : WB === 'snow' ? 0.3 : 0.8) * (SEA.h > 3.5 ? 0.5 : 1) * smooth01(6.5, 9, nowHour) * (1 - smooth01(20, 22.5, nowHour)) + (isWeekend ? 0.15 : 0), 0, 1) * (nowHour > 6.5 && nowHour < 22.5 ? 1 : 0);
+const MONTHT = [6, 7, 10, 13, 17, 20, 23, 22, 19, 14, 10, 7], beachK = () => { if (WARN.sea < 0.5) return 0; const t = weather.live && weather.temp != null ? weather.temp : MONTHT[farmMonth < 0 ? 0 : farmMonth] + 1, sky = WB === 'clear' ? 1 : WB === 'cloudy' ? 0.62 : 0; return clamp((t - 12) / 10, 0, 1) * sky * (SEA.wind > 45 ? 0.15 : SEA.wind > 30 ? 0.55 : 1) * smooth01(8.8, 11, nowHour) * (1 - smooth01(17, 19.4, nowHour)) * (isWeekend ? 1 : 0.7); };
+const strollK = () => WARN.walk * clamp((WB === 'rain' ? 0.18 : WB === 'snow' ? 0.3 : 0.8) * (SEA.h > 3.5 ? 0.5 : 1) * smooth01(6.5, 9, nowHour) * (1 - smooth01(20, 22.5, nowHour)) + (isWeekend ? 0.15 : 0), 0, 1) * (nowHour > 6.5 && nowHour < 22.5 ? 1 : 0);
 const waterEdge = x => shoreZ(x) + edgeD(COAST.y), seasideY = (x, z) => COAST.onPier(x, z) ? 1.87 : x > 226 && z < HEAD.cliff(x) ? Math.max(sandY(z - shoreZ(x)), COAST.y - 0.35) : x < 15.5 && z < -28 && z > shoreZ(x) + 19.2 ? RIVER.walkY(x, z) : Math.abs(z + 51.5) < 6 && x < 32 && x > 15 ? 0.14 : z > shoreZ(x) + 19.2 ? Math.max(-0.1, headY(x, z) - 0.1, moundY(x, z) + 0.03) : x > 232 ? Math.max(headY(x, z) - 0.1, sandY(z - shoreZ(x)) + 0.05) : Math.max(sandY(z - shoreZ(x)), COAST.y - 0.35);
 function strollWay(h) {
   if (h.i % 4 === 2) return RIVER.walk.slice(0, h.i % 8 === 2 ? RIVER.mid + 1 : RIVER.mid + 3 + Math.floor(R() * 14)).map((p, i, A) => i === A.length - 1 ? [p[0] + (h.i % 5 - 2) * 0.25, p[1] + (h.i % 3 - 1) * 0.2] : p);   // along the river bank to the footbridge
@@ -7670,12 +7698,12 @@ function updateSeaside(dt, first) {
   const place = (n, h, go, y, lie) => { h.go = go; h.lie = lie; h.py = y; if (h.k < 0.02) { sidersB.setMatrixAt(n, HIDE); sidersH.setMatrixAt(n, HIDE); return; } _eul.set(0, h.hd, lie ? 1.45 : 0, 'YXZ'); _q.setFromEuler(_eul); _eul.order = 'XYZ'; _v.set(h.x, y + (lie ? 0.2 : go ? Math.abs(Math.sin(simT * 7 + h.ph)) * 0.045 : 0), h.z); _s.setScalar(h.sz * h.k); _m4.compose(_v, _q, _s); sidersB.setMatrixAt(n, _m4); sidersH.setMatrixAt(n, _m4); };
   const walk = (h, tx, tz, sp) => { const dx = tx - h.x, dz = tz - h.z, D = Math.hypot(dx, dz), q = Math.min(D, sp * dt); if (D > 1e-4) { h.x += dx / D * q; h.z += dz / D * q; } if (D > 0.1) { let dh = Math.atan2(-dz, dx) - h.hd; dh -= Math.round(dh / 6.2832) * 6.2832; h.hd += dh * Math.min(1, dt * 7); } return D; };
   for (const h of bathers) {
-    const want = h.f < K ? 'out' : 'in', paddler = !h.p, swim = paddler ? h.i % 3 === 0 && SEA.h < 1.2 : h.dip < 0 && SEA.h < 1.2; if (first) { h.at = want; h.k = want === 'out' ? 1 : 0; [h.x, h.z] = want === 'out' ? [h.x0, h.p ? h.z0 : waterEdge(h.x0) - 0.4] : h.hut; }
+    const want = h.f < K ? 'out' : 'in', paddler = !h.p, swim = paddler ? h.i % 3 === 0 && SEA.h < 1.2 : h.dip < 0 && SEA.h < 1.2 && WARN.sea === 1; if (first) { h.at = want; h.k = want === 'out' ? 1 : 0; [h.x, h.z] = want === 'out' ? [h.x0, h.p ? h.z0 : waterEdge(h.x0) - 0.4] : h.hut; }
     if (h.at !== want && !h.to) { h.to = want; if (want === 'out') [h.x, h.z] = h.hut; } if (!(h.dip < 0 && h.at === 'out' && h.p && !h.wet && SEA.h < 1.2)) h.dip -= dt; if (h.dip < -25) h.dip = 70 + R() * 160; let go = 0, tx = h.x0 + (paddler ? Math.sin(simT * 0.06 + h.ph) * 4 : 0), tz = paddler || swim ? waterEdge(h.x) - (swim ? 5 + h.i % 4 : 0.5 + Math.sin(simT * 0.5 + h.ph) * 0.5) : h.z0; if (h.to === 'in' || h.at === 'in') [tx, tz] = h.hut;
     if (h.at === 'out' || h.to) { const D = walk(h, tx, tz, swim && h.z < waterEdge(h.x) ? 0.5 : 1.15); go = D > 0.12; if (h.to && D < 0.25) { h.at = h.to; h.to = null; } } const vis = h.at === 'out' || h.to; h.k += clamp((vis ? 1 : 0) - h.k, -dt * 3, dt * 3); if (h.at === 'out') nb++;
     const wet = h.z < waterEdge(h.x) - 0.6, lie = h.p && !go && h.i < NPARA && h.i % 2 === 0 && h.at === 'out' && !h.to; h.wet = wet; place(h.i, h, go, wet ? Math.max(seasideY(h.x, h.z), COAST.y - 0.62) + seaWave(h.x, h.z, simT) * COAST.amp * 0.4 : seasideY(h.x, h.z), lie); }
   let ns = 0; for (const h of strollers) {
-    const want = h.f < SK, homePt = h.i % 3 === 0 ? [120, -19.5] : [36, MILL.z - MILL.ring];
+    const want = h.f < SK && !(WARN.pier && h.i % 3 === 0), homePt = h.i % 3 === 0 ? [120, -19.5] : [36, MILL.z - MILL.ring];
     if (first) { h.way = null; h.k = 0; h.at = 'home'; [h.x, h.z] = homePt; if (want && R() < 0.8) { const w = strollWay(h), j = Math.min(w.length - 1, (h.i % 3 === 0 ? 0 : 2) + Math.floor(R() * Math.max(1, w.length - 2))); [h.x, h.z] = w[j]; h.back = [...w.slice(0, j)].reverse(); h.at = 'there'; h.wait = R() * 20; h.k = 1; h.y = seasideY(h.x, h.z); } }
     let go = 0; if (h.way) { const [tx, tz] = h.way[0], D = walk(h, tx, tz, 1.2); go = 1; if (D < 0.2) { h.way.shift(); if (!h.way.length) { h.way = null; h.at = h.to; h.wait = h.at === 'home' ? 5 + R() * 40 : 12 + R() * 40; } } } else if ((h.wait -= dt) < 0) { if (h.at === 'home' && want) { [h.x, h.z] = homePt; h.dir = -h.dir; h.way = strollWay(h); h.back = [...h.way].reverse().slice(1); h.to = 'there'; } else if (h.at === 'there') { h.way = [...h.back, homePt]; h.to = 'home'; } } else if (h.at === 'there') { let dh = 1.57 - h.hd; dh -= Math.round(dh / 6.2832) * 6.2832; h.hd += dh * Math.min(1, dt * 2); }
     const vis = h.at === 'there' || h.way; if (vis) ns++; h.k += clamp((vis ? 1 : 0) - h.k, -dt * 3, dt * 3); h.y += clamp((seasideY(h.x, h.z) - h.y) * Math.min(1, dt * 6), -dt * 1.7, dt * 1.7); place(NBATH + h.i, h, go, h.y, false); } ROCKS.n = 0;
@@ -7807,7 +7835,7 @@ let countryLast = null, countryTick = 0;
 function updateCountry(dt) {
   const first = countryLast == null || Math.abs(nowHour - countryLast) > 0.15 || Math.abs(countryTick - simT) > 5; countryLast = nowHour; countryTick = simT;
   if (stockMonth !== farmMonth) stockShop(); keeper.visible = FSHOP.open(); keeper.position.set(FSHOP.x + 2.4 + Math.sin(simT * 0.3) * 0.7, 0.06, FSHOP.z - 0.6); keeper.rotation.y = -Math.PI / 2;
-  updateMarks(dt, first); updateSea(dt, first); updateFleet(dt, first); updateRiver(dt, first); updateSeaside(dt, first); updateCoastLife(dt); updateFootball(dt, first); updateCricket(dt, first); updateCinema(dt, first); updateAnglers(dt, first); for (const h of trekkers) stepTrek(h, dt, first); updatePond(dt); updateWxStation(dt);
+  updateWarn(dt); updateMarks(dt, first); updateSea(dt, first); updateFleet(dt, first); updateRiver(dt, first); updateSeaside(dt, first); updateCoastLife(dt); updateFootball(dt, first); updateCricket(dt, first); updateCinema(dt, first); updateAnglers(dt, first); for (const h of trekkers) stepTrek(h, dt, first); updatePond(dt); updateWxStation(dt);
 }
 let steamT = 0;
 function updateShops(dt) {
@@ -8071,11 +8099,12 @@ function playFootstep(x, z) {
 }
 function startWalking() {
   if (driving) stopDriving(); fly = null; following = false; select(null, false);
+  look.id = null; joy.on = false; joy.dx = joy.dy = 0; $('joy').firstChild.style.transform = '';
   walking = { x: PCX + 1.5, z: PCZ + 9.2, yaw: 0, pitch: -0.04, bob: 0, vy: 0, jy: 0, stepDist: 0 };
   controls.enabled = false; camera.near = 0.05; camera.fov = 65; camera.updateProjectionMatrix();
   $('walkPill').classList.remove('hidden'); $('opts').classList.add('hidden'); $('gear').classList.remove('on');
   $('joy').classList.toggle('hidden', !matchMedia('(pointer: coarse)').matches);
-  pushAlert('🚶', 'Walk mode: WASD/arrows to walk, Space to hop, Shift to hurry, drag to look');
+  pushAlert('🚶', matchMedia('(pointer: coarse)').matches ? 'Walk mode: the round pad walks, drag anywhere else to look' : 'Walk mode: WASD/arrows to walk, Space to hop, Shift to hurry, drag to look');
 }
 function stopWalking() {
   if (!walking) return; const w = walking; walking = null;
@@ -8127,7 +8156,7 @@ addEventListener('keydown', e => { if (walking && !/INPUT|TEXTAREA/.test(documen
 addEventListener('keypress', e => { if (walking && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) e.preventDefault(); });
 addEventListener('keyup', e => { walkKeys[e.code] = false; });
 addEventListener('blur', () => { for (const k in walkKeys) walkKeys[k] = false; });
-canvas.addEventListener('pointerdown', e => { const onBoat = driving && (driving.kind === 'boat' || driving.kind === 'sail'); if ((!walking && !onBoat) || look.id != null) return; look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; });
+canvas.addEventListener('pointerdown', e => { const onBoat = driving && (driving.kind === 'boat' || driving.kind === 'sail'); if (!walking && !onBoat) return; look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; });
 addEventListener('pointermove', e => {
   if (e.pointerId !== look.id) return;
   if (walking) {
@@ -8138,7 +8167,7 @@ addEventListener('pointermove', e => {
   }
   look.x = e.clientX; look.y = e.clientY;
 });
-addEventListener('pointerup', e => { if (e.pointerId === look.id) look.id = null; });
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerId === look.id) look.id = null; });   // iOS cancels a touch for a notification or an edge swipe: without this the view stayed stuck
 let autoTour = false, tourT = 0, tourLeg = null;
 // Where the tour goes, in order: a turn by the water, a turn in the town and a turn in the country, over and over. A stop may have hours
 // when it is worth seeing, and 'to' makes the camera glide along (the beach, the river) in place of circling
@@ -8290,12 +8319,12 @@ function renderWxMore() {
 }
 function renderWxMenu() {
   renderWxMore();
-  const items = [['live', '📡', `Live · ${placeName}`, weather.temp != null ? fmtT(weather.temp) : ''], ['panel', '🌡️', 'Weather instruments', ''], ['tide', '🌊', 'Tide times', ''], ...Object.entries(WX).map(([k, w]) => [k, w.icon, w.label, ''])];
+  const items = [['live', '📡', `Live · ${placeName}`, weather.temp != null ? fmtT(weather.temp) : ''], ['panel', '🌡️', 'Weather instruments', ''], ['tide', '🌊', 'Tide times', ''], ['warn', '⚠️', 'Weather warnings', WARN.top ? LVN[WARN.top.lv] : ''], ...Object.entries(WX).map(([k, w]) => [k, w.icon, w.label, ''])];
   $('wxMenu').innerHTML = items.map(([k, i, l, s]) => `<div class="mi ${(weather.live ? 'live' : weather.mode) === k ? 'on' : ''}" data-w="${k}"><span>${i}</span>${l}<small>${s}</small></div>`).join('');
   const W = WX[weather.mode]; $('wxIcon').textContent = nightF > 0.5 && weather.mode === 'clear' ? '🌙' : nightF > 0.5 && weather.mode === 'cloudy' ? '☁️' : W.icon; $('wxLabel').textContent = weather.live ? `${W.label}${weather.temp != null ? ' · ' + Math.round(inT(weather.temp)) + '°' : ''}` : W.label;
 }
 $('wxBtn').onclick = e => { e.stopPropagation(); const m = $('wxMenu'); const o = !m.classList.contains('open'); closeMenus(); if (o) m.classList.add('open'); };
-$('wxMenu').onclick = e => { e.stopPropagation(); const it = e.target.closest('.mi'); if (!it) return; const w = it.dataset.w; if (w === 'panel' || w === 'tide') { closeMenus(); openWx(w === 'tide' ? 'tide' : true); return; } const prev = weather.mode; if (w === 'live') { weather.live = true; fetchWeather(); } else { weather.live = false; weather.mode = w; } if (weather.mode !== prev) pushAlert(WX[weather.mode].icon, `Weather: ${WX[weather.mode].label}`); renderWxMenu(); closeMenus(); };
+$('wxMenu').onclick = e => { e.stopPropagation(); const it = e.target.closest('.mi'); if (!it) return; const w = it.dataset.w; if (w === 'panel' || w === 'tide' || w === 'warn') { closeMenus(); openWx(w === 'panel' ? true : w); return; } const prev = weather.mode; if (w === 'live') { weather.live = true; fetchWeather(); } else { weather.live = false; weather.mode = w; } if (weather.mode !== prev) pushAlert(WX[weather.mode].icon, `Weather: ${WX[weather.mode].label}`); renderWxMenu(); closeMenus(); };
 // WMO weather codes (Open-Meteo) → our ten types
 function wmoToMode(k) {
   if (k <= 1) return 'clear'; if (k <= 3) return 'cloudy'; if (k <= 48) return 'fog';
@@ -8410,7 +8439,7 @@ $('pwsBtn').onclick = async () => {
   if (o && o.lat != null) { LAT = o.lat; LON = o.lon; placeName = o.name; locSet = true; TZ = null; prefs.loc = { lat: LAT, lon: LON, name: placeName, where: `${o.name} (your weather station)`, tz: null }; savePrefs(); setPreviewHour(null); window.refreshTreeSeason(); renderDecoSel(); weather.live = true; pushAlert('📡', `The city now follows ${id} at ${o.name}`); showLocation(); fetchWeather().then(fetchDays); almT = Date.now(); fetchMarine(); }
 };
 // ---- the weather instruments
-let wxOpen = false; function openWx(on) { wxOpen = on; $('wxp').classList.toggle('hidden', !on); if (on) { $('opts').classList.add('hidden'); $('gear').classList.remove('on'); renderWx(); $('wxp').scrollTop = 0; } }
+let wxOpen = false; function openWx(on) { wxOpen = on; $('wxp').classList.toggle('hidden', !on); renderWarnPill(); if (on) { $('opts').classList.add('hidden'); $('gear').classList.remove('on'); renderWx(); $('wxp').scrollTop = 0; } }
 const COMP = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'], INK = 'var(--ink)', MUTE = 'var(--mute)', polar = (cx, cy, q, deg) => { const a = (deg - 90) * Math.PI / 180; return [(cx + q * Math.cos(a)).toFixed(1), (cy + q * Math.sin(a)).toFixed(1)]; };
 const trendWord = t => t == null ? 'Trend in a few hours' : Math.abs(t) < 0.5 ? 'Steady' : `${t > 0 ? 'Rising' : 'Falling'}${Math.abs(t) > 3.5 ? ' quickly' : Math.abs(t) < 1.6 ? ' slowly' : ''}`;
 const beaufort = k => ['Calm', 'Light air', 'Light breeze', 'Gentle breeze', 'Moderate breeze', 'Fresh breeze', 'Strong breeze', 'Near gale', 'Gale', 'Strong gale', 'Storm', 'Violent storm', 'Hurricane force'][[1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118].filter(v => k >= v).length];
@@ -8456,7 +8485,7 @@ function renderTides() {
 ${go}<div class="src" style="margin-top:9px">Forecast times, which can differ from official tide tables. Don't rely on them for safety on the shore or at sea.</div>`; el.scrollTop = keep;
 }
 function renderWx() {
-  if (!wxOpen) return; if (wxOpen === 'tide') { renderTides(); return; } const o = weather.obs, el = $('wxp'), keep = el.scrollTop, close = '<button class="pclose" title="Close" aria-label="Close weather instruments">✕</button>'; if (!o) { el.innerHTML = `<div class="sth">Weather instruments${close}</div><div class="src">Waiting for the first readings…</div>`; return; }
+  if (!wxOpen) return; if (wxOpen === 'tide') { renderTides(); return; } if (wxOpen === 'warn') { renderWarn(); return; } const o = weather.obs, el = $('wxp'), keep = el.scrollTop, close = '<button class="pclose" title="Close" aria-label="Close weather instruments">✕</button>'; if (!o) { el.innerHTML = `<div class="sth">Weather instruments${close}</div><div class="src">Waiting for the first readings…</div>`; return; }
   const st = o.src === 'station', W = WX[weather.live ? weather.mode : o.code == null ? 'cloudy' : wmoToMode(o.code)], L = o.hist || [], ago = Math.max(0, Math.round((Date.now() - o.at) / 60000)), span = o.today ? 'today' : 'last 24 hours', mm = (k, f) => { const v = L.map(h => h[k]).filter(v => v != null); return v.length ? `${f(Math.min(...v))} to ${f(Math.max(...v))}` : ''; };
   const chart = (t, note, svg) => svg ? `<div class="ti wide"><h4>${t}<span>${note}</span></h4>${svg}</div>` : '';
   el.innerHTML = `<div class="sth">Weather · ${esc(placeName)}${close}</div><div class="src">${st ? `📡 ${esc(prefs.pws.id)}, ${ago < 1 ? 'just now' : ago + ' min ago'}. Clouds from Open-Meteo` : 'From Open-Meteo'}${weather.live ? '' : '. The city itself is set to ' + WX[weather.mode].label.toLowerCase()}</div>
@@ -8489,7 +8518,7 @@ const TALES = [['Boy Jack beats the tide by a boat’s length', 'The crab boat w
 const ADS = ['Lost: one blue umbrella, last seen heading east. Apply at the News Stand.', 'For sale: deckchair, hardly sat in.', 'Tempus & Daughter: your watch is wrong. Ours are not.', 'Wanted: goalkeeper, any size. Ask at the pavilion.', 'Windmill Bakery: yesterday’s bread at half price, today’s at full smell.', 'Found: a left glove on the 08:15. The right one is still travelling.', 'Rowing lessons on the canal. Own balance preferred.', 'The Local: quiz on Thursday. The barrel is the prize.', 'Room to let, with a view of the clock. Light sleepers need not apply.'];
 let paperKey = '', paper = null;
 function writePaper() {
-  const d = editionDay(), id = dayId(d), seed = Math.floor(d.getTime() / 864e5), key = `${id}|${placeKey()}|${MARK.week == null ? 0 : 1}|${prefs.marks || ''}|${prefs.event || ''}|${seasonMonth(d)}|${LOG.length ? LOG[0].t : 0}`; if (key === paperKey) return paper; paperKey = key;
+  const d = editionDay(), id = dayId(d), seed = Math.floor(d.getTime() / 864e5), key = `${id}|${placeKey()}|${MARK.week == null ? 0 : 1}|${prefs.marks || ''}|${prefs.event || ''}|${seasonMonth(d)}|${LOG.length ? LOG[0].t : 0}|${WARN.lv}${WARN.type}`; if (key === paperKey) return paper; paperKey = key;
   const Y = new Date(d); Y.setDate(Y.getDate() - 1); const A = almanac(), y = A.days[dayId(Y)], S = [], add = (p, h, b, area, cap) => S.push({ p, h, b, area, cap }), M = MARK.goal, wk = MARK.week, since = d.getTime() - 40 * 3600000, day = d.getDay(), sm = seasonMonth(d), rec = A.news && Date.parse(A.news.t) > d.getTime() - 2.2 * 864e5 ? A.news : null, there = prefs.pws && pwsLive() ? 'the station on the green' : placeName;
   if (rec) { const R0 = RECS.find(q => q[0] === rec.k), f = R0[4]; add(100, { hi: `Hottest day yet: ${f(rec.v)}`, lo: `Coldest night yet: ${f(rec.v)}`, rain: `Wettest day yet: ${f(rec.v)}`, gust: `Strongest gust yet: ${f(rec.v)}` }[rec.k], `A new record for ${there}, beating ${f(rec.old)} on ${niceDay(rec.oldT)}. A flag is flying from the weather station.`, 'pond', 'The weather station on the green'); }
   if (M.level > 0.65) add(90, 'Canal laps over the quay', `${wk != null && !(prefs.marks === 'flood') ? `${inR(wk)} of rain has fallen in seven days. ` : ''}Boats have lowered their chimneys to pass under the bridges, and there are pools on the green.`, 'canal', 'High water by the wharf'); else if (M.level > 0.25) add(70, 'Water rising after a wet week', `${wk != null ? `${inR(wk)} in seven days has ` : 'Heavy rain has '}lifted the canal. The ducks are said to be delighted.`, 'pond', 'The duck pond, fuller than usual');
@@ -8503,8 +8532,9 @@ function writePaper() {
   if (fi) add(58, fi.d.cat ? 'Cat rescued, unrepentant' : `Chimney fire on ${fi.d.road}`, fi.d.cat ? `Red Watch were called to a tree near ${fi.d.road}. The cat was back up it by teatime.` : 'Red Watch had the hoses on it within minutes. Nobody was hurt, and the kettle was saved.', 'fire' in AREAS ? 'fire' : 'oldtown', 'The fire engine'); if (fs) add(50, `${fs.d.lb} lb ${fs.d.what} from the canal`, 'It was weighed, admired and put back. Its captor is available for conversation all week.', 'canal', 'The canal by the wharf');
   const ev = sm === 4 && d.getDate() <= 7 ? ['Ribbons round the maypole', 'The dancing in the square runs all week from eleven. Shoes should be sensible.', 'plaza'] : sm >= 5 && sm <= 7 && day % 6 === 0 ? ['Fête today', 'The helter-skelter is up, the bunting is out and the tug of war starts when somebody finds the rope.', 'fete'] : sm === 9 && day % 6 === 0 ? ['Ploughing match today', 'Six furrows, two horse teams and a judge with a ruler. Boots advised.', 'match'] : d.getMonth() === 11 && d.getDate() >= 10 && d.getDate() <= 24 && monthPick == null ? ['Carols round the tree', 'Singing begins in the square at four. All voices are welcome, including yours.', 'plaza'] : d.getMonth() === 11 && d.getDate() === 25 && monthPick == null ? ['A merry Christmas to all our readers', 'The square is quiet, the ovens are not. This newspaper wishes you warm feet and good company.', 'plaza'] : null; if (ev) add(d.getDate() === 25 && d.getMonth() === 11 ? 95 : 62, ev[0], ev[1], ev[2], 'In the city today');
   const fm = FARMNEWS[sm], tl = i => TALES[(seed * 5 + i * 7) % TALES.length]; add(seed % 3 ? 40 : 30, fm[0], fm[1], fm[2], 'From the fields'); add(35, tl(0)[0], tl(0)[1], tl(0)[2], 'About town'); add(20, tl(1)[0], tl(1)[1], tl(1)[2], 'About town'); if (SHOPS.cinema && day === 5) add(56, `New at The Regal: ${filmOf(d)[0]}`, `This week’s ${filmOf(d)[1].toLowerCase()} opens tonight at ${hm(showsOf(d)[0])}. Queue early; the popcorn is finite.`, 'cinema', 'The Regal');
-  S.sort((a, b) => b.p - a.p); const seen = new Set(), pick = S.filter(q => !seen.has(q.h) && seen.add(q.h)); for (const q of pick) if (!AREAS[q.area]) q.area = 'plaza';
+  warnNews(add); S.sort((a, b) => b.p - a.p); const seen = new Set(), pick = S.filter(q => !seen.has(q.h) && seen.add(q.h)); for (const q of pick) if (!AREAS[q.area]) q.area = 'plaza';
   const on = []; if (day === 0 && sm >= 4 && sm <= 8) on.push(['Cricket ground', 'Cricket, 13:00']); if (day === 6 && (sm >= 8 || sm <= 3)) on.push(['Cricket ground', `Village v ${fbFixture(d).away}, 14:00`]); if (SHOPS.cinema) on.push(['The Regal', `${filmOf(d)[0]}, ${showsOf(d).map(hm).join(' and ').replace(/ and (?=.* and )/, ', ')}`]); if (SCHOOL && schoolDay()) on.push(['School', 'Bell at 08:50, home at 15:15']); on.push(['Next Saturday', (() => { const n = new Date(d); n.setDate(n.getDate() + ((6 - day + 7) % 7 || 7)); const m = seasonMonth(n); return m >= 8 || m <= 3 ? `Village v ${fbFixture(n).away}` : m >= 5 && m <= 7 ? 'Summer fête' : 'Matinée at The Regal'; })()]);
+  if (WARN.lv > 1 && !(WARN.heat && WARN.lv < 3)) { on.length = 0; on.push(['Everything', WARN.lv > 2 ? 'Cancelled. Stay in and stay warm' : 'Postponed until the warning is over']); }
   return paper = { d, id, no: 1000 + Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2024, 0, 1)) / 864e5), lead: pick[0], rest: pick.slice(1, 5), on, y, ad: ADS[seed % ADS.length] };
 }
 // the photograph: a real picture of the place, printed in halftone
@@ -8518,13 +8548,167 @@ function newsPhoto(area) {
 let newsOpen = false;
 function openNews(on) {
   if (!on && !newsOpen) return; newsOpen = on; const el = $('news'); el.classList.toggle('hidden', !on); if (!on) return; $('opts').classList.add('hidden'); $('gear').classList.remove('on'); openWx(false);
-  const P = writePaper(), o = weather.obs || {}, [up, dn] = sunTimes(), L = P.lead, col = q => `<div><h3>${esc(q.h)}</h3><p>${esc(q.b)}</p></div>`, row = (a, b) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`; let img = ''; try { img = PHOTO.cache[P.id + L.area] || (PHOTO.cache = { [P.id + L.area]: newsPhoto(L.area) })[P.id + L.area]; } catch (e) { /* a paper without a picture is still a paper */ }
+  const P = writePaper(), o = weather.obs || {}, [up, dn] = sunTimes(), L = P.lead, col = q => `<div><h3>${esc(q.h)}</h3><p>${esc(q.b)}</p></div>`, row = (a, b) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`; let img = ''; try { img = PHOTO.cache[P.id + L.area + WARN.lv] || (PHOTO.cache = { [P.id + L.area + WARN.lv]: newsPhoto(L.area) })[P.id + L.area + WARN.lv]; } catch (e) { /* a paper without a picture is still a paper */ }
   el.innerHTML = `<button class="nx" title="Close" aria-label="Close the newspaper">✕</button><h1>The City Chronicle</h1><div class="dt"><span>${P.d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</span><span>${esc(placeName)} edition</span><span>No. ${P.no.toLocaleString('en-GB')}</span></div>
 <h2>${esc(L.h)}</h2>${img ? `<button class="ph" data-go="${L.area}" title="Go there"><img src="${img}" alt="${esc(L.cap)}"></button><div class="cap">${esc(L.cap)}. Tap the picture to go there.</div>` : ''}<p>${esc(L.b)}</p>
 <div class="cols">${P.rest.map(col).join('')}</div>
 <div class="bx"><h3>WEATHER</h3><dl>${row('Now', `${WX[weather.mode].label}, ${fmtT(weather.temp)}`)}${P.y && P.y.hi != null ? row('Yesterday', `${fmtT(P.y.hi)} by day, ${fmtT(P.y.lo)} at night, ${inR(P.y.rain)}`) : ''}${MARK.week == null ? '' : row('Rain in seven days', inR(MARK.week))}${up && dn ? row('Sun', `Up ${up}, down ${dn}`) : ''}${row('Moon', moonWord(P.d))}${row('Canal', markWord())}${row('Sea', `${seaWord()}, waves ${waveText()}`)}${row('Tide', tideText())}</dl></div>
 <div class="bx"><h3>WHAT’S ON</h3><dl>${P.on.map(q => row(...q)).join('')}</dl></div><div class="ad">${esc(P.ad)}</div>`; el.scrollTop = 0;
 }
+/* ===================================================================== WEATHER WARNINGS
+   In the UK these are the Met Office's own, from its public feed for the region (WarningBridge.swift fetches it for the app). Anywhere else,
+   or when the feed can't be had, the city judges the Open-Meteo forecast, says plainly that it is not an official warning, and never goes past amber. */
+const LVN = ['None', 'Yellow', 'Amber', 'Red'], WT = { wind: ['💨', 'strong wind'], rain: ['🌧️', 'heavy rain'], thunder: ['⛈️', 'thunderstorms'], snow: ['🌨️', 'snow'], ice: ['🧊', 'ice'], fog: ['🌫️', 'fog'], heat: ['🥵', 'extreme heat'], other: ['⚠️', 'severe weather'] };
+const warnType = t => { t = String(t).toLowerCase(); return /thunder|lightning|tornado/.test(t) ? 'thunder' : /snow|blizzard|avalanche/.test(t) ? 'snow' : /\bice\b|icy|frost|freez|cold/.test(t) ? 'ice' : /wind|gale|storm|hurricane|typhoon|coastal/.test(t) ? 'wind' : /rain|flood/.test(t) ? 'rain' : /fog|mist/.test(t) ? 'fog' : /heat|high.?temp|hot/.test(t) ? 'heat' : 'other'; };
+const warnTime = t => { try { return new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: TZ || undefined }); } catch (e) { return ''; } }, warnDay = t => cityDay(t) === cityDay(Date.now()) ? 'today' : cityDay(t);
+// which Met Office region, and which of the areas it names: that of the nearest of these places
+const UKP = `se|Greater London|London 51.5,-.12;Croydon 51.37,-.1;Romford 51.57,.18;Uxbridge 51.54,-.47;Enfield 51.65,-.08/se|Kent|Maidstone 51.27,.52;Canterbury 51.28,1.08;Dover 51.13,1.3;Ashford 51.15,.87/se|Medway|Gillingham 51.39,.55/se|Surrey|Guildford 51.24,-.57;Reigate 51.24,-.2/se|East Sussex|Eastbourne 50.77,.28;Hastings 50.86,.57;Uckfield 50.97,.1/se|Brighton|Brighton 50.83,-.14/se|West Sussex|Worthing 50.82,-.37;Chichester 50.84,-.78;Crawley 51.11,-.19/se|Hampshire|Winchester 51.06,-1.31;Basingstoke 51.26,-1.09;Andover 51.21,-1.48;Lymington 50.76,-1.55/se|Southampton|Southampton 50.91,-1.4/se|Portsmouth|Portsmouth 50.8,-1.09/se|Isle of Wight|Newport 50.7,-1.29/se|Reading,Wokingham,Berkshire|Reading 51.45,-.97/se|Bracknell,Windsor,Slough,Berkshire|Bracknell 51.42,-.75;Windsor 51.49,-.6/se|West Berkshire,Berkshire|Newbury 51.4,-1.32/se|Oxfordshire|Oxford 51.75,-1.26;Banbury 52.06,-1.34/se|Buckinghamshire|Aylesbury 51.82,-.81;Wycombe 51.63,-.75/se|Milton Keynes|Milton Keynes 52.04,-.76
+ee|Norfolk|Norwich 52.63,1.3;Kings Lynn 52.75,.4;Cromer 52.93,1.3;Yarmouth 52.61,1.73;Thetford 52.41,.75;Downham 52.6,.38;Swaffham 52.65,.69;Hunstanton 52.94,.49/ee|Suffolk|Ipswich 52.06,1.16;Bury 52.24,.71;Lowestoft 52.48,1.75;Aldeburgh 52.15,1.6/ee|Essex|Chelmsford 51.74,.47;Colchester 51.89,.9;Harlow 51.77,.09;Clacton 51.79,1.15/ee|Thurrock|Grays 51.48,.33/ee|Southend|Southend 51.54,.71/ee|Hertfordshire|Stevenage 51.9,-.2;Watford 51.66,-.4;Hertford 51.8,-.08/ee|Luton|Luton 51.88,-.42/ee|Central Bedfordshire|Biggleswade 52.09,-.26;Leighton 51.92,-.66/ee|Bedford|Bedford 52.14,-.47/ee|Cambridgeshire|Cambridge 52.2,.12;Ely 52.4,.26;Huntingdon 52.33,-.18;Wisbech 52.67,.16/ee|Peterborough|Peterborough 52.57,-.24
+em|Lincolnshire|Lincoln 53.23,-.54;Boston 52.98,-.03;Grantham 52.91,-.64;Skegness 53.14,.34;Spalding 52.79,-.15/em|Nottingham|Nottingham 52.95,-1.15;Mansfield 53.14,-1.2;Newark 53.07,-.81/em|Derby|Derby 52.92,-1.48;Chesterfield 53.24,-1.42;Buxton 53.26,-1.91/em|Leicester|Leicester 52.64,-1.13;Hinckley 52.54,-1.37;Melton 52.77,-.89/em|Rutland|Oakham 52.67,-.73/em|Northamptonshire,North Northamptonshire,West Northamptonshire|Northampton 52.24,-.9;Kettering 52.4,-.73;Daventry 52.26,-1.16
+wm|West Midlands Con|Birmingham 52.48,-1.9;Coventry 52.41,-1.51;Wolverhampton 52.59,-2.13/wm|Warwickshire|Warwick 52.28,-1.58;Nuneaton 52.52,-1.47;Stratford 52.19,-1.71/wm|Worcestershire|Worcester 52.19,-2.22;Kidderminster 52.39,-2.25;Evesham 52.09,-1.95/wm|Herefordshire|Hereford 52.06,-2.72;Leominster 52.23,-2.74/wm|Shropshire|Shrewsbury 52.71,-2.75;Ludlow 52.37,-2.72/wm|Telford|Telford 52.68,-2.45/wm|Stafford|Stafford 52.81,-2.12;Leek 53.11,-2.03;Lichfield 52.68,-1.83/wm|Stoke|Stoke 53,-2.18
+nw|Greater Manchester|Manchester 53.48,-2.24;Bolton 53.58,-2.43;Oldham 53.54,-2.11/nw|Merseyside|Liverpool 53.41,-2.98;Southport 53.65,-3/nw|Halton|Runcorn 53.34,-2.73/nw|Warrington|Warrington 53.39,-2.6/nw|Cheshire West|Chester 53.19,-2.89/nw|Cheshire East|Crewe 53.1,-2.44;Macclesfield 53.26,-2.13/nw|Lancashire|Preston 53.76,-2.7;Lancaster 54.05,-2.8;Burnley 53.79,-2.24/nw|Blackburn|Blackburn 53.75,-2.48/nw|Blackpool|Blackpool 53.82,-3.05/nw|Cumbria,Cumberland,Westmorland|Carlisle 54.89,-2.93;Kendal 54.33,-2.75;Barrow 54.11,-3.23;Workington 54.64,-3.55;Penrith 54.66,-2.75
+yh|West Yorkshire|Leeds 53.8,-1.55;Huddersfield 53.65,-1.78;Halifax 53.72,-1.86/yh|South Yorkshire|Sheffield 53.38,-1.47;Doncaster 53.52,-1.13/yh|North Yorkshire|Harrogate 53.99,-1.54;Scarborough 54.28,-.4;Skipton 53.96,-2.02;Northallerton 54.34,-1.43;Malton 54.13,-.8;Whitby 54.49,-.61/yh|York|York 53.96,-1.08/yh|East Riding|Beverley 53.84,-.43;Bridlington 54.08,-.19;Goole 53.7,-.87/yh|Kingston upon Hull,Hull|Hull 53.74,-.33/yh|North Lincolnshire|Scunthorpe 53.59,-.65/yh|North East Lincolnshire|Grimsby 53.57,-.08
+ne|Newcastle,North Tyneside|Newcastle 54.98,-1.61/ne|Sunderland,South Tyneside|Sunderland 54.91,-1.38/ne|Gateshead|Gateshead 54.95,-1.62/ne|Durham|Durham 54.78,-1.58;Barnard Castle 54.54,-1.92/ne|Darlington|Darlington 54.53,-1.55/ne|Middlesbrough,Stockton|Middlesbrough 54.57,-1.23/ne|Hartlepool|Hartlepool 54.69,-1.21/ne|Redcar|Redcar 54.61,-1.06/ne|Northumberland|Morpeth 55.17,-1.69;Berwick 55.77,-2;Hexham 54.97,-2.1;Alnwick 55.41,-1.71
+sw|Bristol,City of Bristol|Bristol 51.45,-2.59/sw|South Gloucestershire|Yate 51.54,-2.42/sw|North Somerset|Weston 51.35,-2.97/sw|Bath|Bath 51.38,-2.36/sw|Somerset|Taunton 51.02,-3.1;Yeovil 50.94,-2.63;Minehead 51.2,-3.48;Frome 51.23,-2.32/sw|Gloucestershire|Gloucester 51.86,-2.24;Cirencester 51.72,-1.97/sw|Swindon|Swindon 51.56,-1.78/sw|Wiltshire|Salisbury 51.07,-1.79;Trowbridge 51.32,-2.21;Marlborough 51.42,-1.73/sw|Bournemouth|Bournemouth 50.72,-1.88/sw|Dorset|Dorchester 50.71,-2.44;Shaftesbury 51,-2.2/sw|Devon|Exeter 50.72,-3.53;Barnstaple 51.08,-4.06;Okehampton 50.74,-4/sw|Plymouth|Plymouth 50.38,-4.14/sw|Torbay|Torquay 50.46,-3.53/sw|Cornwall|Truro 50.26,-5.05;Penzance 50.12,-5.54;Bude 50.83,-4.55;Bodmin 50.47,-4.72/sw|Isles of Scilly|St Marys 49.91,-6.31
+wl||Cardiff 51.48,-3.18;Newport 51.59,-3;Swansea 51.62,-3.94;Carmarthen 51.86,-4.31;Pembroke 51.8,-4.97;Aberystwyth 52.42,-4.08;Brecon 51.95,-3.39;Newtown 52.51,-3.31;Wrexham 53.05,-3;Bangor 53.23,-4.13;Holyhead 53.31,-4.63;Rhyl 53.32,-3.48;Dolgellau 52.74,-3.89;Monmouth 51.81,-2.72
+ni||Belfast 54.6,-5.93;Derry 55,-7.32;Omagh 54.6,-7.3;Enniskillen 54.34,-7.64;Newry 54.18,-6.34;Coleraine 55.13,-6.67;Armagh 54.35,-6.65;Ballymena 54.86,-6.28
+dg||Dumfries 55.07,-3.61;Stranraer 54.9,-5.03;Edinburgh 55.95,-3.19;Galashiels 55.62,-2.81;Hawick 55.43,-2.79;Livingston 55.88,-3.52;Dunbar 56,-2.52
+st||Glasgow 55.86,-4.25;Ayr 55.46,-4.63;Oban 56.41,-5.47;Lanark 55.67,-3.78;Campbeltown 55.42,-5.61;Tobermory 56.62,-6.07;Islay 55.76,-6.29
+ta||Stirling 56.12,-3.94;Perth 56.4,-3.43;Dundee 56.46,-2.97;Kirkcaldy 56.11,-3.16;Pitlochry 56.7,-3.73;Forfar 56.64,-2.89
+gr||Aberdeen 57.15,-2.09;Elgin 57.65,-3.32;Peterhead 57.51,-1.78;Braemar 57.01,-3.4;Huntly 57.45,-2.79
+he||Inverness 57.48,-4.22;Fort William 56.82,-5.11;Ullapool 57.9,-5.16;Wick 58.44,-3.09;Portree 57.41,-6.19;Stornoway 58.21,-6.39;Barra 56.96,-7.49;Thurso 58.59,-3.52;Lairg 58.02,-4.4
+os||Kirkwall 58.98,-2.96;Lerwick 60.15,-1.14`.split(/[\n/]/).flatMap(q => { const [code, area, L] = q.split('|'); return L.split(';').map(t => { const m = t.match(/(-?[\d.]+),(-?[\d.]+)$/); return { code, area: area ? area.split(',') : [], lat: +m[1], lon: +m[2] }; }); });
+const UKR = { se: 'London & South East England', ee: 'East of England', em: 'East Midlands', wm: 'West Midlands', nw: 'North West England', yh: 'Yorkshire & Humber', ne: 'North East England', sw: 'South West England', wl: 'Wales', ni: 'Northern Ireland', dg: 'SW Scotland, Lothian Borders', st: 'Strathclyde', ta: 'Central, Tayside & Fife', gr: 'Grampian', he: 'Highlands & Eilean Siar', os: 'Orkney & Shetland' };
+const ukAt = (la, lo) => { if (TZ && TZ !== 'Europe/London') return null; let b = null, bd = 90; for (const q of UKP) { const d = kmBetween(la, lo, q.lat, q.lon); if (d < bd) { bd = d; b = q; } } return b; };
+// "0900 Fri 23 Oct", UK time with no year: the nearest such day to now
+function ukTime(t) { const m = /(\d\d)(\d\d) \w{3} (\d{1,2}) (\w{3})/.exec(t); if (!m) return null; const mo = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[4]) / 3; if (mo < 0 || mo % 1) return null; const now = Date.now(), y = new Date(now).getUTCFullYear(); let b = null; for (const k of [y - 1, y, y + 1]) { let e = Date.UTC(k, mo, +m[3], +m[1], +m[2]); try { if (new Date(e).toLocaleString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', hour12: false }).slice(0, 2) !== m[1]) e -= 3600000; } catch (x) { /* leave it at GMT */ } if (b == null || Math.abs(e - now) < Math.abs(b - now)) b = e; } return b; }
+function readFeed(xml, here) {
+  const D = new DOMParser().parseFromString(xml, 'text/xml'); if (D.querySelector('parsererror') || !D.querySelector('channel')) return null; const out = [], get = (n, k) => { const q = n.getElementsByTagName(k)[0]; return q ? q.textContent.trim() : ''; };
+  for (const n of D.getElementsByTagName('item')) { const title = get(n, 'title'), text = get(n, 'description'), m = /^\s*(yellow|amber|red) warnings? of (.+?) affecting ([^:]+)/i.exec(title + ':'); if (!m) continue; const v = /valid from (.+?) to (\d{4} \w{3} \d{1,2} \w{3})/.exec(text) || [], start = ukTime(v[1] || '') ?? 0, end = ukTime(v[2] || '') ?? Date.now() + 40 * 60000, list = (/:\s*(.+?)\s+valid from/.exec(text) || [])[1] || '', url = get(n, 'link');
+    out.push({ official: true, lv: { yellow: 1, amber: 2, red: 3 }[m[1].toLowerCase()], type: warnType(m[2]), title, source: 'Met Office Weather Warnings', url: /^https:\/\/([\w-]+\.)*metoffice\.gov\.uk\//.test(url) ? url : 'https://weather.metoffice.gov.uk/warnings-and-advice/uk-warnings', region: list, start, end, near: !list || !here.area.length || list.toLowerCase().split(',').some(n => here.area.some(a => n.trim().startsWith(a.toLowerCase()))) }); }
+  return out;
+}
+window.cityWarnings = j => { const here = ukAt(LAT, LON); if (!j || !here || j.region !== here.code) return; const L = j.xml ? readFeed(j.xml, here) : null; if (!L) { if (WARN.official && Date.now() - WARN.offAt > 40 * 60000) WARN.official = null; return; } WARN.offAt = Date.now(); WARN.official = L; warnT = Math.min(warnT, 0.2); };
+const nativeWarn = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.cityWarn; let warnPlace = '', offT = 0, webWarn = true;
+async function fetchOfficial() {   // every five minutes, so that a new warning is never more than a few minutes behind
+  const here = ukAt(LAT, LON); offT = Date.now(); if (!here) { WARN.official = null; return; } if (nativeWarn) { nativeWarn.postMessage({ region: here.code }); return; }
+  if (!webWarn) return; try { const q = await fetch('https://weather.metoffice.gov.uk/public/data/PWSCache/WarningsRSS/Region/' + here.code); cityWarnings({ region: here.code, xml: q.ok ? await q.text() : '' }); } catch (e) { webWarn = false; }   // a browser may not be allowed to read it: then the forecast has to do
+}
+async function fetchWarn() {
+  const la = LAT, lo = LON; warnPlace = la + ',' + lo; WARN.at = Date.now(); if (prefs.warn === 'off') return;
+  try {
+    const H = (await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=temperature_2m,precipitation,snowfall,weather_code,visibility,wind_gusts_10m&forecast_hours=24&timeformat=unixtime`)).json()).hourly; if (la !== LAT || lo !== LON) return;
+    const out = [], t = H.time.map(q => q * 1000), n = t.length, col = k => (H[k] || []).map(v => v ?? 0), G = col('wind_gusts_10m'), P = col('precipitation'), S = col('snowfall'), T = H.temperature_2m || [], C = col('weather_code'), V = H.visibility || [];
+    const span = (type, test, lv, title) => { const h = [...Array(n).keys()].filter(test); if (h.length) out.push({ lv, type, title, start: t[h[0]], end: t[h[h.length - 1]] + 3600000 }); };
+    const g = Math.max(...G), rain = P.reduce((a, b) => a + b, 0), burst = Math.max(...P), sn = S.reduce((a, b) => a + b, 0), hot = Math.max(...T.filter(v => v != null));
+    if (g >= 80) span('wind', i => G[i] >= 75, g >= 105 ? 2 : 1, `Gusts to ${fmtW(g)} ${WU} forecast`);
+    if (sn >= 3) span('snow', i => S[i] > 0.1, sn >= 12 ? 2 : 1, `${TF ? (sn / 2.54).toFixed(0) + ' in' : sn.toFixed(0) + ' cm'} of snow forecast`); else if (rain - sn >= 30 || burst >= 15) span('rain', i => P[i] > 0.8, rain >= 60 || burst >= 30 ? 2 : 1, `${inR(rain)} of rain forecast`);
+    if (C.some(c => c >= 95)) span('thunder', i => C[i] >= 95, 1, 'Thunderstorms forecast');
+    if (sn < 3) { const icy = i => T[i] != null && T[i] <= 0 && (P[i] > 0 || P[i - 1] > 0 || P[i - 2] > 0 || P[i - 3] > 0); span('ice', icy, 1, 'Ice forecast on untreated roads'); }
+    if (V.filter(v => v != null && v < 200).length >= 3) span('fog', i => V[i] != null && V[i] < 200, 1, 'Dense fog forecast');
+    if (hot >= 33) span('heat', i => T[i] >= 30, hot >= 38 ? 2 : 1, `Up to ${fmtT(hot)} forecast`);
+    WARN.forecast = out;
+  } catch (e) { /* offline: keep what there is until it runs out */ }
+}
+// ---- what the city puts out
+const wParts = (g, L) => { const m = new THREE.Mesh(mergeGeometries(L.map(ni)), M.vc); m.castShadow = m.receiveShadow = true; g.add(m); return m; }, LVC = ['#ffd23c', '#ffd23c', '#ff9f2e', '#d3262c'];
+const wBoardC = document.createElement('canvas'); wBoardC.width = wBoardC.height = 128; const wBoardT = new THREE.CanvasTexture(wBoardC); wBoardT.colorSpace = THREE.SRGBColorSpace; const wBoardM = new THREE.MeshStandardMaterial({ map: wBoardT, roughness: 0.7 });
+function drawBoard(lv, type) { const g = wBoardC.getContext('2d'); g.fillStyle = '#f6f1e4'; g.fillRect(0, 0, 128, 128); g.lineJoin = 'round'; g.beginPath(); g.moveTo(64, 14); g.lineTo(116, 104); g.lineTo(12, 104); g.closePath(); g.fillStyle = LVC[lv]; g.fill(); g.lineWidth = 9; g.strokeStyle = '#221a12'; g.stroke(); g.fillStyle = lv > 2 ? '#fff' : '#221a12'; g.beginPath(); g.moveTo(56, 42); g.lineTo(72, 42); g.lineTo(68, 78); g.lineTo(60, 78); g.closePath(); g.fill(); g.beginPath(); g.arc(64, 90, 7, 0, 7); g.fill(); wBoardT.needsUpdate = true; }
+// the notice in the middle of the square, when the clock is off
+const wNoteC = document.createElement('canvas'); wNoteC.width = 1024; wNoteC.height = 384; const wNoteT = new THREE.CanvasTexture(wNoteC); wNoteT.colorSpace = THREE.SRGBColorSpace; wNoteT.anisotropy = 8;
+function drawNote() { const g = wNoteC.getContext('2d'), f = (w, s) => `${w} ${s}px Inter,-apple-system,"Segoe UI",sans-serif`; g.fillStyle = '#d3262c'; g.fillRect(0, 0, 1024, 384); g.fillStyle = '#fff'; g.fillRect(14, 14, 996, 356); g.fillStyle = '#d3262c'; g.fillRect(24, 24, 976, 336); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = f(800, 92); g.fillText('NO PEOPLE CLOCK', 512, 112); g.font = f(700, 58); g.fillText(`Red warning: ${(WT[WARN.type] || WT.other)[1]}`, 512, 212); g.font = f(600, 46); g.fillText('The church clock is still going', 512, 298); wNoteT.needsUpdate = true; }
+const wNote = new THREE.Group(); { const m = new THREE.MeshStandardMaterial({ map: wNoteT, roughness: 0.8, emissive: '#ffffff', emissiveMap: wNoteT, emissiveIntensity: 0.12 }); for (const q of [0, 1]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(13.6, 5.1), m), h = new THREE.Group(); b.position.set(0, 2.75, 1.62); b.rotation.x = -0.62; b.castShadow = b.receiveShadow = true; h.add(b); h.rotation.y = q * Math.PI; wNote.add(h); }
+  const L = []; for (const x of [-6.6, -2.2, 2.2, 6.6]) for (const e of [-1, 1]) L.push(ni(colorize(new THREE.BoxGeometry(0.16, 5.4, 0.12).rotateX(-0.62 * e).translate(x, 2.35, 1.5 * e), '#6b5139'))); for (const x of [-6.2, -3, 0, 3, 6.2]) for (const e of [-1, 1]) L.push(box(1.1, 0.24, 0.5, x, 0.12, 3.4 * e, '#c9b48a')); wParts(wNote, L); wNote.position.set(PCX, 0.22, PCZ - 0.2); wNote.rotation.y = -0.72; wNote.visible = false; scene.add(wNote); }
+// warning boards: corners of the square, the station, the quay and the promenade
+const wBoardAt = [[PLAZA.x0 + 9.6, PLAZA.z1 - 8.4, -0.6], [PLAZA.x1 - 9.6, PLAZA.z1 - 8.4, -0.3], [PLAZA.x0 + 9.6, PLAZA.z0 + 8.6, -0.7], [PLAZA.x1 - 9.6, PLAZA.z0 + 8.6, -0.2]], wBoards = [];
+function wBoard(x, y, z, ry, s = 1) { const g = new THREE.Group(); for (const q of [0, 1]) { const h = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 0.06), wBoardM); b.position.set(0, 0.98, 0.32); b.rotation.x = -0.24; b.castShadow = true; h.add(b); h.rotation.y = q * Math.PI; g.add(h); } wParts(g, [-0.7, 0.7].flatMap(x => [-1, 1].map(e => ni(colorize(new THREE.BoxGeometry(0.09, 1.9, 0.07).rotateX(-0.24 * e).translate(x, 0.9, 0.28 * e), '#4a4640'))))); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(0.001); g.visible = false; scene.add(g); wBoards.push({ g, k: 0, s }); return wBoards[wBoards.length - 1]; }
+// sandbags, one low wall each side of every kiosk's door and a run along the quay
+const BAG = new THREE.SphereGeometry(0.3, 8, 6).scale(1.15, 0.42, 0.72), wBags = []; VENUES.forEach((v, i) => { const f = { N: [0, 1], S: [0, -1], W: [1, 0], E: [-1, 0] }[v.side], ry = Math.atan2(f[0], f[1]); for (let r0 = 0; r0 < 3; r0++) for (let k = 0; k < 9 - r0; k++) { const lx = -2.4 + (k + r0 / 2) * 0.6, lz = v.name === 'Market' || v.name === 'Flowers' ? 2.5 : 1.72; wBags.push({ v: i, x: v.x + lx * Math.cos(ry) + lz * Math.sin(ry), y: 0.34 + r0 * 0.2, z: v.z - lx * Math.sin(ry) + lz * Math.cos(ry), ry: ry + (R() - 0.5) * 0.25, o: r0 * 9 + k }); } });
+for (let r0 = 0; r0 < 2; r0++) for (let k = 0; k < 24 - r0; k++) wBags.push({ v: -1, x: 8.0, y: 0.98 + r0 * 0.2, z: -64.6 + (k + r0 / 2) * 0.62, ry: Math.PI / 2 + (R() - 0.5) * 0.25, o: r0 * 24 + k });
+const bagIM = new THREE.InstancedMesh(BAG, clay({ color: '#ffffff', flatShading: false }), wBags.length); bagIM.frustumCulled = false; bagIM.castShadow = bagIM.receiveShadow = true; wBags.forEach((b, i) => { bagIM.setMatrixAt(i, HIDE); bagIM.setColorAt(i, _col.set(['#c9b48a', '#bfa878', '#d2c09a'][i % 3])); b.k = 0; }); bagIM.visible = false; scene.add(bagIM);
+// flags on the beach and a barrier across the pier
+const wFlagM = new THREE.MeshLambertMaterial({ color: '#d3262c', side: THREE.DoubleSide }), wBeach = new THREE.Group(), wFlags = []; for (const x of [84, 108, 146, 182]) { const z = shoreZ(x) + 11, y = sandY(11); wParts(wBeach, [cyl(0.06, 0.09, 5.4, 6, x, y + 2.7, z, '#f4f1ea')]); const f = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.05, 8, 1).translate(0.85, 0, 0), wFlagM); f.position.set(x, y + 4.8, z); f.castShadow = true; wBeach.add(f); wFlags.push(f); } wBeach.visible = false; scene.add(wBeach);
+const wPier = new THREE.Group(); { const L = []; for (const y of [0.55, 1.05]) for (let i = 0; i < 8; i++) L.push(box(0.55, 0.3, 0.08, -1.93 + i * 0.55, y, 0, i % 2 ? '#f6f1e4' : '#d3262c')); for (const x of [-2, 2]) L.push(box(0.12, 1.4, 0.5, x, 0.7, 0, '#4a4640')); wParts(wPier, L); const t = canvasTex(256, 96, g => { g.fillStyle = '#f6f1e4'; g.fillRect(0, 0, 256, 96); g.fillStyle = '#d3262c'; g.font = '800 44px Inter,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PIER CLOSED', 128, 50, 236); }), b = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1, 0.07), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 })); b.position.set(0, 1.85, 0); b.castShadow = true; wPier.add(b); wPier.position.set(120, 1.72, shoreZ(120) + 16.5); wPier.visible = false; scene.add(wPier); }
+// water stations for the heat
+const wWater = [[PCX - 21, PCZ - 9], [PCX + 21, PCZ - 9], [PCX + 18, PCZ + 14.5]].map(([x, z]) => { const g = new THREE.Group(); wParts(g, [box(2.2, 0.08, 0.9, 0, 0.85, 0, '#f4f1ea'), ...[-1, 1].map(e => box(0.08, 0.85, 0.8, e, 0.42, 0, '#3d6b8a')), cyl(0.3, 0.3, 0.62, 12, -0.55, 1.2, 0, '#3f8fd0'), cyl(0.3, 0.3, 0.62, 12, 0.35, 1.2, 0, '#3f8fd0'), box(2.4, 0.1, 1.5, 0, 2.5, 0, '#3f8fd0'), ...[-1.1, 1.1].map(e => cyl(0.04, 0.04, 2.5, 6, e, 1.25, 0, '#f4f1ea'))]); const t = canvasTex(256, 80, c => { c.fillStyle = '#2d6fae'; c.fillRect(0, 0, 256, 80); c.fillStyle = '#fff'; c.font = '800 48px Inter,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('FREE WATER', 128, 42, 236); }); const b = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.7, 0.06), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 })); b.position.set(0, 2.85, 0.72); b.rotation.x = -0.2; g.add(b); g.position.set(x, 0.22, z); g.rotation.y = -0.4; g.visible = false; scene.add(g); return g; });
+// branches and leaves blown down, for the clean-up afterwards
+const wMess = [[-19, -6], [-12, 13], [6, -12.5], [17, 6], [22, -3], [-23, 9], [11, 15], [-4, 12.5]].map(([a, b], i) => { const g = new THREE.Group(), L = []; for (let k = 0; k < 5; k++) L.push(ni(colorize(new THREE.CylinderGeometry(0.03, 0.07, 1.5 - k * 0.2, 5).rotateZ(1.45).rotateY(k * 0.7 + i).translate(k * 0.16, 0.1 + k * 0.03, k * 0.1), '#5a4632'))); for (let k = 0; k < 16; k++) L.push(ni(colorize(new THREE.IcosahedronGeometry(0.12, 0).scale(1, 0.4, 1).translate(Math.cos(k * 2.4) * (0.3 + k * 0.06), 0.1, Math.sin(k * 2.4) * (0.3 + k * 0.06)), ['#5a8a3a', '#7a9a44', '#a8843a'][k % 3]))); wParts(g, L); g.position.set(PCX + a, 0.22, PCZ + b); g.visible = false; scene.add(g); return g; });
+// ---- the crew: four people in orange who do the jobs one by one, and undo them afterwards
+const wJobs = []; for (const [x, z, ry] of wBoardAt) { const B = wBoard(x, 0.22, z, ry); wJobs.push({ x, z: z + 1.3, need: () => WARN.lv > 0, k: 0, put: k => { B.k = k; } }); }
+{ const a = wBoard(120.4 + 3.6, 0.15, shoreZ(120) + 24.5, 0.2, 1.2), b = wBoard(12.6, 0.2, -47.4, -0.6, 1.1), c = wBoard(72, sandY(18) + 0.05, shoreZ(72) + 18, -0.3, 1.2); WARN.far = [a, b, c]; }
+VENUES.forEach((v, i) => { const f = { N: [0, 1], S: [0, -1], W: [1, 0], E: [-1, 0] }[v.side]; wJobs.push({ x: v.x + f[0] * 3.6, z: v.z + f[1] * 3.6, need: () => WARN.lv > 1 && !(WARN.heat && WARN.lv < 3), k: 0, put: k => { v.wk = k; const w = k > 0.5; if (w && !WARN.shut[i]) for (const p of peds) if (p.seat && p.seat.venue === v) p.sitT = 0; WARN.shut[i] = w; } }); });
+wMess.forEach((g, i) => wJobs.push({ x: g.position.x + 0.9, z: g.position.z + 0.4, mess: true, need: () => false, k: 0, put: k => { g.visible = k > 0.02; g.scale.setScalar(Math.max(0.01, k)); } }));
+const wCrew = [0, 1, 2, 3].map(i => { const g = figure('#ff7a1a', '#f4d13c', '#2f3a4a', i); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.visible = false; scene.add(g); return { i, g, x: PCX - 14 + i * 9, z: PLAZA.z0 + 6.4, k: 0, job: null, hd: 0, ph: i }; });
+WARN.slots = (() => { const o = [], A = [[PCX, PCZ - 15], [PCX + 17.5, PCZ + 12.5], [PCX - 17.5, PCZ + 12.5]], ring = (x, z, r, n) => { for (let i = 0; i < n; i++) o.push({ x: x + Math.cos(i / n * 6.2832) * r, z: z + Math.sin(i / n * 6.2832) * r }); }; for (let e = 0; e < 3; e++) { const [a, b] = A[e], [c, d] = A[(e + 1) % 3], n = 28; for (let i = 0; i < n; i++) o.push({ x: lerp(a, c, i / n), z: lerp(b, d, i / n) }); }
+  for (const x of [-1.5, 1.5]) for (let i = 0; i < 10; i++) o.push({ x: PCX + x * (1 - i * 0.045), z: PCZ - 7.2 + i * 1.12 }); for (const x of [-0.5, 0.5]) for (const z of [-7.4, 3.6]) o.push({ x: PCX + x, z: PCZ + z }); ring(PCX, PCZ + 7.6, 1.5, 12); ring(PCX, PCZ + 7.6, 0.6, 5); while (o.length < NCLOCK) o.push({ ...o[o.length % 84], z: o[o.length % 84].z + 0.5 }); return o; })();
+const does = () => { const L = WARN.lv, T = WARN.type, o = []; if (!L) return ['Nothing out of the ordinary']; const hot = WARN.heat, cold = T === 'snow' || T === 'ice';
+  o.push('Warning boards are out in the square, at the quay and on the front'); if (hot) o.push('Free water is on offer in the square'); if (cold) o.push('Gritting lorries are out on the roads'); if (WARN.bunt > 0.5) o.push('The bunting has been taken down'); if (WARN.keepIn) o.push('The boats are in harbour, or making for it'); if (L > 1 && WARN.windy) o.push('The sails of Drove Mill are tied down');
+  if (L > 1 && !hot) o.push('Kiosks are shut, with parasols folded and sandbags at the doors', 'Red flags are flying on the beach and the pier is closed', 'Most people are staying in, and the roads are quieter'); if (L > 2) o.push('The school is closed and trains are held in the stations', WARN.cancel ? 'The people clock is cancelled. The church clock and the bar above keep the time' : 'The people clock is carrying on, as you asked'); return o; };
+let warnT = 0, warnWas = 0, warnTop = '', pillKey = '', gritT = 0;
+function pickWarning() {
+  const now = Date.now(), L = prefs.warn === 'off' ? [] : WARN.official ? WARN.official : WARN.forecast.map(w => ({ ...w, source: '' })); WARN.list = L.filter(w => w.end > now && w.near !== false).sort((a, b) => b.lv - a.lv || a.start - b.start); WARN.src = WARN.official ? 'official' : 'forecast'; WARN.nearby = L.filter(w => w.end > now && w.near === false);
+  if (WARN.tryLv) { WARN.src = 'try'; WARN.list = [{ lv: WARN.tryLv, type: WARN.tryType, title: `${LVN[WARN.tryLv]} warning: ${WT[WARN.tryType][1]}`, source: '', start: now - 60000, end: now + 6 * 3600000 }]; }
+  const W = WARN.top = WARN.list[0] || null, soon = W && W.start - now < 3 * 3600000; WARN.lv = !W ? 0 : soon ? W.lv : 1; if (W) WARN.type = W.type;   // more than three hours off, it is only a notice on a board
+  const T = WARN.type, L1 = WARN.lv; WARN.heat = L1 > 0 && T === 'heat'; WARN.windy = L1 > 0 && (T === 'wind' || T === 'thunder' || T === 'other'); WARN.keepIn = L1 > 0 && !WARN.heat && (L1 > 1 || WARN.windy || T === 'fog' || T === 'snow'); WARN.sea = WARN.heat ? (L1 > 2 ? 0 : 1) : [1, 0.7, 0, 0][L1]; WARN.walk = WARN.heat ? [1, 1, 0.6, 0][L1] : [1, 0.85, 0.2, 0][L1]; WARN.pier = L1 > 1 && !WARN.heat;
+  const key = W ? `${WARN.lv}|${W.type}|${W.title}` : ''; if (key !== warnTop) { warnTop = key; drawBoard(Math.max(1, WARN.lv), WARN.type); drawNote(); if (W) pushAlert(WT[W.type][0], `${esc(W.title)}${W.source ? ' · ' + esc(W.source) : WARN.src === 'try' ? ' (a trial)' : ' (forecast, not an official warning)'}`); else if (warnWas) pushAlert('🧹', 'The warning is over. The clean-up has started'); renderWxMenu(); }
+  if (WARN.lv > 2 && warnWas < 3) WARN.sign = 34; if (WARN.lv < 2 && warnWas > 1 && !WARN.heat && T !== 'fog' && T !== 'heat') wJobs.forEach(j => { if (j.mess) { j.k = 1; j.put(1); } }); warnWas = WARN.lv; renderWarnPill(); if (wxOpen === 'warn') renderWarn();
+}
+function updateWarn(dt) {
+  if ((warnT -= dt) < 0) { warnT = 2; if (prefs.warn !== 'off' && (Date.now() - WARN.at > 15 * 60000 || warnPlace !== LAT + ',' + LON)) { if (warnPlace && warnPlace !== LAT + ',' + LON) { WARN.official = null; WARN.forecast = []; } fetchWarn(); offT = 0; } if (prefs.warn !== 'off' && Date.now() - offT > 5 * 60000) fetchOfficial(); pickWarning(); }
+  if (WARN.lv > 2) WARN.sign -= dt; const lv = WARN.lv, busy = [], E = k => k * k * (3 - 2 * k);
+  // the crew
+  for (const j of wJobs) { const t = j.need() ? 1 : 0; if (j.k !== t) busy.push(j); }
+  for (const c of wCrew) {
+    if (c.job && (c.job.k === (c.job.need() ? 1 : 0))) { c.job.who = null; c.job = null; }
+    if (!c.job && busy.length) { let b = null, bd = Infinity; for (const j of busy) if (!j.who) { const d = Math.hypot(j.x - c.x, j.z - c.z); if (d < bd) { bd = d; b = j; } } if (b) { c.job = b; b.who = c; } }
+    const on = !!c.job || busy.length > 0; if (on && c.k === 0) { c.x = PCX - 14 + c.i * 9; c.z = PLAZA.z0 + 6.4; } const tx = c.job ? c.job.x : PCX - 14 + c.i * 9, tz = c.job ? c.job.z : PLAZA.z0 + 6.4; let dx = tx - c.x, dz = tz - c.z; const D = Math.hypot(dx, dz), go = D > 0.35;
+    if (c.k > 0 || on) { if (go) { let nx = dx / D, nz = dz / D; for (const o of obstacles) { const ox = o.r != null ? o.cx : clamp(c.x, o.x0, o.x1), oz = o.r != null ? o.cz : clamp(c.z, o.z0, o.z1), rr = (o.r || 0) + 0.75, a = c.x - ox, b = c.z - oz, d = Math.hypot(a, b); if (d < rr && d > 0.01) { const w = (rr - d) / 0.75 * 1.6; nx += a / d * w - b / d * w * 0.7; nz += b / d * w + a / d * w * 0.7; } } const q = Math.hypot(nx, nz) || 1, st = Math.min(D, 3.1 * dt); c.x += nx / q * st; c.z += nz / q * st; let dh = Math.atan2(-nz, nx) - c.hd; dh -= Math.round(dh / 6.2832) * 6.2832; c.hd += dh * Math.min(1, dt * 9); }
+      else if (c.job) { const j = c.job, t = j.need() ? 1 : 0; j.k = clamp(j.k + (t ? dt : -dt) / 1.7, 0, 1); j.put(j.k); } }
+    c.k = clamp(c.k + (on || (go && c.k > 0) ? dt : -dt) * 1.4, 0, 1); c.g.visible = c.k > 0; if (c.g.visible) { c.g.position.set(c.x, 0.22 + (go ? Math.abs(Math.sin(simT * 9 + c.ph)) * 0.06 : c.job ? Math.abs(Math.sin(simT * 6)) * 0.03 : 0), c.z); c.g.rotation.set(0, c.hd, !go && c.job ? -0.25 : 0); c.g.scale.setScalar(Math.max(0.01, E(c.k)) * 1.12); }
+  }
+  for (const B of WARN.far) B.k = clamp(B.k + (lv > 0 ? dt : -dt) / 1.5, 0, 1); for (const B of wBoards) { B.g.visible = B.k > 0.02; if (B.g.visible) B.g.scale.setScalar(Math.max(0.01, E(B.k) * B.s)); }
+  // parasols fold and sandbags go down as each kiosk is seen to
+  let mv = false; umbrellasStatic.forEach((u, i) => { if (!u.ow) { let b = 0, bd = Infinity; VENUES.forEach((v, j) => { const d = Math.hypot(v.x - u.x, v.z - u.z); if (d < bd) { bd = d; b = j; } }); u.ow = bd < 9 ? { v: VENUES[b] } : { v: null }; u.f = 0; } const t = u.ow.v ? u.ow.v.wk || 0 : 0; if (t === u.f) return; u.f = t; mv = true; const e = E(t), w = lerp(1, 0.17, e), h = lerp(1, 3.1, e); _q.identity(); _v.set(u.x, (u.y || 0) + 2.25 - 2.25 * h, u.z); _s.set(w, h, w); parasolIM.setMatrixAt(i, _m4.compose(_v, _q, _s)); }); if (mv) parasolIM.instanceMatrix.needsUpdate = true;
+  const wet = WARN.type !== 'heat' && WARN.type !== 'fog' && WARN.type !== 'ice'; WARN.quay = clamp((WARN.quay || 0) + (lv > 1 && wet ? dt : -dt) / 9, 0, 1); let nb = 0, bm = false; wBags.forEach((b, i) => { const K = b.v < 0 ? WARN.quay : (VENUES[b.v].wk || 0) * (wet || b.k > 0.5 ? 1 : 0), n = b.v < 0 ? 47 : 24, k = clamp(K * (n + 3) - b.o, 0, 1); if (k > 0) nb++; if (k === b.k) return; b.k = k; bm = true; if (k < 0.02) { bagIM.setMatrixAt(i, HIDE); return; } _q.setFromAxisAngle(_Y, b.ry); _v.set(b.x, b.y, b.z); _s.setScalar(k); bagIM.setMatrixAt(i, _m4.compose(_v, _q, _s)); }); bagIM.visible = nb > 0; if (bm) bagIM.instanceMatrix.needsUpdate = true;
+  // bunting comes down from one end
+  WARN.bunt = clamp(WARN.bunt + (lv > 1 && !WARN.heat || lv > 0 && WARN.windy ? dt : -dt) / 14, 0, 1); if (WARN.bunt !== WARN.bunt0 && decoFx && decoFx.bunt) { WARN.bunt0 = WARN.bunt; for (const m of decoFx.bunt) { const g = m.geometry, n = g.index ? g.index.count : g.attributes.position.count, q = m.isLineSegments ? 2 : 3; g.setDrawRange(0, Math.floor(n * (1 - WARN.bunt) / q) * q); } if (decoFx.twinkle && decoFx.twinkle[0] && (decoKey === 'christmas' || decoKey === 'newyear')) { const t = decoFx.twinkle[0]; t.count = Math.round(t.userData.base.length * (1 - WARN.bunt)); } }
+  // the front, the square and the notice
+  const heat = WARN.heat; wBeach.visible = lv > 0 && !heat && WARN.type !== 'fog' && WARN.type !== 'ice'; if (wBeach.visible) { wFlagM.color.set(lv > 1 ? '#d3262c' : '#ffd23c'); const a = Math.atan2(-weather.windZ, weather.windX); wFlags.forEach((f, i) => { f.rotation.y = a + Math.sin(simT * 1.7 + i) * 0.16; const P = f.geometry.attributes.position; for (let k = 0; k < P.count; k++) { const x = P.getX(k); P.setZ(k, Math.sin(x * 4 - simT * 7 + i) * 0.11 * x); } P.needsUpdate = true; }); }
+  wPier.visible = !!WARN.pier; wWater.forEach((g, i) => { const k = g.userData.k = clamp((g.userData.k || 0) + (heat ? dt : -dt) * 0.8, 0, 1); g.visible = k > 0.02; g.scale.setScalar(Math.max(0.01, E(k))); });
+  const nk = wNote.userData.k = clamp((wNote.userData.k || 0) + (WARN.cancel && WARN.sign < -9 ? dt : -dt) / 1.6, 0, 1); wNote.visible = nk > 0.02; wNote.scale.set(1, Math.max(0.01, E(nk)), 1);
+  updateGrit(dt);
+}
+// gritters: up to three vans already on the road turn out in orange, with a beacon and a trail of salt
+const NSALT = 90, saltIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.055, 0), new THREE.MeshBasicMaterial({ color: '#f7f5ee' }), NSALT), salt = Array.from({ length: NSALT }, () => ({ t: 9 })); saltIM.frustumCulled = false; saltIM.visible = false; scene.add(saltIM); let saltI = 0;
+const gritKit = [0, 1, 2].map(() => { const g = new THREE.Group(); wParts(g, [box(1.25, 0.42, 0.86, -0.35, 1.2, 0, '#e9e6de'), box(1.05, 0.12, 0.66, -0.35, 1.44, 0, '#d8cfb8'), cyl(0.3, 0.3, 0.06, 10, -1.25, 0.34, 0, '#3d3f42')]); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.2, 8), new THREE.MeshBasicMaterial({ color: '#ffae1a' })); b.position.set(0.75, 1.3, 0); g.add(b); g.userData.b = b.material; g.visible = false; scene.add(g); return g; });
+function updateGrit(dt) {
+  const on = WARN.lv > 0 && (WARN.type === 'snow' || WARN.type === 'ice'), G = cars.filter(c => c.grit); for (const c of G) if (!on || !c.active) c.grit = false; if (on && G.length < 3 && (gritT -= dt) < 0) { gritT = 1.5; const c = cars.find(c => c.active && c.type === 'van' && !c.grit && !c.svc && !c.flour && !c.leaving && !c.mesh && !c.visit); if (c) c.grit = true; }
+  const L = cars.filter(c => c.grit); gritKit.forEach((g, i) => { const c = L[i]; g.visible = !!c; if (!c) return; c.leaving = false; const a = c.rot; g.position.set(c.x, 0.05, c.z); g.rotation.y = a; const f = Math.sin(simT * 9 + i) > 0; g.userData.b.color.set(f ? '#ffc21a' : '#7a4a10'); if (c.v > 0.4 && R() < dt * 26) Object.assign(salt[saltI++ % NSALT], { t: 0, x: c.x - Math.cos(a) * 1.3, z: c.z + Math.sin(a) * 1.3, vx: -Math.cos(a) * 0.7 + (R() - 0.5) * 3, vz: Math.sin(a) * 0.7 + (R() - 0.5) * 3 }); });
+  saltIM.visible = on || salt.some(q => q.t < 2.5); if (saltIM.visible) { salt.forEach((q, i) => { q.t += dt; if (q.t > 2.5) { saltIM.setMatrixAt(i, HIDE); return; } const u = Math.min(q.t, 0.45); _q.identity(); _v.set(q.x + q.vx * u, 0.09 + Math.max(0, 0.35 - q.t * 0.8), q.z + q.vz * u); _s.setScalar(1 - q.t / 2.6); saltIM.setMatrixAt(i, _m4.compose(_v, _q, _s)); }); saltIM.instanceMatrix.needsUpdate = true; }
+}
+// ---- the strip under the top bar, and the card
+const warnFrom = w => WARN.src === 'try' ? 'A trial, not a real warning' : w.official ? esc(w.source) : 'From the forecast, not an official warning';
+function renderWarnPill() {
+  const el = $('warnPill'), w = WARN.top, show = !!w && !wxOpen, h = show ? `<i>${(WT[w.type] || WT.other)[0]}</i><span><b>${esc(w.title)}</b><small>${warnFrom(w)}</small></span>` : ''; el.classList.toggle('hidden', !show); if (h !== pillKey) { pillKey = h; el.innerHTML = h; } el.classList.toggle('l2', show && w.lv === 2); el.classList.toggle('l3', show && w.lv === 3);
+}
+$('warnPill').onclick = e => { e.stopPropagation(); openWx('warn'); };
+function renderWarn() {
+  const el = $('wxp'), keep = el.scrollTop, L = WARN.list, when = w => w.start > Date.now() ? `From ${warnTime(w.start)} ${warnDay(w.start)} until ${warnTime(w.end)} ${warnDay(w.end)}` : `In force until ${warnTime(w.end)} ${warnDay(w.end)}`;
+  el.innerHTML = `<div class="sth">Weather warnings · ${esc(placeName)}<button class="pclose" title="Close" aria-label="Close weather warnings">✕</button></div>${prefs.warn === 'off' ? '<div class="src" style="margin-top:8px">Weather warnings are turned off in City Options.</div>' : ''}${L.length ? L.map(w => `<div class="wl l${w.lv}"><strong>${esc(w.title)}</strong><div class="src">${warnFrom(w)}<br>${when(w)}${w.region ? '<br>Covers ' + esc(w.region) : ''}${w.url ? `<br><a href="${esc(w.url)}" target="_blank" rel="noopener">Read the full warning</a>` : ''}</div></div>`).join('') : prefs.warn === 'off' ? '' : `<div class="src" style="margin-top:8px">${WARN.src === 'official' ? `No warnings in force for ${esc(placeName)}.` : 'Nothing severe in the forecast for the next 24 hours.'}</div>`}
+${WARN.src === 'official' && (WARN.nearby || []).length ? `<div class="src" style="margin-top:9px">Elsewhere in ${esc(UKR[(ukAt(LAT, LON) || {}).code] || 'the region')}: ${WARN.nearby.map(w => `<a href="${esc(w.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(w.title)}</a>`).join('; ')}</div>` : ''}
+<div class="ti wide" style="margin-top:10px"><h4>What the city is doing</h4><ul class="does">${does().map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>
+<div class="src" style="margin-top:9px">${WARN.src === 'official' ? `Met Office Weather Warnings, © Crown copyright ${new Date().getFullYear()}, Met Office. Time delays between this app and <a href="https://weather.metoffice.gov.uk/warnings-and-advice/uk-warnings" target="_blank" rel="noopener" style="color:inherit">metoffice.gov.uk</a> are possible: look there for the latest. What the city does about it is for fun.` : 'The city reads the Open-Meteo forecast and decides for itself.'} ${WARN.src === 'official' ? '' : 'For your safety, follow your national weather service.'}</div>`; el.scrollTop = keep;
+}
+// ---- and in the paper
+function warnNews(add) {
+  const L = WARN.lv, T = WARN.type; if (!L) return; const say = {
+    wind: ['Hold on to your hats', 'Town battens down', 'Square to stand empty'], rain: ['Wellingtons to the front', 'Sandbags at every door', 'Stay high, stay dry'], thunder: ['Rumbles expected', 'Metal umbrellas discouraged', 'Indoors until it has finished'], snow: ['Sledges found in lofts', 'Gritters out before dawn', 'City closed by snow'], ice: ['Mind how you go', 'Walk like penguins, says school', 'Everybody stay put'], fog: ['Thick as porridge', 'Town mislays itself', 'Lost in our own square'], heat: ['Free water in the square', 'Too hot for the brass band', 'Shade is the only news'], other: ['Something is brewing', 'Town makes ready', 'Doors shut, kettles on'] }[T] || ['Something is brewing', 'Town makes ready', 'Doors shut, kettles on'];
+  add(130, say[L - 1], L > 2 ? 'For the first time in living memory, and the third this year, the people clock is cancelled. The church has agreed to cover.' : L > 1 ? (WARN.heat ? 'The band will play tomorrow. Water is free in the square, and the shady side of the street is now the only side.' : 'A crew in orange has shut the kiosks, folded the parasols and brought in the bunting. The Local reports a run on candles and crisps.') : 'Boards have gone up in the square and on the front. Residents are advised to look at them, nod, and carry on carefully.', 'plaza', 'The square, making ready');
+  if (WARN.keepIn) add(96, 'Boats stay tied up', 'Mary Ann, Boy Jack and Silver Darling are all in. Their crews are mending nets and exaggerating.', 'harbour', 'The harbour, full'); if (L > 2) add(95, 'School shut, homework survives', 'The head confirmed that it can be done anywhere.', 'school' in AREAS ? 'school' : 'plaza', 'The school'); if (L > 1 && WARN.windy) add(94, 'Drove Mill ties her sails', 'The miller has put the brake on and himself to bed.', 'mill', 'Drove Mill');
+}
+$('warnSel').value = prefs.warn || 'on'; $('warnSel').onchange = e => { prefs.warn = e.target.value; savePrefs(); warnT = 0; if (prefs.warn !== 'off') WARN.at = 0; };
+$('tryLvSel').onchange = $('tryTypeSel').onchange = () => { WARN.tryLv = +$('tryLvSel').value; WARN.tryType = $('tryTypeSel').value; warnT = 0; if (WARN.tryLv > 2) WARN.sign = 34; };
+
 $('news').addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; openNews(false); if (b.dataset.go) flyArea(b.dataset.go); });
 $('newsBtn').onclick = e => { e.stopPropagation(); openNews(true); }; canvas.addEventListener('pointerdown', () => openNews(false));
 NEWSP.card = () => { const P = writePaper(), open = nowHour >= 6 && nowHour < 13; return { ic: '📰', sub: 'On the square', status: open ? 'Open until 13:00' : nowHour < 6 ? 'Opens at 06:00' : 'Closed. You can still read today’s paper', rows: { 'Headline': esc(P.lead.h), 'Edition': `No. ${P.no}`, 'Next edition': '06:00' } }; };
@@ -8995,8 +9179,8 @@ function renderDetail(force) {
     ic = '🛶'; sub = `Narrowboat · ${(r.len * UNIT_M * 3.28).toFixed(0)} ft`; status = r.status || 'Cruising';
     body = rows({ 'Heading': r.dir > 0 ? 'South to the lock' : 'North to the winding hole', 'Speed': `${(r.v * UNIT_M * 2.237).toFixed(1)} mph`, 'Speed limit': '4 mph', 'Lane': r.dir > 0 ? 'East (keep right)' : 'West (keep right)' });
   } else if (sel.kind === 'venue') {
-    const occ = r.seats.filter(s => s.occ >= 0).length, open = nowHour >= r.open[0] && nowHour < r.open[1];
-    ic = { cafe: '☕', pub: '🍺', bar: '🍸', restaurant: '🍽️', shop: '🛍️' }[r.type]; sub = r.type[0].toUpperCase() + r.type.slice(1) + ' on the plaza'; status = open ? `Open until ${pad(r.open[1] % 24)}:00` : `Closed · opens ${pad(r.open[0])}:00`;
+    const occ = r.seats.filter(s => s.occ >= 0).length, shutW = WARN.shut[VENUES.indexOf(r)], open = nowHour >= r.open[0] && nowHour < r.open[1] && !shutW;
+    ic = { cafe: '☕', pub: '🍺', bar: '🍸', restaurant: '🍽️', shop: '🛍️' }[r.type]; sub = r.type[0].toUpperCase() + r.type.slice(1) + ' on the plaza'; status = shutW ? 'Shut up for the weather warning' : open ? `Open until ${pad(r.open[1] % 24)}:00` : `Closed · opens ${pad(r.open[0])}:00`;
     body = rows({ 'Seated now': `${occ} / ${r.seats.length}`, 'Served today': r.served, 'Hours': `${pad(r.open[0])}:00–${pad(r.open[1] % 24)}:00`, 'Regulars': peds.filter(p => p.venue === r).length });
   } else if (sel.kind === 'station') {
     const here = trains.find(t => t.state === 'dwell' && t.at === r);
@@ -9067,7 +9251,7 @@ function renderTable(force) {
   } else if (tab === 'venues') {
     tableItems = VENUES.map(v => ({ kind: 'venue', ref: v }));
     $('tcnt').textContent = `${seats.filter(s => s.occ >= 0).length} seated`;
-    html = `<table><tr><th>Venue</th><th>Seated</th><th>Served</th><th>Status</th></tr>${VENUES.map((v, i) => { const o = nowHour >= v.open[0] && nowHour < v.open[1]; return `<tr class="r ${sel && sel.ref === v ? 'sel' : ''}" data-i="${i}"><td><span class="sw" style="background:${v.color}"></span>${v.name}</td><td>${v.seats.filter(s => s.occ >= 0).length}/${v.seats.length}</td><td>${v.served}</td><td><span class="pill ${o ? 'a' : ''}">${o ? 'Open' : 'Closed'}</span></td></tr>`; }).join('')}</table>`;
+    html = `<table><tr><th>Venue</th><th>Seated</th><th>Served</th><th>Status</th></tr>${VENUES.map((v, i) => { const o = nowHour >= v.open[0] && nowHour < v.open[1] && !WARN.shut[i]; return `<tr class="r ${sel && sel.ref === v ? 'sel' : ''}" data-i="${i}"><td><span class="sw" style="background:${v.color}"></span>${v.name}</td><td>${v.seats.filter(s => s.occ >= 0).length}/${v.seats.length}</td><td>${v.served}</td><td><span class="pill ${o ? 'a' : ''}">${o ? 'Open' : 'Closed'}</span></td></tr>`; }).join('')}</table>`;
   } else {
     const buses = cars.filter(c => c.active && c.type === 'bus');
     tableItems = [...trains.map(t => ({ kind: 'train', ref: t })), ...boats.map(b => ({ kind: 'boat', ref: b })), ...buses.map(b => ({ kind: 'car', ref: b }))];
@@ -9098,7 +9282,7 @@ function renderKPIs() {
 function renderPill() {
   const s = nowD.getSeconds();
   $('pill').classList.toggle('live', clockOn || clockHold);
-  $('pillText').textContent = clockOn ? `People clock showing ${clockSays()}` : `People gather for the clock in ${60 - s}s`;
+  $('pillText').textContent = WARN.cancel ? 'People clock cancelled by the warning' : clockOn ? `People clock showing ${clockSays()}` : `People gather for the clock in ${60 - s}s`;
 }
 if (matchMedia('(pointer: coarse)').matches) $('hint').textContent = 'Drag to move · Pinch to zoom · Twist to turn · Tap anyone';
 setTimeout(() => $('hint').style.opacity = 0, 9000);
@@ -9552,7 +9736,7 @@ if (SAVER) {
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
 window.cityAudio = { AUD, AMB, spots, hear };
-window.cityClock = { JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>
