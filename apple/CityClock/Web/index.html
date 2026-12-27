@@ -258,11 +258,12 @@ tr.sel td{background:var(--accent-soft)}
   #opts{top:calc(10px + var(--st));right:calc(72px + var(--sr));bottom:auto;max-height:calc(100% - 20px - var(--st) - var(--sb));padding:10px 14px}
   .oh{margin-bottom:6px}.otabs{margin-bottom:8px}.orow{margin-top:7px}
 }
-body.clean-ui #mini,body.clean-ui #bar,body.clean-ui #pill,body.clean-ui #kpis,body.clean-ui #detail,body.clean-ui #tracker,body.clean-ui #table,body.clean-ui #opts,body.clean-ui #gear,body.clean-ui #hint,body.clean-ui #label,body.clean-ui #wxp,body.clean-ui #news{opacity:0!important;pointer-events:none!important;transition:opacity .35s}
+body.saver #mini,body.clean-ui #bar,body.clean-ui #pill,body.clean-ui #kpis,body.clean-ui #detail,body.clean-ui #tracker,body.clean-ui #table,body.clean-ui #opts,body.clean-ui #gear,body.clean-ui #hint,body.clean-ui #label,body.clean-ui #wxp,body.clean-ui #news{opacity:0!important;pointer-events:none!important;transition:opacity .35s}
 #cleanExit,#snapBtn{position:fixed;top:calc(14px + var(--st));right:calc(14px + var(--sr));z-index:30;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(20,22,26,.45);color:rgba(255,255,255,.88);font:500 12px/1 system-ui,sans-serif;backdrop-filter:blur(8px);cursor:pointer;opacity:.25;transition:opacity .25s;display:none}
 #snapBtn{right:calc(96px + var(--sr))}
 #cleanExit:hover,#snapBtn:hover{opacity:.95}
 body.clean-ui #cleanExit,body.clean-ui #snapBtn{display:block}
+body.clean-ui #mini{pointer-events:none}
 body.saver,body.saver *{cursor:none!important}body.saver #cleanExit,body.saver #snapBtn{display:none}
 #saverShade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40;transition:opacity 6s}
 </style>
@@ -310,7 +311,7 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit,body.saver #
 <div id="drivePill" class="glass hidden"><span id="driveText">Driver's view</span><button class="tg" id="driveView" title="Change view">View</button><button class="tg hidden" id="boatNext" title="Switch boat">⛵ Next boat</button><button class="tg on" id="driveExit">Exit</button></div>
 <button id="gear" title="City options">⚙</button>
 <button id="snapBtn" title="Save clean postcard PNG">📷 Save photo</button>
-<button id="cleanExit" title="Show interface (H)">Show UI</button>
+<button id="cleanExit" title="Show the buttons">Show UI</button>
 <div id="opts" class="glass hidden">
   <div class="oh"><span>City Options</span><span class="tag">3D</span><button class="pclose" data-close="opts" title="Close" aria-label="Close City Options">✕</button></div>
   <div class="seg otabs" role="tablist"><button data-p="see" class="on" role="tab">Explore</button><button data-p="time" role="tab">Alarm &amp; sound</button><button data-p="town" role="tab">City</button></div>
@@ -321,7 +322,7 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit,body.saver #
   <div class="orow"><span>The City Chronicle</span><button class="tg on" id="newsBtn">📰 Read today's</button></div>
   <div class="orow"><span>Walk the town</span><button class="tg on" id="walkBtn">🚶 Start</button></div>
   <div class="orow"><span>Auto-tour camera</span><button class="tg" id="tourBtn">Off</button></div>
-  <div class="orow"><span>Wallpaper mode (H)</span><button class="tg" id="photoBtn">Off</button></div>
+  <div class="orow"><span>Wallpaper mode</span><button class="tg" id="photoBtn">Off</button></div>
   <div class="orow hidden" id="saverRow"><span>Screen saver</span><button class="tg" id="saverBtn">Start now</button></div>
   <div class="orow"><span>Model village blur</span><button class="tg" id="tiltBtn">Off</button></div>
   <div class="orow"><span>Footfall trails</span><button class="tg" id="heatBtn">Off</button></div>

@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 61.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 62.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -41,7 +41,7 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - A longer Auto-Tour, with up to 21 stops that suit the hour
 - A screen saver mode on the Mac
 - Ride on board the yachts, fishing boats and narrowboats, with four views
-- Wallpaper mode hides the place names along with the buttons
+- Wallpaper mode hides the place names and buttons, and keeps the time, weather and tide bar
 
 ## How it looks
 - Light with more atmosphere: deeper shade in the sun, haze over the rooftops, drifting cloud light, and lamps that come on early on a gloomy afternoon
