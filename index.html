@@ -434,6 +434,14 @@ function makeLoop(off, r) {
   return { segs, L, at, project };
 }
 const pathA = makeLoop(LOOP_A_OFF, LOOP_R), pathB = makeLoop(LOOP_B_OFF, LOOP_R + LOOP_B_OFF - LOOP_A_OFF);
+// ---- the main line: in out of a tunnel in the western hills, past Central on the south side, round the cricket ground and away to a tunnel in the east
+const MAINL = (() => {
+  const Z = 177.5, Z2 = 160, cx = COLS * CELL + HR + LOOP_B_OFF - 21.6, cz = RAIL_Z0 + LOOP_B_OFF - 21.6, R1 = Z - cz, R2 = 40, th = Math.acos(1 - (Z - Z2) / (R1 + R2)), xe = cx + (R1 + R2) * Math.sin(th), W = -352, E = 574, IN = 90;   // W and E: the tunnel mouths
+  const x0 = W - IN, L1 = cx - x0, L2 = L1 + R1 * th, L3 = L2 + R2 * th, L = L3 + E + IN - xe;
+  const at = (q, o = {}) => { if (q < L1) { o.x = x0 + q; o.z = Z; o.dx = 1; o.dz = 0; } else if (q < L2) { const a = (q - L1) / R1; o.x = cx + R1 * Math.sin(a); o.z = cz + R1 * Math.cos(a); o.dx = Math.cos(a); o.dz = -Math.sin(a); } else if (q < L3) { const b = th - (q - L2) / R2; o.x = xe - R2 * Math.sin(b); o.z = cz + (R1 + R2) * Math.cos(th) - R2 * Math.cos(b); o.z = Z2 + R2 * (1 - Math.cos(b)); o.dx = Math.cos(b); o.dz = -Math.sin(b); } else { o.x = xe + q - L3; o.z = Z2; o.dx = 1; o.dz = 0; } return o; };
+  const zAt = x => { if (x < cx) return Z; if (x > xe) return Z2; let a = L1, b = L3; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (at(m).x < x) a = m; else b = m; } return at(a).z; };
+  return { L, L1, L3, at, zAt, W, E, Z, main: true, near: (x, z, m) => x > W - 30 && x < E + 30 && Math.abs(z - zAt(x)) < m };
+})();
 // stations sit between the city edge and the inner track. u runs along the platform, w inward from the track edge
 function mkStation(key, name, axis, edge, sgn, uc, half) {
   const st = { key, name, axis, edge, sgn, uc, half };
@@ -1206,7 +1214,7 @@ const sandY = s => s < -66 ? -0.5854 + (s + 66) * 0.08 : s < -2 ? -0.0734 + (s +
     for (let m = 0, cnt = 4 + Math.floor(tr() * 12); m < cnt; m++) { const x = ox + (tr() - 0.5) * 30, z = oz + (tr() - 0.5) * 30; if (outside(x, z)) ctrees.push({ x, z, y: -0.3, sx: 1.6 + tr() * 1.6, ry: tr() * 3, color: TG[Math.floor(tr() * TG.length)] }); }
   }
   for (let k = 0; k < 260; k++) { const x = cx + (tr() - 0.5) * 900, z = cz + (tr() - 0.5) * 700; if (outside(x, z)) ctrees.push({ x, z, y: -0.3, sx: 1.2 + tr() * 1.2, ry: tr() * 3, color: TG[Math.floor(tr() * TG.length)] }); }
-  for (let i = ctrees.length - 1; i >= 0; i--) { const t = ctrees[i]; if ((t.x > -20 && t.x < 92 && t.z > -74 && t.z < -20) || (t.x < 20 && t.x > -430 && t.z > -90 && t.z < 0) || inFarm(t.x, t.z) || (t.z < -66 && (t.z < shoreZ(t.x) + 27 || (t.x > 218 && t.x < 356)) )) ctrees.splice(i, 1); }   // the windmill, its yard and cornfields
+  for (let i = ctrees.length - 1; i >= 0; i--) { const t = ctrees[i]; if (MAINL.near(t.x, t.z, 7) || (t.x > -20 && t.x < 92 && t.z > -74 && t.z < -20) || (t.x < 20 && t.x > -430 && t.z > -90 && t.z < 0) || inFarm(t.x, t.z) || (t.z < -66 && (t.z < shoreZ(t.x) + 27 || (t.x > 218 && t.x < 356)) )) ctrees.splice(i, 1); }   // the windmill, its yard and cornfields
   const crown = new THREE.IcosahedronGeometry(1.0, 0); crown.scale(1, 1.15, 1); crown.translate(0, 1.6, 0);
   const trunk = new THREE.CylinderGeometry(0.12, 0.16, 0.8, 5); trunk.translate(0, 0.4, 0);
   const ctClassic = instanced(mergeGeometries([colorize(trunk.toNonIndexed(), '#6b4f3a'), colorize(crown.toNonIndexed(), '#ffffff')].map(gg => { gg.deleteAttribute('uv'); return gg; })), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), ctrees, false, true);
@@ -2260,6 +2268,25 @@ function layTrack(P) {
   for (let s = 0; s < P.L; s += 0.95) { const p = P.at(s); sleepers.push({ x: p.x, z: p.z, y: 0.17, ry: Math.atan2(-p.dz, p.dx), color: ['#6e6258', '#665a50', '#776a5e'][Math.floor(s / 0.95) % 3] }); }
 }
 layTrack(pathA); layTrack(pathB);
+{ const M = MAINL, P = []; for (let q = 0; q <= M.L; q += q > M.L1 - 4 && q < M.L3 + 4 ? 1.6 : 14) P.push(M.at(q)); P.push(M.at(M.L));
+  const V = [], I = [], prof = [[-2.35, -0.42], [-1.4, 0.15], [1.4, 0.15], [2.35, -0.42]]; P.forEach((p, i) => { for (const [w, y] of prof) V.push(p.x - p.dz * w, y, p.z + p.dx * w); if (i) for (let k = 0; k < 3; k++) { const a = i * 4 + k; I.push(a, a - 4, a + 1, a - 4, a - 3, a + 1); } });
+  let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I); g = g.toNonIndexed(); g.computeVertexNormals(); if (g.attributes.normal.getY(9) < 0) { const p = g.attributes.position.array; for (let i = 0; i < p.length; i += 9) for (let k = 0; k < 3; k++) { const t = p[i + 3 + k]; p[i + 3 + k] = p[i + 6 + k]; p[i + 6 + k] = t; } g.computeVertexNormals(); }
+  const m = new THREE.Mesh(g, ballastMat); m.receiveShadow = true; scene.add(m);
+  for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz), nx = -dz / l, nz = dx / l, ry = Math.atan2(-dz, dx); for (const o of [-0.72, 0.72]) details.push(box(l + 0.05, 0.13, 0.07, (a.x + b.x) / 2 + nx * o, 0.27, (a.z + b.z) / 2 + nz * o, '#6d5b50', ry), box(l + 0.05, 0.035, 0.1, (a.x + b.x) / 2 + nx * o, 0.342, (a.z + b.z) / 2 + nz * o, '#b4babf', ry)); }
+  for (let q = 60, n = 0; q < M.L - 60; n++) { const p = M.at(q); sleepers.push({ x: p.x, z: p.z, y: 0.17, ry: Math.atan2(-p.dz, p.dx), color: ['#6e6258', '#665a50', '#776a5e'][n % 3] }); q += p.x > -110 && p.x < 380 ? 0.95 : 1.9; }
+  // telegraph poles along the line, out in the country
+  for (let x = M.W + 26; x < M.E - 20; x += 26) { if (x > -30 && x < 345) continue; const z = M.zAt(x) + 4.4; details.push(cyl(0.07, 0.1, 5.4, 6, x, 2.4, z, '#6b5544'), box(0.07, 0.09, 1.3, x, 4.7, z, '#6b5544'), box(0.07, 0.09, 1.0, x, 4.35, z, '#6b5544')); for (const o of [-0.55, -0.25, 0.25, 0.55]) details.push(cyl(0.035, 0.045, 0.1, 6, x, 4.8, z + o, '#dfe7e2')); }
+  // a signal at each end of town
+  for (const [x, e] of [[-24, 1], [322, -1]]) { const z = M.zAt(x) + e * 2.6; details.push(cyl(0.07, 0.09, 5.2, 8, x, 2.5, z, '#f4f1ea'), cyl(0.1, 0.02, 0.24, 8, x, 5.2, z, '#c8362c'), box(0.06, 0.26, 1.15, x, 4.7, z + 0.62 * e, '#c8362c'), box(0.07, 0.26, 0.14, x, 4.7, z + 0.95 * e, '#f4f1ea'), box(0.2, 0.34, 0.26, x, 4.55, z - 0.2 * e, '#26272a')); }
+  // the tunnel mouths, in the side of the hills
+  for (const [x, e] of [[M.W, -1], [M.E, 1]]) { const z = M.zAt(x), S = '#a79c8a', D = '#8f8473', H = [];
+    for (const o of [-1, 1]) H.push(box(1.5, 4.0, 1.3, x + e * 0.5, 1.7, z + o * 2.55, S), box(1.0, 3.2, 5.6, x + e * 0.9, 1.2, z + o * 5.9, D), box(1.9, 0.3, 1.7, x + e * 0.4, 3.75, z + o * 2.55, D));
+    for (let i = 0; i < 13; i++) { const a = Math.PI * (i + 0.5) / 13; const b = new THREE.BoxGeometry(1.7, 0.56, 0.62).rotateX(-(a - Math.PI / 2)).translate(x + e * 0.4, 2.7 + Math.sin(a) * 2.1, z + Math.cos(a) * 2.1); H.push(colorize(b, i % 2 ? S : D)); }
+    H.push(box(1.3, 1.5, 7.4, x + e * 0.8, 5.65, z, S), box(1.7, 0.3, 7.9, x + e * 0.7, 6.45, z, D), box(0.5, 1.75, 1.95, x + e * 1.05, 4.2, z - 2.55, D), box(0.5, 1.75, 1.95, x + e * 1.05, 4.2, z + 2.55, D), box(3.4, 0.4, 7.2, x + e * 3.0, 5.6, z, D), box(3.4, 5.4, 0.5, x + e * 3.0, 2.7, z - 3.3, D), box(3.4, 5.4, 0.5, x + e * 3.0, 2.7, z + 3.3, D)); details.push(...H.map(h => tag('ashlar', h)));
+    details.push(box(0.1, 5.4, 5.2, x + e * 3.2, 2.6, z, '#0d0d0f'), box(3.2, 5.0, 0.1, x + e * 1.7, 2.4, z - 1.95, '#1a1815'), box(3.2, 5.0, 0.1, x + e * 1.7, 2.4, z + 1.95, '#1a1815'));
+    const NA = 48, NR = 12, vv = [], ii = []; for (let r = 0; r <= NR; r++) for (let k = 0; k < NA; k++) { const q = Math.pow(r / NR, 0.55), a = k / NA * 6.28319, X = Math.cos(a) * q * 44, Q = Math.sin(a) * q * 58, n = 1 + Math.sin(a * 3 + q * 4) * 0.07 + Math.sin(a * 5 + 1) * 0.04; vv.push(X * n + e * 48.6, Math.sqrt(1 - Math.pow(q, 5)) * (10.5 + Math.sin(X * 0.09 + Q * 0.05) * 1.8) - (q > 0.99 ? 0.6 : 0), Q * n); if (r) { const A = (r - 1) * NA + k, B = (r - 1) * NA + (k + 1) % NA; ii.push(A, B, A + NA, B, B + NA, A + NA); } }
+    const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(vv, 3)); h.setIndex(ii); h.computeVertexNormals(); if (h.attributes.normal.getY(0) < 0) { for (let k = 0; k < ii.length; k += 3) { const t = ii[k]; ii[k] = ii[k + 1]; ii[k + 1] = t; } h.setIndex(ii); h.computeVertexNormals(); }
+    const mound = new THREE.Mesh(h, new THREE.MeshLambertMaterial({ color: '#97b37f' })); mound.position.set(x, -0.5, z); mound.receiveShadow = true; scene.add(mound); } }
 const nearStation = (s, pad) => STATIONS.some(st => Math.abs(mod(s - st.s + pathA.L / 2, pathA.L) - pathA.L / 2) < st.half + pad);
 // lineside fence on the city side of the loop (gaps at the platforms)
 for (let s = 0; s < pathA.L; s += 2.4) {
@@ -2283,6 +2310,7 @@ for (let s = 0; s < pathA.L; s += 7 + rand() * 7) {
 }
 
 for (const t of trees) if (t.z < 0 && Math.abs(t.x - MILL.x) < 3.4) t.x = MILL.x + (t.x < MILL.x ? -4.4 : 4.4); else if (t.z > 157 && Math.abs(t.x - LANE.x) < 3.4) t.x = LANE.x + (t.x < LANE.x ? -4.4 : 4.4);   // clear of the lanes
+for (let i = trees.length - 1; i >= 0; i--) if (MAINL.near(trees[i].x, trees[i].z, 3.3)) trees.splice(i, 1);   // and of the main line
 
 /* ------------------------------------------------ Central Station */
 slabs.push(box(STATION.x1 - STATION.x0, 0.35, STATION.z1 - STATION.z0, PCX, 0.175, (STATION.z0 + STATION.z1) / 2, '#d9d1c3'));
@@ -2561,8 +2589,8 @@ function dijkstraTo(t) {
   { const fx = FARM.x, fz = FARM.z;
     details.push(tag('gravel', box(30, 0.3, 26, fx, -0.13, fz, '#a99d8a')));
     { const X = LANE.x, C = '#a79c89', lay = (x0, x1, z0, z1, y = -0.17) => details.push(tag('gravel', box(x1 - x0, 0.12, z1 - z0, (x0 + x1) / 2, y, (z0 + z1) / 2, C))), Q = LANE.rects;
-      details.push(box(3.5, 0.05, 6.4, X, 0.06, 160.9, '#8e9296'), tag('deck', box(3.7, 0.16, 10.0, X, 0.24, 169.4, '#7d674d')), tag('gravel', box(3.5, 0.05, 5.0, X, 0.07, 177.5, C)));   // the tarred end, the deck over the rails, the lane beyond
-      for (const z of [164.3, 174.9]) details.push(box(3.7, 0.2, 1.1, X, 0.1, z, '#8b8478')); for (let z = 164.9; z < 174.2; z += 0.5) details.push(box(3.72, 0.02, 0.05, X, 0.325, z, '#5e4c38'));
+      details.push(box(3.5, 0.05, 6.4, X, 0.06, 160.9, '#8e9296'), tag('deck', box(3.7, 0.16, 10.0, X, 0.24, 169.4, '#7d674d')), tag('deck', box(3.7, 0.16, 5.2, X, 0.24, 177.0, '#7d674d')));   // the tarred end, the deck over the rails, the lane beyond
+      for (const z of [164.3, 179.75]) details.push(box(3.7, 0.2, z > 170 ? 0.5 : 1.1, X, 0.1, z, '#8b8478')); for (let z = 164.9; z < 179.5; z += 0.5) details.push(box(3.72, 0.02, 0.05, X, 0.325, z, '#5e4c38'));
       { const g = new THREE.BoxGeometry(3.5, 0.08, 1.7); g.rotateX(0.17); g.translate(X, -0.04, 180.6); details.push(colorize(g, C)); }   // down off the railway land to the fields
       lay(...Q[1]); lay(...Q[2]); lay(Q[3][0], Q[3][1], Q[1][3], Q[2][2]); lay(Q[4][0], Q[4][1], Q[1][3], Q[2][2]); lay(Q[5][0], Q[5][1], Q[1][3], 186.4, -0.165); lay(Q[6][0], Q[6][1], 211.9, Q[2][2], -0.165);
       for (const z of [LANE.n, LANE.s]) details.push(box(LANE.e - LANE.w - 3, 0.02, 0.4, (LANE.w + LANE.e) / 2, -0.105, z, '#9dab78'));   // grass down the middle
@@ -3992,7 +4020,7 @@ const FARMRD = (() => {
   const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal'); c.arcLengthDivisions = 900;
   const L = c.getLength(), v = new THREE.Vector3(), at = s => { c.getPointAt(clamp(s / L, 0, 1), v); return { x: v.x, z: v.z }; };
   const find = (from, to, fn) => { let b = from, bv = Infinity; for (let s = from; s <= to; s += 0.1) { const e = fn(at(s)); if (e < bv) { bv = e; b = s; } } return b; };
-  return { L, at, dock: find(L * 0.3, L * 0.7, p => Math.hypot(p.x - (Y - 11.8), p.z - 201)), gateIn: find(0, L * 0.3, p => Math.abs(p.z - 161.9)), gateOut: find(L * 0.7, L, p => Math.abs(p.z - 177.1)) };
+  return { L, at, dock: find(L * 0.3, L * 0.7, p => Math.hypot(p.x - (Y - 11.8), p.z - 201)), gateIn: find(0, L * 0.3, p => Math.abs(p.z - 161.9)), gateOut: find(L * 0.7, L, p => Math.abs(p.z - 180.3)) };
 })();
 const FLOUR = { store: 26, bakery: 15, LOAD: 12, MAX: 48, trips: 0, lorries: [] };
 const flourHours = () => nowHour >= 5 && nowHour < 18.5;
@@ -4091,8 +4119,9 @@ function updateVisits(dt) {
 const CROSS2 = { s: [pathA.project(LANE.x, RAIL_Z0 + LOOP_A_OFF), pathB.project(LANE.x, RAIL_Z0 + LOOP_B_OFF)], shut: false, k: 0 };   // on Farm Lane
 const CROSS = { s: [pathA.project(MILL.x, -HR - LOOP_A_OFF), pathB.project(MILL.x, -HR - LOOP_B_OFF)], shut: false, k: 0 };
 // is a train on the crossing, or due within this many seconds?
-const trainDue = (secs, X = CROSS) => trains.some(T => { const L = T.path.L, d = mod((X.s[T.path === pathA ? 0 : 1] - T.s) * T.dir, L); return (T.state === 'dwell' && d < 40 && T.t < secs) || d < 5 + Math.max(T.v, T.state === 'dwell' ? 0 : 1) * secs || d > L - T.total - 4; });
-function laneY(z) { return z > 180.9 ? -0.11 : z > 179.8 ? lerp(-0.11, 0.09, (180.9 - z) / 1.1) : 0.09 + 0.23 * clamp(Math.min(z - 163.8, 175.4 - z), 0, 1); }   // how high Farm Lane is: up over the rails, then down to the fields
+const MAINX = (() => { let s = 0; while (MAINL.at(s).x < LANE.x) s += 0.5; return s; })();
+const trainDue = (secs, X = CROSS) => trains.some(T => { if (T.path.main) { if (X !== CROSS2 || T.hid) return false; const d = (MAINX - T.s) * T.dir; return d > -T.total - 4 && d < 5 + Math.max(T.v, 1) * secs; } const L = T.path.L, d = mod((X.s[T.path === pathA ? 0 : 1] - T.s) * T.dir, L); return (T.state === 'dwell' && d < 40 && T.t < secs) || d < 5 + Math.max(T.v, T.state === 'dwell' ? 0 : 1) * secs || d > L - T.total - 4; });
+function laneY(z) { return z > 180.9 ? -0.11 : z > 179.8 ? lerp(-0.11, 0.09, (180.9 - z) / 1.1) : 0.09 + 0.23 * clamp(Math.min(z - 163.8, (179.9 - z) * 2.5), 0, 1); }   // how high Farm Lane is: up over the rails, then down to the fields
 function driveFarmLane(c, dt) {
   const o = c.off, V = c.visit, half = c.len / 2, clear = !CROSS2.shut && !trainDue(o.s < FARMRD.dock ? 13 : 14, CROSS2); let vt = Math.abs(o.s - FARMRD.dock) < 16 ? 1.7 : 3; c.status = 'Moving';
   const hold = (at, why) => { const d = at - o.s; if (d < -0.3) return; vt = Math.min(vt, Math.sqrt(2 * 3 * Math.max(0, d))); if (d < 0.4) c.status = why; };
@@ -4165,6 +4194,8 @@ TM.inside.userData.snow = true; TM.inside.onBeforeCompile = s => { s.fragmentSha
 const LIVERIES = [
   { name: 'Eastgate Belle', no: '1847', body: '#2c5a3e', line: '#d8c07a', cap: '#b87d4a', wheel: '#2c5a3e', low: '#6a3b2c', high: '#eadfc6', seat: '#7f3a3c' },
   { name: 'City of Westbridge', no: '2210', body: '#74273a', line: '#e0c983', cap: '#33343a', wheel: '#74273a', low: '#74273a', high: '#ebe2cd', seat: '#3f5f78' },
+  { name: 'Marsh Harrier', no: '5163', body: '#274a78', line: '#e6e0cc', cap: '#c08a52', wheel: '#274a78', low: '#274a78', high: '#efe7d2', seat: '#5b6f8a' },
+  { name: 'Black Shuck', no: '7731', body: '#26282c', line: '#c2a45c', cap: '#26282c', wheel: '#26282c' },
   { name: 'Iron Duchess', no: '4409', body: '#34363c', line: '#b9564c', cap: '#33343a', wheel: '#7d3630' },
 ];
 const TK = () => {   // a small kit of parts: everything runs along x, forwards is +x
@@ -4191,7 +4222,7 @@ function cylX(r, len, seg, x, y, z, color) { const g = new THREE.CylinderGeometr
 // name, lettering and number for one engine on a single small picture
 function trainPlates(L) {
   if (L.plates) return L.plates;
-  const t = canvasTex(512, 256, g => { const T = (s, y, h, px, bg, fg, rim) => { g.fillStyle = bg; g.fillRect(0, y, 512, h); if (rim) { g.strokeStyle = fg; g.lineWidth = 6; g.strokeRect(6, y + 6, 500, h - 12); } g.fillStyle = fg; g.font = `700 ${px}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 256, y + h / 2 + 3, 460); }; T(L.name.toUpperCase(), 0, 80, 46, '#7c2a26', '#f0d998', true); T('CITY  LOOP', 80, 88, 66, L.body, L.line); T(L.no, 168, 88, 78, '#a63a32', '#f3e6c4'); });
+  const t = canvasTex(512, 256, g => { const T = (s, y, h, px, bg, fg, rim) => { g.fillStyle = bg; g.fillRect(0, y, 512, h); if (rim) { g.strokeStyle = fg; g.lineWidth = 6; g.strokeRect(6, y + 6, 500, h - 12); } g.fillStyle = fg; g.font = `700 ${px}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 256, y + h / 2 + 3, 460); }; T(L.name.toUpperCase(), 0, 80, 46, '#7c2a26', '#f0d998', true); T(L.no > 5000 ? 'COAST  LINE' : 'CITY  LOOP', 80, 88, 66, L.body, L.line); T(L.no, 168, 88, 78, '#a63a32', '#f3e6c4'); });
   t.anisotropy = 8; return L.plates = new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 });
 }
 function plateQuad(row, w, h, x, y, z, ry) { const g = new THREE.PlaneGeometry(w, h), v = [[1, 0.6875], [0.6875, 0.34375], [0.34375, 0]][row], uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, lerp(v[1], v[0], uv.getY(i))); return g.rotateY(ry).translate(x, y, z); }
@@ -4292,19 +4323,36 @@ function placeTrain(T) {
 }
 function makeTrain(kind, L, path, dir, s) {
   const cars = [buildLoco(L), buildTender(L)];
-  if (kind === 'pass') for (let i = 0; i < 4; i++) cars.push(buildCoach(L));
-  else { for (let i = 0; i < 11; i++) cars.push(buildWagon(pick(['coal', 'coal', 'van', 'tank'], R))); cars.push(buildWagon('brake')); }
+  if (kind === 'pass' || kind === 'express') for (let i = 0; i < (kind === 'pass' ? 4 : isMobile ? 5 : 7); i++) cars.push(buildCoach(L));
+  else { for (let i = 0; i < (kind === 'heavy' && !isMobile ? 16 : 11); i++) cars.push(buildWagon(pick(['coal', 'coal', 'van', 'tank'], R))); cars.push(buildWagon('brake')); }
   let off = 0;
   for (const c of cars) { c.off = off + c.len / 2; off += c.len + 0.35; scene.add(c.g); }
   const T = { kind, name: L.name, path, dir, s: mod(s, path.L), v: kind === 'pass' ? 5 : 4, cars, total: off - 0.35, state: 'run', t: 0, doors: false, at: null, last: null, next: null, nextD: Infinity, depT: 0,
-    load: kind === 'pass' ? 40 + Math.floor(R() * 60) : 0, code: (kind === 'pass' ? '2L' : '6F') + (headN++), dist: 0, speedHist: [], puffAcc: 0, vmax: kind === 'pass' ? 7.5 : 5.2 };
+    load: kind === 'pass' ? 40 + Math.floor(R() * 60) : kind === 'express' ? 95 + Math.floor(R() * 70) : 0, code: (kind === 'pass' ? '2L' : kind === 'express' ? '1M' : '6F') + (headN++), dist: 0, speedHist: [], puffAcc: 0, vmax: kind === 'pass' ? 7.5 : kind === 'express' ? 17 : kind === 'heavy' ? 9.5 : 5.2 };
   placeTrain(T); return T;
 }
 const trains = [
   makeTrain('pass', LIVERIES[0], pathA, 1, STATIONS[0].s - 60),
   makeTrain('pass', LIVERIES[1], pathA, 1, STATIONS[0].s - 60 + pathA.L / 2),
-  makeTrain('freight', LIVERIES[2], pathB, -1, pathB.L * 0.62),
+  makeTrain('freight', LIVERIES[4], pathB, -1, pathB.L * 0.62),
+  Object.assign(makeTrain('express', LIVERIES[2], MAINL, 1, 0), { rest: 12 }), Object.assign(makeTrain('heavy', LIVERIES[3], MAINL, -1, MAINL.L), { rest: 1e9 }),
 ];
+// The main line is a single track, so the two take turns: the express one way, the goods, the express back again. Each is out of sight in a tunnel between runs
+const mainTurn = [trains[3], trains[4]]; for (const T of mainTurn) { T.hid = true; T.cars.forEach(c => c.g.visible = false); }
+let mainN = 0;
+function updateMain(T, dt) {
+  const M = MAINL;
+  if (T.hid) {
+    if (T.rest > 1e8 || (T.rest -= dt) > 0 || WARN.lv > 2) return;
+    T.hid = false; T.dir = T.want || 1; T.s = T.dir > 0 ? 60 : M.L - 60; T.v = T.vmax * 0.8;
+  }
+  const a = T.dir > 0 ? T.s : T.s - T.total, b = a + T.total, bend = b > M.L1 - 26 && a < M.L3 + 4, vt = T.vmax * (bend ? 0.62 : 1) * (WARN.lv > 1 ? 0.6 : 1); T.v += clamp(vt - T.v, -2.4 * dt, 1.1 * dt); T.s += T.v * T.dir * dt; T.dist += T.v * dt;
+  if (T.dir > 0 ? T.s - T.total > M.L - 62 : T.s + T.total < 62) {   // all of it is in the tunnel: the other train has the line next
+    T.hid = true; T.want = -T.dir; T.rest = 1e9; T.v = 0; T.cars.forEach(c => c.g.visible = false); const O = mainTurn[++mainN % 2]; O.rest = driving && driving.ref === T ? 1e9 : 24 + R() * 40; if (O.rest > 1e8) { mainN--; T.rest = 2; } return;
+  }
+  placeTrain(T); for (const c of T.cars) c.g.visible = c.x > M.W - 5 && c.x < M.E + 5; animateLoco(T, dt);
+  if (window.playSfx && !T.blew && Math.abs(T.cars[0].x - LANE.x) < 60) { T.blew = true; playAt('train', 0.7, () => T.cars[0], { ref: 30, max: 220 }); } if (Math.abs(T.cars[0].x - LANE.x) > 160) T.blew = false;
+}
 const DWELL = 18, T_ACC = 0.8, T_BRAKE = 1.1;
 const stopAhead = (T, st) => mod(st.s + T.total / 2 - T.s - 0.01, T.path.L) + 0.01;
 function nextStation(T) { let st = null, d = Infinity; for (const o of STATIONS) { const dd = stopAhead(T, o); if (dd < d) { d = dd; st = o; } } return { st, d }; }
@@ -4336,6 +4384,7 @@ function openDoors(T) {
 function closeDoors(T) { T.doors = false; T.cars.forEach(c => c.doors && c.doors.forEach(d => d.visible = false)); }
 function updateTrains(dt) {
   for (const T of trains) {
+    if (T.path.main) { updateMain(T, dt); continue; }
     if (T.kind === 'pass') {
       if (T.state === 'dwell') {
         T.t -= dt; T.v = 0; if (WARN.lv > 2) T.t = Math.max(T.t, 2.2);   // a red warning holds the passenger trains in the stations
@@ -4361,6 +4410,47 @@ function updateTrains(dt) {
     T.s = mod(T.s, T.path.L); T.dist += T.v * dt;
     placeTrain(T); animateLoco(T, dt);
   }
+}
+// ---- passengers: besides the residents who commute, people wait on every platform all day, climb aboard when the doors open, ride a stop or two and get off again
+const NRAIL = isMobile ? 34 : 54, railFolk = [], railIM = [[new THREE.CylinderGeometry(0.15, 0.225, 0.62, 8).translate(0, 0.37, 0), 0], [new THREE.IcosahedronGeometry(0.165, 1).translate(0, 0.84, 0), 0], [new THREE.SphereGeometry(0.18, 9, 6, 0, 7, 0, 1.5).translate(0, 0.86, 0), 0], [mergeGeometries([ni(new THREE.BoxGeometry(0.1, 0.22, 0.34)).translate(0.02, 0.2, 0.33), ni(new THREE.BoxGeometry(0.03, 0.05, 0.12)).translate(0.02, 0.335, 0.33)]), 1]].map(([g]) => { const m = new THREE.InstancedMesh(g, clay({ color: '#ffffff' }), NRAIL); m.frustumCulled = false; m.castShadow = true; scene.add(m); return m; });
+{ const q = mulberry32(1830), NM = ['Ada', 'Bert', 'Cora', 'Dev', 'Elsie', 'Frank', 'Grace', 'Hamid', 'Iris', 'Joan', 'Ken', 'Lena', 'Mo', 'Nell', 'Omar', 'Priya', 'Ray', 'Sunita', 'Tom', 'Una', 'Vic', 'Wren'];
+  for (let i = 0; i < NRAIL; i++) {
+    railIM[0].setColorAt(i, _col.set(PED_COLORS[Math.floor(q() * PED_COLORS.length)])); railIM[1].setColorAt(i, _col.set(SKIN[(i * 5 + 1) % SKIN.length])); railIM[2].setColorAt(i, _col.set(['#3a2618', '#c99a4a', '#1f1a17', '#8a4a2a', '#b9b4ab', '#6b4426'][i % 6])); railIM[3].setColorAt(i, _col.set(['#7a4a2c', '#3f5a6b', '#8a2f35', '#5c6b3f', '#c2a262'][i % 5]));
+    const h = { i, name: NM[Math.floor(q() * NM.length)] + ' ' + 'ABCDEFGHJKLMPRSTW'[Math.floor(q() * 17)] + '.', f: (i * 0.618034) % 1, st: STATIONS[i % 3], dest: STATIONS[(i + 1) % 3], at: 'gone', t: q() * 30, way: null, x: 0, y: 0, z: 0, hd: 0, k: 0, sz: i % 7 === 3 ? 0.78 : 1.02, bag: i % 5 < 2 ? 1 : 0, ph: q() * 6, sp: 1.25 + q() * 0.5, T: null };
+    h.info = () => ({ ic: h.sz < 1 ? '🧒' : '🧍', sub: 'Travelling by train', status: { gone: 'Gone into town', in: `Going to the platform at ${h.st.name}`, wait: `Waiting at ${h.st.name}`, board: `Boarding ${h.T ? h.T.name : 'the train'}`, aboard: `On ${h.T ? h.T.name : 'the train'}`, off: `Getting off at ${h.st.name}`, out: `Leaving ${h.st.name}` }[h.at], rows: h.at === 'off' || h.at === 'out' ? { 'Came on': h.T ? h.T.name : '–' } : { 'Going to': h.dest.name, 'Next train': h.at === 'wait' || h.at === 'in' ? `${stationEta(h.st)} s` : '–' } }); railFolk.push(h);
+  } }
+// where the coach doors come to rest at a station: on the platform beside the door, and just inside it
+function doorSpots(st) {
+  if (st.spots) return st.spots; const T = trains[0], s0 = st.s + T.total / 2, o = [];
+  for (const c of T.cars) if (c.coach) for (const dx of [-2.75, 2.75]) { const p = T.path.at(s0 - c.off + dx); o.push({ x: p.x, z: p.z }); }
+  return st.spots = o;
+}
+let railSeen = false;
+function updateRailFolk(dt) {
+  const D = (st, h, w) => { const p = doorSpots(st)[h.door]; return [p.x + st.inward.x * w, p.z + st.inward.z * w]; }, H = nowHour, along = (st, h, w, o) => { const p = D(st, h, w); return st.axis === 'x' ? [p[0] + o, p[1]] : [p[0], p[1] + o]; };
+  const K = WARN.lv > 2 ? 0 : H < 5.2 || H > 23.4 ? 0 : clamp(0.5 + 0.5 * Math.max(Math.exp(-((H - 8.2) ** 2) / 1.6), Math.exp(-((H - 17.4) ** 2) / 2.2)) + (H > 9 && H < 20 ? 0.12 : 0), 0, 1) * smooth01(5.2, 6.5, H) * (1 - smooth01(21.5, 23.4, H) * 0.8), first = !railSeen; railSeen = true;
+  const place = h => { h.door = Math.floor(R() * 8); h.off = (R() - 0.5) * 1.5; h.w = 2.5 + R() * 1.3; return along(h.st, h, h.w, h.off); };
+  for (const h of railFolk) {
+    if (first && h.f < K) { if (h.i % 5 < 3) { const p = place(h); h.at = 'wait'; [h.x, h.z] = p; h.y = 0.35; h.k = 1; } else { h.at = 'aboard'; h.T = trains[h.i % 2]; h.t = 0; } }
+    let go = false; const T = h.T, open = T && T.state === 'dwell' && T.doors && T.t > 2.1, step = (tx, tz, v) => { const dx = tx - h.x, dz = tz - h.z, d = Math.hypot(dx, dz), m = Math.min(d, v * dt); if (d > 1e-3) { h.x += dx / d * m; h.z += dz / d * m; h.hd = Math.atan2(-dz, dx); go = true; } return d - m; };
+    const walk = v => { if (h.way && step(h.way[0][0], h.way[0][1], v) < 0.06) { h.way.shift(); if (!h.way.length) h.way = null; } return !h.way; };
+    if (h.at === 'gone') { if ((h.t -= dt) < 0 && h.f < K) { const st = h.st = STATIONS[[0, 0, 1, 2][Math.floor(R() * 4)]]; do h.dest = STATIONS[Math.floor(R() * 3)]; while (h.dest === st); const d = st.P(st.uc + (R() - 0.5) * 1.6, 6.9), n = st.P(st.uc + (R() - 0.5) * 1.6, 3.2), p = place(h); h.x = d.x; h.z = d.z; h.y = 0.35; h.way = [[n.x, n.z], p]; h.at = 'in'; h.T = null; } }
+    else if (h.at === 'in') { if (walk(h.sp)) h.at = 'wait'; }
+    else if (h.at === 'wait') {
+      const st = h.st; h.hd += (Math.atan2(st.inward.z, -st.inward.x) + Math.sin(simT * 0.17 + h.ph) * 0.7 - h.hd) * Math.min(1, dt * 2); const N = trains.find(t => t.kind === 'pass' && t.state === 'dwell' && t.at === st && t.doors);
+      if (h.f > K + 0.05 && !N) { const n = st.P(st.uc, 3.2), d = st.P(st.uc, 7); h.way = [[n.x, n.z], [d.x, d.z]]; h.at = 'out'; }
+      else if (N && N.t < 12.4 - (h.i % 6) * 0.55 && N.t > 5) { h.T = N; h.at = 'board'; h.way = [D(st, h, 1.75), D(st, h, 0.45)]; }   // let people off first
+    }
+    else if (h.at === 'board') { if (!open && h.way && h.way.length > 1) { h.at = 'wait'; h.way = null; h.T = null; const p = along(h.st, h, h.w, h.off); h.way = [p]; h.at = 'in'; } else if (walk(h.sp * 1.15)) { h.at = 'aboard'; T.load++; stats.riders++; h.t = 0; } }
+    else if (h.at === 'aboard') { if (open && T.at === h.dest) { h.t += dt; if (h.t > 0.5 + (h.i % 7) * 0.62) { h.st = h.dest; h.door = h.i * 3 % 8; [h.x, h.z] = D(h.st, h, 0.45); h.y = 1.16; h.at = 'off'; h.k = 0.6; const st = h.st, p = along(st, h, 2.3 + (h.i % 3) * 0.4, (R() - 0.5) * 0.8), n = st.P(st.uc + (R() - 0.5) * 1.6, 3.2), d = st.P(st.uc + (R() - 0.5), 7); h.way = [D(st, h, 1.75), p, [n.x, n.z], [d.x, d.z]]; T.load = Math.max(0, T.load - 1); } } else h.t = 0; }
+    else if (h.at === 'off') { walk(h.sp); if (!h.way || h.way.length < 3) h.at = 'out'; }
+    else if (h.at === 'out') { if (walk(h.sp)) { h.at = 'gone'; h.t = 12 + R() * 40; } }
+    const vis = h.at !== 'gone' && h.at !== 'aboard'; h.k = clamp(h.k + (vis ? dt : -dt) * 4, 0, 1);
+    if (vis) { const q = doorSpots(h.st)[h.door], w = (h.x - q.x) * h.st.inward.x + (h.z - q.z) * h.st.inward.z; h.y = lerp(1.16, 0.35, clamp((w - 0.85) / 0.75, 0, 1)); }   // up the step and through the door
+    h.py = h.y; h.go = go; if (h.k < 0.02) { for (const m of railIM) m.setMatrixAt(h.i, HIDE); continue; }
+    _q.setFromAxisAngle(_Y, h.hd); _v.set(h.x, h.y + (go ? Math.abs(Math.sin(simT * 8 + h.ph)) * 0.045 : 0), h.z); _s.setScalar(h.sz * h.k); _m4.compose(_v, _q, _s); railIM.forEach((m, j) => m.setMatrixAt(h.i, j < 3 || h.bag ? _m4 : HIDE));
+  }
+  for (const m of railIM) m.instanceMatrix.needsUpdate = true;
 }
 // steam: every engine chuffs puffs from its chimney — harder when pulling away
 const NSTEAM = 160;
@@ -4393,7 +4483,7 @@ function animateLoco(T, dt) {
     const a = -th + (r.s > 0 ? Math.PI / 2 : 0), px = 0.2 * Math.cos(a), py = 0.46 + 0.2 * Math.sin(a), xh = px + Math.sqrt(1.15 * 1.15 - (0.66 - py) ** 2);
     r.a.position.set(E.O + px, py, r.s * 0.775); r.b.position.set(E.O + (px + xh) / 2, (py + 0.66) / 2, r.s * 0.825); r.b.rotation.z = Math.atan2(0.66 - py, xh - px); r.c.position.set(E.O + xh, 0.66, r.s * 0.79);
   }
-  if (T.kind === 'pass' && T.shown !== T.load) setTrainFolk(T);
+  if ((T.kind === 'pass' || T.kind === 'express') && T.shown !== T.load) setTrainFolk(T);
   const pulling = T.state !== 'dwell' && T.v > 0.05 && T.v < T.vmax * 0.7;
   T.puffAcc += T.v * dt * (pulling ? 2 : 1) + (T.v < 0.1 ? dt * 0.8 : 0);
   if (T.puffAcc > 1.5) {
@@ -4418,6 +4508,7 @@ function updateSteam(dt) {
   if (steam.instanceColor) steam.instanceColor.needsUpdate = true;
 }
 function trainStatus(T) {
+  if (T.path.main) return T.hid ? (T.want || 1) > 0 ? 'Due from the west' : 'Due from the east' : `${T.kind === 'express' ? 'Express' : 'Goods'} · ${T.dir > 0 ? 'eastbound' : 'westbound'}, not stopping`;
   if (T.kind !== 'pass') return 'Goods · round the City Loop';
   if (T.state === 'dwell') return T.doors ? `Doors open at ${T.at.name}` : T.t < 2.5 ? `Doors closing at ${T.at.name}` : `Arrived at ${T.at.name}`;
   if (T.held) return 'Held at signal';
@@ -6212,7 +6303,7 @@ function carry(g, on, A, B, y, dt) {   // A: where the sacks are picked up, B: w
 }
 // level crossing: striped barriers and flashing red lamps
 const barriers = [];
-for (const [z, sx, C, cx] of [[GATE_S, -1, CROSS, MILL.x], [GATE_N, 1, CROSS, MILL.x], [162.6, 1, CROSS2, LANE.x], [176.4, -1, CROSS2, LANE.x]]) {
+for (const [z, sx, C, cx] of [[GATE_S, -1, CROSS, MILL.x], [GATE_N, 1, CROSS, MILL.x], [162.6, 1, CROSS2, LANE.x], [180.0, -1, CROSS2, LANE.x]]) {
   const px = cx + sx * 2.35, arm = new THREE.Group(), parts = []; arm.position.set(px, 0.95, z);
   for (let i = 0; i < 8; i++) parts.push(box(0.53, 0.13, 0.09, -sx * (0.35 + i * 0.53), 0, 0, i % 2 ? '#f6f4ee' : '#d23b2f'));
   const m = new THREE.Mesh(mergeGeometries(parts.map(ni)), M.vc); m.castShadow = true; arm.add(m); scene.add(arm);
@@ -6692,7 +6783,7 @@ function updateAllotments(dt) {
     h.t += dt; let go = 0;
     if (h.way) {
       const [tx, tz] = h.way[0], dx = tx - h.x, dz = tz - h.z, d = Math.hypot(dx, dz), v = (h.z < 183 ? 1.35 : 0.85) * dt;
-      const gate = CROSS2.shut && Math.abs(h.x - LANE.x) < 2 && ((h.z < 162.4 && h.z > 161.6 && dz > 0) || (h.z > 176.6 && h.z < 177.4 && dz < 0));   // wait for the train
+      const gate = CROSS2.shut && Math.abs(h.x - LANE.x) < 2 && ((h.z < 162.4 && h.z > 161.6 && dz > 0) || (h.z > 180.3 && h.z < 181.1 && dz < 0));   // wait for the train
       if (d <= v) { h.x = tx; h.z = tz; h.way.shift(); if (!h.way.length) { h.way = null; h.at = h.to; } } else if (!gate) { h.x += dx / d * v; h.z += dz / d * v; go = 1; }
       if (d > 0.02) h.aim = Math.atan2(-dz, dx);
     } else h.aim = Math.PI;
@@ -6829,7 +6920,7 @@ function stepTrek(h, dt, first) {   // open(): should they be there? spot(): whe
   }
   h.t += dt; let go = 0, aim = h.hd0 ?? h.hd;
   if (h.way) {
-    const [tx, tz] = h.way[0], dx = tx - h.x, dz = tz - h.z, d = Math.hypot(dx, dz), v = 1.35 * dt, gate = CROSS2.shut && Math.abs(h.x - LANE.x) < 2 && ((h.z < 162.4 && h.z > 161.6 && dz > 0) || (h.z > 176.6 && h.z < 177.4 && dz < 0));
+    const [tx, tz] = h.way[0], dx = tx - h.x, dz = tz - h.z, d = Math.hypot(dx, dz), v = 1.35 * dt, gate = CROSS2.shut && Math.abs(h.x - LANE.x) < 2 && ((h.z < 162.4 && h.z > 161.6 && dz > 0) || (h.z > 180.3 && h.z < 181.1 && dz < 0));
     if (d <= v) { h.x = tx; h.z = tz; h.way.shift(); if (!h.way.length) { h.way = null; h.at = h.to; h.left = h.stay * (0.6 + R() * 0.8); } } else if (!gate) { h.x += dx / d * v; h.z += dz / d * v; go = 1; } if (d > 0.02) aim = Math.atan2(-dz, dx);
   }
   let dh = aim - h.hd; dh -= Math.round(dh / (2 * Math.PI)) * 2 * Math.PI; h.hd += dh * Math.min(1, dt * 7);
@@ -7144,9 +7235,9 @@ function updateBuses(dt, first) {
     else if (r.at === 'stop') { const S = r.S, j = S.q.indexOf(r), [tx, tz] = queueSpot(S, j); rideStep(r, tx, tz, 1.1, dt); r.near = Math.hypot(tx - r.x, tz - r.z) < 0.5; if (!r.go) { const a = Math.atan2(-(-S.l.z), -S.l.x) + Math.sin(simT * 0.3 + r.ph) * 0.5; let dh = a - r.hd; dh -= Math.round(dh / 6.2832) * 6.2832; r.hd += dh * Math.min(1, dt * 3); } if (!busHours() && (r.wait += dt) > 5) { S.q.splice(j, 1); r.at = 'from'; r.path = kidWalk(r, S.node, pick(S.homes, R) ?? S.node); r.pi = 0; } }
     else if (r.at === 'board') { const [tx, tz] = busWorld(r.bus, 1.51, -0.62); rideStep(r, tx, tz, 1.6, dt); if (Math.hypot(tx - r.x, tz - r.z) < 0.14) { r.at = 'bus'; } }
     else if (r.at === 'from') { if (rideWalk(r, dt)) { r.at = 'home'; r.wait = 15 + R() * 70; } }
-    if (r.at === 'bus') { const c = r.bus, q = busParts.seats[r.seat]; if (!c.active) { r.at = 'home'; r.wait = 30; vis = 0; } else { [r.x, r.z] = busWorld(c, q[0] * c.scale, q[2] * c.scale); rot = c.rot; y = q[1] - 0.02 + c.mesh.position.y; sit = 1; vis = c.scale > 0.6 ? 1 : 0; } }
+    if (r.at === 'bus') { const c = r.bus, q = busParts.seats[r.seat]; if (!c.active) { r.at = 'home'; r.wait = 30; vis = 0; } else { [r.x, r.z] = busWorld(c, q[0] * c.scale, q[2] * c.scale); rot = c.rot; y = q[1] - 0.02 + c.mesh.position.y; sit = 1; vis = c.scale > 0.6 && !(driving && driving.ref === c && busView < 2 && (busView ? r.seat >= 24 && r.seat < 32 : r.seat === 40 || r.seat === 41)) ? 1 : 0; } }
     else y = Math.max(0.18, heightAt(r.x, r.z)) * (r.cross || r.at === 'board' ? 0.2 : 1) + (r.go ? Math.abs(Math.sin(simT * 8 + r.ph)) * 0.05 : 0); r.py = y;
-    r.k = sit ? 1 : clamp(r.k + (vis ? dt : -dt) * 3, 0, 1); if (!vis && r.k < 0.02) { for (const m of rideIM) m.setMatrixAt(r.i, HIDE); continue; } n++; _q.setFromAxisAngle(_Y, rot); _v.set(r.x, y, r.z); const z = (sit ? 0.56 : 1) * Math.max(0.02, r.k) * (sit ? 1 : r.sz); _s.set(z, sit ? z * 1.02 : z, z); _m4.compose(_v, _q, _s); for (const m of rideIM) m.setMatrixAt(r.i, _m4);
+    r.k = sit ? vis : clamp(r.k + (vis ? dt : -dt) * 3, 0, 1); if (!vis && r.k < 0.02) { for (const m of rideIM) m.setMatrixAt(r.i, HIDE); continue; } n++; _q.setFromAxisAngle(_Y, rot); _v.set(r.x, y, r.z); const z = (sit ? 0.56 : 1) * Math.max(0.02, r.k) * (sit ? 1 : r.sz); _s.set(z, sit ? z * 1.02 : z, z); _m4.compose(_v, _q, _s); for (const m of rideIM) m.setMatrixAt(r.i, _m4);
   } for (const m of rideIM) m.instanceMatrix.needsUpdate = true; BUSN.out = n;
 }
 const BUSN = { out: 0 };
@@ -8592,7 +8683,7 @@ function select(s, flyIn = true) {
 let driving = null;   // { kind, ref, yaw }
 const _dv = new THREE.Vector3();
 function driverPose(d) {
-  if (d.kind === 'car') { const c = d.ref; if (!c.active) return null; return { x: c.x, z: c.z, rot: c.rot, h: c.type === 'bus' ? 2.02 : c.h > 0.8 ? c.h + 0.45 : 0.82, fwd: c.type === 'bus' ? 2.12 : 0.05 }; }
+  if (d.kind === 'car') { const c = d.ref; if (!c.active) return null; if (c.bus) { const v = BUS_VIEWS[busView]; return { x: c.x, z: c.z, y: c.mesh.position.y, rot: c.rot, h: v.h, fwd: v.fwd, side: v.side, drop: v.drop, isBoat: true }; } return { x: c.x, z: c.z, rot: c.rot, h: c.h > 0.8 ? c.h + 0.45 : 0.82, fwd: 0.05 }; }
   if (d.kind === 'boat' || d.kind === 'sail') {
     const b = d.ref, isCanal = d.kind === 'boat', bv = BOAT_VIEWS[boatView];
     const rot = isCanal ? b.rot : (b.hd ?? 0);
@@ -8604,9 +8695,13 @@ function driverPose(d) {
   // trains: lean out of the cab on either side, sit in the middle of the cab over the boiler, or take a seat by
   // the left-hand window of the first coach (the brake van on a goods train); positive side is to the right
   const T = d.ref, v = TRAIN_VIEWS[trainView];
-  if (v.id === 'window') { const C = T.kind === 'pass' ? T.cars[2] : T.cars[T.cars.length - 1]; return { x: C.x, z: C.z, rot: C.g.rotation.y, h: 1.95, fwd: 0.6, side: -1.55, look: -1, ahead: 0.35, drop: 0.5 }; }
+  if (v.id === 'window') { const C = T.cars[2].coach ? T.cars[2] : T.cars[T.cars.length - 1]; return { x: C.x, z: C.z, rot: C.g.rotation.y, h: 1.95, fwd: 0.6, side: -1.55, look: -1, ahead: 0.35, drop: 0.5 }; }
   const E = T.cars[0]; return { x: E.x, z: E.z, rot: E.g.rotation.y, h: v.h, fwd: -1.3, side: v.side, look: 0, ahead: 1, drop: v.drop };
 }
+// on a bus: the front seat upstairs, a window seat halfway back, or beside the driver. Drag to look round
+const BUS_VIEWS = [{ id: 'top', label: 'Top deck', h: 2.0, fwd: 1.4, side: -0.27, drop: 5 }, { id: 'back', label: 'Halfway back', h: 2.08, fwd: -0.7, side: 0, drop: 2.6 }, { id: 'driver', label: 'Driver', h: 1.14, fwd: 1.66, side: 0.3, drop: 3 }]; let busView = 0;
+const looksRound = d => !!d && (d.kind === 'boat' || d.kind === 'sail' || !!d.ref.bus);
+function setBusView(i) { busView = (i + BUS_VIEWS.length) % BUS_VIEWS.length; $('driveView').textContent = `👁 ${BUS_VIEWS[busView].label}`; if (driving) { driving.lookYaw = driving.lookPitch = 0; $('driveText').textContent = `🚌 ${busView === 2 ? "Driver's view" : 'Top deck'} · ${driving.ref.plate}`; } }
 const BOAT_VIEWS = [
   { id: 'chase', label: 'Chase', canalFwd: -4.8, canalH: 2.35, sailFwd: -5.8, sailH: 2.95, fishFwd: -5.8, fishH: 2.95, drop: 1.05 },
   { id: 'drone', label: 'Drone', canalFwd: -12.0, canalH: 7.5, sailFwd: -15.5, sailH: 9.2, fishFwd: -15.5, fishH: 9.2, drop: 0 },
@@ -8648,7 +8743,8 @@ function setTrainView(i) {
   $('winFrame').classList.toggle('hidden', !driving || TRAIN_VIEWS[trainView].id !== 'window');
   if (driving) { $('driveText').textContent = `🚂 ${TRAIN_VIEWS[trainView].id === 'window' ? 'Window seat' : 'Cab view'} · ${driving.ref.name}`; driving.yaw = driverPose(driving).rot; }
 }
-function startDriving(s) {
+function startDriving(s, view) {
+  if (s && s.ref && s.ref.bus) busView = view ?? 0;
   if (!s || !['car', 'train', 'boat', 'sail'].includes(s.kind)) return;
   if (walking) stopWalking();
   const pose = driverPose({ kind: s.kind, ref: s.ref }); if (!pose) return;
@@ -8657,7 +8753,7 @@ function startDriving(s) {
   controls.enabled = false; camera.near = 0.05; camera.fov = isBoat ? 64 : 62; camera.updateProjectionMatrix();
   $('driveText').textContent = s.kind === 'car' ? `${{ bus: '🚌', taxi: '🚕', van: '🚐' }[s.ref.type] || '🚗'} Driver's view · ${s.ref.plate}` : s.kind === 'train' ? `🚂 Cab view · ${s.ref.name}` : `${s.kind === 'boat' ? '🛶' : (s.ref.sails ? '⛵' : '🎣')} Onboard · ${s.ref.name}`;
   $('drivePill').classList.remove('hidden'); $('detail').classList.add('hidden'); $('opts').classList.add('hidden'); $('gear').classList.remove('on');
-  $('driveView').classList.toggle('hidden', s.kind !== 'train' && !isBoat);
+  $('driveView').classList.toggle('hidden', s.kind !== 'train' && !isBoat && !s.ref.bus); if (s.ref.bus) setBusView(busView);
   $('boatNext').classList.toggle('hidden', !isBoat);
   if (s.kind === 'train') setTrainView(trainView);
   else if (isBoat) setBoatView(boatView);
@@ -8712,7 +8808,7 @@ function walkBlocked(x, z, air = false) {
   if (z < -40 && Math.abs(x - 36) < 3.2 && z < -53) return false;
   const drove = Math.abs(x - MILL.x) < (z > -26 ? 1.7 : 16) && z < 0 && z > MILL.z - 16;   // out over the crossing to the mill
   if (drove) return (!air && blocked(x, z, 0.25)) || (CROSS.k > 0.3 && (Math.abs(z - GATE_S) < 0.3 || Math.abs(z - GATE_N) < 0.3));
-  if (z > 157.8 && z < 182 && Math.abs(x - LANE.x) < 1.7) return CROSS2.k > 0.3 && (Math.abs(z - 162.6) < 0.3 || Math.abs(z - 176.4) < 0.3);   // Farm Lane, then the farmyard and the allotment paths
+  if (z > 157.8 && z < 182 && Math.abs(x - LANE.x) < 1.7) return CROSS2.k > 0.3 && (Math.abs(z - 162.6) < 0.3 || Math.abs(z - 180.0) < 0.3);   // Farm Lane, then the farmyard and the allotment paths
   if (z > 180 && (inLane(x, z, -0.1) || (x > FARM.x + 0.5 && x < FARM.x + 7 && z > 195 && z < 212) || (x > FARM.x + 9 && x < FARM.x + 13.5 && z > 186 && z < 197.5) || (x > FARM.x + 5 && x < FARM.x + 13 && z > 193.5 && z < 197.5)
     || (z > 183 && z < ALLOT.z1 - 0.3 && (Math.abs(x - ALLOT.gx) < 0.6 || (x > ALLOT.x0 + 0.4 && x < ALLOT.x1 - 0.4 && [0, 1, 2].some(j => Math.abs(z - ALLOT.z0 - j * 10 - 9.55) < 0.4)))))) return false;
   if (GREENS.some(q => x > q[0] && x < q[1] && z > q[2] && z < q[3])) return Math.hypot((x - POND.x) / (POND.rx + 0.3), (z - POND.z) / (POND.rz + 0.3)) < 1 || (Math.abs(x - CRICKET.px) < 5.3 && z < CRICKET.pz + 1.3);
@@ -8794,12 +8890,12 @@ addEventListener('keydown', e => { if (walking && !/INPUT|TEXTAREA/.test(documen
 addEventListener('keypress', e => { if (walking && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) e.preventDefault(); });
 addEventListener('keyup', e => { walkKeys[e.code] = false; });
 addEventListener('blur', () => { for (const k in walkKeys) walkKeys[k] = false; });
-canvas.addEventListener('pointerdown', e => { const onBoat = driving && (driving.kind === 'boat' || driving.kind === 'sail'); if (!walking && !onBoat) return; look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; });
+canvas.addEventListener('pointerdown', e => { const onBoat = looksRound(driving); if (!walking && !onBoat) return; look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; });
 addEventListener('pointermove', e => {
   if (e.pointerId !== look.id) return;
   if (walking) {
     walking.yaw -= (e.clientX - look.x) * 0.005; walking.pitch = clamp(walking.pitch - (e.clientY - look.y) * 0.004, -1.1, 0.9);
-  } else if (driving && (driving.kind === 'boat' || driving.kind === 'sail')) {
+  } else if (looksRound(driving)) {
     driving.lookYaw = (driving.lookYaw || 0) - (e.clientX - look.x) * 0.005;
     driving.lookPitch = clamp((driving.lookPitch || 0) - (e.clientY - look.y) * 0.004, -0.65, 0.75);
   }
@@ -8903,9 +8999,10 @@ function pickAt(cx, cy) {
   for (const h of riders) if (h.k > 0.5) test(h.x, h.py + 0.5, h.z, { kind: 'folk', ref: h });
   for (const h of poolers) if (h.k > 0.3) test(h.x, h.py + 0.5, h.z, { kind: 'folk', ref: h });
   for (const b of [...fleet, ...RIVER.boats, FERRY]) test(b.x, COAST.y + 1, b.z, { kind: 'sail', ref: b });
+  for (const h of railFolk) if (h.k > 0.3) test(h.x, h.py + 0.5, h.z, { kind: 'folk', ref: h });
   for (const h of ferryFolk) if (h.k > 0.3) test(h.x, h.py + 0.5, h.z, { kind: 'folk', ref: h });
   for (const h of RIVER.hands) if (h.k > 0.3) test(h.x, h.py + 0.5, h.z, { kind: 'folk', ref: h });
-  for (const T of trains) T.cars.forEach(c => test(c.x, 1.3, c.z, { kind: 'train', ref: T }));
+  for (const T of trains) if (!T.hid) T.cars.forEach(c => test(c.x, 1.3, c.z, { kind: 'train', ref: T }));
   if (best) return select(best);
   raycaster.setFromCamera(new THREE.Vector2(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1), camera);
   const hit = raycaster.intersectObjects(pickables, false)[0];
@@ -9637,7 +9734,7 @@ function updateAmbience(dt) {
 // ---- the clock tower: the Westminster Quarters, then the hour on a great bell (own switch, on by default). Each bell is
 // worked out once as a recording: a dozen partials, every one of them a close pair that beats slowly the way a cast bell does,
 // a minor third that gives it its solemn colour, upper partials that die away first, and the clank of the hammer
-const BELLS = { G: 415.3, F: 369.99, E: 329.63, B: 246.94, BEN: 164.81 }, BELLBUF = {};
+const BELLS = { G: 466.16, F: 415.3, E: 369.99, B: 277.18, BEN: 185.0 }, BELLBUF = {};
 const CHANGES = ['GFEB', 'EGFB', 'EFGE', 'GEFB', 'BFGE'], BEAT = 1.0, HOUR_LEAD = 25, STRIKE_GAP = 4.4;   // three beats and a long one to a change
 function bellSamples(key, sr) {
   const f = BELLS[key], ben = key === 'BEN', T = ben ? 14 : 7.5, n = Math.floor(T * sr), out = new Float32Array(n), q = mulberry32(Math.round(f * 10));
@@ -9765,7 +9862,7 @@ document.querySelector('.otabs').onclick = e => { const b = e.target.closest('bu
 $('gear').onclick = e => { e.stopPropagation(); const o = $('opts').classList.toggle('hidden'); $('gear').classList.toggle('on', !o); };
 $('opts').addEventListener('click', e => { if (!e.target.closest('#alertBtn')) closeMenus(); e.stopPropagation(); });
 $('driveExit').onclick = stopDriving;
-$('driveView').onclick = (e) => { e.stopPropagation(); if (driving && (driving.kind === 'boat' || driving.kind === 'sail')) setBoatView(boatView + 1); else setTrainView(trainView + 1); };
+$('driveView').onclick = (e) => { e.stopPropagation(); if (driving && (driving.kind === 'boat' || driving.kind === 'sail')) setBoatView(boatView + 1); else if (driving && driving.ref.bus) setBusView(busView + 1); else setTrainView(trainView + 1); };
 $('boatNext').onclick = (e) => { e.stopPropagation(); boardNextBoat(driving); };
 $('walkBtn').onclick = startWalking; $('walkExit').onclick = stopWalking;
 $('joy').addEventListener('pointerdown', e => { e.stopPropagation(); joy.on = true; joy.id = e.pointerId; const r = $('joy').getBoundingClientRect(); joy.x0 = r.left + r.width / 2; joy.y0 = r.top + r.height / 2; $('joy').setPointerCapture(e.pointerId); });
@@ -9828,12 +9925,12 @@ function renderDetail(force) {
     r.speedHist = r.speedHist || []; spark = sparkSVG(r.speedHist, Math.max(...r.speedHist, 4));
   } else if (sel.kind === 'train') {
     const pass = r.kind === 'pass'; ic = '🚂';
-    sub = pass ? `Steam passenger · ${r.cars.length - 2} coaches` : `Steam goods · ${r.cars.length - 2} wagons`; status = trainStatus(r);
+    sub = pass || r.kind === 'express' ? `Steam ${pass ? 'passenger' : 'express'} · ${r.cars.length - 2} coaches` : `Steam goods · ${r.cars.length - 2} wagons`; status = trainStatus(r);
     const o = { 'Engine': r.name, 'Headcode': r.code, 'Speed': `${kmh(r.v)} km/h` };
-    if (pass) { const st = r.state === 'dwell' ? r.at : r.next; o['Next stop'] = st ? st.name : '—'; o['On board'] = r.load; o['Waiting there'] = st ? peds.filter(p => p.state === 'platform' && p.plat === st).length : 0; }
-    else o['Route'] = 'Outer track, clockwise';
+    if (pass) { const st = r.state === 'dwell' ? r.at : r.next; o['Next stop'] = st ? st.name : '—'; o['On board'] = r.load; o['Waiting there'] = st ? peds.filter(p => p.state === 'platform' && p.plat === st).length + railFolk.filter(h => (h.at === 'wait' || h.at === 'in') && h.st === st).length : 0; }
+    else if (r.path.main) { o['Route'] = r.dir > 0 ? 'Main line, to the east' : 'Main line, to the west'; if (r.load) o['On board'] = r.load; } else o['Route'] = 'Outer track, clockwise';
     o['Miles today'] = (r.dist * UNIT_M / 1609).toFixed(1);
-    body = rows(o); r.speedHist = r.speedHist || []; spark = sparkSVG(r.speedHist, 9);
+    body = rows(o); r.speedHist = r.speedHist || []; spark = sparkSVG(r.speedHist, r.vmax * 1.2);
   } else if (sel.kind === 'boat') {
     ic = '🛶'; sub = `Narrowboat · ${(r.len * UNIT_M * 3.28).toFixed(0)} ft`; status = r.status || 'Cruising';
     body = rows({ 'Heading': r.dir > 0 ? 'South to the lock' : 'North to the winding hole', 'Speed': `${(r.v * UNIT_M * 2.237).toFixed(1)} mph`, 'Speed limit': '4 mph', 'Lane': r.dir > 0 ? 'East (keep right)' : 'West (keep right)' });
@@ -9844,7 +9941,7 @@ function renderDetail(force) {
   } else if (sel.kind === 'station') {
     const here = trains.find(t => t.state === 'dwell' && t.at === r);
     ic = '🚉'; sub = r === STATIONS[0] ? 'Main station · City Loop' : 'City Loop station'; status = here ? `${here.name} at the platform` : `Next train in ~${stationEta(r)} s`;
-    body = rows({ 'Waiting': peds.filter(p => p.state === 'platform' && p.plat === r).length, 'Regular commuters': peds.filter(p => p.station === r).length, 'Riders today (all)': stats.riders.toLocaleString(), 'Trains at Central today': stats.trainsToday });
+    body = rows({ 'Waiting': peds.filter(p => p.state === 'platform' && p.plat === r).length + railFolk.filter(h => (h.at === 'wait' || h.at === 'in') && h.st === r).length, 'Regular commuters': peds.filter(p => p.station === r).length, 'Riders today (all)': stats.riders.toLocaleString(), 'Trains at Central today': stats.trainsToday });
   } else if (sel.kind === 'fountain') {
     ic = '⛲'; sub = 'The colon between hours and minutes'; status = clockOn ? `Clock showing ${clockSays()}` : `Next clock in ${60 - nowD.getSeconds()} s`;
     body = rows({ 'Clock regulars': NCLOCK, 'Per segment': 5, 'Clocks formed today': stats.clocks, 'Display time': '25 s each minute' });
@@ -9868,7 +9965,7 @@ function renderDetail(force) {
     body = rows({ 'Flour': `${FLOUR.bakery} sacks`, 'Next delivery': c ? 'Unloading now' : on ? 'On its way' : flourHours() ? 'Loading at the mill' : 'After 05:00', 'Flour from': MILL.name, 'Deliveries so far': FLOUR.trips });
   }
   const canFollow = ['ped', 'car', 'train', 'boat', 'tractor', 'folk', 'sail'].includes(sel.kind);
-  el.innerHTML = `<div class="dh"><div class="ic">${ic}</div><div><div class="tt">${title}</div><div class="st">${sub}</div></div><button class="x" id="dx">✕</button></div><div class="status">${status}</div>${body}${spark}<div class="dact">${canFollow ? `<button id="dfol" class="${following ? 'on' : ''}">${following ? 'Following' : 'Follow'}</button>` : ''}<button id="dfly">Fly to</button>${r === WXS ? '<button id="dwx" class="on">Instruments</button>' : ''}${r === NEWSP ? '<button id="dnews" class="on">Read the Chronicle</button>' : ''}${['car', 'train', 'boat', 'sail'].includes(sel.kind) ? `<button id="ddrv">${sel.kind === 'train' ? 'Cab view' : sel.kind === 'car' ? "Driver's view" : '⛵ Onboard'}</button>` : ''}</div>`;
+  el.innerHTML = `<div class="dh"><div class="ic">${ic}</div><div><div class="tt">${title}</div><div class="st">${sub}</div></div><button class="x" id="dx">✕</button></div><div class="status">${status}</div>${body}${spark}<div class="dact">${canFollow ? `<button id="dfol" class="${following ? 'on' : ''}">${following ? 'Following' : 'Follow'}</button>` : ''}<button id="dfly">Fly to</button>${r === WXS ? '<button id="dwx" class="on">Instruments</button>' : ''}${r === NEWSP ? '<button id="dnews" class="on">Read the Chronicle</button>' : ''}${r.bus ? '<button id="dtop" class="on">Ride on the top deck</button>' : ''}${['car', 'train', 'boat', 'sail'].includes(sel.kind) ? `<button id="ddrv">${sel.kind === 'train' ? 'Cab view' : sel.kind === 'car' ? "Driver's view" : '⛵ Onboard'}</button>` : ''}</div>`;
 }
 // the card is re-rendered several times a second, so act on the press itself (a click can be lost
 // if its button is replaced between mouse-down and mouse-up)
@@ -9878,7 +9975,7 @@ $('detail').addEventListener('pointerdown', e => {
   else if (b.id === 'dfol') { following = !following; renderDetail(true); }
   else if (b.id === 'dfly') select(sel, true);
   else if (b.id === 'dwx') openWx(true); else if (b.id === 'dnews') openNews(true);
-  else if (b.id === 'ddrv') startDriving(sel);
+  else if (b.id === 'ddrv') startDriving(sel, sel.ref.bus ? 2 : undefined); else if (b.id === 'dtop') startDriving(sel, 0);
 });
 const TRACKS = {
   city: ['Sleep', 'Commute', 'Work', 'Lunch', 'Evening', 'Home'],
@@ -10480,7 +10577,7 @@ function frame() {
   updateTime();
   for (const q of JOIN) { const D = Math.hypot(camera.position.x - q.x, camera.position.y, camera.position.z - q.z); q.m.visible = D < q.R; q.m.castShadow = q.cast && D < 72; }
   updateEnvironment(dt);
-  updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateStage(dt); updateDecor(dt); updateLife(dt); updateSmoke(dt); updateCityAdditions(dt); updateMill(dt); updateIndoors(dt); updateFarm(dt); updateShops(dt); updateWeatherFx(dt); updateAmbience(dt);
+  updatePeds(dt); updateCars(dt); updateTrains(dt); updateRailFolk(dt); updateSteam(dt); updateBoats(dt, simT); updateStage(dt); updateDecor(dt); updateLife(dt); updateSmoke(dt); updateCityAdditions(dt); updateMill(dt); updateIndoors(dt); updateFarm(dt); updateShops(dt); updateWeatherFx(dt); updateAmbience(dt);
   updateCamera(dt); if (!driving && !walking && !window.__cine) controls.update();
   renderPeds(); renderSignals(); updateSelectionFx(simT);
   uiT += dt; slowT += dt;
@@ -10518,7 +10615,7 @@ if (SAVER) {
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
 window.cityAudio = { AUD, AMB, spots, hear };
-window.cityClock = { WILD, WPARTY, GEESE, DOLPH, rabbits, squirrels, fountains, SUNDEG, PARKPLANT, parkList, lamps, ISLE, ferryFloor, FERRY, ferryFolk, ferryTimes, ferryState, ferryDepth, VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, SONG, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { startDriving, setBusView, MAINL, railFolk, updateMain, WILD, WPARTY, GEESE, DOLPH, rabbits, squirrels, fountains, SUNDEG, PARKPLANT, parkList, lamps, ISLE, ferryFloor, FERRY, ferryFolk, ferryTimes, ferryState, ferryDepth, VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, SONG, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>

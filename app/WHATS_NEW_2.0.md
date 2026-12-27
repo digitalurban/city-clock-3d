@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 72.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 73.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -124,3 +124,13 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - The lighthouse lens stays dark until the beam comes round to you
 - Starlings and rooks are softer and friendlier, and the evening flock is lighter and higher
 - Lorries and vans turn their lights off when they are parked or loading
+
+## The main line (Build 73)
+- A through railway from a tunnel in the western hills, past Central Station and round the cricket ground, to a tunnel in the east
+- The blue *Marsh Harrier* takes an express over it and the black *Black Shuck* a long goods train, turn and turn about. Tap either to follow it or ride in the cab
+- Farm Lane's level crossing now spans all three tracks, with signals and telegraph poles along the line
+
+## Getting on and off (Build 73)
+- People wait on every platform all day, climb aboard when the doors open, and get off again at another station
+- Ride on the top deck: tap a bus for the front seat upstairs, a seat halfway back, or the driver's view. Drag to look round
+- The bells of the clock tower ring a tone higher
