@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 70.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 71.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -70,6 +70,8 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - Rabbits by the lighthouse, red squirrels in the parks, and dolphins in the bay every few minutes in quiet weather.
 - Calls for the gulls, geese, starlings and owl, heard from where they are. Nature notes in the City Chronicle.
 
+- **Small birds** (Build 71): sparrows, robins, blue tits, chaffinches and goldfinches. They sit on roofs, gutters, lamps and benches and in the trees, drop down to feed, and fly between in short bounds. Sparrows leave the café tables when somebody walks up and are back within seconds. At night and in heavy rain they go to the trees.
+
 ## Fountains (Build 70)
 - The two fountains in the square have carved stone basins, a bowl that spills over, a plume and eight small jets. The spray leans with the wind, the water is lit at night, and they freeze in a hard frost.
 
@@ -84,7 +86,7 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - Wild flowers from March to September, leafy hedges, planted flower beds, mown stripes in the parks, and leaves coming out of the top of the crops.
 
 ## Ferry and island (Build 67)
-- Tern Holm is a low island of dunes out in the bay, with a warden's hut, a ruined chapel, a bird hide, pines, a jetty and a boarded path. Terns nest there from April to August, and seals haul out on the west beach. Its beach grows and shrinks with the tide.
+- Tern Holm is a low island of dunes well out in the bay, with a warden's hut, a ruined chapel, a bird hide, pines, a jetty and a boarded path. Terns nest there from April to August, and seals haul out on the west beach. Its beach grows and shrinks with the tide.
 - The Drove Belle runs from the harbour quay to the island, on to a floating stage at the pier, and home. She leaves the quay every nine minutes between 08:00 and 20:00, but only while the tide floats her there. The boards and her card give the next sailing and the last one on this tide.
 - She stays tied up for fog, storms, rough seas and strong wind. At low water she sits on the sand.
 - Up to 26 passengers walk down, queue, go aboard, sit on deck, look round the island and go home. Board her from the boat views.
@@ -102,3 +104,6 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 
 ## Crops (Build 66)
 - Close to, each crop has its own plants for each month: wheat, barley, oilseed rape, sugar beet, potatoes, lavender and hay. Corn ripples in the wind, and the combine leaves stubble behind it. Further off the fields are drawn simply, as before.
+
+## Fixes (Build 71)
+- Smoke comes out of the chimney pots on the kiosks and the bakery, and is softer.

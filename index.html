@@ -4412,170 +4412,7 @@ function updateBoats(dt, time) {
 }
 
 /* ===================================================================== BIRDS, SMOKE, CLOUDS, WEATHER */
-// Cute little songbirds: chubby round body, big head, coloured breast, beady eyes, orange beak and
-// hinged wings that really flap. Some circle the town in flap-and-glide flocks; others hop and peck
-// around the plaza and flutter off when someone walks too close.
-const BIRD_SPECIES = [
-  { body: '#8a6a4f', breast: '#ec7a3c', wing: '#6b513b' },   // robin
-  { body: '#5b8fd1', breast: '#f4d44e', wing: '#3d6aa8' },   // blue tit
-  { body: '#a07d5a', breast: '#efe3cc', wing: '#6c5038' },   // sparrow
-  { body: '#9a8f86', breast: '#eba48a', wing: '#55555f' },   // chaffinch
-  { body: '#6f7d4f', breast: '#e6dc7a', wing: '#4c5a36' },   // greenfinch
-];
-const bMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-const bGeo = {
-  body: mergeGeometries([
-    new THREE.IcosahedronGeometry(0.2, 1).scale(1, 0.92, 1.2),
-    new THREE.IcosahedronGeometry(0.15, 1).translate(0, 0.15, 0.17),
-    new THREE.BoxGeometry(0.15, 0.035, 0.22).rotateX(-0.3).translate(0, 0.07, -0.28),
-  ].map(g => colorize(ni(g), '#ffffff'))),
-  breast: colorize(ni(new THREE.IcosahedronGeometry(0.165, 1).scale(0.92, 0.85, 0.85).translate(0, -0.035, 0.1)), '#ffffff'),
-  face: mergeGeometries([
-    colorize(ni(new THREE.ConeGeometry(0.038, 0.1, 5).rotateX(Math.PI / 2).translate(0, 0.13, 0.355)), '#f2a23a'),
-    colorize(ni(new THREE.IcosahedronGeometry(0.032, 1).translate(0.105, 0.19, 0.25)), '#1a1612'),
-    colorize(ni(new THREE.IcosahedronGeometry(0.032, 1).translate(-0.105, 0.19, 0.25)), '#1a1612'),
-    colorize(ni(new THREE.IcosahedronGeometry(0.011, 0).translate(0.125, 0.2, 0.27)), '#ffffff'),
-    colorize(ni(new THREE.IcosahedronGeometry(0.011, 0).translate(-0.125, 0.2, 0.27)), '#ffffff'),
-  ]),
-  // wings are hinged at the origin so they can rotate about the body's side
-  wingR: colorize(ni(new THREE.IcosahedronGeometry(0.2, 1).scale(0.85, 0.16, 0.62).translate(0.15, 0, -0.03)), '#ffffff'),
-  wingL: colorize(ni(new THREE.IcosahedronGeometry(0.2, 1).scale(0.85, 0.16, 0.62).translate(-0.15, 0, -0.03)), '#ffffff'),
-};
-const NFLY = 22, NGROUND = 12, NB = NFLY + NGROUND;
-const bMesh = {};
-for (const k of Object.keys(bGeo)) {
-  const m = new THREE.InstancedMesh(bGeo[k], bMat, NB); m.castShadow = true; m.frustumCulled = false; scene.add(m); bMesh[k] = m;
-}
-const birdData = Array.from({ length: NB }, (_, i) => {
-  const sp = BIRD_SPECIES[Math.floor(R() * BIRD_SPECIES.length)];
-  bMesh.body.setColorAt(i, _col.set(sp.body)); bMesh.breast.setColorAt(i, _col.set(sp.breast));
-  bMesh.wingR.setColorAt(i, _col.set(sp.wing)); bMesh.wingL.setColorAt(i, _col.set(sp.wing));
-  const b = { f: i % 3, a: (i * 2.399) % 6.28, r: 2.5 + R() * 4.5, h: R() * 4, ph: R() * 6, gp: R() * 6, ground: i >= NFLY };
-  if (b.ground) Object.assign(b, plazaSpot(), { st: 'ground', hd: R() * 6.28, hopT: R(), hop: null, peck: 0, fly: null });
-  return b;
-});
-for (const k of ['body', 'breast', 'wingR', 'wingL']) bMesh[k].instanceColor.needsUpdate = true;
-const flocks = [{ cx: PCX, cz: PCZ, R: 22, h: 15, w: 0.18 }, { cx: 40, cz: 30, R: 18, h: 18, w: -0.14 }, { cx: 200, cz: 60, R: 16, h: 20, w: 0.16 }];
-// each bird has its own place on a roof ridge for the night, in little groups dotted round the town
-{
-  const rr = mulberry32(909), spots = roostSpots.filter(s => s.w > 2.4), groups = [];
-  for (let k = 0; k < 8 && spots.length; k++) groups.push({ s: spots.splice(Math.floor(rr() * spots.length), 1)[0], n: 0 });
-  birdData.forEach((b, i) => {
-    const G = groups[i % groups.length]; if (!G) return; const s = G.s, j = G.n++, off = ((j % 6) - 2.5) * 0.34, side = j % 2 ? 1 : -1;
-    b.roost = { x: s.x + s.ux * off, y: s.y + 0.06, z: s.z + s.uz * off, hd: Math.atan2(-s.uz * side, s.ux * side) };
-    b.rThr = 0.42 + rr() * 0.22; b.rs = 'free';
-  });
-}
-function flockPose(b, time) {
-  const F = flocks[b.f], ang = time * F.w + b.a * 0.45;
-  const x = F.cx + Math.cos(ang) * F.R + Math.cos(b.a + time * 0.7) * b.r, z = F.cz + Math.sin(ang) * F.R + Math.sin(b.a + time * 0.7) * b.r;
-  const flapping = Math.sin(time * 0.8 + b.gp) > -0.25;
-  const flap = flapping ? 0.15 + Math.sin(time * 24 + b.ph) * 0.85 : -0.12 + Math.sin(time * 2 + b.ph) * 0.05;
-  const y = F.h + b.h + Math.sin(time + b.ph) * 0.6 + (flapping ? Math.sin(time * 24 + b.ph) * 0.05 : 0);
-  return { x, y, z, hd: -ang + (F.w > 0 ? 0 : Math.PI), pitch: flapping ? -0.12 : 0.04, roll: F.w > 0 ? 0.28 : -0.28, sc: 1.35, flap };
-}
-function plazaSpot() {
-  for (let t = 0; t < 20; t++) {
-    const x = PLAZA.x0 + 3 + R() * (PLAZA.x1 - PLAZA.x0 - 6), z = PLAZA.z0 + 3 + R() * (PLAZA.z1 - PLAZA.z0 - 6);
-    if (!blocked(x, z, 0.6)) return { x, z };
-  }
-  return { x: PCX + 6, z: PCZ };
-}
-const _bq2 = new THREE.Quaternion(), _bm = new THREE.Matrix4(), _bw = new THREE.Matrix4(), _bX = new THREE.Vector3(1, 0, 0), _bZ = new THREE.Vector3(0, 0, 1);
 const _bE = new THREE.Euler();
-function placeBird(i, x, y, z, hd, pitch, roll, sc, flap) {
-  _bE.set(pitch, hd, roll, 'YXZ'); _q.setFromEuler(_bE); _v.set(x, y, z); _s.set(sc, sc, sc); _bm.compose(_v, _q, _s);
-  bMesh.body.setMatrixAt(i, _bm); bMesh.breast.setMatrixAt(i, _bm); bMesh.face.setMatrixAt(i, _bm);
-  _bw.makeRotationZ(-flap); _bw.setPosition(0.09, 0.06, 0); _m4.multiplyMatrices(_bm, _bw); bMesh.wingR.setMatrixAt(i, _m4);
-  _bw.makeRotationZ(flap); _bw.setPosition(-0.09, 0.06, 0); _m4.multiplyMatrices(_bm, _bw); bMesh.wingL.setMatrixAt(i, _m4);
-}
-function hideBird(i) { for (const k in bMesh) bMesh[k].setMatrixAt(i, HIDE); }
-let birdScanT = 0, birdsStarted = 0;
-function updateBirds(dt, time) {
-  // flocks wander the whole town rather than circling the plaza
-  flocks[0].cx = PCX + Math.sin(time * 0.019) * 70; flocks[0].cz = PCZ + Math.sin(time * 0.013 + 1) * 40;
-  flocks[1].cx = 70 + Math.sin(time * 0.03) * 55; flocks[1].cz = PCZ + Math.cos(time * 0.025) * 45;
-  flocks[2].cx = PCX + Math.cos(time * 0.016 + 2) * 85; flocks[2].cz = PCZ + Math.sin(time * 0.022) * 45;
-  birdScanT -= dt; const scan = birdScanT <= 0; if (scan) birdScanT = 0.15;
-  const first = birdsStarted < 3; birdsStarted++;   // on load (once the light is known) settle straight onto the roofs
-  birdData.forEach((b, i) => {
-    // ---- dusk: fly home to a roof ridge and sit out the night; dawn: fly back out
-    if (b.roost) {
-      const R0 = b.roost, night = nightT > b.rThr, day = nightT < b.rThr - 0.06;
-      if (first && night) b.rs = 'roost';
-      if (b.rs === 'free' && night) { b.rs = 'in'; b.rt = 0; b.from = { x: b.px ?? R0.x, y: b.py ?? R0.y + 10, z: b.pz ?? R0.z }; b.rT = clamp(Math.hypot(R0.x - b.from.x, R0.z - b.from.z) / 7, 3, 12); }
-      if (b.rs === 'roost' && day) { b.rs = 'out'; b.rt = 0; b.rT = 5 + (b.ph % 1) * 4; if (b.ground) Object.assign(b, plazaSpot(), { st: 'ground', hop: null, fly: null }); }
-      if (b.rs === 'roost') {
-        const bob = Math.sin(time * 0.7 + b.ph) > 0.92 ? 0.25 : 0;
-        placeBird(i, R0.x, R0.y, R0.z, R0.hd + bob, 0.05, 0, 0.62, -0.08); return;
-      }
-      if (b.rs === 'in' || b.rs === 'out') {
-        b.rt += dt; const u = Math.min(1, b.rt / b.rT), e = u * u * (3 - 2 * u);
-        const to = b.rs === 'in' ? R0 : b.ground ? { x: b.x, y: heightAt(b.x, b.z) + 0.1, z: b.z } : flockPose(b, time), fr = b.rs === 'in' ? b.from : R0;
-        const x = fr.x + (to.x - fr.x) * e, z = fr.z + (to.z - fr.z) * e, y = fr.y + (to.y - fr.y) * e + Math.sin(u * Math.PI) * 3;
-        const hd = Math.hypot(to.x - fr.x, to.z - fr.z) > 0.3 ? Math.atan2(to.x - fr.x, to.z - fr.z) : R0.hd;
-        placeBird(i, x, y, z, hd, -0.1, 0, b.rs === 'in' ? 1.35 - 0.73 * e : 0.62 + ((b.ground ? 0.6 : 1.35) - 0.62) * e, 0.15 + Math.sin(time * 24 + b.ph) * 0.85);
-        b.px = x; b.py = y; b.pz = z;
-        if (u >= 1) b.rs = b.rs === 'in' ? 'roost' : 'free';
-        return;
-      }
-    } else if (nightF > 0.7) { hideBird(i); return; }
-    if (!b.ground) {
-      const P = flockPose(b, time); b.px = P.x; b.py = P.y; b.pz = P.z;
-      placeBird(i, P.x, P.y, P.z, P.hd, P.pitch, P.roll, P.sc, P.flap);
-      return;
-    }
-    b.px = b.x; b.py = heightAt(b.x, b.z) + 0.1; b.pz = b.z;
-    // ---- on-the-hour cathedral chime scatter: plaza birds burst upward and wheel overhead in a circling flock
-    if (b.scatter) {
-      const sc = b.scatter; sc.t += dt;
-      const u = Math.min(1, sc.t / sc.T);
-      const lift = u < 0.22 ? smooth(u / 0.22) : u > 0.78 ? smooth((1 - u) / 0.22) : 1;
-      const ang = sc.a0 + sc.t * 1.15 * sc.dir;
-      const cx = PCX + Math.cos(ang) * sc.r, cz = PCZ + Math.sin(ang) * sc.r;
-      const x = lerp(u > 0.5 ? sc.x1 : sc.x0, cx, lift), z = lerp(u > 0.5 ? sc.z1 : sc.z0, cz, lift);
-      const y = heightAt(x, z) + 0.12 + lift * (sc.h + Math.sin(sc.t * 3 + b.ph) * 1.1);
-      const hd = -ang + (sc.dir > 0 ? 0 : Math.PI);
-      placeBird(i, x, y, z, hd, u < 0.22 ? -0.35 : u > 0.78 ? 0.2 : -0.05, sc.dir * 0.35 * lift, 0.6 + lift * 0.55, 0.2 + Math.sin(time * 28 + b.ph) * 0.9);
-      if (u >= 1) { b.x = sc.x1; b.z = sc.z1; b.st = 'ground'; b.scatter = null; b.hopT = 0.8; }
-      return;
-    }
-    // ---- plaza birds: hop, peck, look about, flutter off from passers-by
-    if (b.st === 'ground') {
-      if (scan) for (const p of peds) { if (p.hidden) continue; const dx = b.x - p.x, dz = b.z - p.z; if (dx * dx + dz * dz < 2.6) { const to = plazaSpot(); b.st = 'fly'; b.fly = { x0: b.x, z0: b.z, x1: to.x, z1: to.z, t: 0, T: 2.2 + R() * 1.6 }; break; } }
-    }
-    if (b.st === 'fly') {
-      const f = b.fly; f.t += dt; const u = Math.min(1, f.t / f.T), e = u * u * (3 - 2 * u);
-      const x = f.x0 + (f.x1 - f.x0) * e, z = f.z0 + (f.z1 - f.z0) * e, y = heightAt(x, z) + Math.sin(u * Math.PI) * (2.5 + (f.T - 2.2) * 1.5);
-      b.hd = Math.atan2(f.x1 - f.x0, f.z1 - f.z0);
-      placeBird(i, x, y, z, b.hd, u < 0.5 ? -0.35 : 0.15, 0, 0.6, 0.2 + Math.sin(time * 30 + b.ph) * 0.9);
-      if (u >= 1) { b.x = f.x1; b.z = f.z1; b.st = 'ground'; b.hopT = 0.6; }
-      return;
-    }
-    let y = heightAt(b.x, b.z), pitch = 0, flap = -0.05;
-    if (b.hop) {
-      const h = b.hop; h.t += dt; const u = Math.min(1, h.t / 0.2);
-      b.x = h.x0 + (h.x1 - h.x0) * u; b.z = h.z0 + (h.z1 - h.z0) * u; y += Math.sin(u * Math.PI) * 0.12; flap = 0.25;
-      if (u >= 1) b.hop = null;
-    } else {
-      b.hopT -= dt; b.peck = Math.max(0, b.peck - dt);
-      if (b.peck > 0) pitch = 0.55 * Math.abs(Math.sin(b.peck * 18));
-      if (b.hopT <= 0) {
-        const r = R(); b.hopT = 0.35 + R() * 1.4;
-        if (r < 0.3) b.peck = 0.5;
-        else if (r < 0.45) b.hd += (R() - 0.5) * 2.4;                       // look about
-        else {
-          b.hd += (R() - 0.5) * 1.2; const d = 0.18 + R() * 0.25;
-          const nx = b.x + Math.sin(b.hd) * d, nz = b.z + Math.cos(b.hd) * d;
-          if (nx > PLAZA.x0 + 2 && nx < PLAZA.x1 - 2 && nz > PLAZA.z0 + 2 && nz < PLAZA.z1 - 2 && !blocked(nx, nz, 0.4)) b.hop = { x0: b.x, z0: b.z, x1: nx, z1: nz, t: 0 };
-          else b.hd += Math.PI;
-        }
-      }
-    }
-    placeBird(i, b.x, y + 0.1, b.z, b.hd, pitch, 0, 0.6, flap);
-  });
-  for (const k in bMesh) bMesh[k].instanceMatrix.needsUpdate = true;
-}
 const NPUFF = factories.length * 14;
 const puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshStandardMaterial({ color: '#d7d3cc', roughness: 1, transparent: true, opacity: 0.8, depthWrite: false }), Math.max(1, NPUFF));
 puffs.frustumCulled = false; scene.add(puffs);
@@ -4603,17 +4440,16 @@ if (houseChimneys.length) {
 // also curl gentle smoke from plaza kiosks that have chimneys (The Local, Bistro, Bean There, Pizzeria)
 VENUES.forEach((v, vi) => {
   if (!KIOSK_LOOK[vi] || !KIOSK_LOOK[vi][4]) return;
-  const f = { N: [0, 1], S: [0, -1], W: [1, 0], E: [-1, 0] }[v.side];
-  const cx = v.side === 'W' ? PLAZA.x0 + 2.7 : v.side === 'E' ? PLAZA.x1 - 2.7 : v.t;
-  const cz = v.side === 'N' ? PLAZA.z0 + 2.7 : v.side === 'S' ? PLAZA.z1 - 2.7 : v.t;
-  activeChimneys.push({ x: cx + f[1] * 1.4 - f[0] * 0.35, y: 3.45, z: cz - f[0] * 1.4 - f[1] * 0.35 });
+  const ry = { N: 0, S: Math.PI, W: Math.PI / 2, E: -Math.PI / 2 }[v.side], c = Math.cos(ry), q = Math.sin(ry);   // the pot stands 1.15 along and 0.75 behind
+  activeChimneys.push({ x: v.x + 1.15 * c - 0.75 * q, y: 4.84, z: v.z - 1.15 * q - 0.75 * c });
 });
 activeChimneys.push({ x: 0, y: -50, z: 0, light: true });   // the keeper's cottage: its place is filled in when the coast is built
-const NCHIM = activeChimneys.length * 4;
-const chimSmoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.24, 1), new THREE.MeshStandardMaterial({ color: '#ebe7df', roughness: 1, transparent: true, opacity: 0.56, depthWrite: false }), Math.max(1, NCHIM));
+const NCHIM = activeChimneys.length * 7;
+const softPuff = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= pow(clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 1.9);\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'soft-puff'; return m; };
+const chimSmoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.24, 3), softPuff(new THREE.MeshStandardMaterial({ color: '#ebe7df', roughness: 1, transparent: true, opacity: 0.95, depthWrite: false })), Math.max(1, NCHIM));
 chimSmoke.frustumCulled = false; scene.add(chimSmoke);
 const chimData = [];
-activeChimneys.forEach((c, ci) => { for (let k = 0; k < 4; k++) chimData.push({ c, age: (k / 4 + ((ci * 17) % 10) * 0.1) * 5.2, life: 4.6 + (ci % 3) * 0.6 }); });
+activeChimneys.forEach((c, ci) => { for (let k = 0; k < 7; k++) chimData.push({ c, age: (k / 7 + ((ci * 17) % 10) * 0.1) * 5.2, life: 4.6 + (ci % 3) * 0.6 }); });
 // rooftop terrace warm string-light bulbs
 const terraceLightMat = new THREE.MeshStandardMaterial({ color: '#fff3d0', emissive: '#ffc86a', emissiveIntensity: 0, roughness: 0.4 });
 const terraceLightIM = terraceLights.length ? instanced(new THREE.SphereGeometry(0.085, 6, 4), terraceLightMat, terraceLights.map(l => ({ x: l.x, y: l.y, z: l.z })), false, false) : null;
@@ -4661,12 +4497,6 @@ function playBellTone(delaySec = 0) {
 function triggerChime() {
   chimeEvt.active = true; chimeEvt.t = 0;
   if (prefs.chime === false) for (let k = 0; k < 3; k++) playBellTone(k * 1.1);   // the great bell is striking
-  // startle all plaza ground birds into a circling flock overhead
-  for (const b of birdData) {
-    if (!b.ground || b.rs === 'roost') continue;
-    const land = plazaSpot();
-    b.scatter = { t: 0, T: 8.5 + R() * 2.5, x0: b.x, z0: b.z, x1: land.x, z1: land.z, a0: R() * 6.28, r: 9 + R() * 12, h: 8.5 + R() * 5.5, dir: R() < 0.5 ? 1 : -1 };
-  }
 }
 window.triggerChime = triggerChime;
 // toggleable footfall / desire-line heatmap (live glowing pedestrian trails across the city)
@@ -4838,11 +4668,12 @@ function updateCityAdditions(dt) {
   // 1. house chimney smoke wisps: cold days (<= 11°C or winter), snowy days, chilly mornings (< 9:30), evenings & nights
   const isCold = weather.temp != null ? weather.temp <= 11 : (seasonMonth(nowD) <= 2 || seasonMonth(nowD) >= 10);
   const chimOn = (window.lifeTest && window.lifeTest.chimneys != null) ? !!window.lifeTest.chimneys : (WB === 'snow' || isCold || nowHour < 9.5 || nowHour >= 17.5 || n > 0.25);
+  chimSmoke.material.emissive.set('#a9b0b8'); chimSmoke.material.emissiveIntensity = 0.55 * (1 - nightF);
   for (let i = 0; i < chimData.length; i++) {
     const q = chimData[i]; q.age += dt; if (q.age > q.life) q.age = 0;
     if (!chimOn) { chimSmoke.setMatrixAt(i, HIDE); continue; }
-    const t = q.age / q.life, s = (0.38 + t * 1.65) * (t > 0.76 ? (1 - t) / 0.24 : 1) * (t < 0.1 ? t / 0.1 : 1);
-    _v.set(q.c.x + t * 2.8 * weather.windX + Math.sin(q.age * 1.5 + i) * 0.16, q.c.y + t * 3.7, q.c.z + t * 1.9 * weather.windZ + Math.cos(q.age * 1.1 + i) * 0.12);
+    const t = q.age / q.life, s = (0.6 + t * 2.1) * (t > 0.76 ? (1 - t) / 0.24 : 1) * (0.45 + 0.55 * Math.min(1, t / 0.1));
+    const bl = Math.pow(t, 1.7), wv = Math.min(1, t * 4); _v.set(q.c.x + bl * 3 * weather.windX + Math.sin(q.age * 1.5 + i) * 0.16 * wv, q.c.y + t * 3.4, q.c.z + bl * 3 * weather.windZ + Math.cos(q.age * 1.1 + i) * 0.12 * wv);
     _s.set(s, s * 0.85, s); _q.identity(); _m4.compose(_v, _q, _s); chimSmoke.setMatrixAt(i, _m4);
   }
   chimSmoke.instanceMatrix.needsUpdate = true;
@@ -5934,7 +5765,7 @@ function patchSnowMaterials() {
     const t = new THREE.CanvasTexture(c); t.flipY = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
     uLampMap.value = t;
   }
-  const skip = new Set([M.inst, M.instSmooth, M.water, M.sea, M.river, M.pool, M.glass, M.shopGlass, M.lampHead, M.signal, bMat, cloudMat, ...clouds.map(c => c.m.material), ...(window.__ezLeafMats || [])]);
+  const skip = new Set([M.inst, M.instSmooth, M.water, M.sea, M.river, M.pool, M.glass, M.shopGlass, M.lampHead, M.signal, cloudMat, ...clouds.map(c => c.m.material), ...(window.__ezLeafMats || [])]);
   addSnow(M.asphalt, 0.55); addSnow(M.paving, 0.9);
   scene.traverse(o => { if (!o.isMesh) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (!skip.has(m)) addSnow(m); }); });
 }
@@ -6323,7 +6154,7 @@ function updateMill(dt) {
     const baking = nowHour >= 3 && nowHour < 14; B.baking = baking && FLOUR.bakery > 0;
     if (baking) { B.useT = (B.useT || 0) + (millOpen() ? dt : dt * 0.05);   // before the mill starts, the baker makes the flour last
       if (B.useT > 11) { B.useT = 0; if (FLOUR.bakery > 0) { FLOUR.bakery--; B.baked += 30; } } }
-    if (B.baking && (bakePuff -= dt) < 0) { bakePuff = 1.5; emitPuff(B.x - B.ox * B.D * 0.5, 0.18 + B.h + 1.9, B.z - B.oz * B.D * 0.5, 0.42); }
+    if (B.baking && (bakePuff -= dt) < 0) { bakePuff = 1.5; if (!B.pot) { const x = B.x - B.ox * B.D * 0.5, z = B.z - B.oz * B.D * 0.5; B.pot = houseChimneys.reduce((a, b) => Math.hypot(b.x - x, b.z - z) < Math.hypot(a.x - x, a.z - z) ? b : a); } emitPuff(B.pot.x, B.pot.y + 0.1, B.pot.z, 0.3); }
     const n = nowHour < 6 || nowHour >= 18 ? 0 : Math.round(18 * clamp((18.5 - nowHour) / 11, 0.15, 1));
     for (let i = 0; i < 18; i++) {
       if (i >= n) { W.loaves.setMatrixAt(i, HIDE); continue; }
@@ -7307,7 +7138,7 @@ const SEAWAY = [[21, -126], [17, -136], [33, -139.5], [45, -157.5], [51, -178], 
   return Math.max(smooth01(-3, 1.5, x) * (1 - smooth01(25, 26.5, x)) * (1 - smooth01(-1.5, 3.5, s)) * smooth01(-31, -26, s), smooth01(-10, -16, s) * smooth01(15, 11.5, Math.hypot(x + 3.5, (z + 119) * 0.95)), s < -14 ? smooth01(12, 8, D) : 0); };
 const seaWave = (x, z, t) => { const a = SEA.dx, b = SEA.dz; return Math.sin((x * a + z * b) * 0.42 - t * 1.5) * 0.5 + Math.sin((x * (a * 0.8 - b * 0.6) + z * (b * 0.8 + a * 0.6)) * 0.27 - t * 1.05 + 1.3) * 0.36 + Math.sin((x * (a * 0.5 + b * 0.86) + z * (b * 0.5 - a * 0.86)) * 0.66 - t * 1.9 + 4) * 0.18; };
 const seaU = { uT: { value: 0 }, uH: { value: 0.1 }, uDir: { value: new THREE.Vector2(0, 1) }, uTide: { value: 0 }, uSeaY: { value: 0 }, uSl: { value: 0.0367 }, uCap: { value: 0 }, uSurf: { value: 0.2 }, uGrey: { value: 0 }, uNight: { value: 0 }, uHaze: { value: 0.6 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uDay: { value: 1 }, uK: { value: 0.3 }, uBeam: { value: new THREE.Vector2(1, 0) }, uBeamLit: { value: 0 }, uBeamPos: { value: new THREE.Vector2(LIGHTAT[0], LIGHTAT[1]) } };
-{ const V = [], N = [], UV = [], Dd = [], Dp = [], I = [], X = [], D = [-13, -9, -6, -3, 0, 2, 4, 6, 9, 12, 15, 18, 22, 26, 30]; for (let d = 35; d <= 115; d += 5) D.push(d); D.push(130, 160, 210, 300, 450, 700, 1000, 1400, 2100); for (let x = -2200; x < 2500; x += x >= -100 && x < 400 ? 3 : x > -700 && x < 1000 ? 20 : 100) X.push(x); const n = D.length;
+{ const V = [], N = [], UV = [], Dd = [], Dp = [], I = [], X = [], D = [-13, -9, -6, -3, 0, 2, 4, 6, 9, 12, 15, 18, 22, 26, 30]; for (let d = 35; d <= 115; d += 5) D.push(d); for (let d = 120; d <= 236; d += 5) D.push(d); D.push(250, 275, 320, 450, 700, 1000, 1400, 2100); for (let x = -2200; x < 2500; x += x >= -100 && x < 400 ? 3 : x > -700 && x < 1000 ? 20 : 100) X.push(x); const n = D.length;
   X.forEach((x, i) => D.forEach((d, j) => { const z = shoreZ(x) - d; V.push(x, 0, z); N.push(0, 1, 0); UV.push(x / 26, z / 15); Dd.push(d); Dp.push(d > 95 ? 0 : deepAt(x, z)); if (i && j) { const a = i * n + j; I.push(a, a - n - 1, a - 1, a, a - n, a - n - 1); } }));
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('aD', new THREE.Float32BufferAttribute(Dd, 1)); g.setAttribute('aDeep', new THREE.Float32BufferAttribute(Dp, 1)); g.setIndex(I);
   const S = 256, WV = (() => { const q = mulberry32(5), o = []; while (o.length < 60) { const k = 2 + Math.pow(q(), 1.5) * 20, a = q() * 6.2832, i = Math.round(Math.cos(a) * k), j = Math.round(Math.sin(a) * k), L = Math.hypot(i, j); if (L < 2) continue; o.push([i / S * 6.2832, j / S * 6.2832, q() * 6.2832, (0.6 + 0.4 * Math.abs(Math.sin(a))) / Math.pow(L, 0.75) * 0.031]); } return o; })(), GR = (x, y) => { let u = 0, v = 0; for (const [i, j, p, w] of WV) { const c = Math.cos(i * x + j * y + p) * w, L = 1 / Math.hypot(i, j); u += c * i * L; v += c * j * L; } return [u, v];}, lace = (() => { const q = mulberry32(88), P = Array.from({ length: 46 }, () => [q() * S, q() * S]), L = new Float32Array(S * S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let a = 1e9, b = 1e9; for (const [px, py] of P) { let dx = Math.abs(px - x), dy = Math.abs(py - y); if (dx > S / 2) dx = S - dx; if (dy > S / 2) dy = S - dy; const d = dx * dx + dy * dy; if (d < a) { b = a; a = d; } else if (d < b) b = d; } L[y * S + x] = 1 - Math.min(1, (Math.sqrt(b) - Math.sqrt(a)) / 17); } return L; })(), tex = canvasTex(S, S, c => { const im = c.createImageData(S, S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = (y * S + x) * 4, [gu, gv] = GR(x, y); im.data[i] = 128 - gu * 900; im.data[i + 1] = 128 - gv * 900; im.data[i + 2] = lace[y * S + x] * 255; im.data[i + 3] = 255; } c.putImageData(im, 0, 0); }, true); tex.colorSpace = THREE.NoColorSpace; COAST.tex = tex;
@@ -7990,7 +7821,7 @@ Object.assign(SHOPS, { rocks: ROCKS }); { const l = textSprite(ROCKS.name, { h: 
 Object.assign(SHOPS, { river: DRIVER, quay: QUAY }); for (const [q, y, boxes] of [[DRIVER, 4, [[-3, -77, 13, 40], [-33, -47, 56, 13]]], [QUAY, 6.4, [[9.9, -54.5, 4.4, 22.4]]]]) { const l = textSprite(q.name, { h: 1.0, accent: '#3f7fb0' }); l.position.set(q.x, y, q.z); scene.add(l); for (const [x, z, w, d] of boxes) { const hb = new THREE.Mesh(new THREE.BoxGeometry(w, q === QUAY ? 1.8 : 0.5, d), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(x, q === QUAY ? 0.9 : 0.1, z); hb.userData = { kind: 'place', ref: q }; scene.add(hb); pickables.push(hb); } }
 // ---- the island: Tern Holm, a low hump of dunes out in the bay, with a warden, a ruined chapel, seals and a great many terns
 const ISLE = (() => {
-  const X = 76, Z = -207, rim = a => 14.5 + Math.sin(a * 2 + 0.6) * 2.6 + Math.sin(a * 3 + 2) * 1.3 + Math.sin(a * 5) * 0.5, nz = (x, z) => Math.sin(x * 0.55 + Math.sin(z * 0.4) * 1.4) * 0.5 + Math.sin(z * 0.62 + x * 0.2) * 0.5;
+  const X = 70, Z = -292, rim = a => 14.5 + Math.sin(a * 2 + 0.6) * 2.6 + Math.sin(a * 3 + 2) * 1.3 + Math.sin(a * 5) * 0.5, nz = (x, z) => Math.sin(x * 0.55 + Math.sin(z * 0.4) * 1.4) * 0.5 + Math.sin(z * 0.62 + x * 0.2) * 0.5;
   // height above the datum: dunes in the middle, a wide beach, and flats that only show when the tide is out
   const at = (x, z) => { const dx = (x - X) / 1.45, dz = z - Z, r = Math.hypot(dx, dz), q = r / rim(Math.atan2(dz, dx)); if (q > 1.75) return -1.2; const dune = 1 - smooth01(0.2, 0.86, q); return q < 1 ? lerp(0.42, 0.62, dune) + dune * (1.35 + nz(x, z) * 0.55) - 0.12 * smooth01(0.8, 1, q) : 0.3 - (q - 1) * 1.55; };
   const N = HIQ ? 120 : 84, RR = HIQ ? 44 : 30, V = [], C = [], I = [], c = new THREE.Color(), g1 = new THREE.Color('#a3bd72'), g2 = new THREE.Color('#86a75c'), sand = new THREE.Color('#ead9a8'), wet = new THREE.Color('#c6b184');
@@ -8036,7 +7867,7 @@ function updateIsle(dt, first) {
   if (first || Math.abs(COAST.y - O.water) > 0.004) { O.water = COAST.y; const n = O.fp.length / 6 - 1, y = COAST.y + 0.03, p = O.fp; for (let i = 0; i <= n; i++) { const a = i / n * 6.28319, R0 = O.rim(a), ca = Math.cos(a), sa = Math.sin(a), find = h => { let lo = 0.4, hi = 1.74; for (let k = 0; k < 11; k++) { const m = (lo + hi) / 2; if (O.at(O.x + ca * m * R0 * 1.45, O.z + sa * m * R0) > h) lo = m; else hi = m; } return lo * R0; }, r = find(y), r1 = r + 1.5, r0 = r - 0.5; p.set([O.x + ca * r1 * 1.45, y + 0.015, O.z + sa * r1, O.x + ca * r0 * 1.45, y + 0.06, O.z + sa * r0], i * 6); } O.fg.attributes.position.needsUpdate = true; }
   O.foam.material.opacity = 0.55 + 0.35 * clamp(SEA.h / 2, 0, 1) + Math.sin(simT * 0.8) * 0.08; if (!near && !first) return;
   // the terns are here from April to August; the rest of the year the island belongs to the gulls and the seals
-  const m = seasonMonth(nowD), here = m >= 3 && m <= 7, folk = ferryFolk.filter(h => h.x > 40 && h.z < -190 && h.x < 110 && h.k > 0.5); O.birds = here ? O.terns.length * 8 : 0;
+  const m = seasonMonth(nowD), here = m >= 3 && m <= 7, folk = ferryFolk.filter(h => Math.abs(h.x - O.x) < 36 && h.z < O.je + 2 && h.k > 0.5); O.birds = here ? O.terns.length * 8 : 0;
   for (const t of O.terns) { const act = here ? 1 : t.i < 8 ? 1 : 0; if (!act) { O.tb.setMatrixAt(t.i, HIDE); O.tw.setMatrixAt(t.i * 2, HIDE); O.tw.setMatrixAt(t.i * 2 + 1, HIDE); continue; }
     t.t -= dt; const scare = !t.up && folk.some(h => Math.hypot(h.x - t.x, h.z - t.z) < 3.4), dark = nightF > 0.6; if (scare || (t.t < 0 && !(dark && !t.up))) { t.up = dark ? 0 : scare ? 1 : 1 - t.up; t.t = t.up ? 9 + R() * 26 : 12 + R() * 40; } t.k = clamp(t.k + (t.up ? dt : -dt) * 0.4, 0, 1); t.a += dt * t.w; const e = t.k * t.k * (3 - 2 * t.k), gy = O.at(t.x, t.z), x = t.x + Math.cos(t.a) * t.r * e, z = t.z - 2 * e + Math.sin(t.a) * t.r * 0.7 * e, y = lerp(gy + 0.09, gy + t.h + Math.sin(simT * 0.7 + t.i) * 0.8, e), hd = lerp(t.hd, Math.atan2(-Math.cos(t.a) * 0.7, -Math.sin(t.a)), e > 0.02 ? 1 : 0);
     _q.setFromAxisAngle(_Y, hd); _v.set(x, y, z); _s.setScalar(1.15); O.tb.setMatrixAt(t.i, _m4.compose(_v, _q, _s)); const fl = e > 0.03 ? 0.18 + Math.sin(simT * 8.5 + t.i * 1.7) * 0.55 : -1; for (const s of [0, 1]) { if (e <= 0.03) { O.tw.setMatrixAt(t.i * 2 + s, HIDE); continue; } _eul.set(s ? fl : -fl, hd, 0, 'YXZ'); _q.setFromEuler(_eul); _eul.order = 'XYZ'; _v.set(x, y + 0.04, z); _s.set(1.15, 1.15, s ? -1.15 : 1.15); O.tw.setMatrixAt(t.i * 2 + s, _m4.compose(_v, _q, _s)); } }
@@ -8046,10 +7877,10 @@ function updateIsle(dt, first) {
 ISLE.card = () => ({ ic: '🏝️', sub: 'In the bay, by ferry only', status: FERRY.run ? 'Ferry calling every nine minutes' : 'Cut off: the ferry is not running', rows: { 'Visitors': ferryFolk.filter(h => h.at === 'visit' || h.side === 1 && (h.at === 'wait' || h.at === 'to' || h.at === 'from')).length, 'Terns': ISLE.birds ? `About ${ISLE.birds}` : 'Back in April', 'Seals': ISLE.nSeal || 'None: too rough', 'Ferry': ferryState(), 'Tide': tideText(), 'To see': 'Chapel ruins, the hide, the beach' } });
 // ---- the ferry: Drove Belle, from the harbour quay to the island, on to the end of the pier, and home. She is the same at both ends, so she never has to turn round.
 // She can only lie at the quay when the tide floats her there, so her timetable moves with the tides. A round takes nine minutes
-const FERRY_ROUND = 540, FERRY_LEG = 180, FERRY_SAIL = 84, FERRY = (() => {
+const FERRY_ROUND = 540, FERRY_LEG = 180, FERRY_SAIL = 108, FERRY = (() => {
   const z0 = shoreZ(26), qz = z0 - 14.5, pz = shoreZ(120) - 24, iz = ISLE.je + 7.1, ix = ISLE.x + 1, curve = A => new THREE.CatmullRomCurve3(A.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'),
     // three legs. She lies north and south at the quay and the pier, and east and west at the island
-    legs = [curve([[30.45, qz], [30.7, qz - 9], [36, qz - 22], [48, iz + 5], [62, iz + 0.4], [ix, iz]]), curve([[ix, iz], [ix + 14, iz + 0.6], [100, iz + 8], [108, pz - 20], [110.1, pz - 9], [110.2, pz]]), curve([[110.2, pz], [110, pz - 9], [103, pz - 21], [84, pz - 25], [56, qz - 27], [38, qz - 21], [30.7, qz - 9], [30.45, qz]])], g = new THREE.Group(), G = [], L = 3.4, W = 1.06;
+    legs = [curve([[30.45, qz], [30.7, qz - 9], [36, qz - 22], [44, qz - 52], [44, iz + 34], [48, iz + 11], [58, iz + 1.4], [ix, iz]]), curve([[ix, iz], [ix + 14, iz + 1.4], [ix + 27, iz + 12], [103, iz + 40], [109, pz - 44], [110.1, pz - 22], [110.1, pz - 9], [110.2, pz]]), curve([[110.2, pz], [110, pz - 9], [103, pz - 21], [84, pz - 25], [56, qz - 27], [38, qz - 21], [30.7, qz - 9], [30.45, qz]])], g = new THREE.Group(), G = [], L = 3.4, W = 1.06;
   // the hull, drawn as ribs from one end to the other: keel, turn of the bilge, and deck edge
   { const ST = [-1, -0.86, -0.62, -0.3, 0, 0.3, 0.62, 0.86, 1], P = [], C = [], c = h => { const q = new THREE.Color(h); return [q.r, q.g, q.b]; }, red = c('#8f2f26'), nav = c('#1f3f63'), cr = c('#f4efe0'), rib = t => { const w = W * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 3.2)), 0.6) + 0.04, sh = 0.12 * t * t, x = t * L; return [[x * 0.86, -0.36, 0], [x * 0.92, -0.22, w * 0.62], [x * 0.96, 0.02, w * 0.88], [x * 0.985, 0.38 + sh, w * 0.98], [x, 0.56 + sh, w], [x, 0.82 + sh, w]]; };
     for (let i = 1; i < ST.length; i++) { const A = rib(ST[i - 1]), B = rib(ST[i]); for (const s of [1, -1]) for (let k = 1; k < 6; k++) { const m = p => [p[0], p[1], p[2] * s], a = m(A[k - 1]), b = m(B[k - 1]), d = m(A[k]), e = m(B[k]), col = k < 3 ? red : k === 3 ? nav : k === 4 ? cr : nav, T = s > 0 ? [a, b, e, a, e, d] : [a, e, b, a, d, e]; for (const p of T) { P.push(...p); C.push(...col); } if (k === 5) for (const p of [...T].reverse()) { P.push(p[0], p[1], p[2] * 0.975); C.push(...cr); } } const a = A[3], b = B[3]; for (const p of [[a[0], 0.5, -a[2]], [a[0], 0.5, a[2]], [b[0], 0.5, b[2]], [a[0], 0.5, -a[2]], [b[0], 0.5, b[2]], [b[0], 0.5, -b[2]]]) { P.push(...p); C.push(...c('#b08d62')); } }
@@ -8234,7 +8065,7 @@ const WILD = (() => {
   const flyers = {}, sitters = {}, mk = (geo, mat, cap, shadow) => { const m = new THREE.InstancedMesh(geo, mat, cap); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = shadow; m.userData.grass = true; scene.add(m); return m; };
   const CAP = { gull: [64, 64], starling: [64, 64], pigeon: [28, 28], rook: [44, 34], goose: [44], swallow: [26], raptor: [3], owl: [2], bat: [14], moth: [70], rabbit: [0, 14], squirrel: [0, 8], dolphin: [0, 6] };
   for (const k in GEO) { const [a, b] = CAP[k]; if (GEO[k].fly && a) { const g = GEO[k].fly, fl = new THREE.InstancedBufferAttribute(new Float32Array(a * 3), 3); fl.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aFl', fl); flyers[k] = { m: mk(g, wingMat(), a, k !== 'moth' && k !== 'bat'), fl, n: 0, cap: a }; } if (GEO[k].sit && b) sitters[k] = { m: mk(GEO[k].sit, wildM, b, true), n: 0, cap: b }; }
-  const all = [...Object.values(flyers), ...Object.values(sitters)], e = new THREE.Euler(0, 0, 0, 'YXZ');
+  const all = [...Object.values(flyers), ...Object.values(sitters)], addKind = (k, f, s, n) => { const fl = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); fl.setUsage(THREE.DynamicDrawUsage); f.setAttribute('aFl', fl); all.push(flyers[k] = { m: mk(f, wingMat(), n, true), fl, n: 0, cap: n }, sitters[k] = { m: mk(s, wildM, n, true), n: 0, cap: n }); }, e = new THREE.Euler(0, 0, 0, 'YXZ');
   const wing = (k, x, y, z, hd, pitch, roll, sc, a, b, sw = 0) => { const S = flyers[k]; if (S.n >= S.cap) return; e.set(-pitch, hd, roll); _q.setFromEuler(e); _v.set(x, y, z); _s.setScalar(sc); S.m.setMatrixAt(S.n, _m4.compose(_v, _q, _s)); S.fl.setXYZ(S.n++, a, b, sw); };
   const still = (k, x, y, z, hd, pitch, sc, sy = 1, roll = 0) => { const S = sitters[k]; if (S.n >= S.cap) return; e.set(-pitch, hd, roll); _q.setFromEuler(e); _v.set(x, y, z); _s.set(sc, sc * sy, sc); S.m.setMatrixAt(S.n++, _m4.compose(_v, _q, _s)); };
   const start = () => { for (const S of all) S.n = 0; }, end = () => { for (const S of all) { S.m.count = S.n; S.m.visible = S.n > 0; if (S.n) { S.m.instanceMatrix.needsUpdate = true; if (S.fl) S.fl.needsUpdate = true; } } };
@@ -8267,7 +8098,7 @@ const WILD = (() => {
   const PERCH = [[117.84, 4.06, -109.76], [117.84, 4.05, -124.52], [122.24, 4.05, -102.32], [122.24, 4.05, -117.2], [120, 6.79, -140.4], [118.4, 5.96, -139.6], [121.6, 6.06, -141.2], [123.2, 5.32, -140], [116.8, 5.32, -141.2], [-4, 1.97, -136], [0.8, 1.95, -137.2], [3.6, 1.93, -135.2], [6.4, 1.98, -134.8], [28, 2.1, -114.4], [30, 1.94, -125.2], [25.2, 1.11, -125.6], [25.2, 1.11, -117.6], [25.2, 1.11, -109.6], [25.2, 1.11, -101.6], [130, 3.2, -83], [118, 3.13, -87], [162, 3.13, -85], [95, 2.99, -88.5], [139, 2.98, -88], [10.8, 4.41, -47.3], [11.4, 3.13, -64.4], [118.2, 4.84, 58.4], [97.2, 4.56, 76.7], [151.5, 4.28, 79.4]].map(([x, y, z]) => ({ x, y, z, who: null }));
   for (const s of roostSpots.filter((_, i) => i % 9 === 4).slice(0, 14)) PERCH.push({ x: s.x, y: s.y, z: s.z, who: null, town: true });
   const G = (() => { const r = mulberry32(88); return Array.from({ length: HIQ ? 46 : 34 }, (_, i) => ({ i, s: r(), st: 'soar', t: r() * 30, x: 0, y: 12, z: 0, hd: 0, ph: r() * 6.28, cx: [262, 284, 300, 20, 14, 120, 118, 250, 290, 40, 170, 60, 8, 126, 150, 200][i % 16], r: 8 + r() * 15, h: 6 + r() * 12, w: (r() < 0.5 ? -1 : 1) * (0.2 + r() * 0.13), a: r() * 6.28, bank: 0, sc: 1.2 + r() * 0.15, spot: null })); })();
-  return { GEO, flyers, sitters, wing, still, start, end, all, mu, mim, mm, MN, PERCH, G, name: 'Starlings', x: 108, z: -150, r: 14, h: 26, dist: 90 };
+  return { addKind, GEO, flyers, sitters, wing, still, start, end, all, mu, mim, mm, MN, PERCH, G, name: 'Starlings', x: 108, z: -150, r: 14, h: 26, dist: 90 };
 })();
 for (const g of WILD.G) g.cz = shoreZ(g.cx) - 6 - farmR(g.r, 2) * 18;
 // one bird crossing from here to there: rises, banks and glides in
@@ -8311,6 +8142,73 @@ const DOLPH = { n: 4, on: false, t: 40, s: 0, x: 0, z: 0, dir: 1, ring: null }; 
 const GEESE = { t: 14, on: false, u: 0, a: 0, honk: 0 }, KEST = { x: 268, y: 15, z: -112, hd: 0, bank: 0, t: 12, gx: 268, gz: -112, v: 0, dive: 0 }, OWL = { u: 0 }, wildSnd = { gull: 4, star: 0, goose: 0, owl: 20 };
 const MOTHS = (() => { const r = mulberry32(515), P = [], C = ['#ffffff', '#ffffff', '#f6d94a', '#e07a2f', '#7fb4ec', '#c9502f'], put = (x, z, y) => P.push({ x, z, y, ph: r() * 6.28, w: 0.7 + r() * 0.7, rr: 0.7 + r() * 1.8, c: Math.floor(r() * 6) }); for (const b of parkList) for (let i = 0; i < 9; i++) { const a = r() * 6.28, d = 6 + r() * 8; put(b.cx + Math.cos(a) * d, b.cz + Math.sin(a) * d, lawnY); } for (let i = 0; i < 12; i++) put(ALLOT.x0 + 3 + r() * 38, ALLOT.z0 + 3 + r() * 24, 0.05); for (let i = 0; i < 12; i++) { const x = 256 + r() * 50, z = HEAD.cliff(x) + 5 + r() * 25; put(x, z, headY(x, z)); } const m = WILD.flyers.moth.m; P.forEach((p, i) => m.setColorAt(i, _col.set(C[p.c]))); return P.slice(0, WILD.flyers.moth.cap); })();
 const starMonth = () => { const m = seasonMonth(nowD); return m >= 9 || m <= 2; }, SUNDEG = { el: 0, rate: 0, t: -9 };
+// ---- the small birds: sparrows round the café tables, robins, blue tits, chaffinches and goldfinches. They sit about on ridges, gutters, lamps,
+// benches and in the trees, drop down to feed in ones and twos, and bound from place to place. (They used to circle the town in a ring.)
+const SONG = (() => {
+  const E = (r, sx, sy, sz, x, y, z, c, d = 1, rx = 0) => colorize(ni(new THREE.IcosahedronGeometry(r, d).scale(sx, sy, sz).rotateX(rx).translate(x, y, z)), c), C = (r, h, x, y, z, c, rx = Math.PI / 2) => colorize(ni(new THREE.ConeGeometry(r, h, 5).rotateX(rx).translate(x, y, z)), c), leg = x => colorize(ni(new THREE.CylinderGeometry(0.0045, 0.0045, 0.06, 4).translate(x, 0.03, 0.01)), '#6b5140'), T0 = g => { g.setAttribute('aW', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count * 2).fill(0), 2)); return g; };
+  const LOOK = {   // back, crown, cheek, breast, belly, wing, bar on the wing, tail, bill
+    sparrow: ['#83756a', '#85817b', '#d6d0c6', '#aaa196', '#d3ccc0', '#6f5d50', '#e6e0d4', '#5a4e45', '#3d3732'], robin: ['#7c7466', '#7c7466', '#b8694a', '#b8694a', '#e6e0d6', '#6d6458', '#8f8678', '#615a4f', '#3a322b'],
+    tit: ['#8a9279', '#6d8cab', '#f6f5f0', '#dccf94', '#e6dfb4', '#64839f', '#f1f1ec', '#64839f', '#2f3236'], finch: ['#83695c', '#7f8c98', '#b38a7b', '#b78d7e', '#dccfc4', '#4f4a47', '#f2efe6', '#4f4a47', '#7d8894'], gold: ['#a09180', '#2f2c2b', '#a5493d', '#c9bba8', '#ece8de', '#2c2a28', '#dcc266', '#2c2a28', '#d8c9b4'] };
+  const kinds = {}, CAPN = { sparrow: 20, robin: 7, tit: 9, finch: 8, gold: 8 };
+  for (const k in LOOK) {
+    const [ba, cr, ch, br, be, wi, wb, ta, bi] = LOOK[k], fat = k === 'robin' ? 1.08 : 1;
+    const sit = mergeGeometries([E(0.056, 0.92 * fat, 0.98, 1.38, 0, 0.098, 0, ba, 2, -0.42), E(0.05, 0.9 * fat, 1, 1.12, 0, 0.09, 0.024, be, 2, -0.42), E(0.045, 0.98, 1.1, 0.92, 0, 0.126, 0.046, br, 2), E(0.041, 1.02, 0.96, 1.06, 0, 0.162, 0.058, cr, 2), E(0.034, 1.17, 0.66, 0.98, 0, 0.152, 0.069, ch, 2), E(0.046, 0.34, 0.66, 1.42, 0.043, 0.106, -0.022, wi, 1, -0.36), E(0.046, 0.34, 0.66, 1.42, -0.043, 0.106, -0.022, wi, 1, -0.36), E(0.02, 0.3, 0.35, 1.2, 0.055, 0.118, 0.006, wb, 0, -0.5), E(0.02, 0.3, 0.35, 1.2, -0.055, 0.118, 0.006, wb, 0, -0.5), box(0.034, 0.008, 0.1, 0, 0, 0, ta).toNonIndexed().rotateX(-0.45).translate(0, 0.063, -0.1), C(0.011, 0.034, 0, 0.157, 0.114, bi), E(0.0068, 1, 1, 1, 0.035, 0.17, 0.08, '#120f0d', 0), E(0.0068, 1, 1, 1, -0.035, 0.17, 0.08, '#120f0d', 0), leg(0.018), leg(-0.018)].map(ni));
+    const P = [], W = [], K = [], N = [], c = new THREE.Color(), S = [[0, 0.055, -0.045, wi], [0.075, 0.062, -0.055, wi], [0.075, 0.062, -0.055, wb], [0.09, 0.058, -0.058, wb], [0.09, 0.058, -0.058, wi], [0.165, 0.006, -0.062, ta]]; for (const s of [1, -1]) for (const i of [0, 2, 4]) { const a = S[i], b = S[i + 1], v = (q, z) => { c.set(q[3]); P.push(s * 0.036, 0.018, z); W.push(s * Math.max(0.001, q[0]), 0.08); K.push(c.r, c.g, c.b); N.push(0, 1, 0); }, T = [() => v(a, a[1]), () => v(b, b[1]), () => v(b, b[2]), () => v(a, a[1]), () => v(b, b[2]), () => v(a, a[2])]; (s > 0 ? T : T.reverse()).forEach(f => f()); }
+    const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); wg.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); wg.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(P.length / 3 * 2).fill(0), 2)); wg.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); wg.setAttribute('aW', new THREE.Float32BufferAttribute(W, 2));
+    const fly = mergeGeometries([E(0.05, 0.9, 0.86, 1.55, 0, 0, 0, ba, 1), E(0.045, 0.86, 0.8, 1.35, 0, -0.012, 0.012, be, 1), E(0.038, 1, 0.95, 1.05, 0, 0.012, 0.082, cr, 1), E(0.03, 1.1, 0.75, 1, 0, 0, 0.092, ch, 1), C(0.011, 0.034, 0, 0.004, 0.13, bi), box(0.05, 0.006, 0.1, 0, 0.002, -0.115, ta)].map(q => T0(ni(q))).concat([wg]));
+    WILD.addKind(k, fly, sit, CAPN[k]); kinds[k] = 1;
+  }
+  return { sc: 1.5, list: [] };
+})();
+{
+  const r = mulberry32(606), at = (x, y, z, hd = null) => ({ x, y, z, hd }), pick = L => L[Math.floor(r() * L.length)];
+  const pots = s => s.pots || (s.pots = houseChimneys.filter(c => Math.hypot(c.x - s.x, c.z - s.z) < s.w * 0.6 + 0.4));
+  // places for a party: each gives a spot to a bird, and says whether it is on the ground
+  const ridge = s => ({ up: true, x: s.x, z: s.z, spot: (b, n) => { let o = ((b.i + 0.5) / n - 0.5) * Math.min(s.w * 0.8, n * 0.42) + (R() - 0.5) * 0.12; for (const c of pots(s)) { const q = (c.x - s.x) * s.ux + (c.z - s.z) * s.uz; if (Math.abs(o - q) < 0.6) o = q + (Math.abs(q + 0.62) < s.w * 0.45 && (o < q || q + 0.62 > s.w * 0.45) ? -0.62 - b.i * 0.06 : 0.62 + b.i * 0.06); } return at(s.x + s.ux * o, s.y + 0.02, s.z + s.uz * o, Math.atan2(-s.uz, s.ux) + (R() < 0.7 ? 0 : Math.PI)); } });
+  const kiosk = v => { const ry = { N: 0, S: Math.PI, W: Math.PI / 2, E: -Math.PI / 2 }[v.side], c = Math.cos(ry), s = Math.sin(ry); return { up: true, x: v.x, z: v.z, spot: (b, n) => { const low = b.i % 3 === 2, lx = low ? (R() - 0.5) * 5.4 : ((b.i + 0.5) / n - 0.5) * 2.3, lz = low ? 1.86 : 0; return at(v.x + lx * c + lz * s, low ? 3.01 : 4.11, v.z - lx * s + lz * c, ry + (R() < 0.75 ? 0 : Math.PI) + (R() - 0.5) * 0.5); } }; };
+  const tree = t => ({ up: true, tree: true, x: t.x, z: t.z, spot: () => { const a = R() * 6.283, d = (0.35 + R() * 0.55) * t.s; return at(t.x + Math.sin(a) * d, t.y + (1.75 + R() * 1.1) * t.s, t.z + Math.cos(a) * d, a); } });
+  const bench = q => { const y = heightAt(q.x, q.z), c = Math.cos(q.ry), s = Math.sin(q.ry); return { up: true, low: true, x: q.x, z: q.z, spot: (b, n) => { const o = n > 1 ? ((b.i + 0.5) / n - 0.5) * 1.42 + (R() - 0.5) * 0.06 : (R() - 0.5) * 1.1; return at(q.x - 0.2 * s + o * c, y + 0.82, q.z - 0.2 * c - o * s, q.ry + (R() < 0.6 ? 0 : Math.PI)); } }; };
+  const lamp = l => { const a = (Math.round(l.x * 7 + l.z * 3) % 4) * 0.7854; return { up: true, x: l.x, z: l.z, spot: b => { const o = b.i % 2 ? 0.19 : -0.19; return at(l.x + o * Math.cos(a), l.y + 2.316, l.z - o * Math.sin(a), a + (R() < 0.5 ? 0 : Math.PI)); } }; };
+  const ground = (x, z, rr, y, ok) => ({ x, z, y, r: rr, ok, spot: () => { for (let k = 0; k < 12; k++) { const a = R() * 6.283, d = Math.sqrt(R()) * rr, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (!ok || ok(X, Z)) return at(X, y, Z); } return at(x, y, z); } });
+  const inPlaza = (x, z) => x > PLAZA.x0 + 1 && x < PLAZA.x1 - 1 && z > PLAZA.z0 + 1 && z < PLAZA.z1 - 1 && !blocked(x, z, 0.12), nearest = (L, x, z, n) => [...L].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).slice(0, n), party = (kind, n, P, stay) => { const G = { kind, n, P, stay, at: Math.floor(r() * P.length), t: r() * 14, B: Array.from({ length: n }, (_, i) => ({ i, ph: r() * 6.28, sc: 0.93 + r() * 0.14, hd: r() * 6.28, bank: 0, pitch: 0, x: 0, y: 0, z: 0, t: r() * 2 })) }; SONG.list.push(G); return G; };
+  const plainLamps = lamps.filter(l => !l.short && Math.abs(l.y - 0.18) < 0.07), town = roostSpots.filter(s => s.w > 2.4);
+  // sparrows: four gangs, each with its own cafés, gutters and roofs
+  for (const vi of [0, 3, 5, 9]) { const v = VENUES[vi], T = nearest(tables, v.x, v.z, 2); party('sparrow', 5, [kiosk(v), ...T.map(t => ground(t.x, t.z, 1.5, 0.22, inPlaza)), ridge(nearest(town, v.x, v.z, 1)[0]), T[0] ? ground(T[0].x, T[0].z, 1.7, 0.22, inPlaza) : kiosk(v), kiosk(VENUES[(vi + 1) % 10]), bench(nearest(benches, v.x, v.z, 1)[0])], [7, 24]); }
+  const lawn = b => ground(b.cx, b.cz, 12, 0.25, parkOk(b)), inPk = b => trees.filter(t => pip(b.park.g, t.x, t.z));
+  parkList.forEach((b, i) => { const T = inPk(b), L = nearest(plainLamps, b.cx, b.cz, 5), Q = nearest(benches, b.cx, b.cz, 3), H = nearest(town, b.cx, b.cz, 3); if (T.length > 2) { party(i % 2 ? 'finch' : 'tit', 4, [tree(pick(T)), lawn(b), tree(pick(T)), ridge(H[0]), tree(pick(T)), lawn(b)], [6, 18]); if (i < 2) party(i ? 'tit' : 'finch', 4, [tree(pick(T)), ridge(H[1]), tree(pick(T)), lawn(b)], [7, 20]); } party('robin', 1, [bench(Q[0]), lawn(b), lamp(L[i % 5]), bench(Q[1]), lawn(b), ridge(H[2])], [8, 26]); });
+  const pondT = nearest(trees, POND.x, POND.z, 3), alt = (dx, dz) => ground(ALLOT.x + dx, ALLOT.z + dz, 3, -0.1); party('gold', 5, [alt(-8, 4), tree(pondT[0]), alt(9, -5), tree(nearest(trees, ALLOT.x, ALLOT.z, 1)[0])], [9, 26]); party('robin', 1, [alt(-3, -6), alt(12, 6), tree(nearest(trees, ALLOT.x, ALLOT.z, 2)[1])], [8, 22]);
+  { const s = nearest(town, PCX, PCZ + 60, 2), l = nearest(plainLamps, s[0].x, s[0].z, 3); party('robin', 1, [ridge(s[0]), lamp(l[0]), ridge(s[1]), lamp(l[1])], [10, 28]); }
+}
+function updateSong(dt, first) {
+  const wet = WB === 'rain' && ((WX[weather.mode] || {}).rain || 0) > 0.4 || !!(WX[weather.mode] || {}).storm, bed = nightT > 0.5, S = SONG.sc, turn = (b, a, k) => { b.hd += Math.atan2(Math.sin(a - b.hd), Math.cos(a - b.hd)) * Math.min(1, dt * k); };
+  for (const G of SONG.list) {
+    const boom = chimeEvt.active && chimeEvt.t < 0.4 && Math.hypot(G.P[G.at].x - PCX, G.P[G.at].z - PCZ) < 34; let go = false, P = G.P[G.at]; G.t -= dt;
+    const upTo = () => { const L = G.P.map((q, i) => i).filter(i => G.P[i].up && !G.P[i].low && i !== G.at), T = L.filter(i => G.P[i].tree); const U = (bed || wet) && T.length ? T : L; return U.length ? U[Math.floor(R() * U.length)] : G.at; };
+    if (first) { if (bed || wet) G.at = upTo(); P = G.P[G.at]; for (const b of G.B) { const q = P.spot(b, G.n); Object.assign(b, q); b.hd = q.hd ?? b.ph; b.f = null; b.h = null; b.t = R() * 2; b.want = b.hd; } G.t = 3 + R() * 14; G.bed = bed; continue; }
+    if ((bed || wet) !== !!G.bed) { G.bed = bed || wet; if (G.bed) { G.at = upTo(); go = true; } else G.t = R() * 20; }
+    // people walking up put a feeding party on to the nearest roof; they are back within seconds
+    if (!go && !P.up && !G.B[0].f) { const near = P.y > 0.15 && P.y < 0.23 ? peds : null; if (boom || near && (G.scan = (G.scan || 0) - dt) < 0) { G.scan = 0.2; let hit = boom; if (!hit) for (const p of near) { if (p.hidden || p.state === 'sit' || Math.abs(p.x - P.x) > 4 || Math.abs(p.z - P.z) > 4) continue; for (const b of G.B) if (!b.f && Math.hypot(b.x - p.x, b.z - p.z) < 0.62) { hit = true; break; } if (hit) break; } if (hit && G.t < G.t0 - 2.5) { G.at = upTo(); go = true; G.quick = true; } } }
+    if (!go && !G.bed && (G.t < 0 || boom && P.up)) { let k = G.at; for (let i = 0; i < 6 && k === G.at; i++) k = Math.floor(R() * G.P.length); G.at = k; go = true; }
+    if (go) { P = G.P[G.at]; G.t = G.t0 = G.quick ? 4 + R() * 7 : G.stay[0] + R() * (G.stay[1] - G.stay[0]); G.quick = false; for (const b of G.B) { const q = P.spot(b, G.n), D = Math.hypot(q.x - b.x, q.z - b.z), T = Math.max(0.7, D / (7.2 + R() * 1.2)); b.f = { x0: b.x, y0: b.y, z0: b.z, ...q, u: -(b.i ? 0.12 + R() * 1.1 : 0) / T, T, top: D < 6 ? 0.5 + D * 0.12 : Math.max(0.8, Math.max(b.y, q.y) > 5 ? 1.2 : Math.max(b.y, q.y) > 2.4 && D < 16 ? 1 : D > 16 ? 9 - Math.max(b.y, q.y) : 1.8), sw: (R() - 0.5) * Math.min(3, D * 0.18) }; b.h = null; } }
+    for (const b of G.B) {
+      if (b.f && b.f.u < 0) { b.f.u += dt / b.f.T; }
+      else if (b.f) {
+        const f = b.f; f.u += dt / f.T; const u = Math.min(1, f.u), e = u < 0.12 ? u * u / 0.24 / 0.88 : u > 0.88 ? 1 - (1 - u) * (1 - u) / 0.24 / 0.88 : (u - 0.06) / 0.88, L = Math.hypot(f.x - f.x0, f.z - f.z0) || 1, hump = Math.pow(Math.sin(u * Math.PI), 0.6), w = Math.sin(u * Math.PI);
+        // bounding flight: a burst of wingbeats that climbs, then wings shut and a dip
+        const bt = (simT * 1.9 + b.ph) % 1, beat = bt < 0.58 || u < 0.15 || u > 0.85, dip = u > 0.12 && u < 0.88 ? Math.sin(bt * 6.283 - 0.9) * 0.16 : 0, x = lerp(f.x0, f.x, e) - (f.z - f.z0) / L * f.sw * w, z = lerp(f.z0, f.z, e) + (f.x - f.x0) / L * f.sw * w, y = lerp(f.y0, f.y, e) + f.top * hump + dip;
+        if (u >= 1) { b.x = f.x; b.y = f.y; b.z = f.z; b.want = f.hd ?? b.hd; b.f = null; b.t = 0.3 + R() * 0.8; b.bank = b.pitch = 0; }
+        else { wildHd(b, x, y, z, dt); const fl = u > 0.9 ? 1 : 0; WILD.wing(G.kind, x, y + 0.06, z, b.hd, fl ? 0.7 : clamp(b.pitch * 0.55, -0.4, 0.5), b.bank * 0.7, S * b.sc, beat ? 0.15 + Math.sin(simT * 46 + b.ph) * 0.95 : -1.25, beat ? Math.sin(simT * 46 + b.ph - 1) * 0.35 : -0.2, beat ? 0.1 : 1.1); continue; }
+      }
+      // sitting or feeding. Small birds do everything in quick jerks
+      const Pq = G.P[G.at], gnd = !Pq.up && !(b.f && b.f.u < 0 && b.y > 1); let pitch = 0, hop = 0; b.t -= dt;
+      if (b.h) { const h = b.h; h.t += dt / 0.13; const u = Math.min(1, h.t); b.x = lerp(h.x0, h.x1, u); b.z = lerp(h.z0, h.z1, u); hop = Math.sin(u * Math.PI) * 0.055; if (u >= 1) { if (--h.n > 0) { const dx = h.x1 - h.x0, dz = h.z1 - h.z0, nx = b.x + dx, nz = b.z + dz; if (!Pq.ok || Pq.ok(nx, nz)) Object.assign(h, { x0: b.x, z0: b.z, x1: nx, z1: nz, t: -0.35 }); else b.h = null; } else b.h = null; } if (b.h && b.h.t < 0) { b.x = b.h.x0; b.z = b.h.z0; hop = 0; } }
+      else if (b.t < 0) { const q = R(); b.act = null; if (G.bed) { b.t = 4 + R() * 9; if (q < 0.3) b.want = b.hd + (R() - 0.5) * 0.7; } else if (gnd) { b.t = 0.25 + R() * 0.9; if (q < 0.42) { b.act = 'peck'; b.t = 0.35 + R() * 0.7; } else if (q < 0.8) { const a = b.hd + (R() - 0.5) * 1.9, d = 0.13 + R() * 0.06, nx = b.x + Math.sin(a) * d, nz = b.z + Math.cos(a) * d; b.want = a; if (Math.hypot(nx - Pq.x, nz - Pq.z) < (Pq.r || 1) + 0.6 && (!Pq.ok || Pq.ok(nx, nz))) b.h = { x0: b.x, z0: b.z, x1: nx, z1: nz, t: 0, n: 1 + Math.floor(R() * 4) }; else b.want = b.hd + 2.4; } else b.want = b.hd + (R() - 0.5) * 2.2; }
+        else { b.t = 0.5 + R() * 2.6; if (q < 0.16) { b.act = 'preen'; b.t = 1.2 + R() * 1.6; } else if (q < 0.3) { b.act = 'sing'; b.t = 1.4 + R() * 1.4; b.sung = false; } else b.want = b.hd + (R() < 0.12 ? Math.PI : (R() - 0.5) * 1.3); } }
+      turn(b, b.want ?? b.hd, 16); if (b.act === 'peck') pitch = -Math.max(0, Math.sin(simT * 17 + b.ph)) * 0.75; else if (b.act === 'preen') pitch = -0.35 + Math.sin(simT * 13 + b.ph) * 0.12; else if (b.act === 'sing') { pitch = 0.28 + Math.sin(simT * 21) * 0.03; if (!b.sung) { b.sung = true; SONG.voice = b; } } else if (!G.bed && Math.sin(simT * 1.7 + b.ph * 7) > 0.985) pitch = -0.14;
+      WILD.still(G.kind, b.x, b.y + hop, b.z, b.hd, pitch, S * b.sc, G.bed ? 0.92 : 1);
+    }
+  }
+}
 function updateWild(dt, first) {
   const W = WILD, m = seasonMonth(nowD), wet = WB === 'rain' && ((WX[weather.mode] || {}).rain || 0) > 0.5, storm = !!(WX[weather.mode] || {}).storm, fog = WB === 'fog', snow = WB === 'snow', cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, dark = nightF > 0.55, gale = SEA.wind > 62 || storm; W.start();
   // where the sun is, and how fast it is going down
@@ -8349,6 +8247,7 @@ function updateWild(dt, first) {
     // they step out of the way of one person; only somebody walking right through the middle now and then puts them all up
     const near = peds.filter(p => !p.hidden && Math.abs(p.x - P.cur.x) < 5 && Math.abs(p.z - P.cur.z) < 5); let n = 0; for (const b of P.B) for (const p of near) { const dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz); if (d < 0.85) { n++; const nx = b.x + dx / (d || 1) * 1.1 + dz / (d || 1) * 0.4, nz = b.z + dz / (d || 1) * 1.1 - dx / (d || 1) * 0.4; if (!blocked(nx, nz, 0.2)) { b.gx = nx; b.gz = nz; b.wt = 1.2; b.hurry = 0.9; } } } return P.sat > 40 && n > 3; };
   for (const P of WPARTY.star) stepParty(P, dt, first, P.S, starMonth() ? SUNDEG.rate > 0 && SUNDEG.el < 5 || SUNDEG.el < -1 : dark); for (const P of WPARTY.pig) stepParty(P, dt, first, bad ? P.S.filter(s => s.ridge) : P.S, nightF > 0.5, ped); for (const P of WPARTY.rook) stepParty(P, dt, first, P.S, nightF > 0.45);
+  updateSong(dt, first);
   // ---- geese in a V, morning and evening from October to March, and now and then between
   { const Q = GEESE, on = m >= 9 || m <= 2; if (!Q.on && (Q.t -= dt) < 0 && on && nightF < 0.85 && !fog) { Q.on = true; Q.u = 0; Q.n = 13 + Math.floor(R() * 14); Q.a = (nowHour < 12 ? 2.75 : -0.35) + (R() - 0.5) * 0.4; Q.o = (R() - 0.5) * 120; Q.h = 34 + R() * 12; }
     if (Q.on) { Q.u += dt * 11; if (Q.u > 760) { Q.on = false; Q.t = nightF > 0.02 && nightF < 0.8 ? 40 + R() * 60 : 170 + R() * 260; } const sx = Math.sin(Q.a), sz = Math.cos(Q.a), px = PCX + sz * Q.o - sx * 380, pz = PCZ - 60 - sx * Q.o - sz * 380; for (let i = 0; i < Q.n; i++) { const s = i === 0 ? 0 : i % 2 ? 1 : -1, r = Math.ceil(i / 2), k = r * (s > 0 ? 1 : 0.86), bk = k * 1.75 + Math.sin(simT * 0.3 + i) * 0.35, sd = s * k * 1.55 + Math.sin(simT * 0.23 + r * 0.5) * 0.7, f = Q.u - bk, x = px + sx * f + sz * sd, z = pz + sz * f - sx * sd, y = Q.h + Math.sin(simT * 0.35 + r * 0.3) * 0.7 + farmR(i, 2) * 0.5, b = simT * 6.2 - r * 0.45 + farmR(i, 4); W.wing('goose', x, y, z, Q.a, 0, 0, 1.55, 0.16 + Math.sin(b) * 0.42, Math.sin(b - 1) * 0.3, 0.12); if (!i) { Q.x = x; Q.y = y; Q.z = z; } } } }
@@ -8369,7 +8268,7 @@ function updateWild(dt, first) {
     else if (q.st === 'run') { const gx = q.t.x + q.ax * (tr + 0.12), gz = q.t.z + q.az * (tr + 0.12), dx = gx - q.x, dz = gz - q.z, D = Math.hypot(dx, dz), f = Math.sin(simT * 3 + q.ph) > -0.6; if (D < 0.1) { q.st = 'up'; q.u = 0; } else { if (f) { q.x += dx / D * Math.min(D, 3.4 * dt); q.z += dz / D * Math.min(D, 3.4 * dt); q.hd = Math.atan2(dx, dz); } W.still('squirrel', q.x, q.y + (f ? Math.abs(Math.sin(simT * 12)) * 0.14 : 0), q.z, q.hd, f ? Math.cos(simT * 12) * 0.3 : 0.3, 1.35); } }
     else { q.u += dt * (q.st === 'up' ? 0.8 : -0.8); const top = 2 * q.t.s; if (q.st === 'up' && q.u * 1.7 > top) { q.st = 'top'; q.k = 5 + R() * 9; } if (q.st === 'top') { q.u = top / 1.7; if (q.k < 0) q.st = 'back'; else continue; } if (q.st === 'back' && q.u <= 0) { q.st = 'nut'; q.k = 5 + R() * 12; q.x += q.ax * 0.9; q.z += q.az * 0.9; continue; } const h = q.u * 1.7, a = Math.atan2(q.ax, q.az) + h * 1.1; q.x = q.t.x + Math.sin(a) * (tr + 0.08); q.z = q.t.z + Math.cos(a) * (tr + 0.08); W.still('squirrel', q.x, q.y + h, q.z, a + Math.PI, q.st === 'back' ? -1.4 : 1.4, 1.35); } }
   // ---- a school of dolphins passes along the bay every few minutes in quiet weather
-  { const D = DOLPH; D.t -= dt; if (!D.on && D.t < 0) { if (SEA.h < 1.8 && !dark && !fog) { D.on = true; D.s = 0; D.dir = R() < 0.5 ? 1 : -1; D.z0 = -246 - R() * 18; } else D.t = 30; } let nr = 0; if (D.on) { D.s += dt * 4.6; D.x = 110 - D.dir * 150 + D.dir * D.s; if (D.s > 300) { D.on = false; D.t = 150 + R() * 260; } for (let i = 0; i < D.n; i++) { const c = (D.s * 0.19 + i * 0.37) % 2.2, u = c, x = D.x - D.dir * (i * 3.1 + (i % 2)), z = D.z0 + (i % 3) * 3.2 + Math.sin(D.s * 0.03 + i) * 2, up = u < 1; if (up) { const y = COAST.y - 0.75 + Math.sin(u * Math.PI) * (1.75 + (i === 1 ? 0.6 : 0)); W.still('dolphin', x, y, z, D.dir > 0 ? Math.PI / 2 : -Math.PI / 2, Math.cos(u * Math.PI) * 0.85, 1.25); } for (const [t0, off] of [[0.14, -1.6], [0.9, 1.6]]) { const a = (u - t0) / 0.75; if (a > 0 && a < 1 && nr < 8) { _q.identity(); _v.set(x + D.dir * off * 0.6, COAST.y + 0.06, z); _q.setFromAxisAngle(_Y, i * 2); _s.setScalar(0.45 + a * 1.1); D.ring.setColorAt(nr, _col.setScalar((1 - a) * 0.75 * (1 - nightF * 0.8))); D.ring.setMatrixAt(nr++, _m4.compose(_v, _q, _s)); } } } } D.ring.count = nr; D.ring.visible = nr > 0; if (nr) D.ring.instanceMatrix.needsUpdate = D.ring.instanceColor.needsUpdate = true; }
+  { const D = DOLPH; D.t -= dt; if (!D.on && D.t < 0) { if (SEA.h < 1.8 && !dark && !fog) { D.on = true; D.s = 0; D.dir = R() < 0.5 ? 1 : -1; D.z0 = -226 - R() * 10; } else D.t = 30; } let nr = 0; if (D.on) { D.s += dt * 4.6; D.x = 110 - D.dir * 150 + D.dir * D.s; if (D.s > 300) { D.on = false; D.t = 150 + R() * 260; } for (let i = 0; i < D.n; i++) { const c = (D.s * 0.19 + i * 0.37) % 2.2, u = c, x = D.x - D.dir * (i * 3.1 + (i % 2)), z = D.z0 + (i % 3) * 3.2 + Math.sin(D.s * 0.03 + i) * 2, up = u < 1; if (up) { const y = COAST.y - 0.75 + Math.sin(u * Math.PI) * (1.75 + (i === 1 ? 0.6 : 0)); W.still('dolphin', x, y, z, D.dir > 0 ? Math.PI / 2 : -Math.PI / 2, Math.cos(u * Math.PI) * 0.85, 1.25); } for (const [t0, off] of [[0.14, -1.6], [0.9, 1.6]]) { const a = (u - t0) / 0.75; if (a > 0 && a < 1 && nr < 8) { _q.identity(); _v.set(x + D.dir * off * 0.6, COAST.y + 0.06, z); _q.setFromAxisAngle(_Y, i * 2); _s.setScalar(0.45 + a * 1.1); D.ring.setColorAt(nr, _col.setScalar((1 - a) * 0.75 * (1 - nightF * 0.8))); D.ring.setMatrixAt(nr++, _m4.compose(_v, _q, _s)); } } } } D.ring.count = nr; D.ring.visible = nr > 0; if (nr) D.ring.instanceMatrix.needsUpdate = D.ring.instanceColor.needsUpdate = true; }
   W.end(); W.hit.position.set(108, 25, -158); W.hit.scale.setScalar(W.flock ? 1 : 0.001);
   wildSounds(dt, m);
 }
@@ -9508,7 +9407,7 @@ function updateAmbience(dt) {
     AMB.birdT -= dt;
     if (AMB.birdT <= 0) {
       AMB.birdT = 1.6 + Math.random() * 3.2;
-      playBirdChirp((0.022 + 0.028 * lowK) * (1 - nightF * 1.6) * 1.5, someTree());
+      playBirdChirp((0.022 + 0.028 * lowK) * (1 - nightF * 1.6) * 1.5, SONG.voice && Math.hypot(SONG.voice.x - cx, SONG.voice.z - cz) < 70 ? SONG.voice : someTree());
     }
   } else if (nightF > 0.45 && !isCold && WB !== 'rain' && WB !== 'snow') {
     AMB.crickT -= dt;
@@ -10388,7 +10287,7 @@ function frame() {
   updateTime();
   for (const q of JOIN) { const D = Math.hypot(camera.position.x - q.x, camera.position.y, camera.position.z - q.z); q.m.visible = D < q.R; q.m.castShadow = q.cast && D < 72; }
   updateEnvironment(dt);
-  updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateBirds(dt, simT); updateStage(dt); updateDecor(dt); updateLife(dt); updateSmoke(dt); updateCityAdditions(dt); updateMill(dt); updateIndoors(dt); updateFarm(dt); updateShops(dt); updateWeatherFx(dt); updateAmbience(dt);
+  updatePeds(dt); updateCars(dt); updateTrains(dt); updateSteam(dt); updateBoats(dt, simT); updateStage(dt); updateDecor(dt); updateLife(dt); updateSmoke(dt); updateCityAdditions(dt); updateMill(dt); updateIndoors(dt); updateFarm(dt); updateShops(dt); updateWeatherFx(dt); updateAmbience(dt);
   updateCamera(dt); if (!driving && !walking && !window.__cine) controls.update();
   renderPeds(); renderSignals(); updateSelectionFx(simT);
   uiT += dt; slowT += dt;
@@ -10426,7 +10325,7 @@ if (SAVER) {
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
 window.cityAudio = { AUD, AMB, spots, hear };
-window.cityClock = { WILD, WPARTY, GEESE, DOLPH, rabbits, squirrels, fountains, SUNDEG, PARKPLANT, parkList, lamps, ISLE, ferryFloor, FERRY, ferryFolk, ferryTimes, ferryState, ferryDepth, VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { WILD, WPARTY, GEESE, DOLPH, rabbits, squirrels, fountains, SUNDEG, PARKPLANT, parkList, lamps, ISLE, ferryFloor, FERRY, ferryFolk, ferryTimes, ferryState, ferryDepth, VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, SONG, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>
