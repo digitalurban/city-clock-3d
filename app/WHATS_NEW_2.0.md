@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 78.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 79.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -162,3 +162,9 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 ## The fire station (Build 78)
 - Rebuilt with stone dressings, a gable with a working clock, panelled engine doors, a red lamp and a brass bell by the door, and a drill tower with an open top where the hoses hang to dry
 - The engine bay is fitted out with coats and helmets on their pegs, a ladder and a hose, and its windows glow after dark, brighter when there is a call
+
+## Every building checked (Build 79)
+- The school is finished to match the rest of the town, with stone corners, a clock over the porch, its name above the door, gables, chimneys and a better bell turret
+- Northgate and Wharf Road stations have iron and glass canopies, name boards, clocks, posters and proper halls
+- Flower boxes and an old awning no longer poke through the shop signs
+- High quality: thin shadows no longer break up into dots
