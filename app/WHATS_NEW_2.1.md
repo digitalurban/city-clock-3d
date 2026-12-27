@@ -28,6 +28,17 @@
 - Blades of grass on the lawns, verges, railway banks, dunes, headland, pastures and allotments. Short in the parks, long where nobody mows. They bend in the wind, turn yellow in a drought and go under the snow.
 - Wild flowers from March to September, leafy hedges, planted flower beds, mown stripes in the parks, and leaves coming out of the top of the crops.
 
+## Ferry (Build 66)
+- The Drove Belle runs from the harbour quay to a floating stage at the pier. She leaves the quay every eight minutes between 08:00 and 20:00, but only while the tide floats her there. The boards and her card give the next sailing and the last one on this tide.
+- She stays tied up for fog, storms, rough seas, strong wind and weather warnings. At low water she sits on the sand.
+- Up to 26 passengers walk down, queue, go aboard, sit on deck and walk home at the other side. Board her from the boat views.
+
+## Cars, vans and lorries (Build 66)
+- Four kinds of car, a black cab, and new vans, post van, police car, ambulance, fire engine, bin lorry, flour lorry and milk float. All have windows you can see through, a driver on the right and sometimes a passenger, UK number plates, lamps and mirrors.
+
+## Crops (Build 66)
+- Close to, each crop has its own plants for each month: wheat, barley, oilseed rape, sugar beet, potatoes, lavender and hay. Corn ripples in the wind, and the combine leaves stubble behind it. Further off the fields are drawn simply, as before.
+
 ## Thresholds for the forecast
 | | Yellow | Amber |
 |---|---|---|
