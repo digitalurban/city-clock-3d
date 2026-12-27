@@ -6096,8 +6096,8 @@ function updateEnvironment(dt) {
   const skyEl = n > 0.5 ? 0.75 : Math.max(elS, lerp(0.06, 0.72, overF));
   const ld = new THREE.Vector3(Math.sin(ldAz) * Math.cos(ldEl), Math.sin(ldEl), -Math.cos(ldAz) * Math.cos(ldEl)).normalize();
   const skyLd = new THREE.Vector3(Math.sin(ldAz) * Math.cos(skyEl), Math.sin(skyEl), -Math.cos(ldAz) * Math.cos(skyEl)).normalize();
-  const camD = camera.position.distanceTo(controls.target), half = clamp(Math.ceil(camD * 0.8 / 20) * 20, 60, 180);
-  if (half !== sun.shadow.camera.right) { Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half, far: 300 + half }); sun.shadow.camera.updateProjectionMatrix(); }
+  const camD = camera.position.distanceTo(controls.target), half = autoTour ? clamp(camD * 0.8 + 8, 60, 180) : clamp(Math.ceil(camD * 0.8 / 20) * 20, 60, 180);   // on the tour it grows and shrinks with the flight, with no steps
+  if (Math.abs(half - sun.shadow.camera.right) > 0.01) { Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half, far: 300 + half }); sun.shadow.camera.updateProjectionMatrix(); }
   // snap the shadow frustum to whole shadow-map texels so shadow edges don't shimmer as the camera moves
   const tx = 2 * half / sun.shadow.mapSize.x; if (HQ) sun.shadow.radius = 1000 * lerp(0.028, 0.09, overF) * (sun.shadow.camera.far - 1) / (2 * half);   // how fast shadows soften: the sun's own width, and wider when cloud spreads its light
   _sa.set(0, 1, 0).cross(ld); if (_sa.lengthSq() < 1e-6) _sa.set(1, 0, 0); _sa.normalize(); _sb.copy(ld).cross(_sa).normalize();
@@ -9275,16 +9275,20 @@ function nextTourStop() {   // the next one not yet seen; the list changes with 
 }
 function setAutoTour(on) {
   autoTour = !!on;
-  tourLeg = null; if (autoTour) { fly = null; following = false; }
+  tourLeg = null; tourV.set(0, 0, 0); tourW.set(0, 0, 0); if (autoTour) { fly = null; following = false; }
   const b = $('tourBtn'); if (b) { b.textContent = autoTour ? 'On' : 'Off'; b.classList.toggle('on', autoTour); }
 }
 // One stop a minute: the square while the people show the time (setting off early, to be there as they gather), then a
 // slow drift round somewhere else. Every change of view is a flight that starts and ends gently and lifts over the roofs
-function updateTour(dt) {
-  const atClock = clockOn || party || nowD.getSeconds() >= 51, key = atClock ? 'clock' : 'stop';
+let tourDt = 1 / 60, tourOwed = 0; const tourV = new THREE.Vector3(), tourW = new THREE.Vector3(), _tp = new THREE.Vector3(), _tt = new THREE.Vector3();
+const flightTime = D => clamp(4.5 + D / 26, 5, 12);
+function updateTour(raw) {
+  tourDt += (raw - tourDt) * 0.08; tourOwed += raw - tourDt; const dt = clamp(tourDt + tourOwed * 0.08, 0, 0.05); tourOwed -= dt - tourDt;   // frames never arrive quite evenly; the glide does
+  const pv = plazaView(), lead = tourLeg && tourLeg.key === 'clock' ? 13 : flightTime(Math.hypot(camera.position.x - pv.x, camera.position.z - pv.z));
+  const atClock = clockOn || party || nowD.getSeconds() >= 60 - lead, key = atClock ? 'clock' : 'stop';
   if (!tourLeg || tourLeg.key !== key) {
     if (key === 'stop') { tourStop = nextTourStop(); tourT = 0; }
-    tourLeg = { key, t: 0, dur: 0, fp: camera.position.clone(), ft: controls.target.clone() };
+    tourLeg = { key, t: 0, dur: 0, fp: camera.position.clone(), ft: controls.target.clone(), v: tourV.clone(), w: tourW.clone() };
   }
   let gx, gy, gz, tx, ty = 0, tz;
   if (atClock) {
@@ -9294,10 +9298,12 @@ function updateTour(dt) {
     gx = cx + Math.sin(ang) * st.r; gy = st.h; gz = cz + Math.cos(ang) * st.r; tx = cx; ty = st.ty || 0; tz = cz;
   }
   const L = tourLeg, D = Math.hypot(gx - L.fp.x, gy - L.fp.y, gz - L.fp.z);
-  if (!L.dur) L.dur = clamp(4.5 + D / 28, 5, 9);
+  if (!L.dur) L.dur = flightTime(D);
   L.t += dt; const u = Math.min(1, L.t / L.dur), e = u * u * u * (u * (u * 6 - 15) + 10);
   camera.position.set(lerp(L.fp.x, gx, e), lerp(L.fp.y, gy, e) + 16 * u * u * (1 - u) * (1 - u) * Math.min(26, D * 0.16), lerp(L.fp.z, gz, e));
   controls.target.set(lerp(L.ft.x, tx, e), lerp(L.ft.y, ty, e), lerp(L.ft.z, tz, e));
+  const c = L.t * (1 - u) ** 3; if (u < 1) { camera.position.addScaledVector(L.v, c); controls.target.addScaledVector(L.w, c); }
+  if (dt > 0) { if (L.t > dt * 1.5) { tourV.subVectors(camera.position, _tp).divideScalar(dt); tourW.subVectors(controls.target, _tt).divideScalar(dt); } _tp.copy(camera.position); _tt.copy(controls.target); }
 }
 function updateCamera(dt) {
   if (window.__cine) { window.__cine(dt); return; }   // optional scripted camera (used to film the showcase)
@@ -10605,7 +10611,7 @@ function plantGrass() {
 const _gd = new THREE.Vector3();
 function updateGrass() {
   if (!GRASS.on) return; { const m = seasonMonth(nowD); PARKPLANT.B.visible = m >= 3 && m <= 8 && snowU.value < 0.3; } if (GRASS.stale && performance.now() > GRASS.stale) { GRASS.stale = 0; mapGrass(); } const U = GRASS.u, t = controls.target, d = camera.position.distanceTo(t), f = (1 - smooth01(62, 100, d)) * (1 - smooth01(26, 60, camera.position.y - 0)), show = f > 0.02 && snowU.value < 0.6;
-  for (const o of GRASS.parts) { o.visible = show; o.geometry.instanceCount = Math.round(o.userData.n * (pace.level > 1 ? 0.4 : pace.level ? 0.65 : 1)); } if (!show) return;
+  for (const o of GRASS.parts) { o.visible = show; o.geometry.instanceCount = Math.round(o.userData.n * (pace.level > 3 ? 0.4 : pace.level > 2 ? 0.65 : 1)); } if (!show) return;
   _gd.copy(t).sub(camera.position); _gd.y = 0; const L = _gd.length() || 1, go = Math.min(L * 0.8, 13); U.uGC.value.set(camera.position.x + _gd.x / L * go, camera.position.z + _gd.z / L * go); U.uGFade.value = f * [0.62, 0.62, 0.72, 0.86, 1, 1.08, 1.05, 1, 0.92, 0.84, 0.74, 0.66][seasonMonth(nowD)];
   U.uGBloom.value = [0, 0, 0.35, 0.8, 1, 1, 1, 0.9, 0.42, 0.05, 0, 0][seasonMonth(nowD)]; GRASS.parts[2].visible = U.uGBloom.value > 0;
 }
@@ -10648,7 +10654,7 @@ function sowPlants() {
 }
 const plantFor = (F, st) => F.crop === 'barley' && (st === 'gold' || st === 'ripen') ? 'bristle' : st;
 function updatePlants() {
-  if (!PLANTS.R) return; const t = controls.target, d = camera.position.distanceTo(t), R0 = PLANTS.R * (pace.level > 1 ? 0.6 : pace.level ? 0.8 : 1), f = (1 - smooth01(60, 96, d)) * (1 - smooth01(30, 60, camera.position.y)); _gd.copy(t).sub(camera.position); _gd.y = 0; const L = _gd.length() || 1, go = Math.min(L * 0.85, R0 * 0.62), x = camera.position.x + _gd.x / L * go, z = camera.position.z + _gd.z / L * go;
+  if (!PLANTS.R) return; const t = controls.target, d = camera.position.distanceTo(t), R0 = PLANTS.R * (pace.level > 3 ? 0.6 : pace.level > 2 ? 0.8 : 1), f = (1 - smooth01(60, 96, d)) * (1 - smooth01(30, 60, camera.position.y)); _gd.copy(t).sub(camera.position); _gd.y = 0; const L = _gd.length() || 1, go = Math.min(L * 0.85, R0 * 0.62), x = camera.position.x + _gd.x / L * go, z = camera.position.z + _gd.z / L * go;
   cropU.uCropC.value.set(x, z, R0 * f, 0); const on = f > 0.05; for (const k in PLANTS.kinds) PLANTS.kinds[k].visible = on && PLANTS.kinds[k].count > 0; if (!on) return;
   if (!PLANTS.dirty && Math.hypot(x - PLANTS.x, z - PLANTS.z) < 2.5) return; PLANTS.dirty = false; PLANTS.x = x; PLANTS.z = z; const n = {}, R = R0 + 3, STEP = 0.5; for (const k in PLANTS.kinds) n[k] = 0;
   for (const F of FARM.fields) { if (!F.rows || !F.st || x < F.x0 - R || x > F.x1 + R || z < F.z0 - R || z > F.z1 + R) continue; const ca = F.long ? z - F.z0 - 1 : x - F.x0 - 1, cl = F.long ? x - F.x0 - 1 : z - F.z0 - 1;
@@ -10840,13 +10846,16 @@ const envSkyMat = new THREE.ShaderMaterial({
     }`
 });
 envScene.add(new THREE.Mesh(sky.geometry, envSkyMat));
-let envRT = null, envT = 0;
+let envRT = null, envT = 0, envWas = null;
 const REFLECT = [[M.glass, 1.4], [M.shopGlass, 0.9], [M.water, 1.6], [M.river, 0.72], [pondMat, 1.35], [M.roof, 0.18]];
 function applyEnvToPolish(first = false) {
   // intentionally keep BLD_MATS free of omnidirectional envMap IBL so shadowed walls stay deep & directional
 }
 function updateReflections(dt) {
   envT -= dt; if (envT > 0) return; envT = 4;
+  const su = envSkyMat.uniforms, now = [...su.top.value.toArray(), ...su.horizon.value.toArray(), ...su.sunCol.value.toArray(), ...hemi.groundColor.toArray(), ...su.sunDir.value.toArray().map(v => v * 0.7), su.sunAmt.value, su.goldAmt.value];
+  if (envRT && envWas && now.every((v, i) => Math.abs(v - envWas[i]) < 0.012)) return;   // making them again takes long enough to see, so only when the sky has changed
+  envWas = now;
   envSkyMat.uniforms.ground.value.copy(hemi.groundColor).multiplyScalar(0.35);
   const old = envRT; envRT = pmrem.fromScene(envScene, 0.02, 1, 5000);
   for (const [m, k] of REFLECT) { m.envMap = envRT.texture; m.envMapIntensity = m === M.roof ? (fx.polish ? k : 0) : k; m.needsUpdate = !old; }
@@ -10979,17 +10988,18 @@ addEventListener('keydown', e => {
   syncScrubUI();
 }
 // phones and tablets start with the full lighting. If one can't hold a smooth frame rate (an older model, or one that
-// has got warm) it steps down for this session: first the soft contact shading goes, then the sharpest shadows
+// has got warm) it steps down for this session: first a little sharpness goes, then the soft contact shading, then the sharpest shadows
 const pace = { level: 0, n: 0, sum: 0, wait: 4 };
 function watchPace(ms) {
-  if (HIQ || SAVER || pace.level > 1 || ms > 250) return;
+  if (HIQ || SAVER || pace.level > 3 || ms > 250) return;
   if (pace.wait > 0) { pace.wait -= ms / 1000; return; }
   pace.n++; pace.sum += ms;
   if (pace.n < 150) return;
   const slow = pace.sum / pace.n > 22; pace.n = pace.sum = 0;
   if (!slow) return;
   pace.level++; pace.wait = 2;
-  if (pace.level === 1) { fx.ao = false; aoPass.enabled = false; }
+  if (pace.level < 3) { renderer.setPixelRatio(Math.max(1, Math.min(devicePixelRatio, 2) * (pace.level === 1 ? 0.82 : 0.68))); rw = 0; }   // a touch less sharp, and the light, haze and shading stay
+  else if (pace.level === 3) { fx.ao = false; aoPass.enabled = false; }
   else { sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
 }
 // ---- people indoors. Whoever is at home and awake, or at work, takes a room of that very building and stays in it;
@@ -11101,6 +11111,12 @@ function resize() {
 addEventListener('resize', resize); resize();
 $('loading').classList.add('done'); setTimeout(() => { $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 700); }, 400);
 frame();
+// every material and picture in the city is made ready now, a little at a time, and not when it first comes into view:
+// that used to stop the tour for a moment at each new place
+{ const texs = new Set(), old = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer);
+  try { renderer.compileAsync(scene, camera).catch(() => {}); } catch (e) {} renderer.setRenderTarget(old);
+  scene.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) { for (const k in m) { const t = m[k]; if (t && t.isTexture && !t.isRenderTargetTexture && !t.isDataTexture) texs.add(t); } } });
+  const q = [...texs], next = () => { const t = q.shift(); if (!t) return; if (t.image && (t.image.width || t.image.length)) try { renderer.initTexture(t); } catch (e) {} setTimeout(next, 30); }; setTimeout(next, 200); }
 const macSaver = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.citySaver;
 if (SAVER) {
   document.body.classList.add('saver'); setPhotoMode(true); setAutoTour(true); $('hint').classList.add('hidden');
@@ -11112,7 +11128,7 @@ if (SAVER) {
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
 window.cityAudio = { AUD, AMB, spots, hear };
-window.cityClock = { ISLP, railY, mainTurn, mainEta, fleet, ROOMS: EXP.ROOMS, EXP, busWorld, doorSpots, STATIONS, useAct: EXP.useAct, startWalking, stopWalking, get walking() { return walking; }, WAKE, startDriving, setBusView, MAINL, railFolk, updateMain, WILD, WPARTY, GEESE, DOLPH, rabbits, squirrels, fountains, SUNDEG, PARKPLANT, parkList, lamps, ISLE, ferryFloor, FERRY, ferryFolk, ferryTimes, ferryState, ferryDepth, VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, SONG, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { renderer, composer, controls, getTourStops, ISLP, railY, mainTurn, mainEta, fleet, ROOMS: EXP.ROOMS, EXP, busWorld, doorSpots, STATIONS, useAct: EXP.useAct, startWalking, stopWalking, get walking() { return walking; }, WAKE, startDriving, setBusView, MAINL, railFolk, updateMain, WILD, WPARTY, GEESE, DOLPH, rabbits, squirrels, fountains, SUNDEG, PARKPLANT, parkList, lamps, ISLE, ferryFloor, FERRY, ferryFolk, ferryTimes, ferryState, ferryDepth, VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, SONG, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>

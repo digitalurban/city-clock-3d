@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 80.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 81.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -172,3 +172,10 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 ## Straight inside (Build 80)
 - Tap The Local, Books & Co, Tempus & Daughter, the pier, the Tern Inn or the lighthouse, then press Go inside on its card
 - Tap a station and press Walk from here to start exploring on its platform
+
+## A smoother city tour (Build 81)
+- The whole city is made ready while it loads. Before, each new place on the tour stopped the picture for a moment the first time it came into view
+- Reflections are made again only when the sky changes, not every four seconds
+- The camera glides evenly when frames don't, and sets off on each flight at the speed it was already going
+- Shadows sharpen and soften with the flight, with no steps
+- A device that falls behind loses a little sharpness first, and keeps its light, haze and shading
