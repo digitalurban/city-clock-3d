@@ -34,6 +34,11 @@
 - She stays tied up for fog, storms, rough seas, strong wind and weather warnings. At low water she sits on the sand.
 - Up to 26 passengers walk down, queue, go aboard, sit on deck, look round the island and go home. Board her from the boat views.
 
+## Parks and dunes (Build 69)
+- Each park keeps its lawn, with long grass and wild flowers along the hedges and under the trees, flowering shrubs in the corners and a pine or two where there is room.
+- Park ponds have moving water, reeds and lilies.
+- The dunes by the beach are sand with marram grass on top, and there are pines and scrub behind the promenade.
+
 ## Street lamps (Build 68)
 - Cast-iron columns with glass lanterns and a mantle inside: black in the streets, green in the parks, maroon on the stations. The square has six grander ones with three lanterns and gold bands. The front and the pier have painted columns with globes.
 

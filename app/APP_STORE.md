@@ -55,7 +55,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 2.1 (Build 68)
+## What's New in 2.1 (Build 69)
 
 The details are in `WHATS_NEW_2.1.md`. This is the text for the App Store.
 
@@ -73,7 +73,7 @@ The details are in `WHATS_NEW_2.1.md`. This is the text for the App Store.
 > • New cars, black cabs, vans and lorries, with people inside
 > • Cast-iron street lamps with glass lanterns that glow at dusk
 > • Crops you can recognise: corn that ripples, lavender, rape, beet and potatoes, cut row by row at harvest
-> • Real grass that moves in the wind, wild flowers in spring and summer, leafy hedges and planted flower beds
+> • Real grass that moves in the wind, wild flowers in spring and summer, leafy hedges, flowering shrubs in the parks and grassy dunes by the beach
 >
 > Warnings can be delayed. For your safety, always check the Met Office.
 
