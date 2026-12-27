@@ -56,17 +56,20 @@ def score(plan, path):
     def bed(x, a, b, g, pan=0): n = len(x); e = np.minimum(1, np.minimum(np.arange(n), np.arange(n)[::-1]) / (.35 * SR)); M.add(x / (np.sqrt(np.mean(x ** 2)) + 1e-9) * e, a - .15, g, pan, .1)
     for shot, a, b in cuts:
         d = b - a + .3
-        if shot in ('open', 'dawn', 'mill', 'harvest', 'sheep', 'spring', 'summer', 'fete'): bed(M.birds(d), a, b, .010, .3)
+        if shot in ('open', 'dawn', 'mill', 'harvest', 'sheep', 'spring', 'summer', 'fete', 'birds', 'path', 'square'): bed(M.birds(d), a, b, .010, .3)
         if shot in ('open', 'dawn', 'mill', 'winter', 'snow', 'end', 'finale'): bed(M.wind(d), a, b, .014)
-        if shot in ('clock', 'people', 'school', 'shops', 'clocks', 'pizza', 'fete', 'dusk', 'home', 'snow'): bed(M.crowd(d), a, b, .016 if shot == 'fete' else .009)
-        if shot in ('tide', 'boats', 'coast', 'light', 'open') and SEASIDE: bed(M.surf(d), a, b, .016 if shot == 'coast' else .010)
-        if shot in ('tide', 'boats', 'coast') and SEASIDE: bed(M.gulls(d), a, b, .008, -.3)
+        if shot in ('clock', 'people', 'school', 'shops', 'clocks', 'pizza', 'fete', 'dusk', 'home', 'snow', 'square', 'sun'): bed(M.crowd(d), a, b, .016 if shot == 'fete' else .009)
+        if shot in ('tide', 'boats', 'coast', 'light', 'open', 'isle', 'path', 'flock') and SEASIDE: bed(M.surf(d), a, b, .016 if shot == 'coast' else .010)
+        if shot in ('tide', 'boats', 'coast', 'isle', 'path') and SEASIDE: bed(M.gulls(d), a, b, .008, -.3)
         if shot == 'storm': bed(M.surf(d, 1), a, b, .035); bed(M.wind(d), a, b, .03, .3)
         if shot == 'rain': x = bp(900, 7000, M.rng.standard_normal(int(d * SR))); bed(x, a, b, .02)
         if shot == 'paper': bed(M.crowd(d), a, b, .009)
+        if shot in ('bus', 'cars'): bed(M.engine(d, 52), a, b, .013, .2)
         if shot in ('harvest', 'autumn'): bed(M.engine(d, 41), a, b, .022, -.2)
         if shot == 'fire':
             x = sfx('sfx-siren.mp3')[:int((d - .6) * SR)]; x = x * np.minimum(1, np.arange(len(x))[::-1] / (.9 * SR)); M.add(x, a + .6, .1, .2, .2); bed(M.engine(d, 47), a, b, .02, .1)
+        if shot == 'coach':
+            for i in range(int(d / .3)): M.add(M.chuff(), a + i * .3, .1 if i % 2 == 0 else .06, .5 - .6 * i * .3 / d, .3)
         if shot == 'train':
             for i in range(int(d / .3)): M.add(M.chuff(), a + i * .3, .22 if i % 2 == 0 else .14, -.4 + .8 * i * .3 / d, .15)
             M.add(sfx('sfx-train.mp3')[:int(d * SR)] * np.linspace(1, .2, min(int(d * SR), len(sfx('sfx-train.mp3')))), a + .3, .12, -.2, .3)

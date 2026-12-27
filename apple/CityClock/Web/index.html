@@ -7862,10 +7862,13 @@ RIVER.walkY = riverY = (x, z) => { const b = RIVER.onBridge(x, z); if (b != null
   const kq = RIVER.near(0, -66).k; RIVER.out = []; for (let k = kq; k < RIVER.n && RIVER.P[k][1] > -121; k += 4) RIVER.out.push(RIVER.P[k]); RIVER.out.push([-3, -125.5], [10, -127], [17, -137], [31, -142.5], [36, -157], [37, -173]);
 }
 const tideRising = () => { const n = Date.now() + hourShift; return tideAt(n + 9e5) > tideAt(n); };
-// a berth dries out for half of every tide. Boy Jack fishes the flood, Mary Ann the ebb, and Silver Darling goes out on the morning tide and comes home on the next one
+// a berth dries out for half of every tide. Boy Jack is away as soon as he floats, and home again before the ebb leaves him; Silver Darling follows him out and
+// stays at sea until the next tide; Mary Ann goes out on top of the tide and comes home on the next flood
 function boatWants(b) {
-  if (WARN.keepIn || SEA.h > 2.2 || SEA.wind > 48 || WB === 'fog' || (WX[weather.mode] || {}).storm) return 'in'; const h = nowHour; if (h < 4.5 || h > 21.5) return 'in'; const T = SEA.tide, up = tideRising();
-  if (b.i === 0) return T > 0.5 && up || (b.at === 'out' && T > 0.94) ? 'out' : 'in'; if (b.i === 2) return T > 0.62 && !up ? 'out' : 'in'; if (T > 0.5) return h < 12 ? 'out' : 'in'; return b.to === 'out' || b.at === 'out' && !b.to ? (h > 18 ? 'in' : 'out') : 'in';
+  if (WARN.keepIn || SEA.h > 2.2 || SEA.wind > 48 || WB === 'fog' || (WX[weather.mode] || {}).storm) return 'in'; const h = nowHour, T = SEA.tide, up = tideRising(), out = b.to === 'out' || b.at === 'out' && !b.to, wet = afloat(b), now = Date.now() + hourShift; if (h < 4.5 || h > 22) return 'in';
+  if (b.i === 0) return up ? wet || out ? 'out' : 'in' : out && T > 0.6 ? 'out' : 'in';
+  if (b.i === 2) return !up && (out || wet && T > 0.2) ? 'out' : 'in';
+  if (out) return now - (b.left || 0) > 5 * 36e5 && h > 5 ? 'in' : 'out'; return b.at === 'in' && wet && T > -0.05 && now - (b.home || 0) > 36e5 && (up || T > 0.7) ? 'out' : 'in';
 }
 const afloat = b => COAST.y + 0.018 - 0.15 > b.bed;
 function updateRiver(dt, first) {
@@ -7886,12 +7889,12 @@ function updateRiver(dt, first) {
   const flowMag = Math.abs(RIVER.flowVel);
   RIVER.mat.normalScale.setScalar(0.08 + clamp(flowMag * 0.10, 0, 0.24) + clamp(SEA.wind / 250, 0, 0.16));
   let out = 0; RIVER.boats.forEach((b, n) => {
-    const w = boatWants(b), wet = afloat(b); if (first) { b.way = null; b.to = null; b.at = b.i === 1 ? (nowHour > 7 && nowHour < 15 && w !== 'in' || (SEA.tide <= 0.5 && nowHour > 8 && nowHour < 14 && SEA.h < 2.2 && SEA.wind < 48 && WB !== 'fog') ? 'out' : 'in') : w; if (b.at === 'in') { [b.x, b.z] = b.berth; b.hd = Math.PI / 2; } else [b.x, b.z] = ringPt(b, b.a); }
+    const w = boatWants(b), wet = afloat(b); if (first) { b.way = null; b.to = null; b.at = b.i === 1 ? (!wet && nowHour > 7 && nowHour < 20 && SEA.h < 2.2 && SEA.wind < 48 && WB !== 'fog' ? 'out' : 'in') : b.i === 0 && w === 'out' && SEA.tide < 0.35 ? 'in' : w; b.left = b.at === 'out' ? nowMs - 3 * 36e5 : 0; b.home = 0; if (b.at === 'in') { [b.x, b.z] = b.berth; b.hd = Math.PI / 2; } else [b.x, b.z] = ringPt(b, b.a); }
     const [qx, qz] = b.berth, hold = RIVER.P[RIVER.near(-2, -74 - b.i * 7.5).k];
     if (!b.way && (b.wait -= dt) < 0) {
-      if (b.at === 'in' && w === 'out' && wet && !fleet.some(o => o.way && o.x < 50)) { b.to = 'out'; b.wait = 20; let k = 0, bd = 1e9; const e = RIVER.out[RIVER.out.length - 1]; for (let i = 0; i < 24; i++) { const q = ringPt(b, i * 0.2618), D = Math.hypot(q[0] - e[0], q[1] - e[1]); if (D < bd) { bd = D; k = i * 0.2618; } } b.a = k; b.way = [[qx - 1.2, qz - 3.6], ...(qz > -58 ? [[qx - 3.6, qz - 7]] : []), ...RIVER.out.filter(p => p[1] < qz - 8), ringPt(b, k)]; }
+      if (b.at === 'in' && w === 'out' && wet && !fleet.some(o => o.way && o.x < 50)) { b.to = 'out'; b.wait = 20; b.left = nowMs; let k = 0, bd = 1e9; const e = RIVER.out[RIVER.out.length - 1]; for (let i = 0; i < 24; i++) { const q = ringPt(b, i * 0.2618), D = Math.hypot(q[0] - e[0], q[1] - e[1]); if (D < bd) { bd = D; k = i * 0.2618; } } b.a = k; b.way = [[qx - 1.2, qz - 3.6], ...(qz > -58 ? [[qx - 3.6, qz - 7]] : []), ...RIVER.out.filter(p => p[1] < qz - 8), ringPt(b, k)]; }
       else if (b.at === 'out' && w === 'in' && COAST.y > -0.03) { b.to = 'hold'; b.wait = 0.5; b.way = [...[...RIVER.out].reverse().filter(p => p[1] < hold[1] - 2), hold]; }
-      else if (b.at === 'hold' && wet && !RIVER.boats.some(o => o !== b && o.way && o.to === 'in')) { b.to = 'in'; b.wait = 25 + R() * 20; b.way = [...[...RIVER.out].reverse().filter(p => p[1] > hold[1] + 2 && p[1] < Math.min(-66, qz - 3)), [0.4, Math.min(-60, qz - 2)], ...(qz > -58 ? [[-0.4, qz - 1]] : []), [-0.2, qz + 1.6], [2.2, qz + 3.5], [4.9, qz + 3.1], [qx, qz + 1.2], b.berth]; }
+      else if (b.at === 'hold' && wet && !RIVER.boats.some(o => o !== b && o.way && o.to === 'in')) { b.to = 'in'; b.home = nowMs; b.wait = 25 + R() * 20; b.way = [...[...RIVER.out].reverse().filter(p => p[1] > hold[1] + 2 && p[1] < Math.min(-66, qz - 3)), [0.4, Math.min(-60, qz - 2)], ...(qz > -58 ? [[-0.4, qz - 1]] : []), [-0.2, qz + 1.6], [2.2, qz + 3.5], [4.9, qz + 3.1], [qx, qz + 1.2], b.berth]; }
       else b.wait = 1; }
     const inR = b.x < 16 && b.z > shoreZ(b.x) - 22; let sp = inR ? 1.15 : 1.9, tx = null, tz, v = 0;
     const fxR = Math.cos(b.hd), fzR = -Math.sin(b.hd);
@@ -7913,7 +7916,7 @@ function updateRiver(dt, first) {
     b.v = v; if (b.at !== 'in' && !inR || b.way && !inR) out++; const g = b.g, bed = b.at === 'in' && !b.way ? b.bed : -9, lv = Math.max(RIVER.level(b.z - shoreZ(b.x)), b.x > 16 ? COAST.y + 0.018 : -9), fl = lv - 0.15 > bed, k = b.wk = first ? (inR ? 0.12 : 1) : (b.wk ?? 0.12) + clamp((inR ? 0.12 : 1) - (b.wk ?? 0.12), -dt / 6, dt / 6), A = COAST.amp * k, c = Math.cos(b.hd), s2 = -Math.sin(b.hd), dry = clamp((bed + 0.15 - lv) / 0.12, 0, 1), W = fl ? seaWave(b.x, b.z, simT) * A : 0, pit = fl ? (seaWave(b.x + c, b.z + s2, simT) - seaWave(b.x - c, b.z - s2, simT)) * A / 2 : 0, rol = fl ? (seaWave(b.x - s2, b.z + c, simT) - seaWave(b.x + s2, b.z - c, simT)) * A / 2 : 0;
     g.position.set(b.x, Math.max(lv, bed + 0.15) + W, b.z); g.rotation.set(-rol * 1.2 + (fl ? Math.sin(simT * 1.1 + b.ph) * 0.02 : 0) - dry * (0.1 + b.i * 0.02), b.hd, pit * 1.2, 'YXZ');
     if (v > 0.3) { _q.setFromAxisAngle(_Y, b.hd); _v.set(b.x, lv + 0.02 + W, b.z); _s.set(clamp(v / 1.5, 0, 1), 1, clamp(v / 1.5, 0, 1)); RIVER.wake.setMatrixAt(n, _m4.compose(_v, _q, _s)); } else RIVER.wake.setMatrixAt(n, HIDE);
-  }); RIVER.wake.instanceMatrix.needsUpdate = true; RIVER.atSea = out;
+  });  RIVER.atSea = out;
   // landing the catch
   const job = RIVER.boats.find(b => b.at === 'in' && !b.way && b.land > 0), day = nowHour > 5 && nowHour < 21.5; if (!first && (RIVER.cart = (RIVER.cart || 0) + dt) > 240) { RIVER.cart = 0; if (!job && RIVER.stack > 3) RIVER.stack--; }
   for (const h of RIVER.hands) { const on = job ? 1 : day && WB !== 'rain' && WB !== 'snow' && h.i < 2 ? 1 : 0; let go = 0; if (!h.way) { if (job && !h.carry && h.k > 0.9 && job.land > (RIVER.hands.filter(o => o !== h && o.way && !o.carry).length)) h.way = [[8.75, h.z], [8.75, job.z + (h.i - 1) * 0.9], [8.05, job.z + (h.i - 1) * 0.9]]; else if (!job && !h.carry && Math.hypot(h.x - h.home[0], h.z - h.home[1]) > 0.1) h.way = [[8.75, h.z], [8.75, h.home[1]], h.home]; }
@@ -8210,6 +8213,61 @@ const FERRY_AT = ['the quay', 'Tern Holm', 'the pier'];
 const ferryState = () => { const s = busSecs() % FERRY_ROUND, w = ferryWeather(), T = ferryTimes(), day = T.a && new Date(T.a).getDate() !== nowD.getDate() ? ' tomorrow' : ''; const L = Math.floor(s / FERRY_LEG), q = s % FERRY_LEG; if (FERRY.run) return q < FERRY_SAIL ? `Crossing to ${FERRY_AT[(L + 1) % 3]}` : L < 2 ? `At ${FERRY_AT[L + 1]}, leaves in ${inMin(FERRY_LEG - q)}` : w ? w : `At the quay, leaves ${hhmm(T.a ?? nowD.getTime())}`; return w || (T.a ? ferryDepth(nowD.getTime()) < 0.12 && !day ? `On the sand until the tide, then ${hhmm(T.a)}` : `Next sailing ${hhmm(T.a)}${day}` : 'No sailings today'); };
 FERRY.info = () => { const T = ferryTimes(); return { ic: '⛴️', sub: 'Ferry: quay, Tern Holm, pier', status: ferryState(), rows: { 'Aboard': `${FERRY.on.filter(Boolean).length} of ${FERRY.seats.length}`, 'Waiting': `${ferryFolk.filter(h => h.at === 'wait').length}`, 'Next from the quay': T.a ? hhmm(T.a) : '–', 'Last this tide': T.b ? hhmm(T.b) : '–', 'Tide': tideText(), 'Sea': `${seaWord()}, waves ${waveText()}` } }; };
 // ---- and the people who take it
+// ---- wakes: every boat under way leaves a trail that keeps to the path she really took. Two bow waves spread from her in a V with little crests along
+// them, the water behind the stern is churned white and breaks up into lace, and a smooth streak is left long after
+const WAKE = (() => {
+  const N = HIQ ? 44 : 30, C = 9, STEP = 0.62, L = [[FERRY, 1.15, 6.8, 99], ...fleet.map(b => [b, b.fish ? 0.62 : 0.42, b.fish ? 3.0 : 2.7, 99]), ...RIVER.boats.map(b => [b, 0.6, 3.0, 2.3])].map(([b, hb, len, cap]) => ({ b, hb, len, cap, P: [], x: b.x, z: b.z, v: 0, on: false })), V = L.length * N * C;
+  const pos = new Float32Array(V * 3), aW = new Float32Array(V * 4), aB = new Float32Array(V * 4), up = new Float32Array(V * 3), g = new THREE.BufferGeometry(), I = [];
+  L.forEach((w, k) => { for (let i = 0; i < N; i++) for (let j = 0; j < C; j++) { const q = (k * N + i) * C + j; up[q * 3 + 1] = 1; if (i && j) I.push(q, q - C, q - C - 1, q, q - C - 1, q - 1); } });
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(up, 3)); g.setAttribute('aW', new THREE.BufferAttribute(aW, 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aB', new THREE.BufferAttribute(aB, 4).setUsage(THREE.DynamicDrawUsage)); g.setIndex(I);
+  const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
+  // aW: metres across from the middle, metres behind the bow, strength, half the beam. aB: distance from the shore, where the stern is, and which way is outwards
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uT: seaU.uT, uDir: seaU.uDir, uH: seaU.uH, uTide: seaU.uTide, uGrey: seaU.uGrey, uSurf: seaU.uSurf, uLace: { value: COAST.tex } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec4 aW; attribute vec4 aB; uniform float uT; uniform vec2 uDir; uniform float uH; uniform float uTide; varying vec4 vW; varying vec4 vB; varying vec2 vXZ;
+      float wkSea(vec2 p) { vec2 a = uDir, b = vec2(a.x * 0.8 - a.y * 0.6, a.y * 0.8 + a.x * 0.6), c = vec2(a.x * 0.5 + a.y * 0.86, a.y * 0.5 - a.x * 0.86); return sin(dot(p, a) * 0.42 - uT * 1.5) * 0.5 + sin(dot(p, b) * 0.27 - uT * 1.05 + 1.3) * 0.36 + sin(dot(p, c) * 0.66 - uT * 1.9 + 4.0) * 0.18; }`)
+      .replace('#include <begin_vertex>', `vW = aW; vB = aB; vXZ = position.xz; float arm0 = aW.w + aW.y * 0.27, rise = exp(-pow((abs(aW.x) - arm0) / (0.22 + aW.y * 0.03), 2.0)) * exp(-aW.y / 11.0) * aW.z;
+      vec3 transformed = position + vec3(0.0, rise * 0.13 + wkSea(position.xz) * uH * smoothstep(0.0, 24.0, aB.x + min(0.0, uTide)) * (1.0 - smoothstep(90.0, 150.0, aB.x)), 0.0);`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec4 vW; varying vec4 vB; varying vec2 vXZ; uniform float uT; uniform float uGrey; uniform float uSurf; uniform sampler2D uLace; float wkFoam; vec3 wkN;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { float ax = abs(vW.x), d = vW.y, st = vW.z, hb = vW.w, s = d - vB.y, l1 = texture2D(uLace, vXZ * 0.33 + uT * 0.004).z, l2 = texture2D(uLace, vXZ.yx * 0.71 - uT * 0.007).z, l3 = texture2D(uLace, vXZ * 0.085).x, lace = l1 * 0.6 + l2 * 0.5;
+        // the bow waves
+        float arm = hb + d * 0.27, band = 0.12 + d * 0.028, off = (ax - arm) / band, crest = exp(-off * off) * exp(-d / (4.0 + 7.0 * st)) * st, comb = 0.62 + 0.38 * sin(d * 3.1 - ax * 2.6 + l3 * 5.0);
+        float bow = smoothstep(1.05 - crest * 1.15, 1.32 - crest * 0.75, lace + comb * 0.18) * smoothstep(0.02, 0.2, crest);
+        // the churned water behind her: solid white at the stern, then holes, then threads
+        float wide = hb * 0.62 + max(0.0, s) * 0.055, age = max(0.0, s) / (5.0 + 7.0 * st), body = (1.0 - smoothstep(wide * 0.55, wide * 1.15, ax + (l3 - 0.5) * 0.5)) * smoothstep(-0.5, 0.25, s) * st, churn = body * smoothstep(age * 1.15 - 0.42, age * 1.15 + 0.1, lace + 0.12) * exp(-age * 0.9);
+        float slick = (1.0 - smoothstep(wide * 0.8, wide * 1.7, ax)) * smoothstep(0.0, 2.5, s) * st;
+        // crossing ripples inside the V, which only catch the light
+        float inV = (1.0 - smoothstep(arm * 0.6, arm * 1.02, ax)) * exp(-d / 11.0) * st, r1 = cos(d * 2.35 + ax * ax * 0.05), r2 = cos(d * 1.7 + ax * 2.5);
+        wkN = normalize(vec3(0.0, 1.0, 0.0) + vec3(vB.z, 0.0, vB.w) * sign(vW.x) * (r2 * 0.16 * inV - off * crest * 0.55) + vec3(vB.w, 0.0, -vB.z) * r1 * 0.13 * inV);
+        wkFoam = clamp(max(churn * (0.75 + 0.35 * lace), bow * 0.9), 0.0, 1.0);
+        vec3 water = mix(vec3(0.20, 0.50, 0.53), vec3(0.30, 0.37, 0.37), uGrey); diffuseColor.rgb = mix(water, vec3(0.94, 0.965, 0.97), wkFoam);
+        diffuseColor.a = clamp(max(wkFoam * 0.94, max(slick * 0.22 * exp(-age * 0.5), (inV * 0.22 + crest * 0.4))), 0.0, 1.0) * smoothstep(0.0, 0.35, d); if (diffuseColor.a < 0.004) discard; }`)
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(wkN, 0.0)).xyz);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.2, 0.92, wkFoam);'); };
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 1; scene.add(mesh); FERRY.wk.visible = false; RIVER.wake.visible = false;
+  return { N, C, STEP, L, pos, aW, aB, g, mesh, t: 0 };
+})();
+function updateWakes(dt, first) {
+  const K = WAKE, { N, C, pos, aW, aB } = K; K.t += dt; let any = false;
+  K.L.forEach((w, k) => {
+    const b = w.b, dx = b.x - w.x, dz = b.z - w.z, mv = Math.hypot(dx, dz), base = k * N * C;
+    if (first || mv > 4) { w.P.length = 0; w.v = 0; w.hx = null; } else w.v += (mv / Math.max(dt, 1e-3) - w.v) * Math.min(1, dt * 2.5); w.x = b.x; w.z = b.z;
+    if (!first && mv > 1e-4 && w.v > 0.12) { const l = Math.min(1, dt * 5), nx = dx / mv, nz = dz / mv; w.ux = w.hx == null ? nx : lerp(w.ux, nx, l); w.uz = w.hx == null ? nz : lerp(w.uz, nz, l); w.hx = 1; }
+    const st = smooth01(0.25, 2.1, w.v) * 0.95, P = w.P, u = Math.hypot(w.ux || 1, w.uz || 0) || 1, ux = (w.ux || 1) / u, uz = (w.uz || 0) / u, bx = b.x + ux * w.len * 0.46, bz = b.z + uz * w.len * 0.46;
+    if (st > 0.03 && (!P.length || Math.hypot(bx - P[0].x, bz - P[0].z) > K.STEP)) { P.unshift({ x: bx, z: bz, s: st, t: K.t, ux, uz }); if (P.length > N - 1) P.length = N - 1; }
+    while (P.length && K.t - P[P.length - 1].t > 26) P.pop();
+    if (!P.length) { if (w.on) { w.on = false; for (let i = base * 3; i < (base + N * C) * 3; i++) pos[i] = i % 3 === 1 ? -500 : 0; any = true; } return; }
+    w.on = any = true; const river = b.g && b !== FERRY && RIVER.boats.includes(b) && b.z > shoreZ(b.x) - 4, y = (b === FERRY || !river ? COAST.y : RIVER.level(b.z - shoreZ(b.x))) + 0.045, head = { x: bx, z: bz, s: st, t: K.t, ux, uz }; let d = 0, px = bx, pz = bz;
+    for (let i = 0; i < N; i++) {
+      const p = i ? P[Math.min(i - 1, P.length - 1)] : head; d += Math.hypot(p.x - px, p.z - pz); px = p.x; pz = p.z; const e = i ? P[Math.max(0, i - 2)] || head : head, f = P[Math.min(i, P.length - 1)]; let tx = e.x - f.x, tz = e.z - f.z; const l = Math.hypot(tx, tz); if (l > 0.05) { tx /= l; tz /= l; } else { tx = p.ux; tz = p.uz; }
+      const old = K.t - p.t, s = p.s * Math.max(0, 1 - old / 24) * (1 - smooth01(N * 0.6, N - 1, i)) * (i >= P.length ? 0 : 1) * (1 - smooth01(P.length * 0.7, P.length, i) * 0.8), half = Math.min(w.cap, w.hb + d * 0.27 + 0.5 + d * 0.06), shore = shoreZ(p.x) - p.z;
+      for (let j = 0; j < C; j++) { const q = base + i * C + j, o = (j / (C - 1) * 2 - 1) * half; pos[q * 3] = p.x - tz * o; pos[q * 3 + 1] = y; pos[q * 3 + 2] = p.z + tx * o; aW[q * 4] = o; aW[q * 4 + 1] = d; aW[q * 4 + 2] = s; aW[q * 4 + 3] = w.hb; aB[q * 4] = shore; aB[q * 4 + 1] = w.len; aB[q * 4 + 2] = -tz; aB[q * 4 + 3] = tx; }
+    }
+  });
+  K.mesh.visible = K.L.some(w => w.on); if (any) for (const a of ['position', 'aW', 'aB']) K.g.attributes[a].needsUpdate = true;
+}
 const NFERRY = isMobile ? 18 : 26, ferryFolk = [], ferryIM = [new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.225, 0.62, 8).translate(0, 0.37, 0), clay({ color: '#ffffff' }), NFERRY), new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.165, 1).translate(0, 0.84, 0), clay({ color: '#ffffff' }), NFERRY), new THREE.InstancedMesh(new THREE.SphereGeometry(0.18, 9, 6, 0, 7, 0, 1.5).translate(0, 0.86, 0), clay({ color: '#ffffff' }), NFERRY)];
 { for (const m of ferryIM) { m.frustumCulled = false; m.castShadow = true; scene.add(m); } const q = mulberry32(1911), nm = () => `${FIRST[Math.floor(q() * FIRST.length)]} ${LAST[Math.floor(q() * LAST.length)]}`;
   for (let i = 0; i < NFERRY; i++) { ferryIM[0].setColorAt(i, _col.set(PED_COLORS[Math.floor(q() * PED_COLORS.length)])); ferryIM[1].setColorAt(i, _col.set(SKIN[(i * 7 + 2) % SKIN.length])); ferryIM[2].setColorAt(i, _col.set(['#3a2618', '#c99a4a', '#1f1a17', '#8a4a2a', '#b9b4ab', '#6b4426'][i % 6])); const h = { i, name: nm(), f: (i + 0.5) / NFERRY, side: i % 2 * 2, dest: 1, from: i % 2 * 2, at: 'home', wait: q() * 50, way: null, seat: -1, x: 0, z: 0, y: 0, hd: 0, k: 0, sz: i % 5 === 3 ? 0.78 : 1, ph: q() * 6, py: 0 }; h.info = () => ({ ic: h.sz < 1 ? '🧒' : '🧍', sub: 'Taking the ferry', status: h.at === 'aboard' ? `On ${FERRY.name}, to ${FERRY_AT[h.dest]}` : h.at === 'wait' ? 'Waiting for the ferry' : h.at === 'visit' ? `On ${ISLE.name}: ${h.spot > 5 ? 'on the beach' : h.spot === 5 ? 'watching the terns' : h.spot === 3 ? 'talking to the warden' : 'looking at the chapel'}` : h.side === 1 ? h.at === 'to' ? 'Going back to the boat' : 'Exploring the island' : h.at === 'board' ? 'Going aboard' : h.at === 'to' ? 'Walking down to the ferry' : 'Walking home from the ferry', rows: { 'Next sailing': FERRY.next && FERRY.next.a ? hhmm(FERRY.next.a) : '–', 'Tide': tideText(), 'Sea': seaWord() } }); ferryFolk.push(h); } }
@@ -8233,7 +8291,7 @@ function updateFerry(dt, first) {
   const p = C.getPointAt(u), t = C.getTangentAt(u), px = F.x, pz = F.z, way = Math.atan2(-t.z, t.x); F.x = p.x; F.z = p.z; F.ax = way + (back ? Math.PI : 0); F.v = first ? 0 : Math.min(3, Math.hypot(F.x - px, F.z - pz) / Math.max(dt, 1e-3)); F.at = moving ? 'out' : 'in';
   { let dh = way - F.hd; dh -= Math.round(dh / 6.2832) * 6.2832; F.hd = first ? way : F.hd + dh * Math.min(1, dt * 1.4); }
   const bed = F.z < -150 ? -3 : sandY(F.z - shoreZ(F.x)), k = moving ? 0.55 : 0.22, A = COAST.amp * k, c = Math.cos(F.ax), s2 = -Math.sin(F.ax), wy = seaWave(F.x, F.z, simT) * A, aground = COAST.y - bed < 0.1, y = aground ? Math.max(COAST.y, bed) + 0.06 : COAST.y + wy; F.g.position.set(F.x, y, F.z); F.g.rotation.set(aground ? 0.035 : -(seaWave(F.x - s2, F.z + c, simT) - seaWave(F.x + s2, F.z - c, simT)) * A * 0.5 + Math.sin(simT * 1.05) * 0.014, F.ax, aground ? 0 : (seaWave(F.x + c, F.z + s2, simT) - seaWave(F.x - c, F.z - s2, simT)) * A * 0.4, 'YXZ'); F.aground = aground;
-  F.wk.material.opacity = clamp((F.v - 0.25) * 1.1, 0, 0.9); F.wk.visible = F.wk.material.opacity > 0.01; F.wk.position.set(F.x, COAST.y + 0.05, F.z); F.wk.rotation.y = way; F.bulbM.emissiveIntensity = lampF * 1.6;
+  F.wk.material.opacity = clamp((F.v - 0.25) * 1.1, 0, 0.9); F.wk.visible = false; F.wk.position.set(F.x, COAST.y + 0.05, F.z); F.wk.rotation.y = way; F.bulbM.emissiveIntensity = lampF * 1.6;
   for (const S of F.stages) { S.y = Math.max(COAST.y + 0.42, S.ry ? -9 : sandY(F.pz - shoreZ(113)) + 0.52) + seaWave(S.x, S.z, simT) * COAST.amp * 0.12; S.stage.position.y = S.y; const dy = S.top - 0.04 - (S.y + 0.12); S.ramp.position.set(1.4, S.y + 0.13, 0); S.ramp.rotation.z = Math.atan2(dy, 3); S.ramp.scale.x = Math.hypot(3, dy); }
   // alongside, a plank goes across
   const side = F.run ? (moving ? -1 : (leg + 1) % 3) : 0, inT = lt - FERRY_SAIL, left = FERRY_LEG - lt, home = !F.run && F.on.some(Boolean), open = home || (F.run && side >= 0 && inT > 1.5 && left > 5); F.plank.visible = open; if (open) { const S = side ? F.stages[side === 2 ? 0 : 1] : null, [ax, az] = S ? stageAt(S, -1.3) : [29.2, F.z], ay = S ? S.y + 0.14 : 0.88, [bx, bz] = S ? stageAt(S, -1.88) : [F.x - 0.95, F.z], by = y + 0.86, L = Math.hypot(bx - ax, bz - az); F.plank.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); F.plank.scale.x = Math.hypot(L, by - ay) + 0.3; F.plank.rotation.set(0, Math.atan2(-(bz - az), bx - ax), Math.atan2(by - ay, L), 'YXZ'); }
@@ -8564,7 +8622,7 @@ let countryLast = null, countryTick = 0;
 function updateCountry(dt) {
   const first = countryLast == null || Math.abs(nowHour - countryLast) > 0.15 || Math.abs(countryTick - simT) > 5; countryLast = nowHour; countryTick = simT;
   if (stockMonth !== farmMonth) stockShop(); keeper.visible = FSHOP.open(); keeper.position.set(FSHOP.x + 2.4 + Math.sin(simT * 0.3) * 0.7, 0.06, FSHOP.z - 0.6); keeper.rotation.y = -Math.PI / 2;
-  updateWarn(dt); updateMarks(dt, first); updateSea(dt, first); updateFleet(dt, first); updateRiver(dt, first); updateFerry(dt, first); updateIsle(dt, first); updateSeaside(dt, first); updateCoastLife(dt); updateFootball(dt, first); updateCricket(dt, first); updateBuses(dt, first); updateCinema(dt, first); updateAnglers(dt, first); for (const h of trekkers) stepTrek(h, dt, first); updatePond(dt); updateWxStation(dt); updateWild(dt, first);
+  updateWarn(dt); updateMarks(dt, first); updateSea(dt, first); updateFleet(dt, first); updateRiver(dt, first); updateFerry(dt, first); updateWakes(dt, first); updateIsle(dt, first); updateSeaside(dt, first); updateCoastLife(dt); updateFootball(dt, first); updateCricket(dt, first); updateBuses(dt, first); updateCinema(dt, first); updateAnglers(dt, first); for (const h of trekkers) stepTrek(h, dt, first); updatePond(dt); updateWxStation(dt); updateWild(dt, first);
 }
 let steamT = 0;
 function updateShops(dt) {
@@ -8992,11 +9050,11 @@ function pickAt(cx, cy) {
   let best = null, bd = 22 * 22;
   const test = (x, y, z, obj) => { _v.set(x, y, z).project(camera); if (_v.z > 1) return; const sx = (_v.x + 1) / 2 * innerWidth, sy = (1 - _v.y) / 2 * innerHeight, d = (sx - cx) ** 2 + (sy - cy) ** 2; if (d < bd) { bd = d; best = obj; } };
   for (const p of peds) if (!p.hidden) test(p.x + p.ox, p.y + 0.45, p.z + p.oz, { kind: 'ped', ref: p }); else if (p.win && p.win.awake && (camera.position.x - p.win.x) * p.win.ox + (camera.position.z - p.win.z) * p.win.oz > 0 && Math.hypot(camera.position.x - p.win.x, camera.position.z - p.win.z) < 45) test(p.win.x, p.win.y, p.win.z, { kind: 'ped', ref: p });
-  for (const c of cars) if (c.active) test(c.x, 0.4, c.z, { kind: 'car', ref: c });
+  for (const c of cars) if (c.active) { if (c.bus) for (const u of [-1.6, -0.55, 0.55, 1.6]) for (const y of [0.5, 1.25, 2]) test(c.x + Math.cos(c.rot) * u, y, c.z - Math.sin(c.rot) * u, { kind: 'car', ref: c }); else test(c.x, 0.4, c.z, { kind: 'car', ref: c }); }
   for (const m of farmMachines) test(m.x, 1, m.z, { kind: 'tractor', ref: m });
   for (const b of boats) test(b.x, WATER_Y + 0.4, b.z, { kind: 'boat', ref: b });
   for (const l of [bathers, strollers]) for (const h of l) if (h.k > 0.3) test(h.x, h.py + 0.5, h.z, { kind: 'folk', ref: h });
-  for (const h of riders) if (h.k > 0.5) test(h.x, h.py + 0.5, h.z, { kind: 'folk', ref: h });
+  for (const h of riders) if (h.k > 0.5) test(h.x, h.py + 0.5, h.z, h.at === 'bus' && h.bus ? { kind: 'car', ref: h.bus } : { kind: 'folk', ref: h });
   for (const h of poolers) if (h.k > 0.3) test(h.x, h.py + 0.5, h.z, { kind: 'folk', ref: h });
   for (const b of [...fleet, ...RIVER.boats, FERRY]) test(b.x, COAST.y + 1, b.z, { kind: 'sail', ref: b });
   for (const h of railFolk) if (h.k > 0.3) test(h.x, h.py + 0.5, h.z, { kind: 'folk', ref: h });
@@ -9511,7 +9569,7 @@ const AMB = { ready: false, master: null, beds: null, birdT: 1.5, crickT: 1.2, c
 const SFX = { train: 'sfx/sfx-train.mp3', siren: 'sfx/sfx-siren.mp3', thunder: 'sfx/sfx-thunder.mp3', icecream: 'sfx/sfx-icecream.mp3', alarm: 'sfx/alarm.mp3' };
 function audioInit() {
   if (AUD.ctx) { if (AUD.ctx.state === 'suspended') AUD.ctx.resume(); if (!AMB.ready) initAmbience(); return; }
-  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; AUD.ctx = new AC();
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; AUD.ctx = new AC(); { const c = AUD.out = AUD.ctx.createDynamicsCompressor(); c.threshold.value = -7; c.knee.value = 6; c.ratio.value = 14; c.attack.value = 0.003; c.release.value = 0.25; c.connect(AUD.ctx.destination); }   // a limiter: bells, trains and the town together never overload
   for (const [k, url] of Object.entries(SFX)) fetch(url).then(r => r.arrayBuffer()).then(b => AUD.ctx.decodeAudioData(b)).then(d => { AUD.bufs[k] = d; }).catch(() => {});
   initAmbience();
 }
@@ -9520,7 +9578,7 @@ if (prefs.alarm || prefs.chime !== false) audioInit();
 function playBuf(k, vol, loop) {
   if (!AUD.ctx || !AUD.bufs[k]) return null;
   const src = AUD.ctx.createBufferSource(), g = AUD.ctx.createGain(); src.buffer = AUD.bufs[k]; src.loop = !!loop; g.gain.value = vol;
-  src.connect(g).connect(AUD.ctx.destination); src.start(); return src;
+  src.connect(g).connect(AUD.out); src.start(); return src;
 }
 window.playSfx = (k, vol = 1) => AUD.on ? playBuf(k, vol, false) : null;
 // Sounds with a place in the city. They fade and dull with distance from the camera, and come from the side they are on.
@@ -9531,10 +9589,10 @@ const hear = (q, ref, max, floor = 0) => {
   return { d, g: Math.max(floor, g), pan: clamp((dx * m[0] + dy * m[1] + dz * m[2]) / d, -1, 1) * 0.85 * Math.min(1, d / 6), cut: Math.max(700, 16000 * Math.exp(-d / (ref * 2.2))) };
 };
 const spots = new Set();
-function spot(at, { ref = 16, max = 110, life = 0, floor = 0, out = null } = {}) {
+function spot(at, { ref = 16, max = 110, life = 0, floor = 0, out = null, bright = 0 } = {}) {
   const ctx = AUD.ctx, lp = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null, to = out || AMB.master || ctx.destination;
   lp.type = 'lowpass'; lp.connect(g); if (p) { g.connect(p); p.connect(to); } else g.connect(to);
-  const S = { in: lp, set(k) { const h = hear(typeof at === 'function' ? at() : at, ref, max, floor), t = ctx.currentTime; for (const [a, v] of [[g.gain, h.g], [lp.frequency, h.cut], ...(p ? [[p.pan, h.pan]] : [])]) k ? a.setTargetAtTime(v, t, k) : a.setValueAtTime(v, t); }, end: life ? ctx.currentTime + life : Infinity, off() { (p || g).disconnect(); spots.delete(S); } };
+  const S = { in: lp, set(k) { const h = hear(typeof at === 'function' ? at() : at, ref, max, floor), t = ctx.currentTime; for (const [a, v] of [[g.gain, h.g], [lp.frequency, Math.max(bright, h.cut)], ...(p ? [[p.pan, h.pan]] : [])]) k ? a.setTargetAtTime(v, t, k) : a.setValueAtTime(v, t); }, end: life ? ctx.currentTime + life : Infinity, off() { (p || g).disconnect(); spots.delete(S); } };
   S.set(0); spots.add(S); return S;
 }
 function playAt(k, vol, at, o) {
@@ -9542,7 +9600,7 @@ function playAt(k, vol, at, o) {
   const S = spot(at, { ...o, life: AUD.bufs[k].duration + 1 }), src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = AUD.bufs[k]; g.gain.value = vol; src.connect(g).connect(S.in); src.start(); return src;
 }
 const towerAt = () => cathedral ? { x: cathedral.x, y: 14, z: cathedral.z } : { x: PCX, y: 6, z: PCZ };
-let towerSpot = null; const bellSpot = () => towerSpot || (towerSpot = spot(towerAt, { ref: 45, max: 500, floor: 0.35, out: AUD.ctx.destination }));   // the clock is meant to be heard all over town, so it never fades out
+let towerSpot = null; const bellSpot = () => towerSpot || (towerSpot = spot(towerAt, { ref: 45, max: 500, floor: 0.35, out: AUD.out, bright: 7000 }));   // the clock is meant to be heard all over town, so it never fades out
 const hushCity = () => { if (AMB.master) AMB.master.gain.setTargetAtTime(0, AUD.ctx.currentTime, 0.1); };
 addEventListener('visibilitychange', () => { if (document.hidden) hushCity(); });
 function renderSound() { $('soundBtn').textContent = AUD.on ? '🔊 On' : '🔇 Off'; $('soundBtn').classList.toggle('on', AUD.on); }
@@ -9553,7 +9611,7 @@ renderSound();
 function initAmbience() {
   const ctx = AUD.ctx; if (!ctx || AMB.ready) return;
   AMB.ready = true;
-  const master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+  const master = ctx.createGain(); master.gain.value = 0; master.connect(AUD.out || ctx.destination);
   AMB.master = master;
   // generate 4-second looping pink & white noise buffers once
   const sr = ctx.sampleRate, len = sr * 4;
@@ -9737,27 +9795,24 @@ function updateAmbience(dt) {
 const BELLS = { G: 466.16, F: 415.3, E: 369.99, B: 277.18, BEN: 185.0 }, BELLBUF = {};
 const CHANGES = ['GFEB', 'EGFB', 'EFGE', 'GEFB', 'BFGE'], BEAT = 1.0, HOUR_LEAD = 25, STRIKE_GAP = 4.4;   // three beats and a long one to a change
 function bellSamples(key, sr) {
-  const f = BELLS[key], ben = key === 'BEN', T = ben ? 14 : 7.5, n = Math.floor(T * sr), out = new Float32Array(n), q = mulberry32(Math.round(f * 10));
-  // ratio to the note, loudness, seconds to die away
-  const P = ben ? [[0.51, 0.55, 14], [1, 0.8, 11], [1.19, 0.72, 9.5], [1.51, 0.2, 5], [2, 1, 7.5], [2.52, 0.3, 4], [2.67, 0.2, 3.4], [3.02, 0.7, 4.4], [4.16, 0.52, 2.8], [5.42, 0.36, 1.9], [6.8, 0.25, 1.3], [8.25, 0.17, 0.9], [9.8, 0.11, 0.6]]
-    : [[0.505, 0.4, 7.5], [1, 0.85, 6], [1.195, 0.5, 4.8], [1.5, 0.16, 3], [2, 1, 4.2], [2.51, 0.24, 2.2], [2.66, 0.15, 1.9], [3.01, 0.5, 2.4], [4.13, 0.32, 1.5], [5.36, 0.2, 1], [6.7, 0.12, 0.7], [8.1, 0.07, 0.45]];
-  for (const [ratio, a, d] of P) for (const s of [-1, 1]) {
-    const w = 2 * Math.PI * (f * ratio + s * (0.12 + 0.28 * q()) * (ben ? 1 : 1.5)) / sr, k = Math.exp(-6.9 / (d * sr)), amp = a * (s < 0 ? 0.6 : 0.4), ph = q() * 6.283, c = 2 * k * Math.cos(w), kk = k * k;
-    if (w > 2.8) continue; let y0 = amp * Math.sin(ph), y1 = amp * k * Math.sin(w + ph); const m = Math.min(n, Math.ceil(d * 1.15 * sr));
-    for (let i = 0; i < m; i++) { out[i] += y0; const y2 = c * y1 - kk * y0; y0 = y1; y1 = y2; }
+  const f = BELLS[key], ben = key === 'BEN', T = ben ? 12 : 6, n = Math.floor(T * sr), out = new Float32Array(n);
+  // ratio to the note, loudness, seconds to die away. The partials are tuned true (hum, prime, nominal and those above), as a founder tunes a good bell, with
+  // just a little of the minor third that makes it a bell. Every one swells up smoothly, the low ones more slowly, and fades to nothing: no hammer, no clicks
+  const P = ben ? [[0.5, 0.14, 10], [1, 0.42, 8], [1.2, 0.07, 4], [2, 0.9, 7.5], [3, 0.75, 6], [4, 0.85, 5], [5.33, 0.5, 3.4], [6.67, 0.28, 2.4], [8, 0.22, 1.8], [10.1, 0.1, 1.1]]
+    : [[0.5, 0.14, 4.6], [1, 0.8, 4.4], [1.2, 0.08, 2.4], [2, 0.95, 3.3], [3, 0.36, 2.2], [4, 0.26, 1.6], [5.33, 0.1, 1], [6.67, 0.05, 0.7]];
+  for (const [ratio, a, d] of P) for (const s of ben && ratio === 1 ? [0, 1] : [0]) {   // the great bell's prime is a very close pair, for its slow swell
+    const w = 2 * Math.PI * (f * ratio + s * 0.12) / sr, k = 6.9 / (d * sr), amp = a * (s ? 0.18 : 0.82), m = Math.min(n, Math.ceil(d * 1.4 * sr)), up = Math.floor((ratio < 1.5 ? 0.022 : ratio < 4 ? 0.012 : 0.007) * sr), dn = Math.floor(m * 0.25);
+    for (let i = 0; i < m; i++) out[i] += amp * Math.sin(w * i) * Math.exp(-k * i) * (i < up ? 0.5 - 0.5 * Math.cos(Math.PI * i / up) : 1) * (i > m - dn ? 0.5 - 0.5 * Math.cos(Math.PI * (m - i) / dn) : 1);
   }
-  let lp = 0, hp = 0, pk = 0; const hit = Math.floor(0.09 * sr), rise = Math.floor(0.0025 * sr), fall = Math.floor(0.4 * sr);
-  for (let i = 0; i < hit; i++) { const x = (q() * 2 - 1) * Math.exp(-i / (0.014 * sr)); lp += (x - lp) * 0.42; hp += (lp - hp) * 0.06; out[i] += (lp - hp) * (ben ? 1.5 : 0.9); }
-  for (let i = 0; i < n; i++) { if (i < rise) out[i] *= i / rise; if (i > n - fall) out[i] *= (n - i) / fall; pk = Math.max(pk, Math.abs(out[i])); }
-  for (let i = 0; i < n; i++) out[i] *= 0.92 / pk; return out;
+  let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(out[i])); for (let i = 0; i < n; i++) out[i] *= 0.92 / pk; return out;
 }
-function bellBuf(ctx, key) { if (!BELLBUF[key]) { const sr = 32000, d = bellSamples(key, sr), b = ctx.createBuffer(1, d.length, sr); b.getChannelData(0).set(d); BELLBUF[key] = b; } return BELLBUF[key]; }
-function belfryIR(ctx) { if (BELLBUF.ir) return BELLBUF.ir; const sr = ctx.sampleRate, n = Math.floor(2.4 * sr), b = ctx.createBuffer(2, n, sr), q = mulberry32(5); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const u = i / sr; lp += ((q() * 2 - 1) - lp) * (0.55 * Math.exp(-u * 1.1) + 0.05); d[i] = lp * Math.exp(-u * 2.7) * Math.min(1, u / 0.012); } } return BELLBUF.ir = b; }
+function bellBuf(ctx, key) { if (!BELLBUF[key]) { const sr = 44100, d = bellSamples(key, sr), b = ctx.createBuffer(1, d.length, sr); b.getChannelData(0).set(d); BELLBUF[key] = b; } return BELLBUF[key]; }
+function belfryIR(ctx) { if (BELLBUF.ir) return BELLBUF.ir; const sr = ctx.sampleRate, n = Math.floor(2.2 * sr), b = ctx.createBuffer(2, n, sr), q = mulberry32(5); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let l1 = 0, l2 = 0; for (let i = 0; i < n; i++) { const u = i / sr; l1 += ((q() * 2 - 1) - l1) * 0.16; l2 += (l1 - l2) * 0.16; d[i] = l2 * Math.exp(-u * 3) * Math.min(1, u / 0.05) * Math.min(1, (2.2 - u) / 0.3); } } return BELLBUF.ir = b; }
 const RING = { bus: null, src: [] };
 // rings `changes` of the tune from time t, then `strikes` on the great bell from time t2; returns when the last stroke falls
 function ringBells(ctx, dest, t, changes, strikes = 0, t2 = t) {
-  const bus = ctx.createGain(), wet = ctx.createGain(), rev = ctx.createConvolver(); rev.buffer = belfryIR(ctx); wet.gain.value = 0.5; bus.connect(dest); bus.connect(rev); rev.connect(wet).connect(dest); RING.bus = bus; RING.src = [];
-  const hit = (key, at, vol) => { const b = ctx.createBufferSource(), g = ctx.createGain(); b.buffer = bellBuf(ctx, key); g.gain.value = vol; b.connect(g).connect(bus); b.start(Math.max(at, ctx.currentTime)); RING.src.push(b); };
+  const bus = ctx.createGain(), wet = ctx.createGain(), rev = ctx.createConvolver(); rev.buffer = belfryIR(ctx); wet.gain.value = 0.16; bus.connect(dest); bus.connect(rev); rev.connect(wet).connect(dest); RING.bus = bus; RING.src = []; const lastHit = {};
+  const hit = (key, at, vol) => { const b = ctx.createBufferSource(), g = ctx.createGain(); b.buffer = bellBuf(ctx, key); const T = Math.max(at, ctx.currentTime), was = lastHit[key]; g.gain.setValueAtTime(vol, T); if (was) was.gain.setTargetAtTime(0, T, key === 'BEN' ? 0.35 : 0.12); lastHit[key] = g; b.connect(g).connect(bus); b.start(T); RING.src.push(b); };   // struck again, a bell does not fight its own last note
   changes.forEach((c, i) => [...CHANGES[c]].forEach((key, k) => hit(key, t + (i * 5 + k) * BEAT + (k ? 0.012 * Math.sin(i * 7 + k * 3) : 0), key === 'B' ? 0.34 : 0.3)));
   for (let i = 0; i < strikes; i++) hit('BEN', t2 + i * STRIKE_GAP, 0.5); return t2 + Math.max(0, strikes - 1) * STRIKE_GAP;
 }
@@ -9965,7 +10020,7 @@ function renderDetail(force) {
     body = rows({ 'Flour': `${FLOUR.bakery} sacks`, 'Next delivery': c ? 'Unloading now' : on ? 'On its way' : flourHours() ? 'Loading at the mill' : 'After 05:00', 'Flour from': MILL.name, 'Deliveries so far': FLOUR.trips });
   }
   const canFollow = ['ped', 'car', 'train', 'boat', 'tractor', 'folk', 'sail'].includes(sel.kind);
-  el.innerHTML = `<div class="dh"><div class="ic">${ic}</div><div><div class="tt">${title}</div><div class="st">${sub}</div></div><button class="x" id="dx">✕</button></div><div class="status">${status}</div>${body}${spark}<div class="dact">${canFollow ? `<button id="dfol" class="${following ? 'on' : ''}">${following ? 'Following' : 'Follow'}</button>` : ''}<button id="dfly">Fly to</button>${r === WXS ? '<button id="dwx" class="on">Instruments</button>' : ''}${r === NEWSP ? '<button id="dnews" class="on">Read the Chronicle</button>' : ''}${r.bus ? '<button id="dtop" class="on">Ride on the top deck</button>' : ''}${['car', 'train', 'boat', 'sail'].includes(sel.kind) ? `<button id="ddrv">${sel.kind === 'train' ? 'Cab view' : sel.kind === 'car' ? "Driver's view" : '⛵ Onboard'}</button>` : ''}</div>`;
+  el.innerHTML = `<div class="dh"><div class="ic">${ic}</div><div><div class="tt">${title}</div><div class="st">${sub}</div></div><button class="x" id="dx">✕</button></div><div class="status">${status}</div>${body}${spark}<div class="dact">${canFollow ? `<button id="dfol" class="${following ? 'on' : ''}">${following ? 'Following' : 'Follow'}</button>` : ''}<button id="dfly">Fly to</button>${r === WXS ? '<button id="dwx" class="on">Instruments</button>' : ''}${r === NEWSP ? '<button id="dnews" class="on">Read the Chronicle</button>' : ''}${sel.kind === 'car' && r.bus ? '<button id="dtop" class="on">Ride on the top deck</button>' : ''}${['car', 'train', 'boat', 'sail'].includes(sel.kind) ? `<button id="ddrv">${sel.kind === 'train' ? 'Cab view' : sel.kind === 'car' ? "Driver's view" : '⛵ Onboard'}</button>` : ''}</div>`;
 }
 // the card is re-rendered several times a second, so act on the press itself (a click can be lost
 // if its button is replaced between mouse-down and mouse-up)
@@ -10615,7 +10670,7 @@ if (SAVER) {
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
 window.cityAudio = { AUD, AMB, spots, hear };
-window.cityClock = { startDriving, setBusView, MAINL, railFolk, updateMain, WILD, WPARTY, GEESE, DOLPH, rabbits, squirrels, fountains, SUNDEG, PARKPLANT, parkList, lamps, ISLE, ferryFloor, FERRY, ferryFolk, ferryTimes, ferryState, ferryDepth, VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, SONG, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { WAKE, startDriving, setBusView, MAINL, railFolk, updateMain, WILD, WPARTY, GEESE, DOLPH, rabbits, squirrels, fountains, SUNDEG, PARKPLANT, parkList, lamps, ISLE, ferryFloor, FERRY, ferryFolk, ferryTimes, ferryState, ferryDepth, VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, SONG, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>

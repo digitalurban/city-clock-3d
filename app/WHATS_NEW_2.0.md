@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 73.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 74.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -134,3 +134,9 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - People wait on every platform all day, climb aboard when the doors open, and get off again at another station
 - Ride on the top deck: tap a bus for the front seat upstairs, a seat halfway back, or the driver's view. Drag to look round
 - The bells of the clock tower ring a tone higher
+
+## Wakes, bells and taps (Build 74)
+- Every boat leaves a proper wake: bow waves in a V, churned foam that breaks up into lace, and a trail that follows the way she turned
+- The bells are cleaner and the hour bell is brighter, and they carry across town without being muffled
+- Tap anywhere on a bus to choose it, including the people on board, then ride on the top deck
+- The fishing boats at Mill Quay sail as soon as they float, one after another
