@@ -34,7 +34,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 > EXPLORE, PLAY & UNWIND
 > • Set an alarm and, with the app open, wake up to a full street party with a rising bandstand in the square.
 > • Ride in the cab of a steam train, take the wheel of any car or bus, or stroll the streets at eye level.
-> • Tap any person or vehicle to follow their day, scrub through 24 hours of light, or switch on Auto-Tour and Wallpaper Mode (H) for a distraction-free ambient display.
+> • Tap any person or vehicle to follow their day, scrub through 24 hours of light, or switch on Auto-Tour and Wallpaper Mode for a distraction-free ambient display.
 >
 > CALM BY DESIGN
 > Keeps your screen awake as a bedside clock, iPad desk companion or Mac ambient window.
@@ -55,7 +55,22 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 2.0 (Build 61)
+## What's New in 2.1 (Build 64)
+
+The details are in `WHATS_NEW_2.1.md`. This is the text for the App Store.
+
+> The city now takes the weather seriously.
+>
+> • Met Office weather warnings for your part of the UK, in the top corner and on boards around the city
+> • Yellow, amber or red, the town gets ready: bunting down, kiosks shut, sandbags out, boats in, red flags on the beach
+> • A red warning cancels the people clock. The church clock and the top bar keep the time
+> • Gritting lorries for snow and ice, free water in the heat, and a clean-up when it is over
+> • The City Chronicle covers it all
+> • Outside the UK, the city makes up its own mind from the forecast
+>
+> Warnings can be delayed. For your safety, always check the Met Office.
+
+## What's New in 2.0 (Build 63)
 
 The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 

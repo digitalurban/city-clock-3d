@@ -1,0 +1,30 @@
+# City Clock 3D 2.1: what's new
+
+## Weather warnings
+- **In the UK** the app reads the Met Office's public warnings feed for the region the city is set to, every five minutes. It works out the county from the nearest of about 190 places, so a warning that names other counties is only listed, not acted on.
+- **Outside the UK**, and wherever the feed can't be read (a web browser may not be allowed to), the city judges the next 24 hours of the Open-Meteo forecast. It says that this is not an official warning, and never goes past amber.
+- More than three hours before a warning starts, the city only puts the boards out. After that it reacts in full.
+- The notice under the top bar opens a card with the Met Office's own wording, the times, the areas, a link to the full warning, and what the city is doing about it.
+- City Options has "Weather warnings" (the city reacts; react but keep the people clock; off) and "Try a warning", which shows any level and kind at once, marked as a trial.
+
+| Level | What the city does |
+|---|---|
+| Yellow | Warning boards in the square, at the quay and on the front. For wind, thunder, fog and snow the boats stay in; for wind the bunting comes down |
+| Amber | A crew in orange shuts the kiosks, folds the parasols and lays sandbags. The market, busker and ice-cream van go home, red flags fly, the pier closes, the mill sails are tied down, most people stay in and traffic halves |
+| Red | The school shuts, passenger trains wait in the stations and the streets empty. The people spell out a warning sign, then go home, and a notice goes up. "Show now" still calls them out, and an alarm still rings with the band |
+
+- Snow and ice bring out up to three gritters. Heat brings free water, and the kiosks stay open until red.
+- When it is over the crew sweeps up the branches and puts everything back.
+- The Chronicle leads on it.
+
+## Thresholds for the forecast
+| | Yellow | Amber |
+|---|---|---|
+| Gusts | 80 km/h | 105 km/h |
+| Rain in 24 hours | 30 mm, or 15 mm in an hour | 60 mm, or 30 mm in an hour |
+| Snow in 24 hours | 3 cm | 12 cm |
+| Heat | 33 °C | 38 °C |
+| Thunder, ice, dense fog | Any forecast; fog for three hours | |
+
+## Terms to respect
+The [Met Office RSS page](https://weather.metoffice.gov.uk/guides/rss) asks for credit and a direct link to the full warning; the card does both. It does not say anything about use in a paid app, so ask the Met Office before release. Their [NSWWS API](https://metoffice.github.io/nswws-public-api/) is the alternative: an open licence and exact warning areas, but it needs a key and a small server.
