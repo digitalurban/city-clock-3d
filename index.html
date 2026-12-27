@@ -10302,6 +10302,15 @@ const fadeEl = document.createElement('div'); fadeEl.id = 'fadeEl'; document.bod
 const ferryDock = () => { const s = busSecs() % FERRY_ROUND, L = Math.floor(s / FERRY_LEG), q = s % FERRY_LEG; return FERRY.run && q > FERRY_SAIL + 2 && q < FERRY_LEG - 3 ? [1, 2, 0][L] : !FERRY.run ? 0 : -1; }, FERRY_LAND = () => [[27, FERRY.z0 - 5, Math.PI], [ISLE.x + 1, ISLE.je - 1.6, 0], [119.2, FERRY.pz + 7, Math.PI]], FNAME = ['the quay', 'Tern Holm', 'the pier'];
 const openAt = r => !r.open || nowHour >= r.open[0] && nowHour < r.open[1];
 function goIn(r) { const w = walking; blink(() => { if (!walking) return; w.back = { x: w.x, z: w.z, yaw: w.yaw }; w.room = r; r.g.visible = true; [w.x, w.z, w.yaw] = [r.x + r.start[0], r.start[1], r.start[2]]; w.pitch = -0.03; w.jy = w.vy = 0; w.th = 0; }); }
+// straight in from a building's card, with no need to walk there: outside its door, then through it
+const roomOf = q => !q || !q.ref ? null : q.kind === 'venue' ? q.ref.name === 'The Local' ? ROOMS.local : q.ref.name === 'Books & Co' ? ROOMS.books : null : q.kind === 'place' ? q.ref === SHOPS.clocks ? ROOMS.clocks : q.ref === PIER ? ROOMS.pier : q.ref === LIGHT ? ROOMS.light : q.ref === ISLE || q.ref === INNP ? ROOMS.inn : null : null;
+function visit(q) {
+  const r = roomOf(q), st = q.kind === 'station' && q.ref; if (!st && (!r || !openAt(r))) return; if (walking) stopWalking(); if (driving) stopDriving(); let x, z, fx, fz;
+  if (st) { ({ x, z } = st.P(st.uc, 2.6)); fx = -st.inward.x; fz = -st.inward.z; } else { fx = r.out.x; fz = r.out.z; [x, z] = [fx, fz]; const a0 = Math.atan2(PCZ - fz, PCX - fx); out: if (q.kind === 'venue') for (let d = 2.6; d < 5; d += 0.4) for (const k of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) { const u = fx + Math.cos(a0 + k) * d, v = fz + Math.sin(a0 + k) * d; if (!walkBlocked(u, v)) { [x, z] = [u, v]; break out; } } const b = q.kind === 'venue' ? r.out : q.ref === LIGHT ? LIGHT : r === ROOMS.inn ? INN : r === ROOMS.pier ? { x, z: z - 5 } : { x: x - (q.ref.ox || 0), z: z - (q.ref.oz || 0) }; fx = b.x - x; fz = b.z - z; }
+  select(null, false); startWalking({ x, z, yaw: Math.atan2(-fx, -fz) }); if (r) goIn(r);
+}
+const INNP = { name: 'The Tern Inn', x: INN.x, z: INN.z, r: 5, h: 5, dist: 26, card: () => ({ ic: '🍺', sub: 'On Tern Holm, by ferry', status: openAt(ROOMS.inn) ? 'Open until 23:00' : 'Closed · opens 10:00', rows: { 'Outside': ferryFolk.filter(h => h.at === 'visit' && h.spot === 7).length, 'Ferry': ferryState() } }) };
+{ const h = new THREE.Mesh(new THREE.BoxGeometry(6, 5, 4.4), new THREE.MeshBasicMaterial({ visible: false })); h.position.set(INN.x, (INN.y || 1) + 2, INN.z); h.userData = { kind: 'place', ref: INNP }; scene.add(h); pickables.push(h); }
 function goOut() { const w = walking; blink(() => { if (!walking || !w.room) return; w.room.g.visible = false; Object.assign(w, { x: w.back.x, z: w.back.z, yaw: w.back.yaw + Math.PI, room: null, gal: false }); }); }
 function board(kind, ref, where) { blink(() => { if (!walking) return; const v = trainView; walking = null; $('walkPill').classList.add('hidden'); $('joy').classList.add('hidden'); startDriving({ kind, ref }, 0); if (kind === 'train') { setTrainView(TRAIN_VIEWS.findIndex(q => q.id === 'window')); trip = { kind, ref, v }; } else trip = { kind, ref }; trip.from = where; $('boatNext').classList.add('hidden'); if (kind === 'sail') setBoatView(2); }); }
 function landing() {   // where the traveller could step off now, or what comes next
@@ -10339,7 +10348,7 @@ function walkRoom(dt) {
   else { const ok = (x, z) => Math.abs(x) < r.w && Math.abs(z) < r.d && !hitsAny(x, z, r.solid), x = w.x - r.x; if (ok(x + mx, w.z + mz) || !ok(x, w.z)) { w.x += mx; w.z += mz; } else if (ok(x + mx, w.z)) w.x += mx; else if (ok(x, w.z + mz)) w.z += mz; camera.position.set(w.x, RY + 1.12 + bob, w.z); if (r.K.gm) r.K.gm.color.setScalar(1 + Math.sin(simT * 9) * 0.05 + Math.sin(simT * 23) * 0.04); }
   if (r.tick) r.tick(); camera.rotation.set(w.pitch, w.yaw, 0, 'YXZ'); controls.target.set(camera.position.x + fx * 4, camera.position.y - 0.1, camera.position.z + fz * 4);
 }
-return { ROOMS, updateExplore, walkRoom, goIn, goOut, whatHere, useAct, ferryDock, get trip() { return trip; } }; })();
+return { roomOf, visit, openAt, INNP, ROOMS, updateExplore, walkRoom, goIn, goOut, whatHere, useAct, ferryDock, get trip() { return trip; } }; })();
 $('hqBtn').textContent = HQ ? '✨ High' : 'Standard'; $('hqBtn').classList.toggle('on', HQ); $('hqBtn').onclick = () => { prefs.hq = !HQ; savePrefs(); $('hqBtn').textContent = 'Changing…'; setTimeout(() => { const u = new URL(location.href); u.searchParams.delete('hq'); if (u.href !== location.href) location.replace(u.href); else location.reload(); }, 250); };
 $('walkBtn').onclick = () => startWalking(); $('walkExit').onclick = stopWalking;
 $('joy').addEventListener('pointerdown', e => { e.stopPropagation(); joy.on = true; joy.id = e.pointerId; const r = $('joy').getBoundingClientRect(); joy.x0 = r.left + r.width / 2; joy.y0 = r.top + r.height / 2; $('joy').setPointerCapture(e.pointerId); });
@@ -10442,7 +10451,7 @@ function renderDetail(force) {
     body = rows({ 'Flour': `${FLOUR.bakery} sacks`, 'Next delivery': c ? 'Unloading now' : on ? 'On its way' : flourHours() ? 'Loading at the mill' : 'After 05:00', 'Flour from': MILL.name, 'Deliveries so far': FLOUR.trips });
   }
   const canFollow = ['ped', 'car', 'train', 'boat', 'tractor', 'folk', 'sail'].includes(sel.kind);
-  el.innerHTML = `<div class="dh"><div class="ic">${ic}</div><div><div class="tt">${title}</div><div class="st">${sub}</div></div><button class="x" id="dx">✕</button></div><div class="status">${status}</div>${body}${spark}<div class="dact">${canFollow ? `<button id="dfol" class="${following ? 'on' : ''}">${following ? 'Following' : 'Follow'}</button>` : ''}<button id="dfly">Fly to</button>${r === WXS ? '<button id="dwx" class="on">Instruments</button>' : ''}${r === NEWSP ? '<button id="dnews" class="on">Read the Chronicle</button>' : ''}${sel.kind === 'car' && r.bus ? '<button id="dtop" class="on">Ride on the top deck</button>' : ''}${['car', 'train', 'boat', 'sail'].includes(sel.kind) ? `<button id="ddrv">${sel.kind === 'train' ? 'Cab view' : sel.kind === 'car' ? "Driver's view" : '⛵ Onboard'}</button>` : ''}</div>`;
+  el.innerHTML = `<div class="dh"><div class="ic">${ic}</div><div><div class="tt">${title}</div><div class="st">${sub}</div></div><button class="x" id="dx">✕</button></div><div class="status">${status}</div>${body}${spark}<div class="dact">${canFollow ? `<button id="dfol" class="${following ? 'on' : ''}">${following ? 'Following' : 'Follow'}</button>` : ''}<button id="dfly">Fly to</button>${(q => q ? `<button id="dgo" class="${EXP.openAt(q) ? 'on' : ''}">${EXP.openAt(q) ? q.stair ? 'Climb the stairs' : 'Go inside' : `Opens ${pad(Math.floor(q.open[0]))}:${pad(Math.round(q.open[0] % 1 * 60))}`}</button>` : '')(EXP.roomOf(sel))}${sel.kind === 'station' ? '<button id="dgo" class="on">Walk from here</button>' : ''}${r === WXS ? '<button id="dwx" class="on">Instruments</button>' : ''}${r === NEWSP ? '<button id="dnews" class="on">Read the Chronicle</button>' : ''}${sel.kind === 'car' && r.bus ? '<button id="dtop" class="on">Ride on the top deck</button>' : ''}${['car', 'train', 'boat', 'sail'].includes(sel.kind) ? `<button id="ddrv">${sel.kind === 'train' ? 'Cab view' : sel.kind === 'car' ? "Driver's view" : '⛵ Onboard'}</button>` : ''}</div>`;
 }
 // the card is re-rendered several times a second, so act on the press itself (a click can be lost
 // if its button is replaced between mouse-down and mouse-up)
@@ -10451,7 +10460,7 @@ $('detail').addEventListener('pointerdown', e => {
   if (b.id === 'dx') select(null, false);
   else if (b.id === 'dfol') { following = !following; renderDetail(true); }
   else if (b.id === 'dfly') select(sel, true);
-  else if (b.id === 'dwx') openWx(true); else if (b.id === 'dnews') openNews(true);
+  else if (b.id === 'dgo') EXP.visit(sel); else if (b.id === 'dwx') openWx(true); else if (b.id === 'dnews') openNews(true);
   else if (b.id === 'ddrv') startDriving(sel, sel.ref.bus ? 2 : undefined); else if (b.id === 'dtop') startDriving(sel, 0);
 });
 const TRACKS = {

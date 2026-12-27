@@ -55,7 +55,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 2.0 (Build 79)
+## What's New in 2.0 (Build 80)
 
 The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 

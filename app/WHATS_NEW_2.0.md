@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 79.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 80.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -168,3 +168,7 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - Northgate and Wharf Road stations have iron and glass canopies, name boards, clocks, posters and proper halls
 - Flower boxes and an old awning no longer poke through the shop signs
 - High quality: thin shadows no longer break up into dots
+
+## Straight inside (Build 80)
+- Tap The Local, Books & Co, Tempus & Daughter, the pier, the Tern Inn or the lighthouse, then press Go inside on its card
+- Tap a station and press Walk from here to start exploring on its platform

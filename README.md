@@ -10,21 +10,32 @@ This is the 3D sibling of [City Clock](https://github.com/digitalurban/city-cloc
 - **Built entirely in code**, with no external models. It uses a toy-like clay look, soft shadows and one accent colour (`#E8A33D`) on warm grey.
 - **A clean screen like the 2D version**: a small clock and weather chip, and everything else in a ⚙ City Options panel.
 
-## Showcase film
+## Version 2
 
-![City Clock 3D showcase](media/showcase-poster.jpg)
+![The city from the south, with Central Station in front and the bay beyond](media/v2-city.jpg)
 
-**[Watch the showcase film](media/showcase.mp4)** (1 min 19, 1080p, with sound). It is rendered straight from the app and is mostly about the city and the time: a sweep over the town, the people walking out to spell 12:00 as the bells chime, a steam train running past the town, snow falling on the digits, and a lamplit night where the clock shows 18:30. Christmas decorations and an alarm street party make brief appearances. Music: *Model City*. See [Making the film](#making-the-film). The App Store page is at [app/](app/).
+The city now has a coast, a countryside, a main line, and places you can go inside. The full list, build by build, is in [app/WHATS_NEW_2.0.md](app/WHATS_NEW_2.0.md).
 
-### Recent visual highlights (Builds 55–58)
-
-| Golden hour over Drove Mill, River Drove & ez-tree Oaks | Market Square at night (20:45) & balanced lamp glow |
+| | |
 |---|---|
-| ![Golden hour Drove Mill](media/build58-golden.jpg) | ![Market Square at night](media/build58-square-night.jpg) |
-| **Synced lighthouse beam, Pier festoons & clean horizon** | **Duck Pond & `@dgreenheck/ez-tree` Weeping Willow** |
-| ![Pier and lighthouse at night](media/build58-pier-night.jpg) | ![Duck Pond weeping willow](media/build58-pond-willow.jpg) |
-| **Rainy night lighting, ripples & roof runoff** | **Pier Walk avenue from town to sea** |
-| ![Rainy night plaza](media/build55-rain-night.jpg) | ![Pier Walk](media/build56-pier-walk.jpg) |
+| ![Central Station with the express at platform 2](media/v2-central.jpg) | ![A yacht running before the wind under a striped spinnaker](media/v2-yacht.jpg) |
+| **Central Station**: a glass roof, a footbridge and an express to catch | **Yachts** that trim their sails to the live wind |
+| ![The Drove Belle at the island](media/v2-ferry.jpg) | ![The Tern Inn lit up at night](media/v2-tern-inn.jpg) |
+| **The ferry to Tern Holm**, when the tide floats her | **The Tern Inn**, on the island |
+| ![Inside the clockmaker's shop](media/v2-clockmaker.jpg) | ![The view from the lighthouse gallery](media/v2-gallery.jpg) |
+| **Go inside**: every clock at Tempus & Daughter is right | **Climb the lighthouse** and step out on to the gallery |
+| ![A fishing boat hauling a net](media/v2-fishing.jpg) | ![Harbour lights reflected in the water](media/v2-harbour-night.jpg) |
+| **Fishing boats** that go out on the tide and haul their nets | **The harbour at night**, each lamp mirrored in the water |
+| ![Drove Mill in the evening sun](media/v2-mill.jpg) | ![Riding on the top deck of a bus](media/v2-top-deck.jpg) |
+| **Drove Mill**, turning to the live wind | **The top deck** of a bus |
+| ![A storm breaking on the island](media/v2-storm.jpg) | ![Starlings over the pier at dusk](media/v2-starlings.jpg) |
+| **Seas** that follow the forecast | **Starlings** over the pier on winter afternoons |
+
+These were taken with **High quality** on: City Options, Picture quality, or `?hq=1` in the address. It adds shafts of light, shadows that soften with distance, leaves that glow against the sun and layered cloud. It is off to begin with because it asks more of the device.
+
+### Showcase film
+
+The Version 2 film is on its way to YouTube, and the link will go here. The film of the first version is [media/showcase.mp4](media/showcase.mp4) (1 min 19, with sound). See [Making the film](#making-the-film). The App Store page is at [app/](app/).
 
 ## Run it
 
@@ -44,8 +55,9 @@ The city is laid out as an **organic European old town** rather than a grid. The
 |---|---|
 | **Market Square** | At the centre of the town: 10 kiosks (Cafe Sol, The Local, Market, Bistro, Books & Co, Bean There, Night Owl, Flowers, Pizzeria, Tea Rooms) with striped awnings, outdoor tables and umbrellas, plus benches, planters and the two clock fountains |
 | **The City Loop** | A double-track steam railway runs right round the town walls on a ballasted embankment with fences and trees, and stations at three of the four sides |
-| **Central Station** | South of the square at the end of Station Street. It has a platform, glass canopy, and a clock tower with a live analog face |
-| **Northgate and Wharf Road** | Halts with canopies, benches and name boards, at the north and east ends of the radial streets |
+| **Central Station** | South of the square at the end of Station Street. Two platforms under an iron and glass train shed, joined by a footbridge, with a waiting room, departure boards that show the real next trains, and a clock tower with a live analog face |
+| **The main line** | Past Central on its south side and away through tunnels in the hills at each end. The *Marsh Harrier* express calls at platform 2, and the *Black Shuck* runs through with goods |
+| **Northgate and Wharf Road** | Smaller stations with iron and glass canopies, clocks, posters and name boards, at the north and east ends of the radial streets |
 | **Canal** | A recessed channel through the east side of the town, with a cobbled quay, lamps, bollards and a lock. There is a bridge wherever a street crosses, at whatever angle. Narrowboats keep to their own lane, turn at the winding hole and slip under the bridges |
 | **Mills and Wharfside** | Red-brick Victorian works with sawtooth roofs and chimneys that smoke during working hours line the west bank. Bonded warehouses line the east bank, with taking-in doors and hoists. Both quays are working wharves, with timber jib cranes reaching over the water and stacks of crates, barrels and sacks. A brick-terraced Wharfside lies beyond them |
 | **Drove Mill** | A brick tower mill between the river and the cornfields north of the town, at the end of Mill Drove. The cap turns to face the live wind, and the sails speed up with it, stand still in a calm and are held in a gale. It grinds corn into flour, and two lorries take it over a gated level crossing and through the streets to the **Windmill Bakery** by the square |
@@ -70,7 +82,7 @@ The city is laid out as an **organic European old town** rather than a grid. The
 | **Drove Head Light** | The lighthouse on the headland. It lights at dusk and in fog, when it also sounds its horn. Its single hero optical beam sweeps round once every thirty seconds with a real sweeping `SpotLight` across the cottage, cliffs and sea, and the lantern glows warmly between flashes before flaring bright white-gold as the beam faces you |
 | **River Drove** | A tidal river that comes in from the west, bends past Drove Mill and reaches the sea beside the harbour. Its flow reverses with the live tide — flooding inland with clearer seawater on a rising tide, pausing at slack water, and ebbing seaward on a falling tide — with sky reflections, shallow caustics, bank foam and depth absorption. Heavy rain turns it brown and fast. Swans, a heron and wading birds live along it, and walkers follow the bank to a footbridge |
 | **Mill Quay** | Three fishing boats, Boy Jack, Silver Darling and Mary Ann. They come and go when there is water enough, sit on the mud when there isn't, and wait in the channel if they are late for the tide. Three hands carry the catch ashore |
-| **The Harbour** | Six yachts and three fishing boats. The fishing boats leave before dawn and are home by early afternoon. All of them sail back in when the sea gets up |
+| **The Harbour** | Six yachts and three fishing boats, with crews, rigging and gear. The sails swing with the live wind (`trimSails`), and the fishing boats haul nets and carry lights after dark (`workBoat`). The fishing boats leave before dawn and are home by early afternoon. All of them sail back in when the sea gets up |
 | **The Regal** | The cinema, facing the park. A new film every Friday, shows at 17:30 and 20:15 and a weekend matinée at 14:30, with a queue that walks in from around the town |
 | **Football** | Saturdays from September to April, 14:00, on the cricket ground: eleven a side, two halves of 45 real minutes. The result is fixed by the date, so it is right whenever you look. Frozen or flooded pitches call it off |
 | **Anglers** | Up to six along the canal quays, in daylight. They lift their rods when a boat passes |
@@ -106,6 +118,7 @@ The city is laid out as an **organic European old town** rather than a grid. The
 - The **area switcher** flies between Plaza, Central, Canal, Wharfside, Park, West End and an Overview.
 - Add `?hour=13` to the URL to preview the city at another time of day.
 - **Search** finds people by name, venues, trains and boats.
+- **Go inside**: open the card of The Local, Books & Co, Tempus & Daughter, the pier, the Tern Inn or the lighthouse and press Go inside. At a station, press Walk from here.
 - Double-click (or double-tap) holds the people clock on screen.
 - **Driver's view**: pick a car, bus or train and press Drive to ride in the cab.
 - **Explore on foot**: board and get off the ferry, buses and trains, go inside The Local, Books & Co, Tempus & Daughter, the Pier Tea Room and The Tern Inn, climb Drove Head Light to its gallery, and walk the town from Market Square at natural pedestrian eye height (`1.05 m`) with WASD or the arrow keys (Shift to run), or the on-screen joystick — head north up Northgate Street and along **Pier Walk** to stroll straight onto The Pier, the beach and up to Drove Head Light.
@@ -132,6 +145,9 @@ The Mac app has a **Screen Saver** menu. Set it to start after 5, 10 or 20 idle 
 - **Crops** (Build 66): `sowPlants` makes a plant for every stage in `STAGE`; `updatePlants` sets them out round the view, and the simple blocks in `cropIM` clear away there.
 - **Ferry** (Build 66): `updateFerry` places her from the clock alone, along `FERRY.legs`, so the timetable is exact. `ferryFloats` and `ferryWeather` decide whether she sails; `ferryTimes` looks ahead for the next sailing.
 - **Island** (Build 67): `ISLE.at(x, z)` gives the height of Tern Holm anywhere; `updateIsle` runs the surf line, terns and seals; `clearIsle` keeps other boats off it.
+- **Lamps on the water** (Build 77): `updateGlints` picks the nearest lamps and `lampGlints` works out, for each point of the sea, where its reflection lies.
+- **Rooms** (Build 75): `roomKit` builds each interior far below the town with its light painted into the colours, so it costs almost nothing. `whatHere` decides what the Explore button offers.
+- **High quality** (Build 75): `HQ` in `index.html`. Shadows blur by the distance to whatever casts them, and the haze pass walks along each line of sight to add up the sunlit air.
 - **Park planting** (Build 69): `PARKPLANT` sets out shrubs, pines and pond plants clear of paths, seats and the playground; `parkWild` says where the grass is left long.
 - **The sea** follows the real one. Waves, their direction, the tide and the water temperature come from Open-Meteo's [marine forecast](https://open-meteo.com/en/docs/marine-weather-api) for the nearest sea within about 110 km, and the local wind (from your station, if connected) adds its own chop. Elsewhere the wind alone makes the waves and the moon the tide. It is a forecast on a coarse grid: not for navigation.
 - **Weather that leaves a mark**: the last seven and thirty days of rain set the level of the canal and pond, parch the lawns or leave pools on the green. Hard frost whitens grass and roofs, and streets stay wet for a few hours after rain. City Options can switch it off or show high water, drought or frost at any time.
@@ -150,6 +166,8 @@ The Mac app has a **Screen Saver** menu. Set it to start after 5, 10 or 20 idle 
 Static geometry is merged into a handful of meshes (one for all building walls, with a tiled window texture and a lit-window emissive map). People, cars, trees, lamps, signals and sleepers are instanced. All movement is time-based (units per second), so the simulation runs at the same speed on 60 Hz and 120 Hz displays. Mobile gets fewer people and cars and a smaller shadow map.
 
 ## Making the film
+
+The Version 2 film (1 min 18) is made by `python3 tools/film-2.0.py`: `render`, then `sound SONG`, then `cut OUT`. It is filmed in High quality.
 
 The showcase film for 1.1 (1 min 18, also cut to *Model City*) is made by `python3 tools/showcase.py`: `render`, then `sound SONG`, then `cut`. The film itself is too big for the repository; its still is [media/showcase-1.1-poster.jpg](media/showcase-1.1-poster.jpg). `python3 tools/showcase.py previews` cuts the App Store previews from the same frames.
 

@@ -58,9 +58,9 @@ def score(plan, path):
         d = b - a + .3
         if shot in ('open', 'dawn', 'mill', 'harvest', 'sheep', 'spring', 'summer', 'fete', 'birds', 'path', 'square'): bed(M.birds(d), a, b, .010, .3)
         if shot in ('open', 'dawn', 'mill', 'winter', 'snow', 'end', 'finale'): bed(M.wind(d), a, b, .014)
-        if shot in ('clock', 'people', 'school', 'shops', 'clocks', 'pizza', 'fete', 'dusk', 'home', 'snow', 'square', 'sun'): bed(M.crowd(d), a, b, .016 if shot == 'fete' else .009)
-        if shot in ('tide', 'boats', 'coast', 'light', 'open', 'isle', 'path', 'flock') and SEASIDE: bed(M.surf(d), a, b, .016 if shot == 'coast' else .010)
-        if shot in ('tide', 'boats', 'coast', 'isle', 'path') and SEASIDE: bed(M.gulls(d), a, b, .008, -.3)
+        if shot in ('clock', 'people', 'school', 'shops', 'clocks', 'pizza', 'fete', 'dusk', 'home', 'inn', 'board', 'snow', 'square', 'sun'): bed(M.crowd(d), a, b, .016 if shot == 'fete' else .009)
+        if shot in ('tide', 'boats', 'coast', 'light', 'open', 'isle', 'path', 'flock', 'yacht', 'inn') and SEASIDE: bed(M.surf(d), a, b, .016 if shot == 'coast' else .010)
+        if shot in ('tide', 'boats', 'coast', 'isle', 'path', 'yacht') and SEASIDE: bed(M.gulls(d), a, b, .008, -.3)
         if shot == 'storm': bed(M.surf(d, 1), a, b, .035); bed(M.wind(d), a, b, .03, .3)
         if shot == 'rain': x = bp(900, 7000, M.rng.standard_normal(int(d * SR))); bed(x, a, b, .02)
         if shot == 'paper': bed(M.crowd(d), a, b, .009)
