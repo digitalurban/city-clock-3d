@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 75.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 76.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -148,3 +148,9 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - Climb the winding stair of Drove Head Light and step out on to the gallery
 - The Tern Inn on Tern Holm, with lit windows, tables outside and strings of bulbs. People on the evening ferries now have somewhere to go
 - A High quality picture setting in City Options: light shafts, shadows that soften with distance, leaves that glow with the sun behind them, and a sky with layered cloud. It is off to begin with, because it asks more of the device
+
+## A bigger Central Station, and new boats (Build 76)
+- Central Station has a second platform, an iron and glass train shed, a footbridge, a waiting room and departure boards that show the real next trains
+- The main line express, the Marsh Harrier, now calls at platform 2. People cross the footbridge to catch it, and in Explore so can you
+- The yachts have proper hulls, rigging and crews. Their sails fill, swing across with the real wind and fly a spinnaker when running before it
+- The fishing boats have wheelhouses, derricks, winches, pots and hands on deck, who haul a net when the boat slows to work. They carry lights in the dark

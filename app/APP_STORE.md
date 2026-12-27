@@ -55,7 +55,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 2.0 (Build 75)
+## What's New in 2.0 (Build 76)
 
 The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 
@@ -86,6 +86,7 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • Explore on foot: board the ferry, buses and trains, and get off where you like
 > • Go inside the pub, the shops and the pier, and climb the lighthouse
 > • Double-decker buses on two routes, with stops, timetables and passengers on board
+> • A grand Central Station, with a glass roof, a footbridge and an express to catch
 > • A ferry, the Drove Belle, to Tern Holm and its inn when the tide floats her
 > • New cars, black cabs, vans and lorries, with people inside
 >
@@ -95,6 +96,7 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • Real grass that moves in the wind, wild flowers and grassy dunes
 > • Crops you can recognise, from lavender to rippling corn
 > • Stone fountains and cast-iron street lamps
+> • Yachts that trim their sails to the real wind, and fishing boats that haul their nets
 > • Ride on board the yachts, fishing boats and narrowboats
 > • A screen saver mode on the Mac
 >
