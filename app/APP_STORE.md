@@ -55,11 +55,11 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 2.1 (Build 64)
+## What's New in 2.1 (Build 65)
 
 The details are in `WHATS_NEW_2.1.md`. This is the text for the App Store.
 
-> The city now takes the weather seriously.
+> Catch a bus, walk through long grass, and watch the city take the weather seriously.
 >
 > • Met Office weather warnings for your part of the UK, in the top corner and on boards around the city
 > • Yellow, amber or red, the town gets ready: bunting down, kiosks shut, sandbags out, boats in, red flags on the beach
@@ -67,6 +67,8 @@ The details are in `WHATS_NEW_2.1.md`. This is the text for the App Store.
 > • Gritting lorries for snow and ice, free water in the heat, and a clean-up when it is over
 > • The City Chronicle covers it all
 > • Outside the UK, the city makes up its own mind from the forecast
+> • Double-decker buses on two routes, with a timetable, bus stops, queues and passengers you can see on board. Take the front seat upstairs
+> • Real grass that moves in the wind, wild flowers in spring and summer, leafy hedges and planted flower beds
 >
 > Warnings can be delayed. For your safety, always check the Met Office.
 

@@ -17,6 +17,17 @@
 - When it is over the crew sweeps up the branches and puts everything back.
 - The Chronicle leads on it.
 
+## Buses (Build 65)
+- Two circular routes with eight stops each, run both ways round, so every stop has a bus every four minutes. They leave Central Station on the minute, from 05:30 to about 23:30.
+- Up to 84 passengers. Most walk from home, queue at the stop, get on, sit where you can see them, get off and walk home.
+- New double-decker with open windows, a driver, destination blinds, adverts and lights inside at night.
+- Stops have a flag, a timetable and a marked bay, with a shelter and bench where the pavement is wide enough. Tap a stop for the next departures. Driving a bus gives the front seat upstairs.
+- Buses stop running in a red warning, after setting everyone down.
+
+## Grass and planting (Build 65)
+- Blades of grass on the lawns, verges, railway banks, dunes, headland, pastures and allotments. Short in the parks, long where nobody mows. They bend in the wind, turn yellow in a drought and go under the snow.
+- Wild flowers from March to September, leafy hedges, planted flower beds, mown stripes in the parks, and leaves coming out of the top of the crops.
+
 ## Thresholds for the forecast
 | | Yellow | Amber |
 |---|---|---|

@@ -2648,7 +2648,7 @@ function dijkstraTo(t) {
   const gr2 = x => Math.abs(x * 1.7) % 6;
   // the allotments: fenced plots with sheds, greenhouses, compost bins and water butts, and grass paths between
   { const A = ALLOT, ar = mulberry32(333), ap = a => a[Math.floor(ar() * a.length)], W = (A.x1 - A.x0) / A.cols, D = (A.z1 - A.z0) / A.rows; A.plots = [];
-    details.push(box(A.x1 - A.x0, 0.12, A.z1 - A.z0, A.x, -0.2, A.z, '#9dba7c'));
+    greens.push(box(A.x1 - A.x0, 0.12, A.z1 - A.z0, A.x, -0.2, A.z, '#9dba7c'));
     for (const [w, d, x, z] of [[A.x1 - A.x0, 0.06, A.x, A.z1], [A.gx - 1.1 - A.x0, 0.06, (A.x0 + A.gx - 1.1) / 2, A.z0], [A.x1 - A.gx - 1.1, 0.06, (A.x1 + A.gx + 1.1) / 2, A.z0], [0.06, A.z1 - A.z0, A.x0, A.z], [0.06, A.z1 - A.z0, A.x1, A.z]]) for (const y of [0.12, 0.5]) details.push(box(w, 0.06, d, x, y, z, '#8a7a64'));
     for (let i = 0; i <= 22; i++) for (const z of [A.z0, A.z1]) if (z === A.z1 || Math.abs(A.x0 + i * 2 - A.gx) > 1.15) details.push(box(0.1, 0.9, 0.1, A.x0 + i * 2, 0.2, z, '#7c6c57')); for (let i = 1; i < 15; i++) for (const x of [A.x0, A.x1]) details.push(box(0.1, 0.9, 0.1, x, 0.2, A.z0 + i * 2, '#7c6c57'));
     for (let j = 0; j < A.rows; j++) for (let i = 0; i < A.cols; i++) {
@@ -9460,7 +9460,7 @@ function mapGrass() {
   const nz = (x, z) => 0.5 + 0.25 * (Math.sin(x * 0.31 + Math.sin(z * 0.23) * 1.7) + Math.sin(z * 0.37 + Math.sin(x * 0.19) * 2.1)), rim = Math.max(1, Math.round(0.3 / CELL)), wide = Math.round(1.1 / CELL);
   for (let j = wide; j < H - wide; j++) for (let i = wide; i < W - wide; i++) { const n = j * W + i; if (!ok[n] || crop[n]) continue; if (!(ok[n - rim] && ok[n + rim] && ok[n - rim * W] && ok[n + rim * W])) continue;
     const x = X0 + (i + 0.5) * CELL, z = Z1 - (j + 0.5) * CELL, y = ((x > 226 && z < -78) ? bH : bL)[n * 4], town = y >= 64, edge = !(ok[n - wide] && ok[n + wide] && ok[n - wide * W] && ok[n + wide * W]), q = nz(x, z); let s;
-    if (town) s = 0.17 + 0.08 * q + (edge ? 0.09 : 0); else if (z < -80 && x > 226) s = 0.5 + 0.5 * q; else if (z < shoreZ(x) + 34) s = 0.5 + 0.5 * q; else if (Math.abs(x - CRICKET.x) < 26 && Math.abs(z - CRICKET.z) < 22) s = 0.16; else s = 0.4 + 0.5 * q * q + (edge ? 0.2 : 0);
+    if (town) s = 0.17 + 0.08 * q + (edge ? 0.09 : 0); else if (z < -80 && x > 226) s = 0.5 + 0.5 * q; else if (z < shoreZ(x) + 34) s = 0.5 + 0.5 * q; else if (Math.abs(x - CRICKET.x) < 26 && Math.abs(z - CRICKET.z) < 22) s = 0.16; else if (x > ALLOT.x0 && x < ALLOT.x1 && z > ALLOT.z0 && z < ALLOT.z1) s = 0.2 + 0.08 * q + (edge ? 0.08 : 0); else s = 0.4 + 0.5 * q * q + (edge ? 0.2 : 0);
     px[n * 4 + 3] = Math.round(clamp(s, 0, 1) * 255); }
   for (const F of FARM.fields) if (F.crop === 'pasture') { for (let z = F.z0; z < F.z1; z += CELL) for (let x = F.x0; x < F.x1; x += CELL) { const i = Math.floor((x - X0) / CELL), j = Math.floor((Z1 - z) / CELL), k = (j * W + i) * 4 + 3; if (i > 0 && i < W && j > 0 && j < H && px[k]) px[k] = Math.round(70 + 50 * nz(x * 2, z * 2)); } }
   const tC = new THREE.DataTexture(px, W, H, THREE.RGBAFormat, THREE.UnsignedByteType), tH = new THREE.DataTexture(hy, W, H, THREE.RedFormat, THREE.HalfFloatType); tC.needsUpdate = tH.needsUpdate = true; for (const t of [tC, tH]) { t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.unpackAlignment = 1; }
@@ -9487,7 +9487,7 @@ function plantGrass() {
         float gust = sin(uGWind.z * 1.7 - dot(gp, normalize(uGWind.xy + vec2(0.001))) * 0.55 + sin(gp.x * 0.21) * 1.3), fl = sin(uGWind.z * 5.1 + aSeed.x * 40.0), k = q.y * q.y * 1.5;
         q.xz += (uGWind.xy * (0.30 + 0.34 * gust) + vec2(0.12, 0.09) * fl * min(1.0, length(uGWind.xy) + 0.25)) * k; q.y -= k * 0.12 * length(uGWind.xy);
         transformed = vec3(gp.x + q.x, gy - 0.015 + q.y, gp.y + q.z); vSnowN = vec3(0.0, 1.0, 0.0); vSnowP = transformed; }`); };
-    m.customProgramCacheKey = () => 'grass-raw' + m.userData.key; { const f0 = m.onBeforeCompile; m.onBeforeCompile = s => { f0(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); }; } addSnow(m, 0); const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.receiveShadow = true; o.matrixAutoUpdate = false; o.userData.grass = true; scene.add(o); GRASS.parts.push(o); return o;
+    m.customProgramCacheKey = () => 'grass-raw' + m.userData.key; { const f0 = m.onBeforeCompile; m.onBeforeCompile = s => { f0(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); }; } addSnow(m, 0); const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.receiveShadow = true; o.matrixAutoUpdate = false; o.userData.grass = true; o.userData.n = n; scene.add(o); GRASS.parts.push(o); return o;
   };
   // a tuft: curved, tapering blades leaning every way, dark at the root
   const tuft = (blades, seed, wdt, sp) => { const q = mulberry32(seed), P = [], C = [], N = [], I = []; for (let b = 0; b < blades; b++) { const a = q() * 6.283, r = Math.sqrt(q()) * sp, x = Math.cos(a) * r, z = Math.sin(a) * r, f = q() * 6.283, h = 0.42 + q() * 0.3, ln = 0.06 + q() * 0.2, dx = Math.cos(f), dz = Math.sin(f), w = wdt * (0.8 + q() * 0.5), o = P.length / 3;
@@ -9502,9 +9502,9 @@ function plantGrass() {
 const _gd = new THREE.Vector3();
 function updateGrass() {
   if (!GRASS.on) return; if (GRASS.stale && performance.now() > GRASS.stale) { GRASS.stale = 0; mapGrass(); } const U = GRASS.u, t = controls.target, d = camera.position.distanceTo(t), f = (1 - smooth01(62, 100, d)) * (1 - smooth01(26, 60, camera.position.y - 0)), show = f > 0.02 && snowU.value < 0.6;
-  for (const o of GRASS.parts) o.visible = show; if (!show) return;
+  for (const o of GRASS.parts) { o.visible = show; o.geometry.instanceCount = Math.round(o.userData.n * (pace.level > 1 ? 0.4 : pace.level ? 0.65 : 1)); } if (!show) return;
   _gd.copy(t).sub(camera.position); _gd.y = 0; const L = _gd.length() || 1, go = Math.min(L * 0.8, 13); U.uGC.value.set(camera.position.x + _gd.x / L * go, camera.position.z + _gd.z / L * go); U.uGFade.value = f * [0.62, 0.62, 0.72, 0.86, 1, 1.08, 1.05, 1, 0.92, 0.84, 0.74, 0.66][seasonMonth(nowD)];
-  U.uGBloom.value = [0, 0, 0.35, 0.8, 1, 1, 1, 0.9, 0.5, 0.15, 0, 0][seasonMonth(nowD)]; GRASS.parts[2].visible = U.uGBloom.value > 0;
+  U.uGBloom.value = [0, 0, 0.35, 0.8, 1, 1, 1, 0.9, 0.42, 0.05, 0, 0][seasonMonth(nowD)]; GRASS.parts[2].visible = U.uGBloom.value > 0;
 }
 plantGrass();
 renderAlerts(); renderWxMenu(); renderTracker(); renderTable();
@@ -9952,7 +9952,7 @@ if (SAVER) {
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
 window.cityAudio = { AUD, AMB, spots, hear };
-window.cityClock = { buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, birds: birdData, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>
