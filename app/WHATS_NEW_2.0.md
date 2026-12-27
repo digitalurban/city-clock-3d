@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 63.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 70.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -60,3 +60,45 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - Drag to look keeps working in walk mode after an interrupted touch
 - Panels are easy to read at night
 - No more dark speckles on buildings in fog
+
+## Birds and wildlife (Build 70)
+- **Starlings**: from October to March they gather over the bay about half an hour before sunset, fold and roll in one great flock, then pour down to roost under the pier. By day small parties feed on the parks and pasture and line up on the roofs. Tap the flock for its card. Not in fog, storms, heavy rain or strong wind.
+- **Gulls** with proper bent wings: they soar, glide, sit on the pier lamps, hut roofs, harbour rocks and chimneys, walk the tideline and trail behind the fishing boats and the ferry. They follow the plough with the rooks.
+- Pigeons in the square that take off together when somebody walks through them or the clock strikes, rooks among the sheep, and geese in a V from October to March.
+- Swallows from April to September over the pond, river and farmyard; swifts round the spire from May to August; butterflies over the flowers; bats on warm nights.
+- A kestrel hanging over the headland and a barn owl over the pasture at dusk.
+- Rabbits by the lighthouse, red squirrels in the parks, and dolphins in the bay every few minutes in quiet weather.
+- Calls for the gulls, geese, starlings and owl, heard from where they are. Nature notes in the City Chronicle.
+
+## Fountains (Build 70)
+- The two fountains in the square have carved stone basins, a bowl that spills over, a plume and eight small jets. The spray leans with the wind, the water is lit at night, and they freeze in a hard frost.
+
+## Buses (Build 65)
+- Two circular routes with eight stops each, run both ways round, so every stop has a bus every four minutes. They leave Central Station on the minute, from 05:30 to about 23:30.
+- Up to 84 passengers. Most walk from home, queue at the stop, get on, sit where you can see them, get off and walk home.
+- New double-decker with open windows, a driver, destination blinds, adverts and lights inside at night.
+- Stops have a flag, a timetable and a marked bay, with a shelter and bench where the pavement is wide enough. Tap a stop for the next departures. Driving a bus gives the front seat upstairs.
+
+## Grass and planting (Build 65)
+- Blades of grass on the lawns, verges, railway banks, dunes, headland, pastures and allotments. Short in the parks, long where nobody mows. They bend in the wind, turn yellow in a drought and go under the snow.
+- Wild flowers from March to September, leafy hedges, planted flower beds, mown stripes in the parks, and leaves coming out of the top of the crops.
+
+## Ferry and island (Build 67)
+- Tern Holm is a low island of dunes out in the bay, with a warden's hut, a ruined chapel, a bird hide, pines, a jetty and a boarded path. Terns nest there from April to August, and seals haul out on the west beach. Its beach grows and shrinks with the tide.
+- The Drove Belle runs from the harbour quay to the island, on to a floating stage at the pier, and home. She leaves the quay every nine minutes between 08:00 and 20:00, but only while the tide floats her there. The boards and her card give the next sailing and the last one on this tide.
+- She stays tied up for fog, storms, rough seas and strong wind. At low water she sits on the sand.
+- Up to 26 passengers walk down, queue, go aboard, sit on deck, look round the island and go home. Board her from the boat views.
+
+## Parks and dunes (Build 69)
+- Each park keeps its lawn, with long grass and wild flowers along the hedges and under the trees, flowering shrubs in the corners and a pine or two where there is room.
+- Park ponds have moving water, reeds and lilies.
+- The dunes by the beach are sand with marram grass on top, and there are pines and scrub behind the promenade.
+
+## Street lamps (Build 68)
+- Cast-iron columns with glass lanterns and a mantle inside: black in the streets, green in the parks, maroon on the stations. The square has six grander ones with three lanterns and gold bands. The front and the pier have painted columns with globes.
+
+## Cars, vans and lorries (Build 66)
+- Four kinds of car, a black cab, and new vans, post van, police car, ambulance, fire engine, bin lorry, flour lorry and milk float. All have windows you can see through, a driver on the right and sometimes a passenger, UK number plates, lamps and mirrors.
+
+## Crops (Build 66)
+- Close to, each crop has its own plants for each month: wheat, barley, oilseed rape, sugar beet, potatoes, lavender and hay. Corn ripples in the wind, and the combine leaves stubble behind it. Further off the fields are drawn simply, as before.

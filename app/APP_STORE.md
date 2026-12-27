@@ -55,29 +55,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 2.1 (Build 69)
-
-The details are in `WHATS_NEW_2.1.md`. This is the text for the App Store.
-
-> Catch a bus, walk through long grass, and watch the city take the weather seriously.
->
-> • Met Office weather warnings for your part of the UK, in the top corner and on boards around the city
-> • Yellow, amber or red, the town gets ready: bunting down, kiosks shut, sandbags out, boats in, red flags on the beach
-> • A red warning cancels the people clock. The church clock and the top bar keep the time
-> • Gritting lorries for snow and ice, free water in the heat, and a clean-up when it is over
-> • The City Chronicle covers it all
-> • Outside the UK, the city makes up its own mind from the forecast
-> • Double-decker buses on two routes, with a timetable, bus stops, queues and passengers you can see on board. Take the front seat upstairs
-> • An island in the bay, Tern Holm, with a ruined chapel, seals and nesting terns
-> • A ferry, the Drove Belle, from the harbour to the island and the pier. She sails when the tide floats her, and sits on the sand when it doesn't
-> • New cars, black cabs, vans and lorries, with people inside
-> • Cast-iron street lamps with glass lanterns that glow at dusk
-> • Crops you can recognise: corn that ripples, lavender, rape, beet and potatoes, cut row by row at harvest
-> • Real grass that moves in the wind, wild flowers in spring and summer, leafy hedges, flowering shrubs in the parks and grassy dunes by the beach
->
-> Warnings can be delayed. For your safety, always check the Met Office.
-
-## What's New in 2.0 (Build 63)
+## What's New in 2.0 (Build 70)
 
 The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 
@@ -103,6 +81,18 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • The City Chronicle, a daily paper written from what really happened
 > • People at home and at work behind their own windows
 > • An alarm that rings with the app closed
+>
+> GETTING ABOUT
+> • Double-decker buses on two routes, with stops, timetables and passengers on board
+> • A ferry, the Drove Belle, to the island of Tern Holm when the tide floats her
+> • New cars, black cabs, vans and lorries, with people inside
+>
+> WILD PLACES
+> • Starlings that swirl over the pier at dusk in winter, then pour in to roost
+> • Gulls that follow the fishing boats, geese, swallows, an owl, seals and dolphins
+> • Real grass that moves in the wind, wild flowers and grassy dunes
+> • Crops you can recognise, from lavender to rippling corn
+> • Stone fountains and cast-iron street lamps
 > • Ride on board the yachts, fishing boats and narrowboats
 > • A screen saver mode on the Mac
 >
