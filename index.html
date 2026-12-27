@@ -111,6 +111,7 @@ body.night #wxp{background:rgba(24,27,38,.9)}
 #alarmPill{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;z-index:22;white-space:nowrap}
 #alarmPill:not(.hidden) ~ #pill{display:none}
 #walkPill{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;color:var(--ink);z-index:22;white-space:nowrap}
+@media (pointer:coarse){#walkPill .kb{display:none}}
 #joy{position:fixed;left:24px;bottom:70px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.6);z-index:23;touch-action:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #joy i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(232,163,61,.9);box-shadow:0 4px 12px rgba(0,0,0,.25)}
 /* carriage window frame round the window-seat view on a train ride: varnished wood with rounded corners */
@@ -305,7 +306,7 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit,body.saver #
 </div>
 
 <div id="alarmPill" class="glass hidden"><span>⏰</span><span id="alarmText">Alarm</span><button class="tg" id="snoozeBtn">Snooze 9 min</button><button class="tg on" id="dismissBtn">Dismiss</button></div>
-<div id="walkPill" class="glass hidden"><span>🚶 Walking · drag to look · Space to hop</span><button class="tg on" id="walkExit">Exit</button></div>
+<div id="walkPill" class="glass hidden"><span>🚶 Walking · drag to look<span class="kb"> · Space to hop</span></span><button class="tg on" id="walkExit">Exit</button></div>
 <div id="joy" class="hidden"><i></i></div>
 <div id="winFrame" class="hidden"></div>
 <div id="drivePill" class="glass hidden"><span id="driveText">Driver's view</span><button class="tg" id="driveView" title="Change view">View</button><button class="tg hidden" id="boatNext" title="Switch boat">⛵ Next boat</button><button class="tg on" id="driveExit">Exit</button></div>
@@ -8072,11 +8073,12 @@ function playFootstep(x, z) {
 }
 function startWalking() {
   if (driving) stopDriving(); fly = null; following = false; select(null, false);
+  look.id = null; joy.on = false; joy.dx = joy.dy = 0; $('joy').firstChild.style.transform = '';
   walking = { x: PCX + 1.5, z: PCZ + 9.2, yaw: 0, pitch: -0.04, bob: 0, vy: 0, jy: 0, stepDist: 0 };
   controls.enabled = false; camera.near = 0.05; camera.fov = 65; camera.updateProjectionMatrix();
   $('walkPill').classList.remove('hidden'); $('opts').classList.add('hidden'); $('gear').classList.remove('on');
   $('joy').classList.toggle('hidden', !matchMedia('(pointer: coarse)').matches);
-  pushAlert('🚶', 'Walk mode: WASD/arrows to walk, Space to hop, Shift to hurry, drag to look');
+  pushAlert('🚶', matchMedia('(pointer: coarse)').matches ? 'Walk mode: the round pad walks, drag anywhere else to look' : 'Walk mode: WASD/arrows to walk, Space to hop, Shift to hurry, drag to look');
 }
 function stopWalking() {
   if (!walking) return; const w = walking; walking = null;
@@ -8128,7 +8130,7 @@ addEventListener('keydown', e => { if (walking && !/INPUT|TEXTAREA/.test(documen
 addEventListener('keypress', e => { if (walking && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) e.preventDefault(); });
 addEventListener('keyup', e => { walkKeys[e.code] = false; });
 addEventListener('blur', () => { for (const k in walkKeys) walkKeys[k] = false; });
-canvas.addEventListener('pointerdown', e => { const onBoat = driving && (driving.kind === 'boat' || driving.kind === 'sail'); if ((!walking && !onBoat) || look.id != null) return; look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; });
+canvas.addEventListener('pointerdown', e => { const onBoat = driving && (driving.kind === 'boat' || driving.kind === 'sail'); if (!walking && !onBoat) return; look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; });
 addEventListener('pointermove', e => {
   if (e.pointerId !== look.id) return;
   if (walking) {
@@ -8139,7 +8141,7 @@ addEventListener('pointermove', e => {
   }
   look.x = e.clientX; look.y = e.clientY;
 });
-addEventListener('pointerup', e => { if (e.pointerId === look.id) look.id = null; });
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerId === look.id) look.id = null; });   // iOS cancels a touch for a notification or an edge swipe: without this the view stayed stuck
 let autoTour = false, tourT = 0, tourLeg = null;
 // Where the tour goes, in order: a turn by the water, a turn in the town and a turn in the country, over and over. A stop may have hours
 // when it is worth seeing, and 'to' makes the camera glide along (the beach, the river) in place of circling

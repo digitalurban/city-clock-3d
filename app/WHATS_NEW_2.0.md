@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 62.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 63.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -57,5 +57,6 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 ## Fixed
 - People no longer jam at the kiosks or get stuck
 - Street lamps no longer flicker by the school and the fire station
+- Drag to look keeps working in walk mode after an interrupted touch
 - Panels are easy to read at night
 - No more dark speckles on buildings in fog
