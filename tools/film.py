@@ -77,7 +77,7 @@ JS = "(([f,n])=>{let u=n>1?f/(n-1):0;const mix=(a,b,t)=>a+(b-a)*t,ramp=x=>{x=Mat
 
 def frames(st, s, size, dsf, which, out, draft=False):
     name, sec, date, wx, speed, setup, cam = s[:7]; n = n_frames(s)
-    g = st.open(date, size, dsf, '', wx, film=True); g.evaluate(setup); ms = 1000 / FPS * speed
+    g = st.open(date, size, dsf, QUERY, wx, film=True); g.evaluate(setup); ms = 1000 / FPS * speed
     g.evaluate("([js])=>{window.__cam=eval(js)}", [JS % cam])
     shoot = "([f,n,ms])=>{__cam([f,n]);__step(1,true,ms);return document.getElementById('c').toDataURL('image/jpeg',.96)}"
     for f in range(n):
@@ -88,6 +88,7 @@ def frames(st, s, size, dsf, which, out, draft=False):
         if g.errs: raise RuntimeError(name, g.errs)
     g.close()
 
+QUERY = ''   # extra settings for the page, such as '&hq=1'
 def render(only):
     st = Stage()
     for s in SHOTS:

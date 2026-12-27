@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 76.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 77.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -154,3 +154,6 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - The main line express, the Marsh Harrier, now calls at platform 2. People cross the footbridge to catch it, and in Explore so can you
 - The yachts have proper hulls, rigging and crews. Their sails fill, swing across with the real wind and fly a spinnaker when running before it
 - The fishing boats have wheelhouses, derricks, winches, pots and hands on deck, who haul a net when the boat slows to work. They carry lights in the dark
+
+## Lights on the boats (Build 77)
+- After dark the lamp on a fishing boat's mast lights her deck and the people working on it, and the wheelhouse is lit from inside
