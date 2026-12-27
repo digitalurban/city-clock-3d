@@ -157,3 +157,4 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 
 ## Lights on the boats (Build 77)
 - After dark the lamp on a fishing boat's mast lights her deck and the people working on it, and the wheelhouse is lit from inside
+- The lamps of the harbour beacons, the pier, the Tern Inn, the ferry and the boats are mirrored in the water where they should be, drawn out towards you and broken up by the ripples

@@ -7427,7 +7427,12 @@ Object.assign(SEA, { R: 5, goalR: 5, range: null }); const tideLevel = T => { co
 const SEAWAY = [[21, -126], [17, -136], [33, -139.5], [45, -157.5], [51, -178], [53, -200]], deepAt = (x, z) => { const s = z - shoreZ(x); if (x < -24 || x > 66 || s > 3.5) return 0; let D = 1e9; for (let i = 1; i < SEAWAY.length; i++) { const [a, b] = SEAWAY[i - 1], [c, d] = SEAWAY[i], t = clamp(((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2), 0, 1); D = Math.min(D, Math.hypot(x - a - (c - a) * t, z - b - (d - b) * t)); }
   return Math.max(smooth01(-3, 1.5, x) * (1 - smooth01(25, 26.5, x)) * (1 - smooth01(-1.5, 3.5, s)) * smooth01(-31, -26, s), smooth01(-10, -16, s) * smooth01(15, 11.5, Math.hypot(x + 3.5, (z + 119) * 0.95)), s < -14 ? smooth01(12, 8, D) : 0); };
 const seaWave = (x, z, t) => { const a = SEA.dx, b = SEA.dz; return Math.sin((x * a + z * b) * 0.42 - t * 1.5) * 0.5 + Math.sin((x * (a * 0.8 - b * 0.6) + z * (b * 0.8 + a * 0.6)) * 0.27 - t * 1.05 + 1.3) * 0.36 + Math.sin((x * (a * 0.5 + b * 0.86) + z * (b * 0.5 - a * 0.86)) * 0.66 - t * 1.9 + 4) * 0.18; };
-const seaU = { uT: { value: 0 }, uH: { value: 0.1 }, uDir: { value: new THREE.Vector2(0, 1) }, uTide: { value: 0 }, uSeaY: { value: 0 }, uSl: { value: 0.0367 }, uCap: { value: 0 }, uSurf: { value: 0.2 }, uGrey: { value: 0 }, uNight: { value: 0 }, uHaze: { value: 0.6 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uDay: { value: 1 }, uK: { value: 0.3 }, uBeam: { value: new THREE.Vector2(1, 0) }, uBeamLit: { value: 0 }, uBeamPos: { value: new THREE.Vector2(LIGHTAT[0], LIGHTAT[1]) } };
+// lamps mirrored in the water: for each one the point where its image lies between it and the eye, drawn out towards the eye and broken up by the ripples
+const NGL = HIQ ? 14 : 9, GLINT = { uGL: { value: Array.from({ length: NGL }, () => new THREE.Vector4(0, 0, 0, 0)) }, uGC: { value: Array.from({ length: NGL }, () => new THREE.Vector3()) } }, glintGLSL = `
+      uniform vec4 uGL[${NGL}]; uniform vec3 uGC[${NGL}];
+      vec3 lampGlints(vec3 P, vec3 N) { vec3 o = vec3(0.0); float hc = max(0.4, cameraPosition.y - P.y); for (int i = 0; i < ${NGL}; i++) { vec4 L = uGL[i]; if (L.w < 0.01) continue; float hl = max(0.2, L.y - P.y); vec2 e = cameraPosition.xz - L.xz; float D = length(e); vec2 f = e / max(D, 0.01), d = P.xz - mix(L.xz, cameraPosition.xz, hl / (hl + hc)) + N.xz * (1.1 + hl * 0.5); float al = dot(d, f), ac = d.x * f.y - d.y * f.x, low = D / (hc + hl), sa = 0.55 + hl * 0.35 + min(9.0, hl * low * 0.55), sc = 0.15 + hl * 0.055 + D * 0.0026; if (abs(al) > sa * 3.0) continue;
+        float g = exp(-al * al / (sa * sa) - ac * ac / (sc * sc)), rip = smoothstep(-0.10, 0.14, dot(N.xz, f) + 0.03); o += uGC[i] * L.w * (0.6 * g * (0.15 + 0.95 * rip) * mix(0.5, 1.0, clamp(low * 0.4, 0.0, 1.0)) + 0.022 * exp(-dot(P.xz - L.xz, P.xz - L.xz) / (2.0 + hl * hl * 1.6))); } return o; }`;
+const seaU = { ...GLINT, uT: { value: 0 }, uH: { value: 0.1 }, uDir: { value: new THREE.Vector2(0, 1) }, uTide: { value: 0 }, uSeaY: { value: 0 }, uSl: { value: 0.0367 }, uCap: { value: 0 }, uSurf: { value: 0.2 }, uGrey: { value: 0 }, uNight: { value: 0 }, uHaze: { value: 0.6 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uDay: { value: 1 }, uK: { value: 0.3 }, uBeam: { value: new THREE.Vector2(1, 0) }, uBeamLit: { value: 0 }, uBeamPos: { value: new THREE.Vector2(LIGHTAT[0], LIGHTAT[1]) } };
 { const V = [], N = [], UV = [], Dd = [], Dp = [], I = [], X = [], D = [-13, -9, -6, -3, 0, 2, 4, 6, 9, 12, 15, 18, 22, 26, 30]; for (let d = 35; d <= 115; d += 5) D.push(d); for (let d = 120; d <= 236; d += 5) D.push(d); D.push(250, 275, 320, 450, 700, 1000, 1400, 2100); for (let x = -2200; x < 2500; x += x >= -100 && x < 400 ? 3 : x > -700 && x < 1000 ? 20 : 100) X.push(x); const n = D.length;
   X.forEach((x, i) => D.forEach((d, j) => { const z = shoreZ(x) - d; V.push(x, 0, z); N.push(0, 1, 0); UV.push(x / 26, z / 15); Dd.push(d); Dp.push(d > 95 ? 0 : deepAt(x, z)); if (i && j) { const a = i * n + j; I.push(a, a - n - 1, a - 1, a, a - n, a - n - 1); } }));
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setAttribute('aD', new THREE.Float32BufferAttribute(Dd, 1)); g.setAttribute('aDeep', new THREE.Float32BufferAttribute(Dp, 1)); g.setIndex(I);
@@ -7445,7 +7450,7 @@ const seaU = { uT: { value: 0 }, uH: { value: 0.1 }, uDir: { value: new THREE.Ve
       float bedY = aD < 2.0 ? -aD * 0.0367 : -0.0734 - (min(aD, 66.0) - 2.0) * 0.008 - max(0.0, aD - 66.0) * 0.08, dep = max(0.0, uSeaY - mix(bedY, min(bedY, -0.78), aDeep)); vDeep = aDeep;   // a trough never digs into the sand
       transformed.y += max(seaQ.x * seaK, -0.8 * dep) + vSw; vD = aD; vC = seaQ.x; vG = seaQ.yz * seaK; vP = transformed;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vD; varying float vC; varying float vSw; varying vec2 vG; varying vec3 vP; varying float vDeep; uniform float uSl; uniform float uT; uniform float uH; uniform float uTide; uniform float uCap; uniform float uSurf; uniform float uGrey; uniform float uNight; uniform float uHaze; uniform vec3 uSun; uniform float uDay; uniform float uK; uniform vec2 uBeam; uniform float uBeamLit; uniform vec2 uBeamPos; vec3 seaN; float seaFoam;
+      varying float vD; varying float vC; varying float vSw; varying vec2 vG; varying vec3 vP; varying float vDeep; uniform float uSl; uniform float uT; uniform float uH; uniform float uTide; uniform float uCap; uniform float uSurf; uniform float uGrey; uniform float uNight; uniform float uHaze; uniform vec3 uSun; uniform float uDay; uniform float uK; uniform vec2 uBeam; uniform float uBeamLit; uniform vec2 uBeamPos; vec3 seaN; float seaFoam; ${glintGLSL}
       float seH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } float seN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(seH(i), seH(i + vec2(1.0, 0.0)), f.x), mix(seH(i + vec2(0.0, 1.0)), seH(i + 1.0), f.x), f.y); }`)
       .replace('#include <fog_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar * 1.25, vFogDepth) * uHaze);')
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -7484,11 +7489,7 @@ const seaU = { uT: { value: 0 }, uH: { value: 0.1 }, uDir: { value: new THREE.Ve
         // night water reflections: warm rippled festoon glow under The Pier, harbour beacons & sweeping lighthouse beam
         if (uNight > 0.04) {
           float ripS = 0.55 + 0.45 * clamp(seaN.x * 5.0 + seaN.z * 5.0, -0.5, 1.0);
-          float pierRef = exp(-pow((vP.x - 120.0) / 8.5, 2.0)) * smoothstep(-148.0, -124.0, vP.z) * (1.0 - smoothstep(-94.0, -78.0, vP.z));
-          float harbRef = exp(-pow((vP.x - 10.0) / 16.0, 2.0)) * exp(-pow((vP.z + 94.0) / 14.0, 2.0));
-          float portG = exp(-dot(vP.xz - vec2(17.5, -104.0), vP.xz - vec2(17.5, -104.0)) / 38.0);
-          float stbdG = exp(-dot(vP.xz - vec2(1.5, -104.0), vP.xz - vec2(1.5, -104.0)) / 38.0);
-          totalEmissiveRadiance += (vec3(1.0, 0.68, 0.28) * (pierRef * 0.42 + harbRef * 0.24) + vec3(1.0, 0.18, 0.12) * portG * 0.34 + vec3(0.14, 0.95, 0.48) * stbdG * 0.34) * ripS * uNight * (1.0 - seaFoam * 0.7);
+          totalEmissiveRadiance += lampGlints(vP, seaN) * (1.0 - seaFoam * 0.6);
           if (uBeamLit > 0.05) {
             vec2 toP = vP.xz - uBeamPos; float distL = length(toP);
             float al = dot(toP / max(distL, 0.01), uBeam);
@@ -7895,6 +7896,14 @@ const fleet = []; { const tri = (p, c) => { const g = new THREE.BufferGeometry()
     g.scale.setScalar(s); scene.add(g); const [x, z] = slot(i), e = i * 1.7; fleet.push({ g, sails, rigF, rigY, fish, i, x, z, hd: Math.PI / 2, slot: [x, z], at: 'in', way: null, a: e, cx: [-34, 173, 205, -13, 190, 100, 150, 20, 215][i], cz: [-226, -210, -192, -204, -238, -262, -186, -236, -214][i], rx: [26, 30, 17, 28, 34, 36, 14, 12, 13][i], rz: [10, 12, 8, 14, 16, 14, 7, 5, 8][i], up: 0, wait: R() * 20, ph: R() * 6 }); }); }
 const fleetOut = b => { const day = nowHour > (b.fish ? 5 : 9 + b.i * 0.35) && nowHour < (b.fish ? 13 + b.i * 0.4 : 18 - b.i * 0.25) && (b.fish || nightF < 0.35); return day && !WARN.keepIn && SEA.h < (b.fish ? 2.2 : 1.5) && SEA.wind < (b.fish ? 48 : 40) && WB !== 'fog' && !(WX[weather.mode] || {}).storm && (b.fish || (WB !== 'snow' && (WB !== 'rain' || b.i < 2) && (isWeekend || b.i < 4))); };
 const ringPt = (b, a) => [b.cx + Math.cos(a) * b.rx, b.cz + Math.sin(a) * b.rz];
+const GLAMPS = [], WARML = [1, 0.7, 0.34];
+function updateGlints() {   // the nearest lamps to the eye, brightest first
+  const U = GLINT.uGL.value, C = GLINT.uGC.value; if (lampF < 0.02) { for (const v of U) v.w = 0; return; }
+  if (!GLAMPS.length) { for (const [x, z, c] of [[-14.5, -108, 0], [-0.9, -110, 1], [-14.8, -118, 0], [-0.6, -119, 1], [-14.2, -98, 0]]) GLAMPS.push({ x, y: 2.82, z, c: c ? [1, 0.16, 0.1] : [0.12, 1, 0.42], k: () => (c ? buoyRedMat : buoyGrnMat).emissiveIntensity * 0.32 }); const pz = shoreZ(120) + 20; for (let i = 0; i < 6; i++) GLAMPS.push({ x: 120 + (i % 2 ? 2.2 : -2.2), y: 2.86, z: pz - 27 - i * 5.6, c: WARML, k: () => pierBulbMat.emissiveIntensity * 0.4 }); for (const o of [-2.4, 2.6]) GLAMPS.push({ x: ISLE.inn.x + o, y: 2.4, z: ISLE.inn.z + 6, c: WARML, k: () => innGlow.emissiveIntensity * 0.4 });
+    for (const b of [...fleet.filter(b => b.fish), ...RIVER.boats]) GLAMPS.push({ b, h: 2.3, c: WARML, k: () => b.at !== 'in' || b.way ? lampF * 0.85 : 0 }); GLAMPS.push({ b: FERRY, h: 2.6, c: WARML, k: () => lampF * 0.9 }); }
+  for (const q of GLAMPS) { if (q.b) { q.x = q.b.x; q.z = q.b.z; q.y = q.b.g.position.y + q.h; } q.v = q.k(); q.d = q.v > 0.02 ? Math.hypot(q.x - camera.position.x, q.z - camera.position.z) : 1e9; }
+  GLAMPS.sort((a, b) => a.d - b.d); for (let i = 0; i < NGL; i++) { const q = GLAMPS[i]; if (!q || q.d > 1e8) { U[i].w = 0; continue; } U[i].set(q.x, q.y, q.z, q.v * (1 - smooth01(170, 320, q.d))); C[i].set(...q.c); }
+}
 function updateFleet(dt, first) {
   const gate = [[33.5, -136.5], [40, -153], [42, -171]]; let out = 0;
   for (const b of fleet) {
@@ -7925,7 +7934,7 @@ function updateFleet(dt, first) {
     if (b.at === 'out' || b.way) out++; b.up += clamp((b.at === 'out' || (b.way && !near) ? 1 : 0) - b.up, -dt / 5, dt / 5); b.sails.scale.y = Math.max(0.02, b.up); b.sails.visible = b.up > 0.03; if (b.rigF) workBoat(b, dt); else trimSails(b, dt);
     const k = near ? 0.18 : 1, A = COAST.amp * k, c = Math.cos(b.hd), s2 = -Math.sin(b.hd), y = seaWave(b.x, b.z, simT) * A, pit = (seaWave(b.x + c, b.z + s2, simT) - seaWave(b.x - c, b.z - s2, simT)) * A / 2, rol = (seaWave(b.x - s2, b.z + c, simT) - seaWave(b.x + s2, b.z - c, simT)) * A / 2, lee = b.fish ? 0 : b.up * clamp(SEA.wind / 45, 0.04, 0.8) * 0.45 * ((SEA.wx * -s2 + SEA.wz * c) || 0);
     b.v = v; b.g.position.set(b.x, COAST.y + y - 0.05, b.z); b.g.rotation.set(-rol * 1.2 + lee + Math.sin(simT * 1.1 + b.ph) * 0.025, b.hd, pit * 1.2 + Math.sin(simT * 0.8 + b.ph) * 0.018, 'YXZ');
-  } HARB.out = out; BOATM.lamp.emissiveIntensity = lampF * 2.2; BOATM.red.emissiveIntensity = BOATM.green.emissiveIntensity = lampF * 1.8;
+  } HARB.out = out; updateGlints(); BOATM.lamp.emissiveIntensity = lampF * 2.2; BOATM.red.emissiveIntensity = BOATM.green.emissiveIntensity = lampF * 1.8;
 }
 // ---- River Drove. It comes in from the west, bends past the mill and meets the sea beside the harbour. Water stands at the level of the sea, so the tide fills and empties it
 const RIVER = (() => {
@@ -7962,12 +7971,12 @@ const RIVER = (() => {
   if (WI.length) { const a = WI[0] * 3, b = WI[1] * 3, d = WI[2] * 3; if ((WV[b + 2] - WV[a + 2]) * (WV[d] - WV[a]) - (WV[b] - WV[a]) * (WV[d + 2] - WV[a + 2]) < 0) wg.setIndex(WI.map((_, i) => WI[i - i % 3 + 2 - i % 3])); }
   const t = COAST.tex.clone(); t.repeat.set(1, 1); t.needsUpdate = true; RIVER.tex = t;
   const wm = RIVER.mat = M.river = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.11, metalness: 0.16, transparent: true, depthWrite: false, normalMap: t, normalScale: new THREE.Vector2(0.16, 0.16), side: THREE.DoubleSide });
-  const U = RIVER.U = { uY: { value: 0 }, uMud: { value: 0 }, uP: { value: 1 }, uT: { value: 0 }, uSea: { value: 0 }, uEdge: { value: 0 }, uFlood: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uDay: { value: 1 }, uNight: { value: 0 } };
+  const U = RIVER.U = { uY: { value: 0 }, uMud: { value: 0 }, uP: { value: 1 }, uT: { value: 0 }, uSea: { value: 0 }, uEdge: { value: 0 }, uFlood: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uDay: { value: 1 }, uNight: { value: 0 }, ...GLINT };
   wm.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/mapN\.xy \*= normalScale;/, 'mapN.z = 1.0; mapN.xy *= normalScale;'));
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aH; attribute float aA; attribute float aP; attribute float aB; uniform float uEdge; uniform float uP; uniform float uY; uniform float uSea; varying float vH; varying float vA; varying float vL; varying vec2 vXZ; varying vec3 vWP;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat sea = mix(uSea, min(uSea, 0.218), smoothstep(12.0, 34.0, aP)); vL = max(sea, min(max(uY, sea), aB)); float edge = uEdge, dry = smoothstep(0.01, 0.05, vL - sea); vH = aH; vA = aA * max(dry, smoothstep(edge - 14.0, edge + 1.0, aP) * mix(1.0, uP, 1.0 - smoothstep(edge - 2.0, edge + 3.0, aP))); vXZ = position.xz; transformed.y = vL; vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH; varying float vA; varying float vL; varying vec2 vXZ; varying vec3 vWP; uniform float uY; uniform float uMud; uniform float uT; uniform float uFlood; uniform vec3 uSun; uniform float uDay; uniform float uNight;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH; varying float vA; varying float vL; varying vec2 vXZ; varying vec3 vWP; uniform float uY; uniform float uMud; uniform float uT; uniform float uFlood; uniform vec3 uSun; uniform float uDay; uniform float uNight;' + glintGLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
     { float d = max(0.0, vL - vH);
       // depth-based estuarine absorption: silty Norfolk tidal creek -> muddy olive-teal channel
@@ -7997,6 +8006,7 @@ const RIVER = (() => {
       vec3 rH = normalize(rV + uSun);
       float glit = pow(max(0.0, dot(rN, rH)), 140.0);
       vec3 glitC = mix(mix(vec3(1.0, 0.92, 0.78), vec3(1.0, 0.60, 0.28), smoothstep(0.35, 0.08, uSun.y)), vec3(0.72, 0.85, 1.0), uNight);
+      if (uNight > 0.04) totalEmissiveRadiance += lampGlints(vWP, rN);
       totalEmissiveRadiance += glitC * glit * mix(1.4, 0.65, uNight) * (0.3 + 0.7 * uDay) + fogColor * fres * 0.12 * (0.35 + 0.65 * uDay); }`); };
   const wmesh = RIVER.water = new THREE.Mesh(wg, wm); wmesh.receiveShadow = true; wmesh.renderOrder = -2; wmesh.frustumCulled = false; scene.add(wmesh);
 }
