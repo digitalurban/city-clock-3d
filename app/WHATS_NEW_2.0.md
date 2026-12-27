@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 77.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 78.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -158,3 +158,7 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 ## Lights on the boats (Build 77)
 - After dark the lamp on a fishing boat's mast lights her deck and the people working on it, and the wheelhouse is lit from inside
 - The lamps of the harbour beacons, the pier, the Tern Inn, the ferry and the boats are mirrored in the water where they should be, drawn out towards you and broken up by the ripples
+
+## The fire station (Build 78)
+- Rebuilt with stone dressings, a gable with a working clock, panelled engine doors, a red lamp and a brass bell by the door, and a drill tower with an open top where the hoses hang to dry
+- The engine bay is fitted out with coats and helmets on their pegs, a ladder and a hose, and its windows glow after dark, brighter when there is a call
