@@ -8889,7 +8889,7 @@ function updateBalloons(dt, first) {
       else if (b.st === 'ride') { const len = 400; b.v += (clamp(2.5 * smooth01(0, 0.06, b.s + 0.012) * (1 - 0.75 * smooth01(0.93, 1, b.s)), 0.5, 2.5) - b.v) * Math.min(1, dt * 0.5); b.s = Math.min(1, b.s + b.v * dt / len); const p = BRIDE.getPointAt(b.s), q = BRIDE.getPointAt(Math.min(1, b.s + 0.006)); b.climb = (q.y - p.y) * 0.4; b.x = p.x; b.z = p.z; b.y = p.y + Math.sin(simT * 0.21) * 0.6 * smooth01(4, 15, p.y); if (q.distanceTo(p) > 0.05) { let e = Math.atan2(-(q.z - p.z), q.x - p.x) - b.hd; e -= Math.round(e / 6.2832) * 6.2832; b.hd += e * Math.min(1, dt * 0.4); } if (b.s >= 1) { b.st = 'down'; b.t = 0; b.y = 0; b.v = 0; } }
       else if (b.st === 'down') { b.climb = 0; if (b.t > 25) b.k = clamp(b.k - dt / 10, 0, 1); if (b.k <= 0.001 && !(driving && driving.ref === b)) { b.st = 'off'; G.visible = false; } }
     } else if (b.st === 'off') { b.wait -= dt; b.k = 0; G.visible = false; if ((b.wait < 0 || first && b.i < 4) && on) { b.st = 'fly'; const side = (b.i - 2.5) * 46 + (R() - 0.5) * 26, back = first ? 190 - b.i * 88 : 215; b.x = 122 - ux * back - uz * side; b.z = 82 - uz * back + ux * side; b.alt = 30 + b.i * 6 + R() * 10; b.y = first ? b.alt : 0; b.k = first ? 1 : 0; b.gone = false; b.hd = Math.atan2(-uz, ux); if (b.z < shoreZ(b.x) + 24) { b.y = b.alt; b.k = 1; } } }
-    else { b.k = Math.min(1, b.k + dt / 12); const far = (b.x - 122) * ux + (b.z - 82) * uz, sea = b.z < shoreZ(b.x) + 16, want = far > 175 && !sea || !on && !sea && far > 90 ? 0 : b.alt + Math.sin(b.ph * 0.09) * 5; b.climb = clamp((want - b.y) * 0.14, -1.1, 1.0) * (b.k > 0.95 ? 1 : 0); b.y = Math.max(0, b.y + b.climb * dt); const q = (0.25 + 0.75 * smooth01(0, 14, b.y)) * (b.y > 0.3 ? 1 : 0); b.v = sp * q * (0.85 + 0.12 * (b.i % 3)); b.x += ux * b.v * dt; b.z += uz * b.v * dt; if (far > 175 && b.y <= 0.3 || far > 420) { b.gone = true; } if (b.gone) { b.k -= dt / 6; if (b.k <= 0.02 || far > 420) { b.st = 'off'; b.wait = 20 + R() * 70; } } G.visible = b.k > 0.02; if (G.visible) up++; }
+    else { if (WB === 'rain' || WB === 'snow' || WB === 'fog') b.gone = true; b.k = Math.min(1, b.k + dt / 12); const far = (b.x - 122) * ux + (b.z - 82) * uz, sea = b.z < shoreZ(b.x) + 16, want = far > 175 && !sea || !on && !sea && far > 90 ? 0 : b.alt + Math.sin(b.ph * 0.09) * 5; b.climb = clamp((want - b.y) * 0.14, -1.1, 1.0) * (b.k > 0.95 ? 1 : 0); b.y = Math.max(0, b.y + b.climb * dt); const q = (0.25 + 0.75 * smooth01(0, 14, b.y)) * (b.y > 0.3 ? 1 : 0); b.v = sp * q * (0.85 + 0.12 * (b.i % 3)); b.x += ux * b.v * dt; b.z += uz * b.v * dt; if (far > 175 && b.y <= 0.3 || far > 420) { b.gone = true; } if (b.gone) { b.k -= dt / 6; if (b.k <= 0.02 || far > 420) { b.st = 'off'; b.wait = 20 + R() * 70; } } G.visible = b.k > 0.02; if (G.visible) up++; }
     if (!G.visible) continue; const e = smooth01(0, 1, b.k), sway = Math.sin(b.ph * 0.6) * 0.012 * (1 + SEA.wind / 12); G.position.set(b.x, b.y - (b.y < 0.5 ? 0.22 : 0.22), b.z); G.rotation.set(sway, b.hd + Math.sin(b.ph * 0.05) * 0.5 * (b.home ? 0 : 1), sway * 0.7); b.top.scale.set(lerp(0.35, 1, e), lerp(0.12, 1, e), lerp(0.35, 1, e)); b.top.position.y = 1.8 * (1 - lerp(0.12, 1, e)) * 0.6; b.top.rotation.z = (1 - e) * 1.25;
   }
   const h = Q.L[0]; for (const { m, a } of Q.ropes) { m.visible = h.st === 'ready'; if (!m.visible) continue; const p = _v.set(MEADOW.x + Math.cos(a) * 3.05, 0.06, MEADOW.z + Math.sin(a) * 3.05), q = new THREE.Vector3(MEADOW.x + Math.cos(a) * 0.4, 1.15, MEADOW.z + Math.sin(a) * 0.4); m.position.copy(p).add(q).multiplyScalar(0.5); m.scale.z = p.distanceTo(q); m.lookAt(q); }
@@ -9970,7 +9970,7 @@ const pwsLive = () => { const o = PWS.obs; return !!(prefs.pws && o && Date.now(
 async function fetchWeather() {
   const lat0 = LAT, lon0 = LON;
   try {
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=weather_code,temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,shortwave_radiation,uv_index&hourly=temperature_2m,precipitation,pressure_msl,wind_speed_10m,wind_gusts_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&past_hours=24&forecast_hours=1&forecast_days=1&timeformat=unixtime&timezone=auto`);
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=weather_code,temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,shortwave_radiation,uv_index&hourly=temperature_2m,precipitation,pressure_msl,wind_speed_10m,wind_gusts_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&past_hours=24&forecast_hours=1&forecast_days=1&timeformat=unixtime&timezone=auto`, { cache: 'no-store' });
     const j = await r.json(), c = j.current; if (lat0 !== LAT || lon0 !== LON) return;   // the place was changed while this was loading
     if (locSet && j.timezone && j.timezone !== TZ) { TZ = j.timezone; prefs.loc = { ...prefs.loc, lat: LAT, lon: LON, name: placeName, tz: TZ }; savePrefs(); renderAlarm(); showLocation(); }
     const H = j.hourly || {}, D = j.daily || {}; Object.assign(OM, { ok: true, code: c.weather_code, temp: c.temperature_2m, feels: c.apparent_temperature, hum: c.relative_humidity_2m, dew: c.dew_point_2m, rate: c.precipitation, cloud: c.cloud_cover, pres: c.pressure_msl, wind: c.wind_speed_10m, dir: c.wind_direction_10m, gust: c.wind_gusts_10m, solar: c.shortwave_radiation, uv: c.uv_index, at: (c.time || Date.now() / 1000) * 1000,
@@ -9983,7 +9983,7 @@ async function fetchStation(force) {   // Weather Underground allows 1,500 calls
   const P = prefs.pws; if (!P) return; if (!force && Date.now() - PWS.at < 285000) return; PWS.at = Date.now();
   const url = (path, k = P.key) => `https://api.weather.com/v2/pws/observations/${path}?stationId=${encodeURIComponent(P.id)}&format=json&units=m&numericPrecision=decimal&apiKey=${encodeURIComponent(k)}`, num = v => v == null || !isFinite(v) ? null : +v;
   try {
-    const r = await fetch(url('current')); if (prefs.pws !== P) return;
+    const r = await fetch(url('current'), { cache: 'no-store' }); if (prefs.pws !== P) return;
     if (r.status === 401 || r.status === 403) { PWS.state = 'bad'; PWS.msg = 'Weather Underground did not accept that API key'; } else if (r.status === 204) { PWS.state = 'quiet'; PWS.msg = `${P.id} has not reported for an hour`; } else if (r.status === 429) { PWS.state = 'quiet'; PWS.msg = 'Today’s Weather Underground calls are used up'; } else if (!r.ok) { PWS.state = 'bad'; PWS.msg = `No station called ${P.id}`; }
     else {
       const o = ((await r.json()).observations || [])[0], m = o && (o.metric || o.metric_si || o.uk_hybrid); if (!m) { PWS.state = 'bad'; PWS.msg = `No readings from ${P.id}`; }
@@ -10045,6 +10045,8 @@ function mergeWeather() {
     if (st && st.rate != null) {   // the rain gauge decides whether it is raining and how hard; a gauge is no judge of snow, so that stays with Open-Meteo
       if (st.rate > 0.1) { if (snowy || (st.temp != null && st.temp < 0.6)) m = st.rate > 2 ? 'heavysnow' : 'snow'; else if (m !== 'thunder' && m !== 'hail') m = st.rate < 0.5 ? 'drizzle' : st.rate < 4 ? 'rain' : 'heavyrain'; } else if (wetSky) m = (o.cloud ?? 100) < 25 ? 'clear' : 'cloudy';
     }
+    else if (m === 'drizzle' && (o.rate ?? 1) < 0.05) m = (o.cloud ?? 100) < 25 ? 'clear' : 'cloudy';
+    if (st && st.solar != null && (WX[m].base === 'cloudy' || WX[m].base === 'clear')) { const c = Math.sin(sunPos(new Date()).el), full = c > 0.07 ? 1098 * c * Math.exp(-0.057 / c) : 0; if (full && st.solar > full * 0.62) m = 'clear'; else if (full && c > 0.2 && st.solar < full * 0.3) m = 'cloudy'; }
     const prev = weather.mode; weather.mode = m; if (prev !== m) pushAlert(WX[m].icon, `Live weather: ${WX[m].label}, ${fmtT(weather.temp)}`);
   }
   noteDay(); renderWxMenu(); showStation(); renderWx();
@@ -10352,8 +10354,9 @@ function drawHeadline() { const P = writePaper(); if (headKey === P.id + P.lead.
 const nativeWidget = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.cityWidget; let toldW = '';
 function tellWidget() { if (!nativeWidget) return; const m = { lat: LAT, lon: LON, name: placeName, tz: TZ || '', station: prefs.pws ? prefs.pws.id : '', key: prefs.pws ? prefs.pws.key : '', mph: MPH, fahrenheit: TF }, k = JSON.stringify(m); if (k === toldW) return; toldW = k; try { nativeWidget.postMessage(m); } catch (e) { toldW = ''; } }
 setInterval(() => { tellWidget(); drawHeadline(); renderTideBar(); }, 4000);
+{ const fresh = () => { if (document.hidden || !weather.live || Date.now() - (OM.tried || 0) < 90000) return; OM.tried = Date.now(); PWS.at = Math.min(PWS.at || 0, Date.now() - 280000); fetchWeather().then(() => prefs.pws && fetchStation(Date.now() - PWS.at > 90000)); fetchMarine(); }; document.addEventListener('visibilitychange', fresh); addEventListener('focus', fresh); addEventListener('pageshow', fresh); }
 showLocation(); showStation(); fetchWeather().then(() => fetchStation(true)).then(fetchDays); fetchMarine(); almT = Date.now();
-setInterval(() => { if (!document.hidden && !cityPaused && Date.now() - almT > (almanac().at ? 4 * 3600000 : 60000)) { almT = Date.now(); fetchDays().then(saveAlm); } if (!document.hidden && !cityPaused && Date.now() - marT > (SEA.hist || (prefs.seaAt && !prefs.seaAt.at) ? 50 : 3) * 60000) fetchMarine(); showLocation($('locNow').classList.contains('bad') ? $('locNow').firstChild.textContent : undefined); if (document.hidden || cityPaused) return; if (weather.live && Date.now() - (OM.tried || 0) > 15 * 60000) { OM.tried = Date.now(); fetchWeather(); } if (prefs.pws) { fetchStation(); showStation(); } renderWx(); }, 20000); OM.tried = Date.now();
+setInterval(() => { if (!document.hidden && !cityPaused && Date.now() - almT > (almanac().at ? 4 * 3600000 : 60000)) { almT = Date.now(); fetchDays().then(saveAlm); } if (!document.hidden && !cityPaused && Date.now() - marT > (SEA.hist || (prefs.seaAt && !prefs.seaAt.at) ? 50 : 3) * 60000) fetchMarine(); showLocation($('locNow').classList.contains('bad') ? $('locNow').firstChild.textContent : undefined); if (document.hidden || cityPaused) return; if (weather.live && Date.now() - (OM.tried || 0) > (OM.ok ? 15 * 60000 : 15000)) { OM.tried = Date.now(); fetchWeather(); } if (prefs.pws) { fetchStation(); showStation(); } renderWx(); }, 20000); OM.tried = Date.now();
 // lighting toggle
 const DN = { auto: '◐', day: '☀︎', night: '☾' };
 $('dnBtn').onclick = () => { lightMode = lightMode === 'auto' ? 'day' : lightMode === 'day' ? 'night' : 'auto'; $('dnBtn').textContent = `${DN[lightMode]} ${lightMode[0].toUpperCase() + lightMode.slice(1)}`; };
@@ -11221,7 +11224,7 @@ const renderPass = new RenderPass(scene, camera);
 { const done = new Set(); scene.traverse(o => { for (const m of [].concat(o.material || [])) { if (!(m.alphaTest > 0) || m.transparent || !m.depthWrite || done.has(m) || !m.isMeshLambertMaterial && !m.isMeshStandardMaterial) continue; done.add(m); const f = m.onBeforeCompile, k = m.customProgramCacheKey, k0 = k.call(m);
   m.onBeforeCompile = function (s, r) { f.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
     #ifdef USE_FOG
-      gl_FragColor.a = 1.0 - 0.5 / (1.0 + vFogDepth * 0.02);
+      gl_FragColor.a = 100.0 + 10.0 / (1.0 + vFogDepth * 0.02);
     #endif`); }; m.customProgramCacheKey = () => k0 + '-far'; m.needsUpdate = true; } }); }
 const aoPass = new GTAOPass(scene, camera, 1, 1); if (aoPass.normalMaterial) aoPass.normalMaterial.side = THREE.DoubleSide;   // sails and flags are seen from behind as well
 // the occlusion is soft, so work it out at reduced resolution: half on computers, a third on iPads and phones,
@@ -11268,7 +11271,7 @@ void main() {
   float z = texture2D(tDepth, vUv).x, solid = clamp(sc.a, 0.0, 1.0); vec3 haze = vec3(0.0); float keep = 1.0;
   float luma = dot(sc.rgb, vec3(0.2126, 0.7152, 0.0722));
   float emMask = 1.0 - smoothstep(0.75, 1.45, luma);
-  a = mix(1.0, a, emMask); float ld = sc.a > 0.49 && sc.a < 0.997 ? (0.5 / min(0.5, 1.0 - sc.a) - 1.0) * 50.0 : 1e5; if (ld < 9e4) solid = 1.0;   // how far the leaves are, if these are leaves
+  a = mix(1.0, a, emMask); float ld = sc.a > 100.2 ? (10.0 / min(10.0, sc.a - 100.0) - 1.0) * 50.0 : 1e5; if (sc.a > 6.0) solid = min(1.0, sc.a * 0.0125);   // how far the leaves are, if these are leaves
   if (z < 0.99999 || ld < 9e4) {
     vec4 q = uInv * vec4(vec3(vUv, z) * 2.0 - 1.0, 1.0); vec3 w = q.xyz / q.w, v = w - uCam; float d = length(v); if (ld < d) { v *= ld / d; w = uCam + v; d = ld; }
     float thick = smoothstep(uFog.x, uFog.y, d); a = mix(a, 1.0, thick);   // no contact shadows through thick fog
