@@ -98,8 +98,8 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • New cars, black cabs, vans and lorries, with people inside
 >
 > OUT AND ABOUT
-> • A lifeboat that launches down its slipway, and a coastguard helicopter
-> • Take the helicopter or a balloon over the town
+> • A lifeboat that launches down its slipway, and a heliport with rescue, news and tour helicopters
+> • Take a helicopter or a balloon over the town
 > • Little Drove, a village up the river with a round-towered church
 > • Skaters on the pond and snowmen when it freezes
 >

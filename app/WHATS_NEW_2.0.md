@@ -247,7 +247,14 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - Drove Road runs from the town over a level crossing to the village green
 - The No. 3 double-decker goes between Market Square and Little Drove from 06:30 to 22:30. It waits at the gates for trains, and you can ride it
 
+## City Heliport (Build 84)
+- Behind the headland: three pads, a hangar, a control tower, a tour office with people waiting, a car park, and a road from Pier Walk
+- The coastguard helicopter flies to calls and patrols the coast four times a day
+- The City Chronicle's news helicopter circles rescues, fires and whatever else the day offers. Fly with the crew
+- City Air Tours goes out six times a day, and whenever you ask
+
 ## Put right (Build 84)
+- People keep out of each other's way at the stations and on the pavements. They step aside, fall in behind, keep to one side on the stairs, and queue at the train doors
 - Boats keep moving. Two that met used to stop nose to nose for good; now one eases off and both steer round
 - People go in and out through front doors, which open for them, and keep clear of the walls. Nobody stands in a wall
 - No dark specks round distant trees

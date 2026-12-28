@@ -82,9 +82,10 @@ The city is laid out as an **organic European old town** rather than a grid. The
 | **Clear water** | The sea is drawn over the real sand and lets it show, less with every bit of depth (`seaA`), so the tide decides how much you see. Surf, dull skies and a low angle close it over. The bed is tinted by the water above it, and stones and weed are worked out where the bent line of sight reaches |
 | **Fish** | Five small shoals (`SHOALS`) over the sand and in the harbour. They keep to the depth they like as the tide moves, and dart from boats |
 | **True reflections** | `REFL`: with High quality on, on a computer, the coast, river and canal are drawn a second time in a mirror and bent by the ripples. It turns itself off if the frame rate falls. `?refl=0` leaves it out |
-| **Sea rescue** | The Lifeboat Station and the *Samphire*, and the coastguard helicopter on its pad by the light. `cityClock.rescueCall('yacht')` or `rescueCall('dinghy')` sets off a call |
+| **Sea rescue** | The Lifeboat Station and the *Samphire*, and the coastguard helicopter at the heliport. `cityClock.rescueCall('yacht')` or `rescueCall('dinghy')` sets off a call |
 | **Drove Road and the No. 3** | From the town over a level crossing to Little Drove (`HOPRD`, `CROSS3`). The bus `HOP` runs from 06:30 to 22:30 between Market Square and the green, and waits for trains |
 | **Rule of the road** | `seaRoom` keeps boats apart: the lower rank eases off, both steer round, and none stops at sea |
+| **City Heliport** | `AIRF`, with three helicopters from one `makeHeli`: `HELI` (coastguard), `NEWSH` (films `newsStory()`) and `TOURH` (tours) |
 | **Front doors** | `DOPEN`: homes and shops open their door for whoever goes in or out, and `offWall` keeps walkers off the walls |
 | **The real sky** | 3,833 stars from a catalogue, the planets, and the moon's position and phase, all worked out for the city's place and time (`ASTRO`, `STARS`). Aurora follows NOAA's Kp forecast, meteor showers their real dates and radiants, and rainbows the sun (`SKYSHOW`) |
 | **Balloons** | Four balloons on calm, dry mornings and evenings, and the *Skylark* on Balloon Meadow to ride in |
