@@ -79,6 +79,12 @@ The city is laid out as an **organic European old town** rather than a grid. The
 | **Tide times** | The next high and low water sit in the top bar (on a phone, on a line under the time). Tap them, or use City Options or the weather menu, for a card with the day's curve, the next four tides and the best time for rock pools. Turn the bar's line off under Alarm & sound. Places with no sea within about 110 km show none |
 | **Rock Pools** | Under the cliffs below the light: 24 pools with starfish and anemones. The sea covers them, and a big low tide lays them bare. People come along the beach with nets and leave when the tide turns |
 | **The sea** | Three wave trains carry the shape, driven by the live wave height and wind. The rest is light: ripples at three scales, sky at a low angle, light through the backs of the crests, sun and moon glitter paths, dual-layer caustics over submerged sand-ripple ridges, sandbars and kelp/pebble mottling in the shallows, foam that breaks into lace, and glossy wet sand where the last wave reached |
+| **Clear shallows** | The seabed is worked out in the sea's own shader at the point the bent line of sight reaches, so stones and sand ridges swim as ripples pass. Red light is lost first with depth, and less of the bed comes back at a low angle. `waterLine` draws the sea climbing each post, and `RESCUE.rings` the rings where spray lands |
+| **True reflections** | `REFL`: with High quality on, on a computer, the coast, river and canal are drawn a second time in a mirror and bent by the ripples. It turns itself off if the frame rate falls. `?refl=0` leaves it out |
+| **Sea rescue** | The Lifeboat Station and the *Samphire*, and the coastguard helicopter on its pad by the light. `cityClock.rescueCall('yacht')` or `rescueCall('dinghy')` sets off a call |
+| **The real sky** | 3,833 stars from a catalogue, the planets, and the moon's position and phase, all worked out for the city's place and time (`ASTRO`, `STARS`). Aurora follows NOAA's Kp forecast, meteor showers their real dates and radiants, and rainbows the sun (`SKYSHOW`) |
+| **Balloons** | Four balloons on calm, dry mornings and evenings, and the *Skylark* on Balloon Meadow to ride in |
+| **Little Drove** | A village up the river with an inn, a round-towered flint church and a drainage mill |
 | **Drove Head Light** | The lighthouse on the headland. It lights at dusk and in fog, when it also sounds its horn. Its single hero optical beam sweeps round once every thirty seconds with a real sweeping `SpotLight` across the cottage, cliffs and sea, and the lantern glows warmly between flashes before flaring bright white-gold as the beam faces you |
 | **River Drove** | A tidal river that comes in from the west, bends past Drove Mill and reaches the sea beside the harbour. Its flow reverses with the live tide — flooding inland with clearer seawater on a rising tide, pausing at slack water, and ebbing seaward on a falling tide — with sky reflections, shallow caustics, bank foam and depth absorption. Heavy rain turns it brown and fast. Swans, a heron and wading birds live along it, and walkers follow the bank to a footbridge |
 | **Mill Quay** | Three fishing boats, Boy Jack, Silver Darling and Mary Ann. They come and go when there is water enough, sit on the mud when there isn't, and wait in the channel if they are late for the tide. Three hands carry the catch ashore |
@@ -160,6 +166,17 @@ The Mac app has a **Screen Saver** menu. Set it to start after 5, 10 or 20 idle 
 - The sun position is computed for London's latitude and the real date and time. You get long low winter shadows, a golden hour, then night with lit windows, glowing street lamps, headlights and lit carriages. The ◐ button forces day or night.
 - A gradient **sky dome** follows the sun: blue at midday, peach and gold at sunrise and sunset, deep navy with stars at night, and grey under rain. The city sits in **open countryside** with a patchwork of fields and hedgerows, copses and rolling hills. They fade into the distance in a haze tinted to match the sky.
 - Fluffy low-poly clouds drift with the wind and cast soft moving shadows. There are a few on clear days, a full sky when cloudy, and dark grey ones in rain. They fade away as you zoom down below them.
+
+## Where the data comes from
+
+| Data | From | Used for |
+|---|---|---|
+| Weather, sunrise and forecast | [Open-Meteo](https://open-meteo.com) (CC BY 4.0) | Cloud, rain, snow, fog, wind, temperature |
+| Waves, sea temperature and tide | [Open-Meteo marine forecast](https://open-meteo.com/en/docs/marine-weather-api) | The sea, the tide and the ferry's times |
+| Your own readings, if you connect a station | [Weather Underground](https://www.wunderground.com) | Temperature, wind, gusts, pressure, humidity and rain |
+| Planetary K index forecast | [NOAA Space Weather Prediction Center](https://www.swpc.noaa.gov) | Northern and southern lights |
+| Star positions, brightness and colour, constellation lines and the Milky Way | [d3-celestial](https://github.com/ofrohn/d3-celestial), copyright Olaf Frohn, BSD 3-Clause licence | The night sky |
+| Sun, moon and planets | Worked out in the app from their orbits | Light, shadows, moonlight, phases |
 
 ## Performance
 

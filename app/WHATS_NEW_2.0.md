@@ -218,3 +218,9 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - A day in a minute: the light, tide, lamps, moon and stars run through to this time tomorrow
 - High quality on the Mac: true reflections in the sea, the river and the canal, bent by the ripples
 - High quality: close to something, what is far behind it falls softly out of focus
+
+## Clearer water (Build 83)
+- Look down into the shallows and see the seabed: rippled sand, stones, shells and weed, bending and swimming as each ripple passes
+- The deeper it gets, and the lower you look, the less of the bed comes back, as with real water
+- Sunlight dances on the bed itself, and the sea climbs a little round every post and pile
+- Spray from the lifeboat's launch leaves rings where it falls

@@ -52,7 +52,7 @@ S = [
  ('end',     0,   '2027,5,12,22,24,34', 'clear', 1, "cityFx.holdClock(true);__step(900,false);snapClock();", "look(mix(126,120,e),mix(77,40,e),mix(76,250,e),mix(-.2,-.46,e),mix(.86,1.22,e),0)", '', None, None),
 ]
 T = film.timeline([s[:2] for s in S]); PLAN = [(s[0], 0, T[s[0]][1]) for s in S]
-HALF = "{const h=cityClock.sun.shadow;h.autoUpdate=false;window.__n=(window.__n||0)+1;if(__n%2)h.needsUpdate=true}"   # shadows are redrawn every other frame: a third quicker, and it does not show
+HALF = "{const h=cityClock.sun.shadow;h.autoUpdate=false;window.__n=(window.__n||0)+1;if(__n%2)h.needsUpdate=true;const Q=cityClock.REFL;if(Q&&Q.k>0)Q.k=1}"   # shadows are redrawn every other frame: a third quicker, and it does not show
 film.SHOTS = [(s[0], s[1], s[2], s[3], s[4] if s[4] < 100 else s[4] * film.FPS / (T[s[0]][1] - 1), FLY + s[5], HALF + s[6], None, None) for s in S]
 film.FILM, film.OWN = T, set()
 film.SEASONS = {k: '' for k in ('sun', 'rain', 'fog', 'snow')}                 # these four share one caption and quicker fades
