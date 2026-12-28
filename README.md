@@ -143,7 +143,7 @@ The Mac app has a **Screen Saver** menu. Set it to start after 5, 10 or 20 idle 
 
 ## Weather and light
 
-- **Live** pulls current conditions for London, or the place you set, from [Open-Meteo](https://open-meteo.com) every 30 minutes, including temperature and wind direction (smoke and snow drift with the wind).
+- **Live** pulls current conditions for London, or the place you set, from [Open-Meteo](https://open-meteo.com) every 15 minutes, including temperature and wind direction (smoke and snow drift with the wind).
 - **Your own weather station**: enter a [Weather Underground](https://www.wunderground.com) station ID and your own API key in City Options. The station then supplies temperature, wind, gusts, pressure, humidity, sun and rain (about every 5 minutes), and sets the city's location. Clouds and sky, and snow, still come from Open-Meteo, because a station can't see them. If the station goes quiet for over an hour, or you set a place more than 40 km away, Open-Meteo takes over. The key is kept only on the device.
 - **Buses** (Build 65): `BUS_LINES` has two circular lines of eight stops, run both ways round to a timetable (`BUS_ROUND`). `riders` walk to a stop, queue, board, sit where you can see them and walk home. `busCard` gives the departures.
 - **Grass** (Build 65): `mapGrass` photographs the district from straight above at load for the colour and height of every patch of grass; the blades, flowers and crop tops in `plantGrass` read that map in the vertex shader and follow the view, so the cost does not grow with the area. `leafHedges` lays leaves over the hedges.

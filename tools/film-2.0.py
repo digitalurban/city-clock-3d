@@ -2,6 +2,7 @@
 
     python3 tools/film-2.0.py stills [shot ...]   three stills from each shot: /tmp/film84/stills.jpg
     python3 tools/film-2.0.py render [shot ...]   every frame; picks up where it left off
+    python3 tools/film-2.0.py card                the weather station's readings, laid over its shot
     python3 tools/film-2.0.py sound SONG          the song with the city's and the sea's sounds under it
     python3 tools/film-2.0.py check | cut OUT     stills from the finished cut, or the film
 
@@ -58,16 +59,41 @@ film.FILM, film.OWN = T, set()
 film.SEASONS = {k: '' for k in ('sun', 'rain', 'fog', 'snow')}                 # these four share one caption and quicker fades
 WORDS = [(s[0], s[7], s[8], s[9]) for s in S]; SMALL = 'Version 2 for iPhone, iPad and Mac'
 
+def card():
+    """The weather instruments, as a weather station fills them, for the station shot."""
+    st = Stage(); s = [x for x in S if x[0] == 'station'][0]; g = st.open(s[2], (1500, 900), 2, '', s[3])
+    g.add_style_tag(content="html,body{background:transparent!important}body>*:not(#wxp){visibility:hidden!important}#wxp{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;background:rgba(250,246,240,.94)!important;max-height:none!important;overflow:hidden!important}.pclose,#wxp .say,#wxp .say+.src{display:none!important}")
+    g.evaluate("""()=>{const C=cityClock,X=__x,t=17.4,w=27,now=Date.now();document.getElementById('c').style.display='none';X.place('Your garden');X.prefs.seaAt={key:'x',at:null};
+      const L=[...Array(100)].map((_,i)=>({t:now-(99-i)*9e5,temp:t-5+5*Math.sin(i/99*1.7),wind:w*.7+5*Math.sin(i/7),gust:w*1.2+6*Math.sin(i/7),pres:1016-i*.04,rain:0}));
+      Object.assign(C.weather,{live:true,temp:t,wind:w,gust:41,windDeg:225});C.weather.obs={src:'station',at:now-3e4,temp:t,feels:t-1.2,dew:t-6,hum:64,wind:w,gust:41,gustMax:52,dir:225,pres:1012.1,trend:-.9,rate:0,rain:1.8,uv:4,solar:412,cloud:55,hi:18.5,lo:11.1,today:true,hist:L};X.prefs.pws={id:'IGARDEN51',key:'x'};X.draw();X.open(true)}""")
+    g.evaluate("__step(4,false,50);cityClock.weather.live=true;__x.draw()"); g.locator('#wxp').screenshot(path=f'{film.WORK}/station-card.png', omit_background=True); print(g.errs); st.close()
+
+def extra():
+    """Slides that card in beside the station."""
+    import cv2, numpy as np
+    a = cv2.imread(f'{film.WORK}/station-card.png', cv2.IMREAD_UNCHANGED)[:1420]; r = 28   # the instruments and the sky; the charts below would be too small to read
+    c = np.zeros((r, r), np.uint8); cv2.circle(c, (r - 1, 0), r - 1, 255, -1, cv2.LINE_AA); a[-r:, :r, 3] = np.minimum(a[-r:, :r, 3], c); a[-r:, -r:, 3] = np.minimum(a[-r:, -r:, 3], c[:, ::-1]); k = min(.95, 860 / a.shape[0]); a = cv2.resize(a, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); m = 40
+    a = cv2.copyMakeBorder(a, m, m, m, m, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0)); sh = cv2.GaussianBlur(np.roll(a[:, :, 3], 8, 0), (0, 0), 13).astype(np.float32) * .42; al = a[:, :, 3].astype(np.float32) / 255
+    oa = al + sh / 255 * (1 - al); col = (a[:, :, :3].astype(np.float32) * (al / np.maximum(oa, 1e-4))[:, :, None]).astype(np.uint8); oa = (oa * 255).astype(np.uint8); h, w = oa.shape
+    def f(shot, j, n, im):
+        if shot != 'station': return im
+        e = film.ramp((j - 12) / 22); o = e * film.ramp((n - j - 5) / 12)
+        if o <= 0: return im
+        x, y = 1920 - w - 50, (1080 - h) // 2 + round(46 * (1 - e)); y0, y1 = max(0, y), min(1080, y + h); im[y0:y1, x:x + w] = film.lay(im[y0:y1, x:x + w], (col[y0 - y:y1 - y], oa[y0 - y:y1 - y]), o); return im
+    return f
+
 if __name__ == '__main__':
     what, args = (sys.argv[1] if len(sys.argv) > 1 else 'stills'), sys.argv[2:]; os.makedirs(film.WORK, exist_ok=True)
     if what == 'stills': film.stills(args)
     elif what == 'render': film.render(args)
+    elif what == 'card': card()
     elif what == 'sound':
         sys.argv = [sys.argv[0], args[0]]; q = importlib.util.spec_from_file_location('score', os.path.join(HERE, 'film-score.py')); m = importlib.util.module_from_spec(q); q.loader.exec_module(m)
         m.SEASIDE = True; m.score(PLAN, f'{film.WORK}/film.wav')
     elif what in ('check', 'cut'):
         st = Stage(); total = sum(p[2] for p in PLAN); mid = set(); f = 0
         for p in PLAN: mid.add(f + p[2] // 2); f += p[2]
+        film.EXTRA = extra()
         if what == 'check': film.cut('showcase', 1920, 1080, PLAN, '', f'{film.WORK}/check', st, mid | {20, total - 60}, words=WORDS, small=SMALL)
         else: film.cut('showcase', 1920, 1080, PLAN, f'{film.WORK}/film.wav', args[0], st, words=WORDS, small=SMALL)
         st.close()
