@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 82.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 83.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -185,3 +185,36 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - Save this view keeps up to twelve of your own, by name. The city tour stops at them too
 - Place names stay a sensible size when you are close to them
 - After dark: rounder beacons, softer ripples round the jetty posts, no hard edges where the river meets the sea, and stars that go behind the clouds
+
+## Sea rescue (Build 83)
+- A lifeboat station on legs below the headland, with a slipway down to the sea. The *Samphire* launches for calls, for practice on Sunday mornings and Wednesday evenings, or when you press Launch
+- The crew run down the gangway, she goes down the slip, finds whoever is in trouble by their orange smoke, brings them in under tow and is winched back up stern first
+- A coastguard helicopter with its pad by the lighthouse. It winches people up, with a searchlight after dark, and patrols the coast four times a day. It stays down in fog, thunder and strong wind
+- With the tide right out the boat can't launch, so the helicopter goes alone. The Chronicle reports it either way
+- Take the helicopter tour from its card, or walk up to it in Explore
+
+## The real sky (Build 83)
+- About 3,800 real stars, each in its own place, brightness and colour, turned to your latitude, longitude and the time. The Milky Way, and the lines of the constellations if you want them
+- The real moon: its true position, phase and face. It lights the streets and the sea, more when full and hardly at all when new
+- Mercury, Venus, Mars, Jupiter and Saturn where they really are
+- Northern lights when NOAA's forecast says they could be seen from where you are, southern lights in the south
+- Meteor showers on their real dates, from their real part of the sky
+- Rainbows after rain, opposite the sun, with a fainter second bow
+- Weather instruments has a card for the sky: the moon's phase, rising and setting, and the planets that are up
+- The sky, in City Options, lets you see each of these when you like
+
+## Balloons (Build 83)
+- Up to four fly over in the first and last hours of calm, dry days, drifting with the real wind, with their burners glowing at dusk
+- *The Skylark* stands ready on Balloon Meadow, below Station Farm. Go up in her and drift over the town to a field in the east
+
+## Little Drove and the country (Build 83)
+- A village up the river: sixteen houses, an inn, a flint church with a round tower, a landing with boats, and a drainage mill that turns to the live wind
+- Real hedges round the fields for a long way out, fuller trees, and softer hills down to the sea
+
+## Winter (Build 83)
+- Skaters on the duck pond when it bears, and snowmen that go up when the snow lies and shrink as it thaws
+
+## More to look at (Build 83)
+- A day in a minute: the light, tide, lamps, moon and stars run through to this time tomorrow
+- High quality on the Mac: true reflections in the sea, the river and the canal, bent by the ripples
+- High quality: close to something, what is far behind it falls softly out of focus

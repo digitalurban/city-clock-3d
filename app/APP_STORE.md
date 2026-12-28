@@ -55,7 +55,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 2.0 (Build 82)
+## What's New in 2.0 (Build 83)
 
 The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 
@@ -68,6 +68,12 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • A tidal river, with fishing boats that come home on the tide
 > • The city keeps the local time of the place you choose
 > • The clock tower rings the Westminster chimes, and strikes on the hour
+>
+> THE REAL SKY
+> • 3,800 real stars, the planets and the moon in its true phase, for your place and time
+> • Northern lights when they are really forecast for you, and meteor showers on their dates
+> • Rainbows after rain, and hot-air balloons on calm mornings and evenings
+> • A day in a minute: watch the light, tide and stars go round
 >
 > WEATHER
 > • Connect your own Weather Underground station
@@ -90,6 +96,12 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • A ferry, the Drove Belle, to Tern Holm and its inn when the tide floats her
 > • New cars, black cabs, vans and lorries, with people inside
 >
+> OUT AND ABOUT
+> • A lifeboat that launches down its slipway, and a coastguard helicopter
+> • Take the helicopter or a balloon over the town
+> • Little Drove, a village up the river with a round-towered church
+> • Skaters on the pond and snowmen when it freezes
+>
 > WILD PLACES
 > • Starlings that swirl over the pier at dusk in winter, then pour in to roost
 > • Gulls that follow the fishing boats, geese, swallows, an owl, seals and dolphins
@@ -101,7 +113,7 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • A screen saver mode on the Mac
 >
 > A NEW LOOK
-> • An optional High quality setting, with shafts of light and softer shadows
+> • An optional High quality setting: shafts of light, softer shadows, and true reflections on the Mac
 > • Every building rebuilt, with real brick, stone and tiles, and proper windows and roofs
 > • Richer light, with haze, drifting cloud and lamps that come on early on a gloomy afternoon
 

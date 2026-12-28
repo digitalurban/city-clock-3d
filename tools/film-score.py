@@ -59,8 +59,14 @@ def score(plan, path):
         if shot in ('open', 'dawn', 'mill', 'harvest', 'sheep', 'spring', 'summer', 'fete', 'birds', 'path', 'square'): bed(M.birds(d), a, b, .010, .3)
         if shot in ('open', 'dawn', 'mill', 'winter', 'snow', 'end', 'finale'): bed(M.wind(d), a, b, .014)
         if shot in ('clock', 'people', 'school', 'shops', 'clocks', 'pizza', 'fete', 'dusk', 'home', 'inn', 'board', 'snow', 'square', 'sun'): bed(M.crowd(d), a, b, .016 if shot == 'fete' else .009)
-        if shot in ('tide', 'boats', 'coast', 'light', 'open', 'isle', 'path', 'flock', 'yacht', 'inn') and SEASIDE: bed(M.surf(d), a, b, .016 if shot == 'coast' else .010)
-        if shot in ('tide', 'boats', 'coast', 'isle', 'path', 'yacht') and SEASIDE: bed(M.gulls(d), a, b, .008, -.3)
+        if shot in ('tide', 'boats', 'coast', 'light', 'open', 'isle', 'path', 'flock', 'yacht', 'inn', 'launch', 'rescue', 'mirror', 'aurora') and SEASIDE: bed(M.surf(d), a, b, .016 if shot == 'coast' else .010)
+        if shot in ('tide', 'boats', 'coast', 'isle', 'path', 'yacht', 'launch', 'mirror') and SEASIDE: bed(M.gulls(d), a, b, .008, -.3)
+        if shot == 'launch':   # she takes the water a little over halfway through
+            x = bp(250, 4200, M.rng.standard_normal(int(2.4 * SR))); k = np.arange(len(x)) / SR; M.add(x * np.minimum(1, k / .1) * np.exp(-k * 1.7), a + d * .62, .16, -.1, .35)
+        if shot == 'rescue':
+            x = bp(60, 420, M.rng.standard_normal(int(d * SR))); k = np.arange(len(x)) / SR; bed(x * (.35 + .65 * np.clip(np.sin(k * 2 * np.pi * 11), 0, 1) ** 2), a, b, .10, .1)
+        if shot == 'balloon':
+            x = bp(120, 1400, M.rng.standard_normal(int(1.3 * SR))); k = np.arange(len(x)) / SR; M.add(x * np.minimum(1, k / .12) * np.minimum(1, (1.3 - k) / .3), a + 1.1, .05, -.2, .3)
         if shot == 'storm': bed(M.surf(d, 1), a, b, .035); bed(M.wind(d), a, b, .03, .3)
         if shot == 'rain': x = bp(900, 7000, M.rng.standard_normal(int(d * SR))); bed(x, a, b, .02)
         if shot == 'paper': bed(M.crowd(d), a, b, .009)
