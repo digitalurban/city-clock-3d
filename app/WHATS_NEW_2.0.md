@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 93.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 94.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -315,6 +315,8 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 
 - The people seen through shop, office, school and house windows match the people outside: proper faces and hair, rounded arms, and aprons on the shop staff. They look about, fold their arms, wave or carry a parcel.
 - From inside the pub, the bookshop and the clockmaker's, the parasols just outside are folded so they don't block the view.
+- The crews of the fishing boats and yachts are busy: hauling together when the net is out, coiling rope, sorting the catch, steering, drinking tea, looking about, and waving. By day one stays aboard in the harbour to tidy up (Build 94).
+- The net being mended on the quay lies over its heap and is gathered up to the fisherman's hands (Build 94).
 - The helicopter cabin has a proper floor, with rubber mats, sills under the doors and two small windows by the nose (Build 93).
 - At very low tide the deep water kept for the ferry at the pier end is a natural curve in the sand, not a square notch (Build 92).
 - Gulls no longer stand on thin air by the harbour, and sit properly on the bollards.
