@@ -1,48 +1,57 @@
-# App Store listing: City Clock 3D 1.0 (Build 22)
+# App Store listing: City Clock 3D 2.0 (Build 95)
 
-City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) for **iPhone, iPad and Mac** (universal purchase). Copy below is tuned for App Store Search (ASO) and high click-through, staying strictly within Apple's character limits (locale: English U.K.).
+City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) for **iPhone, iPad and Mac** (universal purchase). The copy below stays within Apple's character limits (locale: English U.K.). Counts are checked by `python3 tools/store-text.py`.
 
-**Name** (26 / 30): `City Clock 3D: Living Town`
-*(Or keep `City Clock 3D` if you prefer a shorter home-screen / store title — adding `Living Town` boosts App Store search ranking for living/town queries.)*
+**Name** (limit 30): `City Clock 3D: Living Town`
+*(Or keep `City Clock 3D` for a shorter title.)*
 
-**Subtitle** (28 / 30): `Cozy Desk Clock & 3D Diorama`
+**Subtitle** (limit 30): `Cozy Desk Clock & 3D Diorama`
 
-**Promotional text** (169 / 170):
-> Every minute, 140 tiny residents walk into the square and spell the time. Live weather, spatial city sounds, steam trains & moonlit nights — your cozy living desk clock.
+**Promotional text** (limit 170):
+> Your weather is our weather. Every minute 140 residents spell out the time, in a town by the sea with your own tides, stars, steam trains and more than a thousand people.
 
-**Keywords** (97 / 100 — zero duplicates with Name or Subtitle):
-`standby,bedside,nightstand,ambient,wallpaper,miniature,alarm,weather,train,railway,relaxing,focus`
+**Keywords** (limit 100, no repeats of the name or subtitle):
+`standby,bedside,ambient,wallpaper,miniature,alarm,weather,tides,train,relaxing,focus,stars,widget`
 
-**Description:**
+**Description** (limit 4,000):
 > What if your clock was a tiny living city?
 >
-> Every minute, 140 residents walk out of cafés, shops and side streets into the central square and spell out the time in giant human digits — with the twin fountains as the colon. Then everyone scatters back to their day.
+> Every minute, 140 residents walk out of the cafés, shops and side streets into the square and spell out the time, with the twin fountains as the colon. Then everyone goes back to their day.
 >
-> A TINY WORLD THAT LIVES BY THE REAL CLOCK
-> • Watch hundreds of commuters, shoppers, dog walkers and café regulars follow real daily routines from dawn milk floats and morning postmen to candlelit evenings.
-> • Steam trains chuff around the City Loop, narrowboats drift through a working canal lift bridge, swans glide on the water, and buses and emergency vehicles weave through traffic.
-> • As dusk falls, windows glow with warm interior light, rooftops twinkle with string lights, chimneys drift smoke into the moonlit sky, and moths flutter around streetlamps.
+> YOUR WEATHER IS OUR WEATHER
+> • The city follows the real forecast for the place you choose: sunshine, rain that wets the streets, thunder, fog, and snow that settles on every roof
+> • Connect your own Weather Underground station and the town runs on your garden's weather
+> • The sea rises and falls with your nearest tides, and the waves follow the wind
+> • Real sunrise and sunset, the moon in its true phase and 3,800 real stars
+> • Compass, barometer, rain gauge and charts of the day, and weather widgets
 >
-> SPATIAL CITY SOUNDSCAPE
-> • Turn on City Sounds to hear the town breathe — distant traffic hum, plaza café murmur, rushing fountains, wind gusts, rain patter, birdsong, evening crickets, passing steam trains and hourly cathedral chimes.
-> • Sound shifts naturally with camera height, distance, time of day and weather.
+> A TOWN WITH A LIFE OF ITS OWN
+> • More than a thousand people, dressed for their work, the weather and the time of day
+> • Get to know the townsfolk: a miller, two lighthouse keepers, fishermen, bakers and more
+> • Steam trains, double-decker buses, a ferry, narrowboats, a lifeboat and helicopters
+> • A harbour, a pier, a windmill, a village up the river, and farms that follow the seasons
+> • The City Chronicle, a daily paper written from what really happened in your town
 >
-> LIVE WEATHER & SEASONS
-> • Syncs to real local weather anywhere in the world — sunshine, drizzle, raindrop ripples, thunderstorms, hail, fog, summer fireflies and winter snow that settles on rooftops and builds park snowmen.
-> • Seasonal tree canopies and calendar festivals throughout the year: Valentine's Day, St Patrick's Day, Easter, May Day, Halloween pumpkins, Bonfire Night, Christmas lights and weekend market bunting.
+> EXPLORE IT
+> • Walk the streets, board the buses, trains and ferry, and get off where you like
+> • Step inside the pub, the bookshop and the tea room, sit down and play the piano
+> • Climb the lighthouse, ride in an engine cab, or go up in a balloon
+> • Tap any person or vehicle to follow their day
 >
-> EXPLORE, PLAY & UNWIND
-> • Set an alarm and, with the app open, wake up to a full street party with a rising bandstand in the square.
-> • Ride in the cab of a steam train, take the wheel of any car or bus, or stroll the streets at eye level.
-> • Tap any person or vehicle to follow their day, scrub through 24 hours of light, or switch on Auto-Tour and Wallpaper Mode for a distraction-free ambient display.
+> SOUNDS THAT COME FROM WHERE THEY ARE
+> • Fountains, footsteps, gulls, trains and church bells, each in its own place, and a soft hum of the city from above
+> • The clock tower rings the Westminster chimes and strikes the hour
 >
-> CALM BY DESIGN
-> Keeps your screen awake as a bedside clock, iPad desk companion or Mac ambient window.
+> ON YOUR DESK OR BY YOUR BED
+> • Wallpaper mode and an automatic tour for a calm, moving picture
+> • An alarm that ends in a street party in the square
+> • A screen saver on the Mac
+> • High quality mode, with light from the real sky and soft shadows
 >
 > • No adverts
 > • No accounts or sign-in
 > • No tracking or data collection
-> • Works offline (live weather uses a lightweight connection)
+> • Works offline. Live weather and tides need a connection
 
 **Support URL:** https://digitalurban.org/city-clock-3d/app/#support
 **Marketing URL:** https://digitalurban.org/city-clock-3d/app/
@@ -53,9 +62,9 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Age rating:** 4+ (no objectionable content)
 **App Privacy:** Data Not Collected
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
-**Version:** 1.0 (Build 22)
+**Version:** 2.0 (Build 95)
 
-## What's New in 2.0 (Build 94)
+## What's New in 2.0 (Build 95)
 
 The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 
@@ -101,7 +110,7 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • A lifeboat that launches down its slipway, and a heliport with rescue, news and tour helicopters
 > • Take a helicopter or a balloon over the town
 > • Step inside the pub, the bookshop and the tea room: sit down, order a drink or play the piano
-> • Meet the people: dressed for their work, the weather and the time of day
+> • Meet the people: dressed for their work, the weather and the time of day, and out with their dogs
 > • Get to know the townsfolk: a miller, two lighthouse keepers, fishermen, bakers and more
 > • Sounds that come from where they are, and a soft hum of the city from above
 > • Sit up front in the cockpit, a car, a bus or an engine cab, with working dials and sunlight through the windows
@@ -175,6 +184,7 @@ New in Build 61: the city as a clock face, with houses for the hours and the lig
 >
 > How to review:
 > • The people clock forms in the central square during the first 25 seconds of every minute. Double-tap (double-click on Mac) to show the time at any moment.
+> • Walk about: tap Explore, then board a bus or train, or step into a shop.
 > • Tap the ⚙ button for City Options: Auto-tour camera, Wallpaper mode, Preview time slider, decorations, live weather, spatial City sounds, hourly chimes, alarm and walk mode.
 > • Tap any person or vehicle to follow it; vehicles and trains offer a driver's view.
 >
