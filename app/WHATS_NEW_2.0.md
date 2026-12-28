@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 90.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 91.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -310,6 +310,12 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 
 ## Put right (Build 88)
 - On some clear nights a black square could flicker over the sky. One bad pixel can no longer spread
+
+## Behind the glass (Build 91)
+
+- The people seen through shop, office, school and house windows match the people outside: proper faces and hair, rounded arms, and aprons on the shop staff. They look about, fold their arms, wave or carry a parcel.
+- From inside the pub, the bookshop and the clockmaker's, the parasols just outside are folded so they don't block the view.
+- Gulls no longer stand on thin air by the harbour, and sit properly on the bollards.
 
 ## The townsfolk (Build 90)
 

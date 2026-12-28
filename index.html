@@ -632,13 +632,48 @@ uniform vec3 wTop, wHor, wGnd, wSunD, wSunC; uniform float wDay, wShop, wTime, w
 vec4 rmWho() { if (vRoom.x < 0.5 || vRoom.y < 0.0 || vRoom.y >= 8.0 || vRoom.z < 0.0 || vRoom.z >= 4.0) return vec4(0.0); return texelFetch(wWho, ivec2(int(vRoom.z) * 8 + int(vRoom.y), int(vRoom.x + 0.5)), 0); }
 vec3 rmSkin(float k) { return k < 0.5 ? vec3(0.88, 0.58, 0.38) : k < 1.5 ? vec3(0.75, 0.41, 0.14) : k < 2.5 ? vec3(0.56, 0.24, 0.054) : k < 3.5 ? vec3(0.27, 0.09, 0.018) : k < 4.5 ? vec3(1.0, 0.71, 0.42) : vec3(0.69, 0.35, 0.19); }
 vec3 rmHair(float k) { return k < 0.5 ? vec3(0.025, 0.016, 0.011) : k < 1.5 ? vec3(0.078, 0.036, 0.018) : k < 2.5 ? vec3(0.19, 0.08, 0.03) : k < 3.5 ? vec3(0.48, 0.26, 0.07) : k < 4.5 ? vec3(0.33, 0.072, 0.027) : k < 5.5 ? vec3(0.34, 0.37, 0.39) : k < 6.5 ? vec3(0.04, 0.034, 0.03) : vec3(0.9, 0.88, 0.82); }
-// a person standing at q (in metres, feet at 0): the same shape as the people outside. False where there is nobody
-bool rmBody(vec2 q, vec3 cloth, float code, out vec3 c) {
-  vec2 h = q - vec2(0.0, 0.81); float d = length(h * vec2(1.05, 0.92)), x = abs(q.x);
-  if (d < 0.1) { bool hair = h.y > 0.03 + 1.6 * h.x * h.x; if (!hair && abs(abs(h.x) - 0.036) < 0.011 && abs(h.y - 0.012) < 0.013) { c = vec3(0.02); return true; } c = (hair ? rmHair(mod(code, 8.0)) : rmSkin(mod(floor(code / 8.0), 8.0))) * (1.0 - 0.3 * d / 0.1); return true; }
-  if (q.y > 0.0 && q.y < 0.7) { float w = q.y > 0.6 ? mix(0.13, 0.05, (q.y - 0.6) / 0.1) : 0.115, arm = abs(x - mix(0.165, 0.14, q.y / 0.6)); if (x < w) { c = cloth * (1.0 - 0.4 * pow(x / 0.13, 2.0)); return true; } if (arm < 0.034 && q.y < 0.63) { c = q.y < 0.37 ? rmSkin(mod(floor(code / 8.0), 8.0)) : cloth * 0.82; return true; } }
-  if (q.y >= 0.68 && q.y < 0.74 && x < 0.035) { c = rmSkin(mod(floor(code / 8.0), 8.0)) * 0.75; return true; }
-  return false;
+// a person standing at q (in metres, feet at 0): the same rounded shape as the people outside, always square on to whoever is looking, with the face turned by yaw.
+// staff wear an apron. k is theirs alone, and settles their hair, glasses and what their arms are doing. False where there is nobody
+float rmPx = 0.0;   // how much of a metre one dot of the screen covers, so that what is too small to see is left out
+float rmSeg(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0)); }
+void rmPart(float d, float r, float lift, vec3 col, inout float H, inout vec3 c) { if (d < r) { float n = sqrt(1.0 - d * d / (r * r)), h = n * r + lift; if (h > H) { H = h; c = col * (0.52 + 0.5 * n); } } }
+bool rmBody(vec2 q, vec3 cloth, float code, float staff, float k, float yaw, out vec3 c) {
+  c = vec3(0.0); if (abs(q.x) > 0.27 || q.y < 0.0 || q.y > 1.02) return false;
+  vec3 skin = rmSkin(mod(floor(code / 8.0), 8.0)), hair = rmHair(mod(code, 8.0)); float H = -1.0, e = q.x < 0.0 ? -1.0 : 1.0, k2 = fract(k * 7.31), k3 = fract(k * 13.7), k4 = fract(k * 29.3), style = floor(k2 * 5.0), sw = sin(wTime * 0.9 + k * 40.0);
+  vec3 trou = mix(vec3(0.035, 0.05, 0.09), vec3(0.12, 0.08, 0.05), step(0.5, k3));
+  rmPart(rmSeg(q, vec2(e * 0.052, 0.30), vec2(e * 0.052, 0.07)), 0.05, 0.0, trou, H, c); rmPart(rmSeg(q, vec2(e * 0.05, 0.03), vec2(e * 0.066, 0.03)), 0.033, 0.02, vec3(0.03, 0.02, 0.015), H, c);
+  // body, with a collar, and an apron with its bib and strings
+  vec2 b = abs(q - vec2(0.0, 0.485)); vec3 top = cloth;
+  if (staff > 0.5) { vec3 ap = k3 < 0.4 ? vec3(0.80, 0.74, 0.62) : k3 < 0.7 ? vec3(0.035, 0.09, 0.06) : vec3(0.05, 0.07, 0.15); float x = abs(q.x - 0.02 * sin(yaw)); if (q.y < 0.46 ? x < 0.098 : q.y < 0.605 && x < 0.066) top = ap; else if (abs(q.y - 0.46) < 0.009 || q.y > 0.605 && abs(x - 0.052) < 0.009) top = ap * 0.8; }
+  else if (k3 > 0.55 && abs(q.x - 0.06 * sin(yaw)) < 0.007) top *= 0.45;
+  if (q.y > 0.668 - abs(q.x) * 0.5 && abs(q.x) < 0.052) top = mix(cloth, vec3(0.85, 0.82, 0.76), 0.75);
+  rmPart(length(max(b - vec2(0.044, 0.137), 0.0)), 0.074, 0.045, top, H, c); rmPart(rmSeg(q, vec2(0.0, 0.68), vec2(0.0, 0.76)), 0.036, 0.03, skin * 0.8, H, c);
+  // arms: at the sides, folded in front, reaching something down, or holding a parcel
+  float pose = floor(k4 * 4.0); vec2 sh = vec2(e * 0.115, 0.645), el = vec2(e * 0.158, 0.50), ha = vec2(e * 0.150, 0.365); float up = 0.03;
+  if (staff > 0.5 && pose < 0.5 || pose == 1.0) { el = vec2(e * 0.168, 0.49); ha = vec2(e * (0.052 + 0.012 * sw), 0.455 + 0.01 * sw * e); up = 0.115; } else if (pose == 2.0 && e > 0.0) { el = vec2(0.196, 0.60 + 0.02 * sw); ha = vec2(0.205 + 0.015 * sw, 0.755 + 0.025 * sw); up = 0.08; } else if (pose == 3.0) { el = vec2(e * 0.162, 0.485); ha = vec2(e * 0.082, 0.475); up = 0.12; if (abs(q.x) < 0.076 && abs(q.y - 0.50 - 0.004 * sw) < 0.05) { H = 0.16; c = (abs(q.x) < 0.007 ? vec3(0.45, 0.12, 0.08) : vec3(0.42, 0.26, 0.12)) * (0.85 + 2.0 * (q.y - 0.46)); } }
+  rmPart(rmSeg(q, sh, el), 0.043, up * 0.6, cloth * 0.92, H, c); rmPart(rmSeg(q, el, ha), 0.035, up, k3 < 0.5 ? cloth * 0.92 : skin, H, c); rmPart(length(q - ha), 0.034, up + 0.01, skin, H, c);
+  // head: a ball with a face on it, that can look round
+  vec2 h = (q - vec2(0.0, 0.838)) / vec2(0.099, 0.108); float r2 = dot(h, h), cy = cos(yaw), sy = sin(yaw);
+  if (style == 1.0) rmPart(length((q - vec2(-0.03 * sy, 0.80)) * vec2(0.9, 0.8)), 0.104, -0.05, hair, H, c); else if (style == 2.0) rmPart(rmSeg(q, vec2(-0.04 * sy, 0.84), vec2(-0.05 * sy, 0.67)), 0.098, -0.06, hair, H, c); else if (style == 3.0) rmPart(length(q - vec2(-0.045 * sy, 0.948)), 0.042, 0.02, hair, H, c);
+  if (r2 >= 1.0) { rmPart(length(q - vec2(e * 0.098 * cy, 0.83)), 0.021, 0.0, skin * 0.9, H, c); return H > -0.5; }
+  vec3 n = vec3(h, sqrt(1.0 - r2)); vec2 f = vec2(n.x * cy - n.z * sy, n.y); float fz = n.x * sy + n.z * cy, big = smoothstep(0.020, 0.008, rmPx); vec3 s = skin;
+  bool cap = style == 4.0 && k3 < 0.45 ? fz < 0.15 && f.y > -0.25 && f.y < 0.42 : fz > 0.0 ? f.y > 0.40 + 0.22 * (style == 0.0 ? f.x : abs(f.x)) - (abs(f.x) > 0.80 ? (style == 1.0 || style == 2.0 ? 1.2 : 0.42) : 0.0) : f.y > -0.55;
+  if (cap) s = hair * (0.85 + 0.25 * sin(f.x * 26.0) * big);
+  else if (fz > 0.0) {
+    vec2 E = vec2(abs(f.x) - 0.36, f.y - 0.04); float shut = step(0.965, fract(wTime * 0.21 + k)), look = 0.055 * sin(wTime * 0.5 + k * 30.0), eye = length(E / vec2(0.155, 0.175)); vec2 I = vec2(f.x - sign(f.x) * 0.36 - look, f.y - 0.035);
+    if (eye < 1.0) s = shut > 0.5 ? skin * 0.82 : length(I) < 0.092 ? vec3(0.015) : mix(skin * 0.45, vec3(0.86, 0.84, 0.80), big);
+    else if (abs(E.y - 0.255 + 0.5 * E.x * E.x) < 0.035 && abs(E.x) < 0.17) s = mix(skin, hair, 0.8 * big);
+    float m = f.y + 0.50 - 0.75 * f.x * f.x; if (abs(m) < 0.045 && abs(f.x) < 0.30) s = mix(skin, vec3(0.30, 0.05, 0.04), 0.35 + 0.65 * big);
+    if (style == 0.0 && k3 > 0.7 && (f.y < -0.30 - 0.1 * abs(f.x) && abs(m) > 0.06 || abs(f.y + 0.32) < 0.06 && abs(f.x) < 0.34)) s = hair;   // a beard
+    float nose = length(f - vec2(0.0, -0.14)); if (nose < 0.115) s = skin * (1.18 - 1.6 * nose);
+    if (k4 > 0.72 && big > 0.2) { float g = abs(length(vec2(abs(f.x) - 0.36, f.y - 0.03)) - 0.24); if (g < 0.032 || abs(f.y - 0.06) < 0.026 && abs(f.x) < 0.13) s = vec3(0.03, 0.02, 0.015); }
+  }
+  c = s * (0.60 + 0.34 * n.z + 0.10 * n.y); return true;
+}
+// where the line of sight f, v passes someone standing at x, z in the room, and how far round from them the looker is
+vec2 rmMeet(vec2 f, vec3 v, vec2 size, float x, float z, out float yaw) {
+  vec3 V = v * vec3(size, size.x); float L = max(length(V.xz), 1e-3), s = dot((vec2(x, z) - vec2(f.x, 0.0)) * size.x, V.xz) / (L * L); yaw = asin(clamp(V.x / L, -0.94, 0.94));
+  return vec2(((f.x - x) * size.x + V.x * s) * V.z / L - (V.z * s - z * size.x) * V.x / L, f.y * size.y + V.y * s);
 }
 float rmH(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 vec3 rmPal(float h) { return h < 0.2 ? vec3(0.62, 0.50, 0.36) : h < 0.4 ? vec3(0.42, 0.50, 0.46) : h < 0.6 ? vec3(0.66, 0.58, 0.46) : h < 0.8 ? vec3(0.40, 0.46, 0.56) : vec3(0.60, 0.40, 0.33); }
@@ -664,7 +699,7 @@ vec3 rmView(vec2 f, vec2 id, vec3 v, float D, float shop, vec2 size, vec4 who, o
   if (tf < t) {
     vec2 q = f + v.xy * tf; float x0 = shop > 0.5 ? 0.12 : 0.08 + 0.4 * r2, w = shop > 0.5 ? 0.62 : 0.44, h = shop > 0.5 ? 0.36 : 0.26 + 0.1 * r3;
     if (q.x > x0 && q.x < x0 + w && q.y < h) { c = shop > 0.5 ? (q.y > h - 0.05 ? vec3(0.62, 0.50, 0.36) : vec3(0.34, 0.22, 0.14)) : rmPal(fract(r1 + 0.45)) * (q.y > h - 0.07 ? 1.05 : 0.75); z = zf; }
-    vec2 l = q - vec2(0.5, 0.80); if (abs(l.x) < 0.07 - l.y * 0.35 && abs(l.y) < 0.055) { c = vec3(0.60, 0.52, 0.40); z = zf; glow = 1.0; } else if (abs(l.x) < 0.007 && l.y > 0.0) { c = vec3(0.12); z = zf; }
+    vec2 l = q - vec2(0.5, shop > 0.5 ? 0.925 : 0.80); if (abs(l.x) < 0.07 - l.y * 0.35 && abs(l.y) < 0.055) { c = vec3(0.60, 0.52, 0.40); z = zf; glow = 1.0; } else if (abs(l.x) < 0.007 && l.y > 0.0) { c = vec3(0.12); z = zf; }
   }
   // whoever is in has the run of the room: towards the back mostly, over by the shelves, behind the sofa, now and then
   // nearer the window or out of sight, each in their own time. Shop staff keep behind the counter
@@ -672,15 +707,15 @@ vec3 rmView(vec2 f, vec2 id, vec3 v, float D, float shop, vec2 size, vec4 who, o
     float code = floor(who.a * 255.0 + 0.5) - 1.0, staff = step(128.0, code); code -= staff * 128.0; vec3 pc, cloth = pow(who.rgb, vec3(2.2));
     if (code >= 64.0) {   // a class, at desks in two rows
       for (int row = 0; row < 2; row++) {
-        float zp = row == 0 ? 0.42 : 0.80; if (zp >= z) continue; vec2 q = f + v.xy * (zp / v.z);
-        float u = (q.x - 0.14) / 0.72 * 3.0 + float(row) * 0.45, k = floor(u), kk = k + float(row) * 3.0; vec2 b = vec2((fract(u) - 0.5) / 3.0 * 0.72 * size.x + 0.03 * sin(wTime * 0.7 + kk * 2.1 + r1 * 40.0), q.y * size.y - 0.16 - 0.02 * abs(sin(wTime * 0.5 + kk * 1.7 + r1 * 40.0)));
-        if (k >= 0.0 && k < 3.0 && rmBody(b / 0.92, kk < 0.5 ? cloth : kk < 1.5 ? cloth.brg : kk < 2.5 ? cloth.gbr : kk < 3.5 ? cloth.grb : cloth.bgr, mod(code - 64.0 + kk * 11.0, 48.0), pc)) { c = pc; z = zp; }
+        float zp = row == 0 ? 0.42 : 0.80, yw; if (zp >= z) continue; vec2 q = f + v.xy * (zp / v.z);
+        float u = (q.x - 0.14) / 0.72 * 3.0 + float(row) * 0.45, k = floor(u), kk = k + float(row) * 3.0; vec2 b = rmMeet(f, v, size, 0.14 + (k + 0.5 - float(row) * 0.45) / 3.0 * 0.72, zp, yw) + vec2(0.03 * sin(wTime * 0.7 + kk * 2.1 + r1 * 40.0), -0.16 - 0.02 * abs(sin(wTime * 0.5 + kk * 1.7 + r1 * 40.0)));
+        if (k >= 0.0 && k < 3.0 && rmBody(b / 0.92, kk < 0.5 ? cloth : kk < 1.5 ? cloth.brg : kk < 2.5 ? cloth.gbr : kk < 3.5 ? cloth.grb : cloth.bgr, mod(code - 64.0 + kk * 11.0, 48.0), 0.0, rmH(id + kk * 3.7 + 1.9), yw + 0.35 * sin(wTime * 0.31 + kk * 2.7), pc)) { c = pc; z = zp; }
       }
     } else {
       float beat = wTime / (15.0 + 14.0 * r3) + r1 * 31.0, n0 = floor(beat), e = smoothstep(0.0, 0.28, fract(beat));   // a few steps, then a while in one place
       vec2 a = vec2(rmH(id + n0 * 1.7 + 3.3), rmH(id + n0 * 2.3 + 8.1)), b = vec2(rmH(id + (n0 + 1.0) * 1.7 + 3.3), rmH(id + (n0 + 1.0) * 2.3 + 8.1));
       vec2 at = mix(a, b, e); float zp = staff > 0.5 ? D * 0.64 : shop > 0.5 ? D * (0.12 + 0.24 * at.y) : D * (0.90 - 0.55 * at.y * at.y), x = staff > 0.5 ? 0.18 + 0.52 * at.x : 0.08 + 0.84 * at.x;
-      if (zp < z) { vec2 q = f + v.xy * (zp / v.z); if (rmBody(vec2((q.x - x) * size.x, q.y * size.y - 0.02 - 0.015 * abs(sin(wTime * 5.0)) * step(0.001, e) * step(e, 0.999)) / (shop > 0.5 ? 0.95 : 1.15), cloth, code, pc)) { c = pc; z = zp; glow = 0.0; } }
+      if (zp < z) { float yw, sz = shop > 0.5 ? 0.95 : 1.15, go = step(0.001, e) * step(e, 0.999); vec2 q = rmMeet(f, v, size, x, zp, yw) - vec2(0.0, 0.02 + 0.015 * abs(sin(wTime * 5.0)) * go); if (rmBody(q / sz, cloth, code, staff * shop, rmH(id * 1.37 + code * 0.31 + 5.5), yw + 0.55 * sin(wTime * 0.23 + r2 * 40.0) * sin(wTime * 0.11 + r3 * 9.0) + 0.9 * go * sign(b.x - a.x) * (1.0 - abs(2.0 * e - 1.0)), pc)) { c = pc; z = zp; glow = 0.0; } }
     }
   }
   vec3 hit = vec3(f + v.xy * (z / v.z), z); if (z == p.z) hit = p;
@@ -706,7 +741,7 @@ vec3 rmPane(vec2 cell, vec2 size, vec3 P, vec3 N, float D, float shop, vec3 lit)
     float tv = 0.72 + 0.28 * sin(wTime * 2.9 + id.x * 5.3) * sin(wTime * 6.7 + id.y * 11.1);
     lit = mix(lit, vec3(0.62, 0.80, 1.0) * max(lit.r, 0.55) * tv, 0.75 * clamp(wEve * 1.4, 0.0, 1.0));
   }
-  if (near > 0.0) { float a, b; vec3 k = rmView(f, id, vec3(dot(d, T) / size.x, d.y / size.y, max(co, 0.03) / size.x), D, shop, size, who, a, b); c = mix(c, k, near); day = mix(day, a, near); lamp = mix(lamp, b, near); }
+  if (near > 0.0) { rmPx = max(fw.x, fw.y) * size.x * 2.0; float a, b; vec3 k = rmView(f, id, vec3(dot(d, T) / size.x, d.y / size.y, max(co, 0.03) / size.x), D, shop, size, who, a, b); c = mix(c, k, near); day = mix(day, a, near); lamp = mix(lamp, b, near); }
   vec3 room = c * (day * wDay + lit * lamp * 2.1);
   vec3 tilt = (vec3(rmH(id + 3.1), rmH(id + 5.7), rmH(id + 9.2)) - 0.5) * 0.05;   // old glass never sits quite true
   vec3 R = reflect(d, normalize(N + tilt)); float F = mix(0.17, 0.08, shop) + mix(0.72, 0.55, shop) * pow(1.0 - co, 3.0);
@@ -9776,7 +9811,7 @@ const WILD = (() => {
   const ig = new THREE.InstancedBufferGeometry(); for (const k in mg.attributes) ig.setAttribute(k, mg.attributes[k]); ig.instanceCount = MN; const mim = new THREE.Mesh(ig, mm); mim.frustumCulled = false; mim.visible = false; mim.userData.grass = true; scene.add(mim);
 
   // ---- where they perch: pier lamps and pavilion, harbour rocks and posts, hut roofs, kiosks, and chimneys in the town
-  const PERCH = [[117.84, 4.06, -109.76], [117.84, 4.05, -124.52], [122.24, 4.05, -102.32], [122.24, 4.05, -117.2], [120, 6.79, -140.4], [118.4, 5.96, -139.6], [121.6, 6.06, -141.2], [123.2, 5.32, -140], [116.8, 5.32, -141.2], [-4, 1.97, -136], [0.8, 1.95, -137.2], [3.6, 1.93, -135.2], [6.4, 1.98, -134.8], [28, 2.1, -114.4], [30, 1.94, -125.2], [25.2, 1.11, -125.6], [25.2, 1.11, -117.6], [25.2, 1.11, -109.6], [25.2, 1.11, -101.6], [130, 3.2, -83], [118, 3.13, -87], [162, 3.13, -85], [95, 2.99, -88.5], [139, 2.98, -88], [10.8, 4.41, -47.3], [11.4, 3.13, -64.4], [118.2, 4.84, 58.4], [97.2, 4.56, 76.7], [151.5, 4.28, 79.4]].map(([x, y, z]) => ({ x, y, z, who: null }));
+  const PERCH = [[117.84, 4.06, -109.76], [117.84, 4.05, -124.52], [122.24, 4.05, -102.32], [122.24, 4.05, -117.2], [120, 6.79, -140.4], [118.4, 5.96, -139.6], [121.6, 6.06, -141.2], [123.2, 5.32, -140], [116.8, 5.32, -141.2], [-4, 1.97, -136], [0.8, 1.95, -137.2], [3.6, 1.93, -135.2], [6.4, 1.98, -134.8], [28, 2.1, -114.4], [28.6, 1.21, -131.08], [25.2, 1.21, -125.48], [25.2, 1.21, -117.48], [25.2, 1.21, -109.48], [25.2, 1.21, -101.48], [130, 3.2, -83], [25.2, 1.21, -121.48], [162, 3.13, -85], [95, 2.99, -88.5], [139, 2.98, -88], [10.8, 4.41, -47.3], [11.4, 3.13, -64.4], [118.2, 4.84, 58.4], [97.2, 4.56, 76.7], [151.5, 4.28, 79.4]].map(([x, y, z]) => ({ x, y, z, who: null }));
   for (const s of roostSpots.filter((_, i) => i % 9 === 4).slice(0, 14)) PERCH.push({ x: s.x, y: s.y, z: s.z, who: null, town: true });
   const G = (() => { const r = mulberry32(88); return Array.from({ length: HIQ ? 46 : 34 }, (_, i) => ({ i, s: r(), st: 'soar', t: r() * 30, x: 0, y: 12, z: 0, hd: 0, ph: r() * 6.28, cx: [262, 284, 300, 20, 14, 120, 118, 250, 290, 40, 170, 60, 8, 126, 150, 200][i % 16], r: 8 + r() * 15, h: 6 + r() * 12, w: (r() < 0.5 ? -1 : 1) * (0.2 + r() * 0.13), a: r() * 6.28, bank: 0, sc: 1.2 + r() * 0.15, spot: null })); })();
   return { addKind, GEO, flyers, sitters, wing, still, start, end, all, mu, mim, mm, MN, PERCH, G, name: 'Starlings', x: 108, z: -150, r: 14, h: 26, dist: 90 };
@@ -11140,7 +11175,7 @@ function updateWarn(dt) {
   }
   for (const B of WARN.far) B.k = clamp(B.k + (lv > 0 ? dt : -dt) / 1.5, 0, 1); for (const B of wBoards) { B.g.visible = B.k > 0.02; if (B.g.visible) B.g.scale.setScalar(Math.max(0.01, E(B.k) * B.s)); }
   // parasols fold and sandbags go down as each kiosk is seen to
-  let mv = false; umbrellasStatic.forEach((u, i) => { if (!u.ow) { let b = 0, bd = Infinity; VENUES.forEach((v, j) => { const d = Math.hypot(v.x - u.x, v.z - u.z); if (d < bd) { bd = d; b = j; } }); u.ow = bd < 9 ? { v: VENUES[b] } : { v: null }; u.f = 0; } const t = u.ow.v ? u.ow.v.wk || 0 : 0; if (t === u.f) return; u.f = t; mv = true; const e = E(t), w = lerp(1, 0.17, e), h = lerp(1, 3.1, e); _q.identity(); _v.set(u.x, (u.y || 0) + 2.25 - 2.25 * h, u.z); _s.set(w, h, w); parasolIM.setMatrixAt(i, _m4.compose(_v, _q, _s)); }); if (mv) parasolIM.instanceMatrix.needsUpdate = true;
+  const inR = EXP.roomNow(), inAt = inR ? EXP.siteOf(inR) : null; let mv = false; umbrellasStatic.forEach((u, i) => { if (!u.ow) { let b = 0, bd = Infinity; VENUES.forEach((v, j) => { const d = Math.hypot(v.x - u.x, v.z - u.z); if (d < bd) { bd = d; b = j; } }); u.ow = bd < 9 ? { v: VENUES[b] } : { v: null }; u.f = 0; } const t = inAt && Math.hypot(u.x - inAt.x, u.z - inAt.z) < 8.5 ? 1 : u.ow.v ? u.ow.v.wk || 0 : 0; if (t === u.f) return; u.f = t; mv = true; const e = E(t), w = lerp(1, 0.17, e), h = lerp(1, 3.1, e); _q.identity(); _v.set(u.x, (u.y || 0) + 2.25 - 2.25 * h, u.z); _s.set(w, h, w); parasolIM.setMatrixAt(i, _m4.compose(_v, _q, _s)); }); if (mv) parasolIM.instanceMatrix.needsUpdate = true;
   const wet = WARN.type !== 'heat' && WARN.type !== 'fog' && WARN.type !== 'ice'; WARN.quay = clamp((WARN.quay || 0) + (lv > 1 && wet ? dt : -dt) / 9, 0, 1); let nb = 0, bm = false; wBags.forEach((b, i) => { const K = b.v < 0 ? WARN.quay : (VENUES[b.v].wk || 0) * (wet || b.k > 0.5 ? 1 : 0), n = b.v < 0 ? 47 : 24, k = clamp(K * (n + 3) - b.o, 0, 1); if (k > 0) nb++; if (k === b.k) return; b.k = k; bm = true; if (k < 0.02) { bagIM.setMatrixAt(i, HIDE); return; } _q.setFromAxisAngle(_Y, b.ry); _v.set(b.x, b.y, b.z); _s.setScalar(k); bagIM.setMatrixAt(i, _m4.compose(_v, _q, _s)); }); bagIM.visible = nb > 0; if (bm) bagIM.instanceMatrix.needsUpdate = true;
   // bunting comes down from one end
   WARN.bunt = clamp(WARN.bunt + (lv > 1 && !WARN.heat || lv > 0 && WARN.windy ? dt : -dt) / 14, 0, 1); if (WARN.bunt !== WARN.bunt0 && decoFx && decoFx.bunt) { WARN.bunt0 = WARN.bunt; for (const m of decoFx.bunt) { const g = m.geometry, n = g.index ? g.index.count : g.attributes.position.count, q = m.isLineSegments ? 2 : 3; g.setDrawRange(0, Math.floor(n * (1 - WARN.bunt) / q) * q); } if (decoFx.twinkle && decoFx.twinkle[0] && (decoKey === 'christmas' || decoKey === 'newyear')) { const t = decoFx.twinkle[0]; t.count = Math.round(t.userData.base.length * (1 - WARN.bunt)); } }
@@ -11857,7 +11892,7 @@ function walkRoom(dt) {
   if (r.tick) r.tick(); camera.rotation.set(w.pitch, w.yaw, 0, 'YXZ'); controls.target.set(camera.position.x + fx * 4, camera.position.y - 0.1, camera.position.z + fz * 4);
 }
 // where each room really is: the middle of the building, the way its front faces, and how far out its walls are
-const siteOf = r => { if (r.site) return r.site; const v = n => VENUES.find(q => q.name === n), kiosk = n => { const q = v(n), f = { N: [0, 1], S: [0, -1], W: [1, 0], E: [-1, 0] }[q.side]; return { x: q.x, z: q.z, y: 0.22, th: Math.atan2(f[0], f[1]), hw: 2.85, hd: 1.5, out: 0.72 }; }, k = Object.keys(ROOMS).find(q => ROOMS[q] === r), C = SHOPS.clocks;
+const siteOf = r => { if (r.site) return r.site; const v = n => VENUES.find(q => q.name === n), kiosk = n => { const q = v(n), f = { N: [0, 1], S: [0, -1], W: [1, 0], E: [-1, 0] }[q.side]; return { x: q.x, z: q.z, y: 0.22, th: Math.atan2(f[0], f[1]), hw: 2.85, hd: 1.5, out: 1.75 }; }, k = Object.keys(ROOMS).find(q => ROOMS[q] === r), C = SHOPS.clocks;
   return r.site = k === 'local' ? kiosk('The Local') : k === 'books' ? kiosk('Books & Co') : k === 'clocks' ? { x: C.x, z: C.z, y: 0.2, th: Math.atan2(C.ox, C.oz), hw: 2.7, hd: 0.1, out: 0.3 } : k === 'pier' ? { x: r.out.x, z: r.out.z - 4.4, y: 1.92, th: 0, hw: 3.72, hd: 3.02, out: 0.55, side: 0.55 } : k === 'inn' ? { x: INN.x, z: INN.z, y: INN.y + 0.12, th: 0, hw: 2.6, hd: 1.8, out: 0.55, side: 0.55 } : { x: LIGHT.x, z: LIGHT.z, y: LIGHT.top - 16.1, th: 0, tower: true, out: 0.75 }; };
 const _pT = new THREE.Matrix4(), _pR = new THREE.Matrix4();
 function wallPlace(r, W) {   // the way from a wall of the room to the same wall in the town, and the plane of its outside face
