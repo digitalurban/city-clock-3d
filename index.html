@@ -1180,7 +1180,7 @@ const HQSKY = `uniform float uCov, uSkyT; uniform vec2 uSkyW;
       c *= mix(vec3(1.0), vec3(0.82, 0.92, 1.05), smoothstep(0.15, 0.9, h) * 0.65 * min(1.0, sa + 0.3)); float ray = 0.75 * (1.0 + mu * mu) - 0.75, g = 0.78, mie = pow(1.0 - g, 2.0) / pow(1.0 + g * g - 2.0 * g * mu, 1.5);
       c += c * ray * 0.16 * sa; c += sc * mie * (0.05 + 0.09 * low) * min(1.6, 0.35 + am * 0.16) * sa; c *= 1.0 - 0.42 * ga * (1.0 - 0.45 * pow(max(mu, 0.0), 6.0)); c = mix(c, c * vec3(1.16, 0.82, 0.66), ga * smoothstep(0.45, 0.0, h) * 0.5 * (0.5 + 0.5 * mu)); c += sc * smoothstep(0.9988, 0.9995, mu) * (1.2 + 3.0 * ga) * sa * dk; return c; }
     vec3 hqCloud(vec3 c, vec3 d, vec3 L, vec3 sc, float sa, float ga, vec3 tp, vec3 hz) { if (d.y < 0.015 || uCov < 0.01) return c; float fade = smoothstep(0.02, 0.16, d.y), mu = max(0.0, dot(d, L));
-      vec2 p = d.xz / (d.y + 0.09) * 1.15 + uSkyW * uSkyT; float wis = hqF(vec2(p.x * 0.55 + p.y * 0.25, p.y * 2.1) * 0.9 + hqF(p * 0.7) * 1.3); wis = smoothstep(0.5, 0.85, wis) * 0.5;   // high streaks of ice
+      vec2 p = d.xz / (d.y + 0.09) * 1.15 + uSkyW * uSkyT; float wis = hqF(vec2(p.x * 0.55 + p.y * 0.25, p.y * 2.1) * 0.9 + hqF(p * 0.7) * 1.3); wis = smoothstep(0.5, 0.85, wis) * 0.5 * smoothstep(0.02, 0.22, uCov);   // high streaks of ice
       vec2 q = p * 0.85 - uSkyW * uSkyT * 0.45; float n = hqF(q * 1.5 + hqV(q * 0.6) * 0.7), cut = mix(0.66, 0.26, uCov), dn = smoothstep(cut, cut + 0.24, n), n2 = hqF((q + normalize(L.xz + 1e-4) * 0.13) * 1.5 + hqV(q * 0.6) * 0.7), sh = clamp((n - n2) * 3.2 + 0.55, 0.0, 1.0);
       vec3 lit = mix(vec3(1.0), sc * 1.05, 0.35 + 0.65 * ga) * (0.62 + 0.45 * sa), drk = mix(mix(tp, hz, 0.55), vec3(0.55, 0.58, 0.66) * (0.25 + 0.75 * sa), 0.35), cl; float tow = 0.35 + 0.65 * smoothstep(-0.6, 0.9, dot(normalize(d.xz + 1e-4), normalize(L.xz + 1e-4))); lit = mix(lit, mix(vec3(0.85, 0.36, 0.40), vec3(1.45, 0.46, 0.15), tow), ga * 0.95); drk = mix(drk, vec3(0.20, 0.15, 0.29), ga * 0.95); cl = mix(drk, lit, sh * (1.0 - dn * 0.45) * (1.0 - 0.42 * ga));
       cl += sc * (pow(mu, 9.0) * (1.0 - dn) * 0.9 + pow(mu, 60.0) * (1.0 - dn) * 1.8) * sa; c = mix(c, lit * 0.96 + sc * pow(mu, 8.0) * 0.4 * sa, wis * fade * (1.0 - uCov * 0.7) * (0.35 + 0.65 * sa) * (1.0 + 0.5 * ga)); return mix(c, cl, dn * fade * min(0.95, 0.35 + 0.6 * uCov + 0.4 * ga)); }`;
@@ -6200,7 +6200,7 @@ function updateEnvironment(dt) {
   U.sunDir.value.copy(skyLd); U.sunCol.value.copy(n > 0.5 ? PAL.moon : sun.color);
   U.sunAmt.value = (n > 0.5 ? 0.42 * NS.mk : 1 - n) * (wm === 'clear' ? 1 : wm === 'cloudy' ? 0.45 : 0.12);
   U.goldAmt.value = gold * (1 - n) * (1 - 0.75 * overF);
-  if (HQ) { const cv = wm === 'clear' ? lerp(0.3, 0.14, n) + 0.26 * gold * (1 - n) : wm === 'cloudy' ? 0.78 : wm === 'fog' ? 0 : 0.95; U.uCov.value += (cv - U.uCov.value) * (simT < 1 ? 1 : Math.min(1, dt * 0.4)); U.uSkyT.value = simT; U.uSkyW.value.set(-(weather.windX || 0.6), -(weather.windZ || 0.35)).multiplyScalar(0.0045 + clamp((weather.wind || 10) / 6000, 0, 0.01)); }
+  if (HQ) { const cv = wm === 'clear' ? lerp(0.3, 0.05, n) + 0.26 * gold * (1 - n) : wm === 'cloudy' ? 0.78 : wm === 'fog' ? 0 : 0.95; U.uCov.value += (cv - U.uCov.value) * (simT < 1 ? 1 : Math.min(1, dt * 0.4)); U.uSkyT.value = simT; U.uSkyW.value.set(-(weather.windX || 0.6), -(weather.windZ || 0.35)).multiplyScalar(0.0045 + clamp((weather.wind || 10) / 6000, 0, 0.01)); }
   U.stars.value = n * (wm === 'clear' || wm === 'cloudy' ? 1 : 0) * (1 - 0.8 * NS.mk); U.uNt.value = smooth01(0.3, 0.8, n);
   // what the windows see: the same sky, the lit street opposite, and daylight coming in
   ROOM.wTop.value.copy(U.top.value); ROOM.wHor.value.copy(_c2); ROOM.wSunD.value.copy(ld);
@@ -6251,7 +6251,7 @@ function updateEnvironment(dt) {
     M.asphalt.envMapIntensity = lerp(0.012, 1.65, wetAmt) * wetNight;
     M.paving.roughness = lerp(0.96, 0.38, wetAmt);
     M.paving.envMapIntensity = lerp(0.012, 0.68, wetAmt) * wetNight;
-    M.roof.roughness = lerp(0.68, 0.26, wetAmt);
+    M.roof.roughness = lerp(0.68, lerp(0.26, 0.48, overF), wetAmt);   // under a thick sky a wet roof has a sheen, not the glare of the sun
     M.roof.envMapIntensity = lerp(0.24, 0.72, wetAmt);
   } else {
     M.asphalt.roughness = lerp(0.95, 0.22, wetAmt);
@@ -6287,7 +6287,7 @@ function updateEnvironment(dt) {
     const above = clamp((camY - c.y + 6) / 14, 0, 1), near = clamp((Math.hypot(c.gx - cp.x, c.y - cp.y, c.gz - cp.z) - 14) / 26, 0, 1);
     const mt = c.m.material; mt.color.copy(cloudMat.color); mt.emissive.copy(cloudMat.color); mt.emissiveIntensity = cEm;
     // while the people are showing the time, any cloud between the camera and the digits thins away
-    let want = 1;
+    let want = WB === 'clear' && n > 0.6 && c.rank > 0 ? 0 : 1;
     if ((clockOn || party) && camY > c.y + 2) {
       const t = camY / (camY - c.y), hx = cp.x + (c.gx - cp.x) * t, hz = cp.z + (c.gz - cp.z) * t;
       const ox = Math.max(DIGIT_BOX.x0 - hx, 0, hx - DIGIT_BOX.x1), oz = Math.max(DIGIT_BOX.z0 - hz, 0, hz - DIGIT_BOX.z1);
@@ -11217,6 +11217,11 @@ const fx = {
 const fxTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });   // 8x measured at two-thirds the frame rate with ambient occlusion on a Retina Mac
 const composer = new EffectComposer(renderer, fxTarget);
 const renderPass = new RenderPass(scene, camera);
+{ const done = new Set(); scene.traverse(o => { for (const m of [].concat(o.material || [])) { if (!(m.alphaTest > 0) || m.transparent || !m.depthWrite || done.has(m) || !m.isMeshLambertMaterial && !m.isMeshStandardMaterial) continue; done.add(m); const f = m.onBeforeCompile, k = m.customProgramCacheKey, k0 = k.call(m);
+  m.onBeforeCompile = function (s, r) { f.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+    #ifdef USE_FOG
+      gl_FragColor.a = 1.0 + 1.0 / (1.0 + vFogDepth * 0.02);
+    #endif`); }; m.customProgramCacheKey = () => k0 + '-far'; m.needsUpdate = true; } }); }
 const aoPass = new GTAOPass(scene, camera, 1, 1); if (aoPass.normalMaterial) aoPass.normalMaterial.side = THREE.DoubleSide;   // sails and flags are seen from behind as well
 // the occlusion is soft, so work it out at reduced resolution: half on computers, a third on iPads and phones,
 // whose GPUs are slower (full resolution halved the frame rate even on a Retina Mac)
@@ -11262,9 +11267,9 @@ void main() {
   float z = texture2D(tDepth, vUv).x, solid = clamp(sc.a, 0.0, 1.0); vec3 haze = vec3(0.0); float keep = 1.0;
   float luma = dot(sc.rgb, vec3(0.2126, 0.7152, 0.0722));
   float emMask = 1.0 - smoothstep(0.75, 1.45, luma);
-  a = mix(1.0, a, emMask);
-  if (z < 0.99999) {
-    vec4 q = uInv * vec4(vec3(vUv, z) * 2.0 - 1.0, 1.0); vec3 w = q.xyz / q.w, v = w - uCam; float d = length(v);
+  a = mix(1.0, a, emMask); float ld = sc.a > 1.003 ? (1.0 / min(1.0, sc.a - 1.0) - 1.0) * 50.0 : 1e5;   // how far the leaves are, if these are leaves
+  if (z < 0.99999 || ld < 9e4) {
+    vec4 q = uInv * vec4(vec3(vUv, z) * 2.0 - 1.0, 1.0); vec3 w = q.xyz / q.w, v = w - uCam; float d = length(v); if (ld < d) { v *= ld / d; w = uCam + v; d = ld; }
     float thick = smoothstep(uFog.x, uFog.y, d); a = mix(a, 1.0, thick);   // no contact shadows through thick fog
     vec2 g = (w.xz + w.y * 0.8 - uDrift) * 0.021; float c = smoothstep(0.3, 0.6, vn(g) * 0.68 + vn(g * 2.3 + 7.0) * 0.32); keep = 1.0 - uDap * emMask * (1.0 - c) * (1.0 - thick) * (1.0 - smoothstep(170.0, 380.0, d));   // far off, the patches would close up into streaks
     float k = uAir * (1.0 - exp(-max(0.0, d - uStart) / uLen)) * (0.55 + 0.45 * exp(-max(0.0, w.y) * 0.16)), s = pow(max(dot(v / d, uSunD), 0.0), 3.0) * uSunK;
@@ -11277,7 +11282,7 @@ void main() {
   }
   ${HQ ? `
   if (uVol > 0.002) {   // walk along the line of sight and add up the air that the sun reaches, between the shadows of roofs and trees and through the gaps in the cloud
-    vec4 q0 = uInv * vec4(vec3(vUv, min(z, 0.9999)) * 2.0 - 1.0, 1.0); vec3 v0 = q0.xyz / q0.w - uCam; float d0 = length(v0), n0; vec3 dir = v0 / d0; n0 = max(0.0, (uCam.y > 38.0 && dir.y < 0.0) ? (38.0 - uCam.y) / dir.y : 0.0); float far = min(d0, n0 + 120.0);
+    vec4 q0 = uInv * vec4(vec3(vUv, min(z, 0.9999)) * 2.0 - 1.0, 1.0); vec3 v0 = q0.xyz / q0.w - uCam; float d0 = length(v0), n0; vec3 dir = v0 / d0; d0 = min(d0, ld); n0 = max(0.0, (uCam.y > 38.0 && dir.y < 0.0) ? (38.0 - uCam.y) / dir.y : 0.0); float far = min(d0, n0 + 120.0);
     if (n0 < far) { float st = (far - n0) / 18.0, j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (z > 0.9999) j = 0.5; float lit = 0.0, all = 0.0;
       for (int i = 0; i < 18; i++) { vec3 w = uCam + dir * (n0 + (float(i) + j) * st); vec4 p = uShP * vec4(w, 1.0); float dens = exp(-max(0.0, w.y) * 0.075) * (0.55 + 0.9 * vn(w.xz * 0.045 + w.y * 0.09 - uDrift * 0.9)) * smoothstep(-3.0, 0.5, w.y) * smoothstep(38.0, 20.0, w.y);
         float on = 1.0; if (p.x > 0.001 && p.x < 0.999 && p.y > 0.001 && p.y < 0.999 && p.z < 1.0) on = step(p.z - 0.0008, unpackRGBAToDepth(texture2D(uShM, p.xy)));

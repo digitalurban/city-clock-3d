@@ -224,3 +224,8 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - The deeper it gets, and the lower you look, the less of the bed comes back, as with real water
 - Sunlight dances on the bed itself, and the sea climbs a little round every post and pile
 - Spray from the lifeboat's launch leaves rings where it falls
+
+## Skies, trees and roofs (Build 83)
+- Clear nights are really clear, so that the stars have the sky to themselves
+- In rain and haze, trees keep their whole crowns. Their outer leaves used to fade into the distance behind them
+- Wet roofs have a soft sheen under a thick sky, not the glare of the sun
