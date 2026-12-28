@@ -55,14 +55,15 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 2.0 (Build 83)
+## What's New in 2.0 (Build 84)
 
 The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 
 > The biggest update yet. The city now has a coast, a countryside and weather you can feel.
 >
 > TIME AND TIDE
-> • A sandy bay with a pier, beach huts, a harbour and a lighthouse
+> • A sandy bay with a pier and its gallopers, a harbour and a lighthouse
+> • Clear water over real sand, with fish in the shallows
 > • Live local tides, as big as your own coast's, with rock pools at low water
 > • Tide times in the top bar, and a card with the day's curve
 > • A tidal river, with fishing boats that come home on the tide
@@ -91,7 +92,7 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > GETTING ABOUT
 > • Explore on foot: board the ferry, buses and trains, and get off where you like
 > • Go inside the pub, the shops and the pier, and climb the lighthouse
-> • Double-decker buses on two routes, with stops, timetables and passengers on board
+> • Double-decker buses on three routes, with stops, timetables and passengers on board
 > • A grand Central Station, with a glass roof, a footbridge and an express to catch
 > • A ferry, the Drove Belle, to Tern Holm and its inn when the tide floats her
 > • New cars, black cabs, vans and lorries, with people inside

@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 83.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 84.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -232,3 +232,22 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - The sun's track on the water is only ever under the sun. A second, false one used to show on the opposite side
 - The weather is asked for afresh on opening and whenever you come back to the app. Drizzle is only shown when rain is measured, and a weather station's own sunshine reading decides whether the sun is out
 - Balloons come down out of rain, snow and fog
+
+## The sea, again (Build 84)
+- See-through water. Near the beach the sea is clear, and the real sand, posts and steps show through it. It turns green, then blue, as it deepens, so what you see follows the tide in and out
+- Wind, breaking waves and dull weather cloud it, and at a low angle it goes over to reflections
+- Proper waves: the height is mostly the marine forecast's, part your local wind, with peaked crests, steep small chop and fine ripples. Sunlight breaks into glints
+- Small shoals of fish over the sand. They turn together, come and go with the tide, and dart away from boats
+- The swell dies down as it runs up to Tern Holm
+
+## The pier (Build 84)
+- Rebuilt: a domed gateway, lattice railings, bracing and bunting, a small deck with gallopers that go round, two striped stalls, and turrets and a lantern on the tea room
+
+## A road to Little Drove (Build 84)
+- Drove Road runs from the town over a level crossing to the village green
+- The No. 3 double-decker goes between Market Square and Little Drove from 06:30 to 22:30. It waits at the gates for trains, and you can ride it
+
+## Put right (Build 84)
+- Boats keep moving. Two that met used to stop nose to nose for good; now one eases off and both steer round
+- People go in and out through front doors, which open for them, and keep clear of the walls. Nobody stands in a wall
+- No dark specks round distant trees
