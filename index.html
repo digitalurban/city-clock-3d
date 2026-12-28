@@ -11221,7 +11221,7 @@ const renderPass = new RenderPass(scene, camera);
 { const done = new Set(); scene.traverse(o => { for (const m of [].concat(o.material || [])) { if (!(m.alphaTest > 0) || m.transparent || !m.depthWrite || done.has(m) || !m.isMeshLambertMaterial && !m.isMeshStandardMaterial) continue; done.add(m); const f = m.onBeforeCompile, k = m.customProgramCacheKey, k0 = k.call(m);
   m.onBeforeCompile = function (s, r) { f.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
     #ifdef USE_FOG
-      gl_FragColor.a = 1.0 + 1.0 / (1.0 + vFogDepth * 0.02);
+      gl_FragColor.a = 1.0 - 0.5 / (1.0 + vFogDepth * 0.02);
     #endif`); }; m.customProgramCacheKey = () => k0 + '-far'; m.needsUpdate = true; } }); }
 const aoPass = new GTAOPass(scene, camera, 1, 1); if (aoPass.normalMaterial) aoPass.normalMaterial.side = THREE.DoubleSide;   // sails and flags are seen from behind as well
 // the occlusion is soft, so work it out at reduced resolution: half on computers, a third on iPads and phones,
@@ -11268,7 +11268,7 @@ void main() {
   float z = texture2D(tDepth, vUv).x, solid = clamp(sc.a, 0.0, 1.0); vec3 haze = vec3(0.0); float keep = 1.0;
   float luma = dot(sc.rgb, vec3(0.2126, 0.7152, 0.0722));
   float emMask = 1.0 - smoothstep(0.75, 1.45, luma);
-  a = mix(1.0, a, emMask); float ld = sc.a > 1.003 ? (1.0 / min(1.0, sc.a - 1.0) - 1.0) * 50.0 : 1e5;   // how far the leaves are, if these are leaves
+  a = mix(1.0, a, emMask); float ld = sc.a > 0.49 && sc.a < 0.997 ? (0.5 / min(0.5, 1.0 - sc.a) - 1.0) * 50.0 : 1e5; if (ld < 9e4) solid = 1.0;   // how far the leaves are, if these are leaves
   if (z < 0.99999 || ld < 9e4) {
     vec4 q = uInv * vec4(vec3(vUv, z) * 2.0 - 1.0, 1.0); vec3 w = q.xyz / q.w, v = w - uCam; float d = length(v); if (ld < d) { v *= ld / d; w = uCam + v; d = ld; }
     float thick = smoothstep(uFog.x, uFog.y, d); a = mix(a, 1.0, thick);   // no contact shadows through thick fog
