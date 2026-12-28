@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 86.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 87.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -287,7 +287,7 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - Closed and furnished behind you: a passenger cabin in the helicopter with two aboard, a rear bench and back window in the car, a bulkhead in the van, a partition in the taxi, and the whole lower deck of the bus, with passengers
 - Arms with elbows: the pilot's hands stay on the stick and the lever, his head turns, and a driver's hands go round with the wheel
 - The driver and fireman are on the footplate
-- Helicopter blades blur into a turning disc at speed, so they no longer seem to stop
+- Helicopter blades blur into a turning disc at speed, so they no longer seem to stop. From inside they are a faint shimmer overhead (Build 87)
 
 ## Lights on the water (Build 86)
 - The harbour mouth has a red and a green light tower. The channel marks have a platform, ladder, solar panel and ribbed lens, and the quay has swan-neck lamps
