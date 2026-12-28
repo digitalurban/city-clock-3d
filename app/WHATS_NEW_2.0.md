@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 84.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 85.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -258,3 +258,25 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - Boats keep moving. Two that met used to stop nose to nose for good; now one eases off and both steer round
 - People go in and out through front doors, which open for them, and keep clear of the walls. Nobody stands in a wall
 - No dark specks round distant trees
+
+## Front seats (Build 85)
+- Proper insides for the front seat views, with the driver's or pilot's hands on the controls. Drag to look round
+- Helicopter: a windscreen all round, a glass floor, the pilot beside you, and working airspeed, horizon, height, climb, compass and rotor dials
+- Cars, taxis and vans: a dashboard with speed, revs, indicators and a moving map of the real streets, and the bonnet in the car's own colour
+- Buses: the driver's big wheel, split windscreen and ticket machine
+- Trains: the footplate, with the fire, gauges, regulator, water glasses and the boiler ahead through the round windows
+- All show the city's time, and most the temperature. Wipers sweep in the rain, and the dials light up at night
+
+## Trees through the year (Build 85)
+- Each tree follows the calendar in its own time: colours from late September, leaves down through November, bare boughs and twigs in winter, and new leaf and blossom from the end of March. Conifers stay green
+
+## High quality mode (Build 85)
+- On the Mac only. Renamed from Picture quality, and now something you can see at a glance: light from the real sky fills the shade, windows and wet surfaces reflect it, sunlight is warmer and shadows cooler and softer, with fuller clouds and their shadows, more light in the air, fuller trees and a crisper picture
+- It uses sharper shadows and reflections than before, and eases off by itself if the picture slows down
+
+## The ferry (Build 85)
+- She sails all day. The harbour quay runs out into the channel, and there is a deep berth at the pier, so she no longer sits on the sand
+
+## Balloons (Build 85)
+- When the balloon lands the envelope keels over and settles flat on the grass. A crew drives out with a trailer, rolls it up, lifts the basket on and takes it home
+- The burner is used less often, and roads no longer flicker when seen from a balloon or helicopter

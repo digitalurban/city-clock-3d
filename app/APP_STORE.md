@@ -55,7 +55,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 2.0 (Build 84)
+## What's New in 2.0 (Build 85)
 
 The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 
@@ -94,12 +94,13 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • Go inside the pub, the shops and the pier, and climb the lighthouse
 > • Double-decker buses on three routes, with stops, timetables and passengers on board
 > • A grand Central Station, with a glass roof, a footbridge and an express to catch
-> • A ferry, the Drove Belle, to Tern Holm and its inn when the tide floats her
+> • A ferry, the Drove Belle, to Tern Holm and its inn
 > • New cars, black cabs, vans and lorries, with people inside
 >
 > OUT AND ABOUT
 > • A lifeboat that launches down its slipway, and a heliport with rescue, news and tour helicopters
 > • Take a helicopter or a balloon over the town
+> • Sit up front in the cockpit, a car, a bus or an engine cab, with working dials
 > • Little Drove, a village up the river with a round-towered church
 > • Skaters on the pond and snowmen when it freezes
 >
@@ -114,7 +115,7 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • A screen saver mode on the Mac
 >
 > A NEW LOOK
-> • An optional High quality setting: shafts of light, softer shadows, and true reflections on the Mac
+> • High quality mode: light from the real sky, softer shadows, and true reflections on the Mac
 > • Every building rebuilt, with real brick, stone and tiles, and proper windows and roofs
 > • Richer light, with haze, drifting cloud and lamps that come on early on a gloomy afternoon
 

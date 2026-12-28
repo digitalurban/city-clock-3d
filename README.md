@@ -21,7 +21,7 @@ The city now has a coast, a countryside, a main line, and places you can go insi
 | ![Central Station with the express at platform 2](media/v2-central.jpg) | ![A yacht running before the wind under a striped spinnaker](media/v2-yacht.jpg) |
 | **Central Station**: a glass roof, a footbridge and an express to catch | **Yachts** that trim their sails to the live wind |
 | ![The Drove Belle at the island](media/v2-ferry.jpg) | ![The Tern Inn lit up at night](media/v2-tern-inn.jpg) |
-| **The ferry to Tern Holm**, when the tide floats her | **The Tern Inn**, on the island |
+| **The ferry to Tern Holm** | **The Tern Inn**, on the island |
 | ![Inside the clockmaker's shop](media/v2-clockmaker.jpg) | ![The view from the lighthouse gallery](media/v2-gallery.jpg) |
 | **Go inside**: every clock at Tempus & Daughter is right | **Climb the lighthouse** and step out on to the gallery |
 | ![A fishing boat hauling a net](media/v2-fishing.jpg) | ![Harbour lights reflected in the water](media/v2-harbour-night.jpg) |
@@ -31,7 +31,7 @@ The city now has a coast, a countryside, a main line, and places you can go insi
 | ![A storm breaking on the island](media/v2-storm.jpg) | ![Starlings over the pier at dusk](media/v2-starlings.jpg) |
 | **Seas** that follow the forecast | **Starlings** over the pier on winter afternoons |
 
-These were taken with **High quality** on: City Options, Picture quality, or `?hq=1` in the address. It adds shafts of light, shadows that soften with distance, leaves that glow against the sun and layered cloud. It is off to begin with because it asks more of the device.
+These were taken with **High quality** on (the Mac only): City Options, High quality mode, or `?hq=1` in the address. It adds shafts of light, shadows that soften with distance, leaves that glow against the sun and layered cloud. It is off to begin with because it asks more of the device.
 
 ### Showcase film
 
@@ -86,6 +86,8 @@ The city is laid out as an **organic European old town** rather than a grid. The
 | **Drove Road and the No. 3** | From the town over a level crossing to Little Drove (`HOPRD`, `CROSS3`). The bus `HOP` runs from 06:30 to 22:30 between Market Square and the green, and waits for trains |
 | **Rule of the road** | `seaRoom` keeps boats apart: the lower rank eases off, both steer round, and none stops at sea |
 | **City Heliport** | `AIRF`, with three helicopters from one `makeHeli`: `HELI` (coastguard), `NEWSH` (films `newsStory()`) and `TOURH` (tours) |
+| **Trees** | `treeDay()` and `leafy()` give each tree its own date to turn, drop and leaf; bare ones swap to `TREESETS[].bare` |
+| **Front seats** | `CAB`: detailed insides for `heli`, `car`, `bus` and `loco`, built round the eye when first used, with canvas dials (`updateCab`) |
 | **Front doors** | `DOPEN`: homes and shops open their door for whoever goes in or out, and `offWall` keeps walkers off the walls |
 | **The real sky** | 3,833 stars from a catalogue, the planets, and the moon's position and phase, all worked out for the city's place and time (`ASTRO`, `STARS`). Aurora follows NOAA's Kp forecast, meteor showers their real dates and radiants, and rainbows the sun (`SKYSHOW`) |
 | **Balloons** | Four balloons on calm, dry mornings and evenings, and the *Skylark* on Balloon Meadow to ride in |
