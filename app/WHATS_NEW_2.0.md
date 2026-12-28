@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 88.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 89.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -310,3 +310,14 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 
 ## Put right (Build 88)
 - On some clear nights a black square could flicker over the sky. One bad pixel can no longer spread
+
+## The people (Build 89)
+- Everyone outdoors has arms, legs and a face. They swing their arms as they walk, run when they are late, and turn to look about them
+- Work clothes: nurses, doctors, scientists, bakers, builders, printers, painters, police, couriers, gardeners, librarians, a vicar and more. The job goes with the place of work, and is on their card
+- Dressed for the weather, from the live forecast: sun hats and shorts, umbrellas, raincoats and wellingtons, scarves, gloves and bobble hats. When the weather turns, people change over a few seconds
+- Dressed for the time of day: joggers early on, school uniform, and long dresses and dinner jackets in the evening
+- Sitting, reading the paper, drinking coffee, eating ice cream, clapping the busker, digging, fishing, skating, pedalling, singing from a carol book and waving for the lifeboat
+- The people who make the clock wear one strong colour and stand a little taller, so the time still reads from across the city
+
+## Put right (Build 89)
+- Park benches and cafe chairs faced the wrong way
