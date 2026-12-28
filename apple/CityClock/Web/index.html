@@ -584,6 +584,7 @@ sun.shadow.intensity = 0.82;
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
 scene.add(sun, sun.target);
 sun.target.position.set(94, 0, 57);
+{ const k = 'lights_fragment_begin', c = THREE.ShaderChunk[k], i = c.indexOf('getDirectionalLightInfo('), a = c.indexOf('RE_Direct(', i), b = c.indexOf(';', a) + 1; if (i > 0 && a > 0) THREE.ShaderChunk[k] = c.slice(0, a) + '{ vec3 spec0 = reflectedLight.directSpecular; ' + c.slice(a, b) + ' if (UNROLLED_LOOP_INDEX > 0) reflectedLight.directSpecular = spec0; }' + c.slice(b); }
 const bounceFill = new THREE.DirectionalLight('#ffdfc2', 0.42);
 bounceFill.position.set(-140, 85, -90);
 scene.add(bounceFill);

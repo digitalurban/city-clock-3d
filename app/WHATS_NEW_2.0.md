@@ -229,3 +229,4 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - Clear nights are really clear, so that the stars have the sky to themselves
 - In rain and haze, trees keep their whole crowns. Their outer leaves used to fade into the distance behind them
 - Wet roofs have a soft sheen under a thick sky, not the glare of the sun
+- The sun's track on the water is only ever under the sun. A second, false one used to show on the opposite side
