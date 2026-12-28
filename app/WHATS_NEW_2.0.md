@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 85.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 86.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -280,3 +280,19 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 ## Balloons (Build 85)
 - When the balloon lands the envelope keels over and settles flat on the grass. A crew drives out with a trailer, rolls it up, lifts the basket on and takes it home
 - The burner is used less often, and roads no longer flicker when seen from a balloon or helicopter
+
+## Insides (Build 86)
+- The front seats are lit properly: sunlight comes in through the windows and moves across the cabin as you turn, with real shade under the dashboard and seats
+- Leather, wood, cloth, metal and paint each look like themselves, with softened edges, stitching, screws, switches and rings round the dials
+- Closed and furnished behind you: a passenger cabin in the helicopter with two aboard, a rear bench and back window in the car, a bulkhead in the van, a partition in the taxi, and the whole lower deck of the bus, with passengers
+- Arms with elbows: the pilot's hands stay on the stick and the lever, his head turns, and a driver's hands go round with the wheel
+- The driver and fireman are on the footplate
+- Helicopter blades blur into a turning disc at speed, so they no longer seem to stop
+
+## Lights on the water (Build 86)
+- The harbour mouth has a red and a green light tower. The channel marks have a platform, ladder, solar panel and ribbed lens, and the quay has swan-neck lamps
+- The ferry, fishing boats, yachts and lifeboat carry proper lamps: red to port, green to starboard, seen only from the right side, with white at the masthead and stern
+- Lamps have a soft glow, and the harbour lights reflect in the water
+
+## Lanterns (Build 86)
+- After dark the clock people carry the solar Kilner jar lantern from digitalurban.org, with its mustard handle and solar panel

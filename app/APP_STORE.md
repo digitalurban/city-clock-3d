@@ -55,7 +55,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
 **Version:** 1.0 (Build 22)
 
-## What's New in 2.0 (Build 85)
+## What's New in 2.0 (Build 86)
 
 The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 
@@ -100,7 +100,7 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > OUT AND ABOUT
 > • A lifeboat that launches down its slipway, and a heliport with rescue, news and tour helicopters
 > • Take a helicopter or a balloon over the town
-> • Sit up front in the cockpit, a car, a bus or an engine cab, with working dials
+> • Sit up front in the cockpit, a car, a bus or an engine cab, with working dials and sunlight through the windows
 > • Little Drove, a village up the river with a round-towered church
 > • Skaters on the pond and snowmen when it freezes
 >
@@ -110,6 +110,7 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • Real grass that moves in the wind, wild flowers and grassy dunes
 > • Crops you can recognise, from lavender to rippling corn
 > • Stone fountains and cast-iron street lamps
+> • Harbour lights, ships' lamps, and solar lanterns in the square at night
 > • Yachts that trim their sails to the real wind, and fishing boats that haul their nets
 > • Ride on board the yachts, fishing boats and narrowboats
 > • A screen saver mode on the Mac
