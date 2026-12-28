@@ -1,4 +1,4 @@
-"""The Version 2 film about time and weather (Build 87): nine scenes, each held for at least six seconds, cut to the longer "Model City" (1:18).
+"""The Version 2 film about time and weather (Build 87): ten scenes, each held for at least six seconds, cut to the longer "Model City" (1:18).
 
     python3 tools/film-2.0-weather.py stills [shot ...]   three stills from each shot: /tmp/film87/stills.jpg
     python3 tools/film-2.0-weather.py render [shot ...]   every frame; picks up where it left off
@@ -26,8 +26,9 @@ BESIDE = "{const q=t.cars[%d],A=q.g.rotation.y,f=[Math.cos(A),-Math.sin(A)],s=[f
 RIDE = "{const c=C0,f=[Math.cos(c.rot),-Math.sin(c.rot)],s=[-f[1],f[0]],P=(l,h,o)=>[c.x+f[0]*l+s[0]*o,h,c.z+f[1]*l+s[1]*o];fly(P(%s),P(%s),P(%s),P(%s),e)}"
 # id, bars, date, sky, speed, set-up, camera, part, caption, line under it
 S = [
- ('open',    3,   '2027,5,12,6,20,0',   'clear', 1, SEA % .6 + "__step(900,false);", "look(mix(70,118,e),mix(-268,-20,e),mix(84,290,e),Math.PI+mix(-.6,.12,e),mix(1.42,1.15,e),mix(5,0,e))", '', None, None),
- ('clock',   5,   '2027,5,12,9,24,40',  'clear', 1.5, "__step(400,false);", "{const k=ramp((u-.05)/.85);look(mix(147,126,k),mix(80,78,k),mix(27,82,k),mix(-.95,-.3,k),mix(1.33,.86,k),mix(3.2,0,k))}", 'The idea', 'The people are the clock', '140 residents walk out and spell every minute'),
+ ('open',    2,   '2027,5,12,6,20,0',   'clear', 1, SEA % .6 + "__step(900,false);", "look(mix(70,118,e),mix(-268,-20,e),mix(84,290,e),Math.PI+mix(-.6,.12,e),mix(1.42,1.15,e),mix(5,0,e))", '', None, None),
+ ('clock',   3,   '2027,5,12,9,24,40',  'clear', 1.5, "__step(400,false);", "{const k=ramp((u-.05)/.75);look(mix(147,126,k),mix(80,78,k),mix(27,82,k),mix(-.95,-.3,k),mix(1.33,.86,k),mix(3.2,0,k))}", 'The idea', 'The people are the clock', '140 residents walk out and spell every minute'),
+ ('train',   3,   '2027,5,12,9,50,0',   'clear', 1, RUN % "t.kind==='pass'&&t.cars[0].x<-8&&t.cars[0].z>14&&t.cars[0].z<50", BESIDE % (0, 'mix(15,11,e),mix(2.4,3.2,e),mix(-8,-5.2,e)', 'mix(15,11,e),mix(2.4,3.2,e),mix(-8,-5.2,e)', 'mix(0,-2,e),2.1,0', 'mix(0,-2,e),2.1,0'), 'Around the city', 'Steam trains all day', 'Ride in the cab, or catch the express at Central'),
  ('station', 4,   '2027,5,20,15,30,0',  'cloudy', 1, "Object.assign(cityClock.weather,{temp:17.4,wind:27,gust:41,windDeg:225,windX:.707,windZ:-.707});__step(900,false);", "fly([133.5,2.7,232],[131.6,2.3,230.4],[126.2,1.5,223.6],[126.2,1.5,223.6],e)", 'The weather', 'Live from your own garden', 'Connect a weather station, or use your local forecast'),
  ('clearing', 4,  '2027,5,12,19,10,0',  'heavyrain', 1.3, "cityClock.camera.fov=58;cityClock.camera.updateProjectionMatrix();__step(1200,false);", "if(k0(u,.2)){cityFx.setWeather('clear');cityClock.SKYSHOW.try='bow'}fly([-36,26,34],[-28,31,40],[60,23,70],[60,24,70],e)", 'The weather', 'When your rain clears', 'The sun comes out here too, with a rainbow opposite it'),
  ('tide',    3,   '2027,6,10,10,24,0',  'clear', 6.2 * 3600, "window.__range=6.4;__step(500,false);", "window.__tide=cityClock.SEA.tide=cityClock.SEA.goalT=(()=>{const d=new Date(),h=d.getHours()+d.getMinutes()/60+d.getSeconds()/3600;return Math.cos(Math.PI*(h-10.4)/6.2)})();look(mix(120,132,e),mix(-104,-112,e),mix(96,104,e),mix(-.5,-.2,e),mix(1.2,1.13,e),1)", 'The coast', 'Your own local tides', 'The sea goes out past the pier and comes back'),
