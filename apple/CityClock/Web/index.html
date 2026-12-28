@@ -326,6 +326,10 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit,body.saver #
   <div class="opage on" data-p="see">
   <div class="ol">Go to</div>
   <div class="seg" id="areas"></div>
+  <div class="ol" style="margin-top:10px">Viewpoints</div>
+  <div class="seg" id="views"></div>
+  <div class="frow hidden" id="viewForm" style="margin-top:6px"><input id="viewName" maxlength="24" placeholder="Name this view" autocomplete="off" aria-label="Name this view"><button class="tg on" id="viewSave">Save</button></div>
+  <div class="onote hidden" id="viewNote"></div>
   <div class="search"><input id="search" list="searchList" placeholder="Find a person, venue or train…" autocomplete="off"><datalist id="searchList"></datalist></div>
   <div class="orow"><span>The City Chronicle</span><button class="tg on" id="newsBtn">📰 Read today's</button></div>
   <div class="orow"><span>Explore on foot</span><button class="tg on" id="walkBtn">🚶 Start</button></div>
@@ -1116,6 +1120,8 @@ function instanced(geo, mat, list, cast = true, receive = true) {
   if (!list.length) m.count = 0;
   m.castShadow = cast; m.receiveShadow = receive; scene.add(m); return m;
 }
+const LABELS = [], _lw = new THREE.Vector3();
+function sizeLabels() { for (const l of LABELS) if (l.s.visible) { const k = Math.min(1, Math.max(0.12, l.s.getWorldPosition(_lw).distanceTo(camera.position) / 46)); l.s.scale.set(l.w * k, l.h * k, 1); } }   // close to, a name would fill the view
 function textSprite(text, { fg = '#2b2824', bg = 'rgba(255,255,255,0.88)', h = 1.1, bold = 800, accent = null } = {}) {
   const fs = 64, c = document.createElement('canvas'), g = c.getContext('2d');
   g.font = `${bold} ${fs}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`;
@@ -1128,7 +1134,7 @@ function textSprite(text, { fg = '#2b2824', bg = 'rgba(255,255,255,0.88)', h = 1
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
   LABEL_MATS.push(s.material);   // dimmed after dark so the night glow doesn't bloom them into white blobs
-  s.scale.set(h * w / c.height, h, 1); return s;
+  s.scale.set(h * w / c.height, h, 1); LABELS.push({ s, w: h * w / c.height, h }); return s;
 }
 
 /* ===================================================================== WORLD */
@@ -1193,8 +1199,8 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(2400, 48, 24), new THREE.Sha
       ${HQ ? 'col = hqAir(col, d, normalize(sunDir), sunCol, sunAmt, goldAmt);' : ''}
       float s = max(dot(d, normalize(sunDir)), 0.0);
       col += sunCol * (pow(s, 5.0) * 0.22 + pow(s, 60.0) * 0.5 + smoothstep(0.9990, 0.9995, s) * 1.6) * sunAmt;
-      if (stars > 0.0) { vec3 q = floor(d * 380.0); col += vec3(step(0.9972, hash(q)) * smoothstep(0.02, 0.25, h) * stars * (0.5 + 0.5 * hash(q + 7.0))); }
-      ${HQ ? 'col = hqCloud(col, d, normalize(sunDir), sunCol, sunAmt, goldAmt, top, horizon);' : ''}
+      float sc0 = 0.0; if (stars > 0.0) { vec3 q = floor(d * 380.0); float sr = length(fract(d * 380.0) - 0.5); sc0 = step(0.9958, hash(q)) * (1.0 - smoothstep(0.16, 0.46, sr)) * smoothstep(0.02, 0.25, h) * stars * (0.55 + 0.65 * hash(q + 7.0)); ${HQ ? '' : 'col += vec3(sc0);'} }
+      ${HQ ? 'vec3 cs = hqCloud(vec3(0.0), d, normalize(sunDir), sunCol, sunAmt, goldAmt, top, horizon), cb = hqCloud(vec3(1.0), d, normalize(sunDir), sunCol, sunAmt, goldAmt, top, horizon), thr = clamp(cb - cs, 0.0, 1.0); col = col * thr + cs + sc0 * thr * thr * thr;' : ''}
       gl_FragColor = vec4(col, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -7640,8 +7646,8 @@ const HUTC = ['#e8645a', '#f2c94c', '#4f9fc4', '#6bb58a', '#f29c5a', '#b58ad0', 
 // lamps along the front, pier festoon lights, blinking harbour channel beacons, waterline piling foam, and the light itself
 const frontLamp = new THREE.MeshStandardMaterial({ color: '#fff3cf', emissive: '#ffd58a', emissiveIntensity: 0 }), frontPool = new THREE.MeshBasicMaterial({ map: glowTex, color: '#ffc878', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }); { const a = new THREE.InstancedMesh(new THREE.SphereGeometry(0.27, 14, 10), frontLamp, COAST.lampAt.length), b = new THREE.InstancedMesh(new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2), frontPool, COAST.lampAt.length); COAST.lampAt.forEach(([x, z], i) => { a.setMatrixAt(i, _m4.makeTranslation(x, 2.9, z - 1.9)); b.setMatrixAt(i, _m4.makeTranslation(x, 0.02, z - 1.2)); }); a.frustumCulled = b.frustumCulled = false; scene.add(a, b); }
 const pierBulbMat = new THREE.MeshStandardMaterial({ color: '#fff2cc', emissive: '#ffc96e', emissiveIntensity: 0, roughness: 0.3 });
-const buoyRedMat = new THREE.MeshStandardMaterial({ color: '#5a1816', emissive: '#ff3026', emissiveIntensity: 0, roughness: 0.25 });
-const buoyGrnMat = new THREE.MeshStandardMaterial({ color: '#144a24', emissive: '#28ff78', emissiveIntensity: 0, roughness: 0.25 });
+const buoyRedMat = new THREE.MeshStandardMaterial({ color: '#5a1816', emissive: '#ff1c12', emissiveIntensity: 0, roughness: 0.25 });
+const buoyGrnMat = new THREE.MeshStandardMaterial({ color: '#144a24', emissive: '#18ff5c', emissiveIntensity: 0, roughness: 0.25 });
 const pilingPos = [];
 {
   const px = 120, pz0 = shoreZ(px) + 20, pL = 52, pe = pz0 - pL - 4.5, bulbs = [];
@@ -7650,7 +7656,7 @@ const pilingPos = [];
   const pm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 6, 5), pierBulbMat, bulbs.length);
   bulbs.forEach(([x, y, z], i) => pm.setMatrixAt(i, _m4.makeTranslation(x, y, z))); pm.frustumCulled = false; scene.add(pm);
   // blinking red port & green starboard channel marker beacons at the harbour entrance
-  const bGeo = new THREE.SphereGeometry(0.14, 7, 5);
+  const bGeo = new THREE.SphereGeometry(0.14, 20, 14);
   for (const [x, z, c] of [[-14.5, -108, 0], [-0.9, -110, 1], [-14.8, -118, 0], [-0.6, -119, 1], [-14.2, -98, 0]]) {
     const bm = new THREE.Mesh(bGeo, c ? buoyRedMat : buoyGrnMat); bm.position.set(x, 2.82, z); scene.add(bm);
   }
@@ -7979,7 +7985,7 @@ const ringPt = (b, a) => [b.cx + Math.cos(a) * b.rx, b.cz + Math.sin(a) * b.rz];
 const GLAMPS = [], WARML = [1, 0.7, 0.34];
 function updateGlints() {   // the nearest lamps to the eye, brightest first
   const U = GLINT.uGL.value, C = GLINT.uGC.value; if (lampF < 0.02) { for (const v of U) v.w = 0; return; }
-  if (!GLAMPS.length) { for (const [x, z, c] of [[-14.5, -108, 0], [-0.9, -110, 1], [-14.8, -118, 0], [-0.6, -119, 1], [-14.2, -98, 0]]) GLAMPS.push({ x, y: 2.82, z, c: c ? [1, 0.16, 0.1] : [0.12, 1, 0.42], k: () => (c ? buoyRedMat : buoyGrnMat).emissiveIntensity * 0.32 }); const pz = shoreZ(120) + 20; for (let i = 0; i < 6; i++) GLAMPS.push({ x: 120 + (i % 2 ? 2.2 : -2.2), y: 2.86, z: pz - 27 - i * 5.6, c: WARML, k: () => pierBulbMat.emissiveIntensity * 0.4 }); for (const o of [-2.4, 2.6]) GLAMPS.push({ x: ISLE.inn.x + o, y: 2.4, z: ISLE.inn.z + 6, c: WARML, k: () => innGlow.emissiveIntensity * 0.4 });
+  if (!GLAMPS.length) { for (const [x, z, c] of [[-14.5, -108, 0], [-0.9, -110, 1], [-14.8, -118, 0], [-0.6, -119, 1], [-14.2, -98, 0]]) GLAMPS.push({ x, y: 2.82, z, c: c ? [1, 0.16, 0.1] : [0.12, 1, 0.42], k: () => (c ? buoyRedMat : buoyGrnMat).emissiveIntensity * 0.54 }); const pz = shoreZ(120) + 20; for (let i = 0; i < 6; i++) GLAMPS.push({ x: 120 + (i % 2 ? 2.2 : -2.2), y: 2.86, z: pz - 27 - i * 5.6, c: WARML, k: () => pierBulbMat.emissiveIntensity * 0.4 }); for (const o of [-2.4, 2.6]) GLAMPS.push({ x: ISLE.inn.x + o, y: 2.4, z: ISLE.inn.z + 6, c: WARML, k: () => innGlow.emissiveIntensity * 0.4 });
     for (const b of [...fleet.filter(b => b.fish), ...RIVER.boats]) GLAMPS.push({ b, h: 2.3, c: WARML, k: () => b.at !== 'in' || b.way ? lampF * 0.85 : 0 }); GLAMPS.push({ b: FERRY, h: 2.6, c: WARML, k: () => lampF * 0.9 }); }
   for (const q of GLAMPS) { if (q.b) { q.x = q.b.x; q.z = q.b.z; q.y = q.b.g.position.y + q.h; } q.v = q.k(); q.d = q.v > 0.02 ? Math.hypot(q.x - camera.position.x, q.z - camera.position.z) : 1e9; }
   GLAMPS.sort((a, b) => a.d - b.d); for (let i = 0; i < NGL; i++) { const q = GLAMPS[i]; if (!q || q.d > 1e8) { U[i].w = 0; continue; } U[i].set(q.x, q.y, q.z, q.v * (1 - smooth01(170, 320, q.d))); C[i].set(...q.c); }
@@ -8040,7 +8046,7 @@ const RIVER = (() => {
   const step = HIQ ? 0.5 : 0.62, x0 = -140, x1 = 16.5, z0 = -134, z1 = -27, nx = Math.round((x1 - x0) / step), nz = Math.round((z1 - z0) / step), V = [], K = [], I = [], WV = [], WH = [], WA = [], WP = [], WI = [], ok = [], c = new THREE.Color(), mud = new THREE.Color('#74664f'), mud2 = new THREE.Color('#8d7d62'), sm = new THREE.Color('#8c9c58'), sm2 = new THREE.Color('#a59a5e'), lav = new THREE.Color('#9d86b4'), gr = new THREE.Color('#9dbb78'), gr2 = new THREE.Color('#8fb06a'), pth = new THREE.Color('#c9c08e'), snd = new THREE.Color('#ecd9ac'), _c1 = new THREE.Color(), _c2 = new THREE.Color(), summer = [5, 6, 7, 8].includes(new Date().getMonth());
   for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const x = x0 + i * step, z = z0 + j * step, s = z - shoreZ(x), h = RIVER.H(x, z), nn = RIVER.noise(x * 0.8, z * 0.8); let y = h.r < h.top ? Math.max(h.y, -0.24) : h.y; if (s < 19) y = s < 8.5 ? -0.6 : lerp(y - 0.14 * (1 - smooth01(9, 13, s)), s < 15.5 ? -0.6 : lerp(Math.min(h.y, sandY(s) - 0.03), h.y, smooth01(17, 19, s)), smooth01(7.8 * h.w, 9.4 * h.w, h.r));
     V.push(x, y, z); { const g1 = _c1.copy(gr).lerp(gr2, nn), hi = Math.max(smooth01(-0.03, 0.08, h.y), smooth01(10.5, 12, h.r)), qg = x > 5 ? smooth01(0.02, 0.3, h.qz) * hi : 0, topg = h.qz > 0.02 && x > 2 ? lerp(1, hi, smooth01(0.02, 0.5, h.qz)) : 1; c.copy(sm).lerp(sm2, nn); if (summer) c.lerp(lav, 0.65 * smooth01(0.52, 0.62, RIVER.noise(x * 0.3 + 40, z * 0.3))); c.lerp(_c2.copy(mud).lerp(mud2, clamp((h.y + 0.25) / 0.35, 0, 1) * 0.8 + nn * 0.2), 1 - smooth01(0.1, 0.2, h.y)); c.lerp(g1, Math.max(topg * smooth01(h.top - 2.0 * h.w, h.top - 0.9 * h.w, h.r), qg)); if (h.qz < 0.3) c.lerp(pth, 0.85 * (1 - smooth01(0.3, 1.0, Math.abs(h.r - 10.7 * h.w - h.m)))); if (h.r < 9.5 * h.w + h.m) c.lerp(snd, 1 - smooth01(13, 22, s)); } K.push(c.r, c.g, c.b);
-    WV.push(x, 0, z); WH.push(s < 13 ? Math.min(RIVER.bed(x, z, s, sandY(s)), s < 0 ? 9 : -0.2 + Math.max(0, h.r - 5) * 0.08) : h.y); WA.push(s < 12 ? 1 - smooth01(6.5, 10 + Math.max(0, -s) * 0.3, h.r) : 1); WP.push(s); ok.push((h.r < h.top - 0.2 || h.qz > 0.02 && h.r < 13) && s > -32);
+    WV.push(x, 0, z); WH.push(s < 13 ? Math.min(RIVER.bed(x, z, s, sandY(s)), s < 0 ? 9 : -0.2 + Math.max(0, h.r - 5) * 0.08) : h.y); WA.push(s < 12 ? (1 - smooth01(6.5, h.qz > 0.02 ? 12.6 : h.top - 0.9, h.r)) * smooth01(-31, -21, s) : 1); WP.push(s); ok.push((h.r < h.top - 0.2 || h.qz > 0.02 && h.r < 13) && s > -32);
     if (i && j) { const a = i * (nz + 1) + j, b = a - nz - 1; if (V[a * 3 + 1] > -0.29 || V[b * 3 + 1] > -0.29 || V[a * 3 - 2] > -0.29 || V[b * 3 - 2] > -0.29) I.push(a, a - 1, b - 1, a, b - 1, b); if (ok[a] && ok[b] && ok[a - 1] && ok[b - 1]) WI.push(a, a - 1, b - 1, a, b - 1, b); } }
   const mk = (v, i) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(i); g.computeVertexNormals(); return g; }; { const map = new Int32Array(V.length / 3).fill(-1), v = [], k = []; for (let i = 0; i < I.length; i++) { const e = I[i]; if (map[e] < 0) { map[e] = v.length / 3; v.push(V[e * 3], V[e * 3 + 1], V[e * 3 + 2]); k.push(K[e * 3], K[e * 3 + 1], K[e * 3 + 2]); } I[i] = map[e]; } V.length = 0; K.length = 0; for (const e of v) V.push(e); for (const e of k) K.push(e); }
   { const map = new Int32Array(WH.length).fill(-1), a = [[], [], [], []]; for (let i = 0; i < WI.length; i++) { const e = WI[i]; if (map[e] < 0) { map[e] = a[1].length; a[0].push(WV[e * 3], 0, WV[e * 3 + 2]); a[1].push(WH[e]); a[2].push(WA[e]); a[3].push(WP[e]); } WI[i] = map[e]; } [WV, WH, WA, WP].forEach((L, i) => { L.length = 0; for (const e of a[i]) L.push(e); }); }
@@ -8278,11 +8284,11 @@ function updateCoastLife(dt) {
   const lit = Math.max(nightF, WB === 'fog' ? 0.7 : 0, WB === 'rain' ? 0.25 * ((WX[weather.mode] || {}).dark ? 1 : 0) : 0); LIGHT.lit = lit > 0.2; updateLamp(lit); beams.visible = lit > 0.2; beamM.uniforms.k.value = lit * (WB === 'fog' ? 0.52 : WB === 'rain' ? 0.34 : 0.24); frontLamp.emissiveIntensity = lampF * 2.4; frontPool.opacity = lampF * 0.5;
   pierBulbMat.emissiveIntensity = lampF * 2.6;
   const buoyOn = Math.max(lampF, WB === 'fog' ? 0.85 : 0);
-  buoyRedMat.emissiveIntensity = buoyOn * ((simT * 0.65) % 1 < 0.55 ? 3.2 : 0.25);
-  buoyGrnMat.emissiveIntensity = buoyOn * (((simT * 0.65 + 0.5) % 1) < 0.55 ? 3.2 : 0.25);
+  buoyRedMat.emissiveIntensity = buoyOn * ((simT * 0.65) % 1 < 0.55 ? 2.0 : 0.2);
+  buoyGrnMat.emissiveIntensity = buoyOn * (((simT * 0.65 + 0.5) % 1) < 0.55 ? 2.0 : 0.2);
   // animated waterline lapping foam rings around submerged pier & jetty pilings
   const seaLv = COAST.y + 0.035;
-  pilingFoamMat.opacity = lerp(0.45, 0.24, nightF) * (0.65 + 0.35 * clamp(COAST.amp, 0, 1));
+  pilingFoamMat.opacity = lerp(0.45, 0.07, nightF) * (0.65 + 0.35 * clamp(COAST.amp, 0, 1));
   for (let i = 0; i < pilingPos.length; i++) {
     const [px, pz, sz] = pilingPos[i];
     if (COAST.y > sandY(pz - shoreZ(px)) + 0.04) {
@@ -8978,6 +8984,17 @@ function plazaView() {
   }
   return a;
 }
+// places worth standing, at any hour: where the camera is, and the spot on the ground that it looks at
+const VIEWPOINTS = [
+  { n: 'Harbour boats', p: [-9, 4, -131], t: [6.5, 0, -109.8], tour: 1 },
+  { n: 'Lighthouse', p: [196, 24, -36], t: [258, 0, -103] },
+  { n: 'Pier from the sea', p: [92, 7, -184], t: [116, 0, -146], tour: 1 },
+  { n: 'River and mill', p: [-40, 9, -88], t: [-8, 0, -58], tour: 1 },
+  { n: 'Rooftops', p: [96, 30, 14], t: [160, 0, 56], tour: 1 },
+  { n: 'Central Station', p: [88, 9, 180], t: [116, 0, 160] },
+  { n: 'Duck pond', p: [103, 8, 262], t: [116, 0, 240] },
+  { n: 'Tern Holm', p: [93, 9.5, -220], t: [80.6, 0, -256.5] }];
+const viewKey = i => 'view' + i;
 let fly = null, sel = null, following = false, curArea = 'plaza', camMoved = false;
 function flyTo(target, pos, dur = 1.3) { fly = { t: 0, dur, ft: controls.target.clone(), fp: camera.position.clone(), tt: target, tp: pos }; }
 function flyArea(key) {
@@ -9267,11 +9284,30 @@ function getTourStops() {
   add('pier', true, spot(118, -112, 58, 22, 0.3)); add('fire', S.fire, S.fire && spot(S.fire.x + S.fire.out.x * 2, S.fire.z + S.fire.out.z * 2, 26, 15, Math.atan2(S.fire.out.x, S.fire.out.z) - 0.5)); add('pond', day, spot(115, 230, 34, 20, 0));
   add('quay', true, spot(6, -58, 33, 17, -1.2)); add('brewery', S.brewery, S.brewery && spot(S.brewery.x, S.brewery.z, 27, 19, Math.atan2(S.brewery.ox, S.brewery.oz) - 0.5)); add('cricket', day, spot(CRICKET.x, CRICKET.z - 3, 50, 24, -0.05));
   add('starlings', WILD.flock, spot(112, -140, 74, 13, 0.25, null, 17)); add('bay', true, spot(150, -92, 128, 62, -0.6)); add('park', day && pk, pk && spot(pk.cx, pk.cz, 38, 26, 0.5));
+  allViews().forEach((v, i) => { if (!v.mine && !v.tour) return; const dx = v.p[0] - v.t[0], dz = v.p[2] - v.t[2], s = { id: viewKey(i), slow: 0.0016, ...spot(v.t[0], v.t[2], Math.hypot(dx, dz), v.p[1], Math.atan2(dx, dz)) }; out.splice(Math.min(out.length, 2 + i * 3), 0, s); });
   return out;
 }
 let tourSeen = [], tourStop = null;
 function nextTourStop() {   // the next one not yet seen; the list changes with the hour, so it goes by name
   const L = getTourStops(); let s = L.find(q => !tourSeen.includes(q.id)); if (!s) { const last = tourSeen[tourSeen.length - 1]; tourSeen = []; s = L.find(q => q.id !== last) || L[0]; } tourSeen.push(s.id); return s;
+}
+// ---- viewpoints: a few chosen ones, and any view of your own
+const myViews = () => Array.isArray(prefs.views) ? prefs.views.filter(v => v && [v.p, v.t].every(a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite))) : [];
+const allViews = () => [...VIEWPOINTS, ...myViews().map(v => ({ ...v, mine: true }))];
+function viewNote(t) { $('viewNote').textContent = t; $('viewNote').classList.toggle('hidden', !t); }
+function renderViews() {
+  const L = allViews(), on = L.findIndex((v, i) => curArea === viewKey(i));
+  $('views').innerHTML = L.map((v, i) => `<button data-v="${i}" class="${i === on ? 'on' : ''}">${v.mine ? '★ ' : ''}${esc(v.n)}</button>`).join('') + '<button data-v="add">＋ Save this view</button>' + (on >= 0 && L[on].mine ? '<button data-v="del">✕ Remove this one</button>' : '');
+}
+function flyView(i) {
+  const v = allViews()[i]; if (!v) return; if (walking) stopWalking(); if (driving) stopDriving(); if (autoTour) setAutoTour(false);
+  following = false; camMoved = false; curArea = viewKey(i); const p = new THREE.Vector3(...v.p); flyTo(new THREE.Vector3(...v.t), p, clamp(camera.position.distanceTo(p) / 55, 1.4, 3.4));
+  document.querySelectorAll('#areas button').forEach(b => b.classList.remove('on')); renderViews();
+}
+function saveView() {
+  const r = q => q.toArray().map(v => Math.round(v * 100) / 100), n = $('viewName').value.trim() || 'My view', L = myViews();
+  if (L.length >= 12) { viewNote('You can keep twelve. Remove one to make room.'); return; }
+  L.push({ n, p: r(camera.position), t: r(controls.target) }); prefs.views = L; savePrefs(); curArea = viewKey(VIEWPOINTS.length + L.length - 1); $('viewForm').classList.add('hidden'); viewNote('Saved. The city tour will stop here too.'); renderViews();
 }
 function setAutoTour(on) {
   autoTour = !!on;
@@ -9294,7 +9330,7 @@ function updateTour(raw) {
   if (atClock) {
     const a = plazaView(), g = camPosFor({ ...a, az: a.az + Math.sin(simT * 0.12) * 0.1 }); gx = g.x; gy = g.y; gz = g.z; tx = a.x; tz = a.z;
   } else {
-    tourT += dt; const st = tourStop, go = st.to ? smooth01(4, 62, tourT) : 0, cx = st.to ? lerp(st.tx, st.to[0], go) : st.tx, cz = st.to ? lerp(st.tz, st.to[1], go) : st.tz, ang = st.a0 + tourT * (st.to ? 0.006 : 0.03);
+    tourT += dt; const st = tourStop, go = st.to ? smooth01(4, 62, tourT) : 0, cx = st.to ? lerp(st.tx, st.to[0], go) : st.tx, cz = st.to ? lerp(st.tz, st.to[1], go) : st.tz, ang = st.a0 + tourT * (st.slow || (st.to ? 0.006 : 0.03));
     gx = cx + Math.sin(ang) * st.r; gy = st.h; gz = cz + Math.cos(ang) * st.r; tx = cx; ty = st.ty || 0; tz = cz;
   }
   const L = tourLeg, D = Math.hypot(gx - L.fp.x, gy - L.fp.y, gz - L.fp.z);
@@ -9400,7 +9436,7 @@ document.addEventListener('click', closeMenus);
 $('areas').innerHTML = Object.entries(AREAS).map(([k, a]) => `<button data-a="${k}" class="${k === 'plaza' ? 'on' : ''}">${a.label}</button>`).join('');
 { const E = Object.entries(EVENTS), at = re => { const e = (E.find(([k, v]) => re.test(k + ' ' + v.name)) || [])[1]; return e ? { label: e.name, x: e.x, z: e.z, d: e.d, az: e.az, po: e.po } : AREAS.farm; }; AREAS.fete = at(/fete/); AREAS.match = at(/plough/i); }   // for the newspaper's pictures: no buttons of their own
 document.querySelector('#areas [data-a="event"]').classList.add('hidden');
-$('areas').onclick = e => { const b = e.target.closest('button'); if (b) flyArea(b.dataset.a); };
+$('areas').onclick = e => { const b = e.target.closest('button'); if (b) { flyArea(b.dataset.a); renderViews(); } };
 // weather menu
 // wind in mph for UK and US English, km/h elsewhere
 const prefs = (() => { try { return JSON.parse(localStorage.getItem('cc3d-ui')) || {}; } catch (e) { return {}; } })();
@@ -10957,6 +10993,18 @@ $('tiltBtn').onclick = () => { fx.tilt = !fx.tilt; saveFx(); };
 fxButtons();
 // Auto-tour camera, Wallpaper/Photo mode (H key) & 24-hour Time-Scrub slider
 $('tourBtn').onclick = () => setAutoTour(!autoTour);
+$('views').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.v; e.stopPropagation();
+  if (k === 'add') {
+    if (walking || driving) { viewNote('Get off or stop exploring first, then frame the view you want.'); return; }
+    const t = controls.target, near = Object.values(AREAS).filter(a => a.label && a !== AREAS.city && a !== AREAS.event).sort((a, q) => Math.hypot(a.x - t.x, a.z - t.z) - Math.hypot(q.x - t.x, q.z - t.z))[0].label, used = new Set(allViews().map(v => v.n)); let n = near, i = 2; while (used.has(n)) n = `${near} ${i++}`;
+    viewNote(''); $('viewForm').classList.remove('hidden'); $('viewName').value = n; $('viewName').focus(); $('viewName').select(); return;
+  }
+  $('viewForm').classList.add('hidden'); viewNote('');
+  if (k === 'del') { const i = allViews().findIndex((v, j) => curArea === viewKey(j)) - VIEWPOINTS.length, L = myViews(); if (i >= 0) { L.splice(i, 1); prefs.views = L; savePrefs(); curArea = ''; } renderViews(); return; }
+  flyView(+k); if (matchMedia('(max-width: 760px)').matches) $('opts').classList.add('hidden');
+};
+$('viewSave').onclick = saveView; $('viewName').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.target.blur(); saveView(); } else if (e.key === 'Escape') $('viewForm').classList.add('hidden'); });
+renderViews();
 function setPhotoMode(on) {
   document.body.classList.toggle('clean-ui', !!on);
   const b = $('photoBtn'); if (b) { b.textContent = on ? 'On' : 'Off'; b.classList.toggle('on', !!on); }
@@ -11086,7 +11134,7 @@ function frame() {
   updateEnvironment(dt);
   updatePeds(dt); updateCars(dt); updateTrains(dt); updateRailFolk(dt); updateSteam(dt); updateBoats(dt, simT); updateStage(dt); updateDecor(dt); updateLife(dt); updateSmoke(dt); updateCityAdditions(dt); updateMill(dt); updateIndoors(dt); updateFarm(dt); updateShops(dt); updateWeatherFx(dt); updateAmbience(dt);
   updateCamera(dt); if (!driving && !walking && !window.__cine) controls.update();
-  renderPeds(); renderSignals(); updateSelectionFx(simT);
+  sizeLabels(); renderPeds(); renderSignals(); updateSelectionFx(simT);
   uiT += dt; slowT += dt;
   if (uiT > 0.25) {
     uiT = 0; $('clock').innerHTML = `${pad(nowD.getHours())}:${pad(nowD.getMinutes())}:${pad(nowD.getSeconds())}<small>${nowD.toLocaleDateString(undefined, { weekday: 'short' })}${Math.abs(zoneShift()) > 60000 ? ' · ' + placeName.replace(/[<&]/g, '') : ''}</small>`;
@@ -11128,7 +11176,7 @@ if (SAVER) {
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
 window.cityAudio = { AUD, AMB, spots, hear };
-window.cityClock = { renderer, composer, controls, getTourStops, ISLP, railY, mainTurn, mainEta, fleet, ROOMS: EXP.ROOMS, EXP, busWorld, doorSpots, STATIONS, useAct: EXP.useAct, startWalking, stopWalking, get walking() { return walking; }, WAKE, startDriving, setBusView, MAINL, railFolk, updateMain, WILD, WPARTY, GEESE, DOLPH, rabbits, squirrels, fountains, SUNDEG, PARKPLANT, parkList, lamps, ISLE, ferryFloor, FERRY, ferryFolk, ferryTimes, ferryState, ferryDepth, VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, SONG, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { VIEWPOINTS, flyView, allViews, renderer, composer, controls, getTourStops, ISLP, railY, mainTurn, mainEta, fleet, ROOMS: EXP.ROOMS, EXP, busWorld, doorSpots, STATIONS, useAct: EXP.useAct, startWalking, stopWalking, get walking() { return walking; }, WAKE, startDriving, setBusView, MAINL, railFolk, updateMain, WILD, WPARTY, GEESE, DOLPH, rabbits, squirrels, fountains, SUNDEG, PARKPLANT, parkList, lamps, ISLE, ferryFloor, FERRY, ferryFolk, ferryTimes, ferryState, ferryDepth, VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, SONG, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>

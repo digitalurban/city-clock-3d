@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 81.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 82.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -179,3 +179,9 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - The camera glides evenly when frames don't, and sets off on each flight at the speed it was already going
 - Shadows sharpen and soften with the flight, with no steps
 - A device that falls behind loses a little sharpness first, and keeps its light, haze and shading
+
+## Viewpoints (Build 82)
+- Eight chosen views in City Options: the harbour boats, the lighthouse, the pier from the sea, the river and mill, the rooftops, Central Station, the duck pond and Tern Holm
+- Save this view keeps up to twelve of your own, by name. The city tour stops at them too
+- Place names stay a sensible size when you are close to them
+- After dark: rounder beacons, softer ripples round the jetty posts, no hard edges where the river meets the sea, and stars that go behind the clouds
