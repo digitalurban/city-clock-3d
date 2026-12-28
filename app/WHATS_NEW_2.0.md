@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 89.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 90.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -310,6 +310,26 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 
 ## Put right (Build 88)
 - On some clear nights a black square could flicker over the sky. One bad pixel can no longer spread
+
+## The townsfolk (Build 90)
+
+- Twenty people with a trade, a name and a daily round, in the same places each day: Hettie Sparrow the miller, Enoch Fairlight and Morwenna Shaw who keep the lighthouse, Jory Crane, Silas Marsh and Bess Penhallow who fish from the harbour, Isolde Finch the harbour master, Orla and Sam Pettigrew at the bakery, and a clockmaker, brewer, window cleaner, constable, milkman, lamplighter, station master, park keeper, vicar, innkeeper and ferry hand.
+- Click one to see who they are and what they are doing, or find them by name in the search. On foot, they turn and wave when you walk up.
+- After dark the keeper, the constable and the lamplighter carry lanterns.
+
+## Faces, windows and the top deck (Build 90)
+
+- Close to, people have proper eyes that look about and blink, eyebrows, and four different mouths.
+- The windows of the pub, the bookshop, the clockmaker's, the tea room, the inn and the lighthouse look out on the real city from where they stand, with its weather, light, traffic and people.
+- The top deck of the bus is fitted out: patterned seats with grab rails, a ribbed ceiling with lamps, wood trim and slatted floor. The passengers fit their seats.
+
+## Sound (Build 90)
+
+- Each sound now comes from where it is made and is heard only near it: fountains, the canal, café talk, the busker, the gallopers, the school yard, the mill, tractors, cars, buses and boats, and ticking at the clockmaker's.
+- Fountains, trains, sirens and the ice-cream van are much quieter, and fade sooner.
+- From above, a soft mix of the whole town takes over, with more of the square, the sea or the country depending on where you look.
+- Indoors the street is muffled and you hear the room. On a bus you hear the engine.
+- A Sound level slider in City Options. The hour bells are unchanged.
 
 ## The people (Build 89)
 - Everyone outdoors has arms, legs and a face. They swing their arms as they walk, run when they are late, and turn to look about them
