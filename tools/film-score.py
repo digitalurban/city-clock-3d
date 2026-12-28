@@ -56,11 +56,11 @@ def score(plan, path):
     def bed(x, a, b, g, pan=0): n = len(x); e = np.minimum(1, np.minimum(np.arange(n), np.arange(n)[::-1]) / (.35 * SR)); M.add(x / (np.sqrt(np.mean(x ** 2)) + 1e-9) * e, a - .15, g, pan, .1)
     for shot, a, b in cuts:
         d = b - a + .3
-        if shot in ('open', 'dawn', 'mill', 'harvest', 'sheep', 'spring', 'summer', 'fete', 'birds', 'path', 'square'): bed(M.birds(d), a, b, .010, .3)
+        if shot in ('open', 'dawn', 'mill', 'harvest', 'sheep', 'spring', 'summer', 'station', 'fete', 'birds', 'path', 'square'): bed(M.birds(d), a, b, .010, .3)
         if shot in ('open', 'dawn', 'mill', 'winter', 'snow', 'end', 'finale'): bed(M.wind(d), a, b, .014)
-        if shot in ('clock', 'people', 'school', 'shops', 'clocks', 'pizza', 'fete', 'dusk', 'home', 'inn', 'board', 'snow', 'square', 'sun'): bed(M.crowd(d), a, b, .016 if shot == 'fete' else .009)
-        if shot in ('tide', 'boats', 'coast', 'light', 'open', 'isle', 'path', 'flock', 'yacht', 'inn', 'launch', 'rescue', 'mirror', 'aurora') and SEASIDE: bed(M.surf(d), a, b, .016 if shot == 'coast' else .010)
-        if shot in ('tide', 'boats', 'coast', 'isle', 'path', 'yacht', 'launch', 'mirror') and SEASIDE: bed(M.gulls(d), a, b, .008, -.3)
+        if shot in ('clock', 'people', 'end', 'school', 'shops', 'clocks', 'pizza', 'fete', 'dusk', 'home', 'inn', 'board', 'snow', 'square', 'sun'): bed(M.crowd(d), a, b, .016 if shot == 'fete' else .009)
+        if shot in ('tide', 'boats', 'coast', 'light', 'open', 'sunset', 'isle', 'path', 'flock', 'yacht', 'inn', 'launch', 'rescue', 'mirror', 'aurora') and SEASIDE: bed(M.surf(d), a, b, .016 if shot == 'coast' else .010)
+        if shot in ('tide', 'boats', 'coast', 'isle', 'sunset', 'path', 'yacht', 'launch', 'mirror') and SEASIDE: bed(M.gulls(d), a, b, .008, -.3)
         if shot == 'launch':   # she takes the water a little over halfway through
             x = bp(250, 4200, M.rng.standard_normal(int(2.4 * SR))); k = np.arange(len(x)) / SR; M.add(x * np.minimum(1, k / .1) * np.exp(-k * 1.7), a + d * .62, .16, -.1, .35)
         if shot == 'rescue':
@@ -69,6 +69,8 @@ def score(plan, path):
             x = bp(120, 1400, M.rng.standard_normal(int(1.3 * SR))); k = np.arange(len(x)) / SR; M.add(x * np.minimum(1, k / .12) * np.minimum(1, (1.3 - k) / .3), a + 1.1, .05, -.2, .3)
         if shot == 'storm': bed(M.surf(d, 1), a, b, .035); bed(M.wind(d), a, b, .03, .3)
         if shot == 'rain': x = bp(900, 7000, M.rng.standard_normal(int(d * SR))); bed(x, a, b, .02)
+        if shot == 'clearing':   # the rain dies away as the sun comes out
+            x = bp(900, 7000, M.rng.standard_normal(int(d * SR))); k = np.arange(len(x)) / len(x); bed(x * np.clip(1.3 - k * 2.6, 0, 1) ** 1.5, a, b, .02); bed(M.birds(d) * np.clip(k[:int(d * SR)] * 3 - 1.4, 0, 1), a, b, .010, .3)
         if shot == 'paper': bed(M.crowd(d), a, b, .009)
         if shot in ('bus', 'cars'): bed(M.engine(d, 52), a, b, .013, .2)
         if shot in ('harvest', 'autumn'): bed(M.engine(d, 41), a, b, .022, -.2)

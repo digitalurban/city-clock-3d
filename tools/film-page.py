@@ -1,6 +1,6 @@
 """Makes one self-contained page that films the shots of film-2.0-weather.py on a computer with a graphics chip, in High quality.
 
-    python3 tools/film-page.py OUT.html      needs esbuild on the path (or ESBUILD set)
+    python3 tools/film-page.py OUT.html [shot,shot]      needs esbuild on the path (or ESBUILD set)
 
 Open it in Chrome, on a computer set to London time. It films every shot frame by frame and saves city-film.h264 (24 frames a second, no sound) in Downloads.
 """
@@ -10,6 +10,7 @@ q = importlib.util.spec_from_file_location('fw', os.path.join(HERE, 'film-2.0-we
 import film, stage
 h = open(os.path.join(ROOT, 'index.html')).read().replace('composer.render(dt); }', 'window.__skip||composer.render(dt); }').replace('location.search', '"?gfx=high&hq=1"')
 assert h.count('function watchPace(ms) {') == 1; h = h.replace('function watchPace(ms) {', 'function watchPace(ms) { return;')   # full quality throughout, however slow
+for a, b in (('window.cityClock = { ', 'window.cityClock = { clouds, '), ('gl_PointSize = sz * pm;', 'gl_PointSize = sz * pm * 1.3;'), ('* a * k * 0.42, 1.0)', '* a * k * 0.8, 1.0)')): assert h.count(a) == 1, a; h = h.replace(a, b)   # stars a touch bolder, to last through video compression
 m = re.search(r'<script type="importmap">.*?</script>\s*', h, re.S); imp = json.loads(re.search(r'\{.*\}', m.group(0), re.S).group(0))['imports']; h = h.replace(m.group(0), '')
 i = h.index('<script type="module">'); j = h.index('</script>', i); src = h[i + 22:j]
 with tempfile.TemporaryDirectory(dir=ROOT) as d:
@@ -27,7 +28,7 @@ Object.defineProperty(window,'devicePixelRatio',{value:1});window.fetch=()=>Prom
 window.__errs=[];addEventListener('error',e=>__errs.push(e.message));addEventListener('unhandledrejection',e=>{const t=String(e.reason);if(!/offline/.test(t))__errs.push(t)});
 const ce=console.error;console.error=(...a)=>{const t=a.join(' ');if(/THREE.WebGLProgram|Shader Error/.test(t))__errs.push(t.slice(0,600));ce(...a)}})()"""
 page = h[:i] + '<script type="module">' + esc(js.stdout) + h[j:]; k = page.index('<head>') + 6; page = page[:k] + '<script>' + SHIM + '</script>' + page[k:]
-shots = [dict(id=s[0], n=film.n_frames(s), date=s[2], wx=s[3], ms=1000 / film.FPS * s[4], setup=s[5], cam=film.JS % s[6]) for s in film.SHOTS]
+shots = [dict(id=s[0], n=film.n_frames(s), date=s[2], wx=s[3], ms=1000 / film.FPS * s[4], setup=s[5], cam=film.JS % s[6]) for s in film.SHOTS if len(sys.argv) < 3 or s[0] in sys.argv[2].split(',')]
 HELP = stage.HELPERS
 RUN = r"""<!doctype html><meta charset=utf-8><title>City Clock 3D: film maker</title><style>body{margin:0;background:#12151d;color:#fff;font:600 17px -apple-system,Inter,sans-serif;overflow:hidden}#v{position:absolute;left:0;top:0;transform-origin:0 0}iframe{border:0;display:block}#p{position:fixed;left:0;right:0;bottom:0;padding:18px 26px 22px;background:rgba(18,21,29,.92)}#b{height:8px;border-radius:4px;background:#2b3142;margin-top:12px}#b i{display:block;height:8px;border-radius:4px;background:#f2b04a;width:0}small{color:#aab;font-weight:500}</style>
 <div id=v></div><div id=p><div id=t>Getting ready</div><small>Leave this window open and in front. The film saves itself to Downloads when it is done.</small><div id=b><i id=i></i></div></div>
@@ -49,8 +50,8 @@ const tick=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()
       if(bad)throw bad;if(w.__errs.length)throw Error(s.id+': '+w.__errs[0]);while(enc.encodeQueueSize>3)await nap(4);await tick();
       if(F%6===0){const e=(performance.now()-T0)/F*(total-F)/6e4;$('i').style.width=F/total*100+'%';say(`Scene ${list.indexOf(s)+1} of ${list.length}, about ${e<1?'a minute':Math.ceil(e)+' minutes'} left`)}}
     f.remove()}
-  await enc.flush();const B=new Blob(out,{type:'application/octet-stream'}),a=document.createElement('a');a.href=URL.createObjectURL(B);a.download=TEST?'city-film-test.h264':'city-film.h264';document.body.append(a);a.click();window.DONE=B;$('i').style.width='100%';say(`Done: ${total} frames, ${Math.round(B.size/1e6)} MB, saved to Downloads. You can close this window.`)
+  await enc.flush();const B=new Blob(out,{type:'application/octet-stream'}),a=document.createElement('a');a.href=URL.createObjectURL(B);a.download=TEST?'city-film-test.h264':'__FILE__';document.body.append(a);a.click();window.DONE=B;$('i').style.width='100%';say(`Done: ${total} frames, ${Math.round(B.size/1e6)} MB, saved to Downloads. You can close this window.`)
 }catch(e){window.FAIL=String(e);say('It stopped: '+e.message)}})();
 </script>"""
-open(sys.argv[1], 'w').write(RUN.replace('__SHOTS__', esc(json.dumps(shots))).replace('__HELP__', esc(json.dumps(HELP))).replace('__PAGE__', page.replace('<\\/script', '<\\\\/script').replace('</script', '<\\/script')))
+open(sys.argv[1], 'w').write(RUN.replace('__FILE__', 'city-film.h264' if len(sys.argv) < 3 else 'city-film-' + sys.argv[2].replace(',', '-') + '.h264').replace('__SHOTS__', esc(json.dumps(shots))).replace('__HELP__', esc(json.dumps(HELP))).replace('__PAGE__', page.replace('<\\/script', '<\\\\/script').replace('</script', '<\\/script')))
 print(sum(s['n'] for s in shots), 'frames,', round(os.path.getsize(sys.argv[1]) / 1e6, 1), 'MB')

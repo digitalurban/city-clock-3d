@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 87.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 88.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -296,3 +296,17 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 
 ## Lanterns (Build 86)
 - After dark the clock people carry the solar Kilner jar lantern from digitalurban.org, with its mustard handle and solar panel
+
+## Indoors (Build 88)
+- Every room rebuilt: lit by its own lamps, windows and fire, with real shadows, wooden floors, panelling, wallpaper, curtains and a view from the window
+- The people indoors have arms, legs and faces, and shift about as they talk
+- Things to do: sit down, order a pint or a cup of tea and drink it, take down a book, play the piano on the pier, set the clocks chiming. The button shows only when there is something to do, and says what it is
+
+## The coast and the country (Build 88)
+- The ferry calls at the seaward end of the pier, so there is no channel cut through the beach at low water
+- Fish steer for themselves: they shoal, stop to feed, scatter from boats and paddlers, and gather again
+- Farm machines work at a natural pace. Crops change strip by strip behind them, and a finished field stays finished
+- Click any part of a balloon to fly up to it and follow it
+
+## Put right (Build 88)
+- On some clear nights a black square could flicker over the sky. One bad pixel can no longer spread
