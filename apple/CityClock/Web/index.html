@@ -5940,7 +5940,7 @@ const notes = Array.from({ length: 14 }, (_, i) => {
   sp.scale.set(0.8, 0.8, 0.8); stage.add(sp); return { sp, t: i / 14 * 3, x: 0 };
 });
 let stageK = 0, stageUp = 0;   // stageUp: 0 no stage, 1 the ground is being cleared for it, 2 it is there
-// People walk round the stage like any kiosk. Before it rises, anyone on that spot is asked to move, and the bench it stands over is closed.
+// People walk round the stage like any kiosk. Before it rises, anyone on that spot is moved on, and the bench it stands over is closed.
 function clearStage(dt) {
   const B = STAGE_BOX, on = (x, z, m = 0.35) => x > B.x0 - m && x < B.x1 + m && z > B.z0 - m && z < B.z1 + m, off = p => ({ x: clamp(p.x + (R() - 0.5) * 3, B.x0, B.x1), z: B.z1 + 0.9 + R() * 0.5, free: plazaRect });
   if (party && !stageUp) {
@@ -5948,7 +5948,15 @@ function clearStage(dt) {
     for (const q of seats) if (on(q.x, q.z)) { const p = q.occ >= 0 && peds[q.occ]; if (p) { if (p.state === 'sit') standUp(p); else { p.path = null; p.state = 'idle'; p.idleT = 0; } p.seat = null; } q.occ = 1e9; }
     for (const p of peds) { if (p.free !== plazaRect) continue; p.legFor = null; const w = p.path && p.path[p.path.length - 1]; if (p.kind !== 'clock' && p.state !== 'sit' && (w ? on(w.x, w.z) : on(p.x, p.z))) setPath(p, [off(p)], 'wander', 2.2); }
   }
-  if (stageUp === 1 && ((clearStage.t += dt) > 8 || !peds.some(p => !p.hidden && p.free === plazaRect && on(p.x, p.z)))) { stageUp = 2; obstacles.push(B); }
+  if (stageUp === 1) {   // whoever is on the spot hurries off it by the nearest side: the band must be on within a second or so of the alarm
+    let left = 0; clearStage.t += dt;
+    for (const p of peds) {
+      if (p.hidden || p.free !== plazaRect || !on(p.x, p.z)) continue; left++;
+      const l = p.x - B.x0, q = B.x1 - p.x, t = p.z - B.z0 + 0.6, b = B.z1 - p.z, m = Math.min(l, q, t, b), st = 4.2 * dt, dx = m === l ? -1 : m === q ? 1 : 0, dz = dx ? 0 : m === b ? 1 : -1;
+      p.x += dx * st; p.z += dz * st; p.walkPh += st * 9; let dh = Math.atan2(-dz, dx) - p.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); p.heading += dh * Math.min(1, dt * 10);
+    }
+    if (!left || clearStage.t > 1.2) { stageUp = 2; obstacles.push(B); for (const p of peds) if (p.free === plazaRect) p.legFor = null; }
+  }
   if (!party && stageUp && stageK <= 0) {
     stageUp = 0; for (const L of [KIOSK_BOXES, obstacles]) { const i = L.indexOf(B); if (i >= 0) L.splice(i, 1); } for (const q of seats) if (q.occ === 1e9) q.occ = -1;
   }
