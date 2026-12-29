@@ -1,4 +1,4 @@
-# App Store listing: City Clock 3D 2.0 (Build 97)
+# App Store listing: City Clock 3D 2.0 (Build 98)
 
 City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) for **iPhone, iPad and Mac** (universal purchase). The copy below stays within Apple's character limits (locale: English U.K.). Counts are checked by `python3 tools/store-text.py`.
 
@@ -62,9 +62,9 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Age rating:** 4+ (no objectionable content)
 **App Privacy:** Data Not Collected
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
-**Version:** 2.0 (Build 97)
+**Version:** 2.0 (Build 98)
 
-## What's New in 2.0 (Build 97)
+## What's New in 2.0 (Build 98)
 
 The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 
@@ -136,7 +136,7 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 
 ## Screenshots (in `app/screens/store-2.0/`)
 
-Rendered from Build 97 by `python3 tools/store-shots.py` at each device's exact App Store Connect resolution, framed with a headline. Ten per device, which is Apple's maximum. The 1.x set is still in `app/screens/store/`.
+Rendered from Build 98 by `python3 tools/store-shots.py` at each device's exact App Store Connect resolution, framed with a headline. Ten per device, which is Apple's maximum. The 1.x set is still in `app/screens/store/`.
 
 | Device | Size (landscape) | Files |
 |---|---|---|
