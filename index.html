@@ -2599,7 +2599,7 @@ const FOLK = (() => {
       const O = f.wear; f.fresh = false; { const g = f.glow || f.o.lit || 0; if (g !== f.gl) { f.gl = g; dress[f.id * NC * 4 + 3] = g * 255; dirty = true; } }
       if (f.rain !== false && !arm && !f.sit && X.wet && O.brolly && !prop) { arm = ARMS.umbrella; prop = PROPS.umbrella; } if (O.stick && !prop && !arm && !f.sit && f.rain !== false) { prop = PROPS.stick; }
       if (bag == null) bag = O.bagless ? 0 : f.bagOn === false ? 0 : O.case ? BAGS[O.case] : O.handbag ? BAGS.handbag : f.o.bag || 0; if (f.sit && bag !== 2) bag = 0; f.pp = prop; f.bb = bag;
-      if (arm !== f.ac) { f.ak -= dt * 6; if (f.ak <= 0 || jump || !f.ac) { f.ac = arm; f.ak = jump ? 1 : 0; } } else f.ak = Math.min(1, f.ak + dt * 5); if (f.ac === ARMS.umbrella || f.ac === ARMS.lantern) f.ak = 1;
+      if (arm !== f.ac) { f.ak -= dt * 6; if (f.ak <= 0 || jump || !f.ac) { f.ac = arm; f.ak = jump ? 1 : 0; } } else f.ak = Math.min(1, f.ak + dt * 5); if (arm === f.ac && (arm === ARMS.umbrella || arm === ARMS.lantern)) f.ak = 1;
       f.look += ((f.A > 0.1 ? 0.12 : 0.5) * Math.sin(simT * 0.37 + f.id * 2.1) * (Math.sin(simT * 0.13 + f.id) > -0.3 ? 1 : 0.1) + (f.gaze || 0) - f.look) * Math.min(1, dt * 2.5);
       sp.center.set(e[12], e[13] + 0.6 * size, e[14]); const D = Math.hypot(e[12] - cx, e[13] - cy, e[14] - cz); sp.radius = 1.4 + Math.min(9, D * 0.15); if (!fru.intersectsSphere(sp)) continue; f.px = size * px / Math.max(0.5, D); if (f.px < 1.2) continue; order.push(f);
     }
