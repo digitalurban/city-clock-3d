@@ -112,7 +112,7 @@ body.night #wxp{background:rgba(24,27,38,.9)}
 @media (max-height:500px){#wxp{top:calc(8px + var(--st));bottom:calc(8px + var(--sb));max-height:none;width:360px;right:auto}}
 .frow input{flex:1;min-width:0;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--chip);padding:0 9px;font:inherit;font-size:13px;color:var(--ink);outline:none}
 .frow input:focus{border-color:var(--accent)}
-#alarmState{float:right;text-transform:none;letter-spacing:0;font-weight:650}
+#alarmH,#alarmM{flex:1;min-width:0;height:34px;font-size:16px;font-weight:700;text-align:center;text-align-last:center}.frow .colon{align-self:center}#alarmBtn{min-width:74px;height:34px}#alarmState{float:right;text-transform:none;letter-spacing:0;font-weight:650}#alarmState.on{color:#2e8b57;font-weight:750}
 #alarmPill{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;z-index:22;white-space:nowrap}
 #alarmPill:not(.hidden) ~ #pill{display:none}
 #walkPill{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;color:var(--ink);z-index:22;white-space:nowrap}
@@ -344,7 +344,7 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit,body.saver #
   </div>
   <div class="opage" data-p="time">
   <div class="ol">Alarm <span id="alarmState">Off</span></div>
-  <div class="frow"><input id="alarmIn" type="time"><button class="tg on" id="alarmBtn">Set</button></div>
+  <div class="frow"><select id="alarmH" class="tg" aria-label="Hour"></select><b class="colon">:</b><select id="alarmM" class="tg" aria-label="Minutes"></select><button class="tg on" id="alarmBtn">Set</button></div>
   <div class="onote" id="alarmNote"></div>
   <div class="orow"><span>Hourly chime</span><button class="tg" id="chimeBtn">🔔 On</button></div>
   <div class="orow"><span>City sounds</span><button class="tg" id="soundBtn">🔇 Off</button></div>
@@ -3670,6 +3670,7 @@ function slotPos(i) {
   return { x: DX[d] + (u0 + (u1 - u0) * t) * DW, z: DZ + (v0 + (v1 - v0) * t) * DH, d, s };
 }
 const STAGE_Z = PLAZA.z0 + 10.5;   // between The Local and Market, clear of their seating
+const STAGE_BOX = { x0: PCX - 4.95, x1: PCX + 4.95, z0: STAGE_Z - 2.4, z1: STAGE_Z + 2.4 };
 let danceSlots = null;
 function danceSlot(i) {
   if (!danceSlots) {   // a dance floor in front of the stage, skipping the fountains
@@ -3861,7 +3862,7 @@ function blocked(x, z, pad = 0.5) {
 function wanderPoint(avoidDigits) {
   for (let i = 0; i < 40; i++) {
     const x = PLAZA.x0 + 6 + R() * (PLAZA.x1 - PLAZA.x0 - 12), z = PLAZA.z0 + 7.5 + R() * (PLAZA.z1 - PLAZA.z0 - 15);
-    if (blocked(x, z, 0.8)) continue;
+    if (blocked(x, z, 0.8) || party && inBox(x, z, STAGE_BOX)) continue;
     if (avoidDigits && inBox(x, z, DIGIT_BOX)) continue;
     return { x, z };
   }
@@ -5904,7 +5905,7 @@ const stage = new THREE.Group(); stage.position.set(PCX, 0.22, STAGE_Z); stage.v
 const band = [];
 {
   const add = (geo, color, x, y, z, parent = stage) => { const m = new THREE.Mesh(geo, clay({ color })); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
-  add(new THREE.BoxGeometry(9.6, 0.5, 4.6), '#8a6446', 0, 0.25, 0);                 // deck
+  add(new THREE.BoxGeometry(9.6, 0.74, 4.6), '#8a6446', 0, 0.13, 0);                // deck, high enough to clear the bench it stands over
   add(new THREE.BoxGeometry(9.8, 0.12, 4.8), '#E8A33D', 0, 0.52, 0);               // trim
   for (const x of [-4.6, 4.6]) add(new THREE.CylinderGeometry(0.14, 0.14, 4, 8), '#3d3f42', x, 2.5, -2);
   add(new THREE.BoxGeometry(10, 0.35, 2.2), '#c94f3d', 0, 4.5, -1.2);              // canopy
@@ -5912,16 +5913,23 @@ const band = [];
   add(new THREE.BoxGeometry(9.6, 3.6, 0.15), '#2c2f36', 0, 2.3, -2.2);              // backdrop
   for (const x of [-4.1, 4.1]) add(new THREE.BoxGeometry(0.9, 1.3, 0.8), '#222326', x, 1.2, -1.6);   // speakers
   const players = [
-    { x: 0, z: 0.9, col: '#d64f8a', inst: 'mic' }, { x: -2.3, z: 0.3, col: '#3f7fd0', inst: 'guitar' }, { x: 2.3, z: 0.3, col: '#46a35d', inst: 'bass' },
-    { x: -1, z: -1.2, col: '#e0a23a', inst: 'drums' }, { x: 2.6, z: -1.1, col: '#8b5bc7', inst: 'keys' },
+    { x: 0, z: 0.9, col: '#d64f8a', inst: 'mic', arm: 'dance', o: { fem: true }, fix: { fHair: FOLK.HAIR.curls, hair: '#1f1a17', fSkirt: 1, skirt: '#7a2350', shoe: '#e8c25a', mood: 4 } },
+    { x: -2.3, z: 0.3, col: '#3f7fd0', inst: 'guitar', arm: 'guitar', o: { fem: false }, fix: { fHat: FOLK.HATS.brim, hat: '#4a3426', hat2: '#e8c25a', prop: '#b5562f', thigh: '#2b3442', shin: '#2b3442', shoe: '#7a5230', mood: 2 } },
+    { x: 2.3, z: 0.3, col: '#46a35d', inst: 'bass', arm: 'guitar', o: { fem: true }, fix: { fHair: FOLK.HAIR.bob, hair: '#8a3a22', fGlasses: 2, fHat: 0, fSkirt: 0, prop: '#c5342b', thigh: '#34435e', shin: '#34435e', shoe: '#f1ede4', mood: 1 } },
+    { x: -1, z: -1.2, col: '#e0a23a', inst: 'drums', arm: 'sort', o: { fem: false }, fix: { fHair: FOLK.HAIR.short, hair: '#6b4426', skin: '#f1c9a5', hand: '#f1c9a5', fBeard: 0, fHat: 0, thigh: '#4a4f57', shin: '#4a4f57', shoe: '#17191c', mood: 2 } },
+    { x: 2.6, z: -1.1, col: '#8b5bc7', inst: 'keys', arm: 'sort', o: { fem: false }, fix: { fHat: FOLK.HATS.bowler, hat: '#23262b', hat2: '#8b5bc7', fGlasses: 1, thigh: '#27303b', shin: '#27303b', shoe: '#17191c', mood: 2 } },
   ];
   for (const pl of players) {
     const g = new THREE.Group(); g.position.set(pl.x, 0.58, pl.z); stage.add(g);
-    add(new THREE.CylinderGeometry(0.2, 0.28, 0.75, 8), pl.col, 0, 0.38, 0, g);
-    add(new THREE.IcosahedronGeometry(0.2, 1), '#e8c39e', 0, 0.97, 0, g);
-    if (pl.inst === 'mic') { add(new THREE.CylinderGeometry(0.02, 0.02, 1, 5), '#222', 0, 0.5, 0.42); add(new THREE.IcosahedronGeometry(0.06, 0), '#222', 0, 1.02, 0.42, g); }
-    if (pl.inst === 'guitar' || pl.inst === 'bass') { const b = add(new THREE.BoxGeometry(pl.inst === 'bass' ? 0.95 : 0.8, 0.28, 0.08), pl.inst === 'bass' ? '#3a2a20' : '#b5562f', 0.05, 0.45, 0.26, g); b.rotation.z = 0.45; }
-    if (pl.inst === 'drums') { add(new THREE.CylinderGeometry(0.35, 0.35, 0.4, 12), '#f4f1ea', 0, 0.2, 0.5, g); for (const dx of [-0.55, 0.55]) add(new THREE.CylinderGeometry(0.22, 0.22, 0.18, 10), '#c0392b', dx, 0.55, 0.45, g); add(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 12), '#d4b04c', 0.75, 0.95, 0.2, g); }
+    const man = lifePerson(g, pl.col, 0, 0, 0, 'day', -1, { s: 1, vivid: true, seed: 900 + band.length, ...pl.o, fix: { fCoat: 0, fOver: 0, fScarf: 0, fBoots: 0, ...pl.fix } }), f = FOLK.on(man);
+    f.arm = FOLK.ARMS[pl.arm]; f.still = true; f.rain = false; f.bag = 0; if (pl.arm === 'guitar') f.prop = FOLK.PROPS.guitar;
+    if (pl.inst === 'mic') { add(new THREE.CylinderGeometry(0.014, 0.014, 0.96, 6), '#222', 0, 0.48, 0.42, g); add(new THREE.CylinderGeometry(0.13, 0.15, 0.03, 14), '#222', 0, 0.015, 0.42, g); add(new THREE.SphereGeometry(0.04, 12, 9), '#222', 0, 0.98, 0.4, g); }
+    if (pl.inst === 'drums') {
+      const stand = (x, z, h) => { add(new THREE.CylinderGeometry(0.012, 0.012, h, 6), '#8d9399', x, h / 2, z, g); add(new THREE.CylinderGeometry(0.02, 0.13, 0.05, 8), '#8d9399', x, 0.025, z, g); };
+      add(new THREE.CylinderGeometry(0.3, 0.3, 0.34, 28).rotateX(Math.PI / 2), '#c0392b', 0, 0.3, 0.52, g); add(new THREE.CylinderGeometry(0.27, 0.27, 0.36, 28).rotateX(Math.PI / 2), '#f4f1ea', 0, 0.3, 0.52, g);
+      for (const dx of [-0.5, 0.5]) { stand(dx, 0.38, 0.5); add(new THREE.CylinderGeometry(0.19, 0.19, 0.16, 24), '#c0392b', dx, 0.55, 0.38, g); add(new THREE.CylinderGeometry(0.175, 0.175, 0.17, 24), '#f4f1ea', dx, 0.55, 0.38, g); }
+      stand(0.82, 0.1, 0.94); add(new THREE.CylinderGeometry(0.05, 0.25, 0.03, 28), '#d4b04c', 0.82, 0.94, 0.1, g);
+    }
     if (pl.inst === 'keys') { add(new THREE.BoxGeometry(1.1, 0.08, 0.35), '#111', 0, 0.62, 0.45, g); add(new THREE.BoxGeometry(1.05, 0.02, 0.18), '#f4f1ea', 0, 0.67, 0.52, g); for (const dx of [-0.45, 0.45]) add(new THREE.CylinderGeometry(0.03, 0.03, 0.6, 5), '#333', dx, 0.3, 0.45, g); }
     g.rotation.y = 0; band.push({ g, ph: R() * 6, inst: pl.inst });
   }
@@ -5931,12 +5939,33 @@ const notes = Array.from({ length: 14 }, (_, i) => {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteTex[i % 3], color: ['#E8A33D', '#d64f8a', '#3f7fd0', '#46a35d'][i % 4], transparent: true, depthWrite: false }));
   sp.scale.set(0.8, 0.8, 0.8); stage.add(sp); return { sp, t: i / 14 * 3, x: 0 };
 });
-let stageK = 0;
+let stageK = 0, stageUp = 0;   // stageUp: 0 no stage, 1 the ground is being cleared for it, 2 it is there
+// People walk round the stage like any kiosk. Before it rises, anyone on that spot is moved on, and the bench it stands over is closed.
+function clearStage(dt) {
+  const B = STAGE_BOX, on = (x, z, m = 0.35) => x > B.x0 - m && x < B.x1 + m && z > B.z0 - m && z < B.z1 + m, off = p => ({ x: clamp(p.x + (R() - 0.5) * 3, B.x0, B.x1), z: B.z1 + 0.9 + R() * 0.5, free: plazaRect });
+  if (party && !stageUp) {
+    stageUp = 1; clearStage.t = 0; KIOSK_BOXES.push(B);
+    for (const q of seats) if (on(q.x, q.z)) { const p = q.occ >= 0 && peds[q.occ]; if (p) { if (p.state === 'sit') standUp(p); else { p.path = null; p.state = 'idle'; p.idleT = 0; } p.seat = null; } q.occ = 1e9; }
+    for (const p of peds) { if (p.free !== plazaRect) continue; p.legFor = null; const w = p.path && p.path[p.path.length - 1]; if (p.kind !== 'clock' && p.state !== 'sit' && (w ? on(w.x, w.z) : on(p.x, p.z))) setPath(p, [off(p)], 'wander', 2.2); }
+  }
+  if (stageUp === 1) {   // whoever is on the spot hurries off it by the nearest side: the band must be on within a second or so of the alarm
+    let left = 0; clearStage.t += dt;
+    for (const p of peds) {
+      if (p.hidden || p.free !== plazaRect || !on(p.x, p.z)) continue; left++;
+      const l = p.x - B.x0, q = B.x1 - p.x, t = p.z - B.z0 + 0.6, b = B.z1 - p.z, m = Math.min(l, q, t, b), st = 4.2 * dt, dx = m === l ? -1 : m === q ? 1 : 0, dz = dx ? 0 : m === b ? 1 : -1;
+      p.x += dx * st; p.z += dz * st; p.walkPh += st * 9; let dh = Math.atan2(-dz, dx) - p.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); p.heading += dh * Math.min(1, dt * 10);
+    }
+    if (!left || clearStage.t > 1.2) { stageUp = 2; obstacles.push(B); for (const p of peds) if (p.free === plazaRect) p.legFor = null; }
+  }
+  if (!party && stageUp && stageK <= 0) {
+    stageUp = 0; for (const L of [KIOSK_BOXES, obstacles]) { const i = L.indexOf(B); if (i >= 0) L.splice(i, 1); } for (const q of seats) if (q.occ === 1e9) q.occ = -1;
+  }
+}
 function updateStage(dt) {
-  stageK = clamp(stageK + (party ? dt : -dt) * 1.5, 0, 1);
+  clearStage(dt); stageK = clamp(stageK + (party ? stageUp > 1 ? dt : 0 : -dt) * 1.5, 0, 1);
   stage.visible = stageK > 0; if (!stage.visible) return;
-  const e = stageK * stageK * (3 - 2 * stageK); stage.scale.set(1, e, 1);
-  for (const b of band) { const beat = simT * 7.5 + b.ph; b.g.position.y = 0.58 + Math.abs(Math.sin(beat)) * (b.inst === 'drums' ? 0.05 : 0.12); b.g.rotation.y = Math.sin(simT * 1.7 + b.ph) * 0.35; }
+  const e = stageK * stageK * (3 - 2 * stageK); stage.scale.set(1, e, 1); stage.position.y = 0.22 + 0.24 * e;
+  for (const b of band) { const beat = simT * 7.5 + b.ph; b.g.position.y = 0.58 + Math.abs(Math.sin(beat)) * (b.inst === 'mic' ? 0 : 0.03); b.g.rotation.y = Math.sin(simT * 1.7 + b.ph) * (b.inst === 'drums' || b.inst === 'keys' ? 0.08 : 0.3); }
   for (const n of notes) {
     n.t += dt; if (n.t > 3) { n.t = 0; n.x = (R() - 0.5) * 8; }
     n.sp.position.set(n.x + Math.sin(n.t * 2 + n.x) * 0.5, 1.4 + n.t * 1.3, 0.8); n.sp.material.opacity = Math.sin(Math.min(1, n.t / 3) * Math.PI) * e;
@@ -11472,7 +11501,7 @@ const AUD = { ctx: null, on: !!prefs.sound && !SAVER, bufs: {}, alarm: null };
 const AMB = { ready: false, master: null, beds: null, birdT: 1.5, crickT: 1.2, chuffT: 0, bridgeT: 0, detailT: 6 };
 const SFX = { train: 'sfx/sfx-train.mp3', siren: 'sfx/sfx-siren.mp3', thunder: 'sfx/sfx-thunder.mp3', icecream: 'sfx/sfx-icecream.mp3', alarm: 'sfx/alarm.mp3' };
 function audioInit() {
-  if (AUD.ctx) { if (AUD.ctx.state === 'suspended') AUD.ctx.resume(); if (!AMB.ready) initAmbience(); return; }
+  if (AUD.ctx) { if (AUD.ctx.state !== 'running') AUD.ctx.resume().catch(() => {}); if (!AMB.ready) initAmbience(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; AUD.ctx = new AC(); { const c = AUD.out = AUD.ctx.createDynamicsCompressor(); c.threshold.value = -7; c.knee.value = 6; c.ratio.value = 14; c.attack.value = 0.003; c.release.value = 0.25; c.connect(AUD.ctx.destination); }   // a limiter: bells, trains and the town together never overload
   for (const [k, url] of Object.entries(SFX)) fetch(url).then(r => r.arrayBuffer()).then(b => AUD.ctx.decodeAudioData(b)).then(d => { AUD.bufs[k] = d; }).catch(() => {});
   initAmbience();
@@ -11752,49 +11781,69 @@ async function setLocation() {
 $('locBtn').onclick = setLocation; $('locIn').addEventListener('keydown', e => { if (e.key === 'Enter') setLocation(); });
 
 // ---- alarm: the whole plaza dances to a live band until you snooze or dismiss
-let alarmFiredKey = '', snoozeUntil = 0;
-function renderAlarm() { $('alarmState').textContent = prefs.alarm ? `🔔 ${prefs.alarm}` : 'Off'; $('alarmBtn').textContent = prefs.alarm ? 'Clear' : 'Set'; if (prefs.alarm) $('alarmIn').value = prefs.alarm;
-  const away = Math.abs(zoneShift()) > 60000 ? `Rings on your own time, not ${placeName}'s. ` : '';
-  $('alarmNote').textContent = away + (nativeAlarm ? 'If the app is closed, your device rings instead of the street party.' : 'Keep this page open for the alarm to ring.');
-  syncNativeAlarm();
-}
+const minuteOf = t => Math.floor(t / 60e3) * 60e3;
+let snoozeUntil = 0, alarmFrom = minuteOf(Date.now()), alarmBlocked = false;   // alarmFrom: a ring due before this has been dealt with
 // the iPhone, iPad and Mac app also books a system alarm (or notifications), so the alarm is not lost when the app is closed
 const nativeAlarm = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.cityAlarm;
+const ALARM_LATE = nativeAlarm && !window.webkit.messageHandlers.citySaver ? 60e3 : 10 * 60e3;   // a Mac that was asleep, or a browser tab that was held back, still rings up to ten minutes late. On iPhone and iPad the system has already rung
+// when the alarm last came round, always on this device's real time: never the previewed hour, nor the time in another city
+const alarmAt = now => { const [h, m] = prefs.alarm.split(':'), d = new Date(now); d.setHours(+h, +m, 0, 0); if (d > now) d.setDate(d.getDate() - 1); return d.getTime(); };
+function alarmIn() { const now = Date.now(), d = new Date(alarmAt(now)); if (d.getTime() < Math.max(alarmFrom, minuteOf(now))) d.setDate(d.getDate() + 1); const m = Math.max(0, Math.ceil((d - now) / 60e3)); return m < 1 ? 'now' : m < 60 ? `in ${m} min` : `in ${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; }
+function noteAlarm() {
+  const away = Math.abs(zoneShift()) > 60000 ? ` It goes by your own time, not ${placeName}'s.` : '', closed = !nativeAlarm ? ' Keep this page open for it to ring.' : alarmBlocked ? ' Notifications are off for City Clock, so it can only ring while the app is open. You can turn them on in your device\'s settings.' : ' It rings even if the app is closed.';
+  $('alarmNote').textContent = party ? 'Ringing now.' : !prefs.alarm ? 'Choose a time and press Set.' : (snoozeUntil > Date.now() ? `Snoozed until ${new Date(snoozeUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : `Rings ${alarmIn()}, and every day until you turn it off.`) + away + closed;
+}
+// two menus, not a time box: the one in a Mac window has no picker, and shows a time even when it is empty
+{ const h12 = new Intl.DateTimeFormat([], { hour: 'numeric' }).resolvedOptions().hour12, opt = (v, t) => `<option value="${pad(v)}">${t}</option>`; $('alarmH').innerHTML = Array.from({ length: 24 }, (_, h) => opt(h, h12 ? `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}` : pad(h))).join(''); $('alarmM').innerHTML = Array.from({ length: 60 }, (_, m) => opt(m, pad(m))).join(''); $('alarmH').value = '07'; }
+const alarmPick = () => `${$('alarmH').value}:${$('alarmM').value}`;
+function renderAlarm() {
+  const on = !!prefs.alarm;
+  $('alarmState').textContent = on ? `✓ Set for ${prefs.alarm}` : 'Off'; $('alarmState').classList.toggle('on', on);
+  $('alarmBtn').textContent = on ? 'Turn off' : 'Set'; $('alarmBtn').classList.toggle('on', !on);
+  if (on) [$('alarmH').value, $('alarmM').value] = prefs.alarm.split(':');
+  noteAlarm(); syncNativeAlarm();
+}
 let nativeMet = false;
-function syncNativeAlarm() { if (nativeAlarm) nativeAlarm.postMessage({ time: prefs.alarm || '', snooze: snoozeUntil || 0, hello: !nativeMet }); nativeMet = true; }
-window.cityNativeSnooze = t => { if (t > Date.now() && prefs.alarm) { snoozeUntil = t; if (party) stopParty(); } };   // Snooze was pressed on the lock screen
-$('alarmBtn').onclick = () => {
-  if (prefs.alarm) { prefs.alarm = null; snoozeUntil = 0; }
-  else {
-    if (!$('alarmIn').value) return; prefs.alarm = $('alarmIn').value;
-    // the alarm always rings; the background city sounds go quiet so the night stays peaceful
-    if (AUD.on) { AUD.on = false; prefs.sound = false; renderSound(); }
-    pushAlert('⏰', `Alarm set for ${prefs.alarm} · alarm sound on, city sounds off`);
-  }
+function syncNativeAlarm(ended) { if (nativeAlarm) nativeAlarm.postMessage({ time: prefs.alarm || '', snooze: snoozeUntil || 0, hello: !nativeMet, ended: !!ended }); nativeMet = true; }
+window.cityNativeSnooze = t => { if (t > Date.now() && prefs.alarm) { alarmFrom = Date.now(); if (party) stopParty(); snoozeUntil = t; noteAlarm(); } };   // Snooze was pressed outside the page
+window.cityNativeStop = () => { alarmFrom = Date.now(); snoozeUntil = 0; if (party) stopParty(); noteAlarm(); };   // and Stop
+window.cityAlarmAllowed = ok => { alarmBlocked = !ok; noteAlarm(); };
+function setAlarm(time) {
+  prefs.alarm = time; snoozeUntil = 0; alarmFrom = minuteOf(Date.now());
+  // the alarm always rings; the background city sounds go quiet so the night stays peaceful
+  if (time && AUD.on) { AUD.on = false; prefs.sound = false; renderSound(); }
+  if (time) pushAlert('⏰', `Alarm set for ${time} · alarm sound on, city sounds off`);
   audioInit(); savePrefs(); renderAlarm();
-};
+}
+let alarmEdit = 0;
+$('alarmBtn').onclick = () => { clearTimeout(alarmEdit); setAlarm(prefs.alarm ? null : alarmPick()); };
+$('alarmH').onchange = $('alarmM').onchange = () => { clearTimeout(alarmEdit); if (prefs.alarm) alarmEdit = setTimeout(() => { if (prefs.alarm && alarmPick() !== prefs.alarm) setAlarm(alarmPick()); }, 1200); };   // changing the time of an alarm that is set moves it
 function startParty(why) {
   if (party) return; party = true; clockHold = false;
-  if (nativeAlarm && why !== 'Party') nativeAlarm.postMessage({ ringing: true });   // the city is ringing: no need for the system to as well
   updateHoldBtn();
   if (!autoTour) flyArea('plaza');   // the tour goes there by itself
   audioInit();
-  const ring = (n = 0) => { if (!party || AUD.alarm) return; AUD.alarm = playBuf('alarm', 0.9, true); if (!AUD.alarm && n < 40) setTimeout(() => ring(n + 1), 250); };
+  // keep trying until it can be heard, and only then tell the app, which rings by itself if it hears nothing
+  const ring = (n = 0) => {
+    if (!party) return; const c = AUD.ctx; if (!AUD.alarm) AUD.alarm = playBuf('alarm', 0.9, true);
+    if (AUD.alarm && c.state === 'running') { if (nativeAlarm && why !== 'Party') nativeAlarm.postMessage({ ringing: true }); return; }
+    if (c && c.state !== 'running') c.resume().catch(() => {}); if (n < 480) setTimeout(() => ring(n + 1), 250);
+  };
   ring();
-  $('alarmText').textContent = why; $('alarmPill').classList.remove('hidden');
+  $('alarmText').textContent = why; $('alarmPill').classList.remove('hidden'); noteAlarm();
   pushAlert('🎸', `${why} — the band is on and the whole plaza is dancing`);
 }
 function stopParty() { party = false; if (AUD.alarm) { try { AUD.alarm.stop(); } catch (e) {} AUD.alarm = null; } $('alarmPill').classList.add('hidden'); }
-$('snoozeBtn').onclick = () => { stopParty(); snoozeUntil = Date.now() + 9 * 60e3; syncNativeAlarm(); pushAlert('😴', 'Snoozed for 9 minutes'); };
-$('dismissBtn').onclick = () => { stopParty(); snoozeUntil = 0; syncNativeAlarm(); };
+$('snoozeBtn').onclick = () => { stopParty(); snoozeUntil = Date.now() + 9 * 60e3; syncNativeAlarm(true); noteAlarm(); pushAlert('😴', 'Snoozed for 9 minutes'); };
+$('dismissBtn').onclick = () => { stopParty(); snoozeUntil = 0; syncNativeAlarm(true); noteAlarm(); };
 function checkAlarm() {
-  if (party || cityPaused) return;
-  // always this device's real time: never the previewed hour, nor the time in another city
-  const d = new Date(), hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`, key = d.toDateString() + hm;
-  if (prefs.alarm && hm === prefs.alarm && alarmFiredKey !== key) { alarmFiredKey = key; startParty(`Alarm ${hm}`); }
-  else if (snoozeUntil && Date.now() >= snoozeUntil) { snoozeUntil = 0; startParty(`Alarm (snoozed) ${hm}`); }
+  if (party || cityPaused || SAVER) return;   // the Mac app ends its screen saver when the alarm is due, and the city in the window rings
+  const now = Date.now(), at = prefs.alarm ? alarmAt(now) : 0;
+  if (at && at >= alarmFrom && now - at < ALARM_LATE) { alarmFrom = at + 1; snoozeUntil = 0; startParty(`Alarm ${prefs.alarm}`); }
+  else if (snoozeUntil && now >= snoozeUntil) { const late = now - snoozeUntil; snoozeUntil = 0; if (late < ALARM_LATE) startParty(`Alarm (snoozed) ${pad(new Date(now).getHours())}:${pad(new Date(now).getMinutes())}`); }
 }
-setInterval(checkAlarm, 1000);
+window.cityAlarmCheck = checkAlarm;   // the Mac app calls this on the minute, because a covered window's own timers are held back
+setInterval(checkAlarm, 1000); setInterval(noteAlarm, 20e3);
 renderAlarm();
 window.cityParty = (on = true) => on ? startParty('Party') : stopParty();   // handy for testing
 window.cityFx = { holdClock: (on = true) => { clockHold = on; updateHoldBtn(); }, setWeather: m => { weather.live = false; weather.mode = m; renderWxMenu(); }, snowU, driverPose, heightAt, walkBlocked };   // hooks for the film director

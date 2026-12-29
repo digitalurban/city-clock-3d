@@ -3,6 +3,8 @@ import UserNotifications
 import WebKit
 #if os(iOS)
 import UIKit
+#else
+import AppKit
 #endif
 
 /// Backs up the in-app alarm with a system one, so it still goes off when the app is closed or the device is locked.
@@ -11,7 +13,9 @@ import UIKit
 /// - Mac and earlier iOS: a run of notifications, one every half minute for four minutes, because a single banner is gone in seconds.
 ///
 /// The page posts `{ time: "07:00" or "", snooze: milliseconds since 1970 or 0, hello: true on load, ringing: true as its party starts }`
-/// to `cityAlarm`. While the app is open the page rings the alarm itself (the street party), so the system one is kept quiet.
+/// to `cityAlarm`, with `ended: true` when Snooze or Dismiss was pressed there. While the app is open the page rings the alarm itself
+/// (the street party) and says so once it can be heard; only then is the system one kept quiet.
+/// On the Mac the app also keeps its own watch on the time: it brings the city forward, and rings by itself if the page does not.
 final class AlarmScheduler: NSObject, WKScriptMessageHandler, UNUserNotificationCenterDelegate {
     static let shared = AlarmScheduler()
     static let messageName = "cityAlarm"
@@ -24,6 +28,12 @@ final class AlarmScheduler: NSObject, WKScriptMessageHandler, UNUserNotification
     private var center: UNUserNotificationCenter { .current() }
     private weak var web: WKWebView?
     private var booking: Task<Void, Never>?
+    /// When the page last said the alarm can be heard, or somebody last answered it.
+    private var handledAt = Date.distantPast
+    #if os(macOS)
+    private var checkedTo = Date(), dueAt = Date.distantPast
+    private var watching: NSObjectProtocol?
+    #endif
 
     private var time: String {
         get { UserDefaults.standard.string(forKey: "alarmTime") ?? "" }
@@ -43,6 +53,11 @@ final class AlarmScheduler: NSObject, WKScriptMessageHandler, UNUserNotification
         center.setNotificationCategories([UNNotificationCategory(identifier: category, actions: [snooze, stop],
                                                                  intentIdentifiers: [], options: [.customDismissAction])])
         installSound()
+        #if os(macOS)
+        // a timer in the common modes keeps going while a menu is open or a window is being dragged
+        RunLoop.main.add(Timer(timeInterval: 1, target: self, selector: #selector(watchClock), userInfo: nil, repeats: true), forMode: .common)
+        stayAwakeForAlarm()
+        #endif
         #if os(iOS)
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.opened() }
@@ -67,7 +82,8 @@ final class AlarmScheduler: NSObject, WKScriptMessageHandler, UNUserNotification
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any] else { return }
         web = message.webView
-        if body["ringing"] as? Bool == true { quieten(); return }
+        if body["ringing"] as? Bool == true { handledAt = Date(); quieten(); return }
+        if body["ended"] as? Bool == true { handledAt = Date() }
         time = body["time"] as? String ?? ""
         if body["hello"] as? Bool == true {
             tellPage()   // a page that has just loaded knows nothing of a snooze pressed on the lock screen
@@ -102,6 +118,9 @@ final class AlarmScheduler: NSObject, WKScriptMessageHandler, UNUserNotification
             await self?.bookNow(time: time, snooze: snooze)
         }
         booking = task
+        #if os(macOS)
+        stayAwakeForAlarm()
+        #endif
         return task
     }
 
@@ -112,13 +131,16 @@ final class AlarmScheduler: NSObject, WKScriptMessageHandler, UNUserNotification
         #if os(iOS) && canImport(AlarmKit)
         if #available(iOS 26.0, *), await SystemAlarm.book(at: at, snooze: later) {
             await clearNotifications()
+            await tellAllowed(true)
             return
         }
         #endif
         await clearNotifications()
         guard at != nil || later != nil else { return }
         // asks only the first time an alarm is set
-        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
+        let allowed = (try? await center.requestAuthorization(options: [.alert, .sound])) == true
+        await tellAllowed(allowed)
+        guard allowed else { return }
 
         if let at {
             let title = "It's \(time)"
@@ -138,6 +160,11 @@ final class AlarmScheduler: NSObject, WKScriptMessageHandler, UNUserNotification
             await notify("snooze", "Snooze is over", dated(later))
             await followUps("snooze", "Snooze is over", after: later)
         }
+    }
+
+    /// The page says so under the alarm if it can only ring while the app is open.
+    @MainActor private func tellAllowed(_ allowed: Bool) {
+        web?.evaluateJavaScript("window.cityAlarmAllowed && cityAlarmAllowed(\(allowed))", completionHandler: nil)
     }
 
     private func followUps(_ id: String, _ title: String, after first: Date) async {
@@ -179,23 +206,103 @@ final class AlarmScheduler: NSObject, WKScriptMessageHandler, UNUserNotification
         #if os(iOS) && canImport(AlarmKit)
         if #available(iOS 26.0, *) { Task { await SystemAlarm.quieten() } }
         #endif
+        #if os(macOS)
+        if snoozeUntil <= Date().timeIntervalSince1970 { snoozeUntil = 0 }
+        book()   // drops the rest of today's run of notifications and keeps tomorrow's
+        #endif
     }
 
-    /// The app is open: the city rings the alarm, so show nothing on top of it.
+    #if os(macOS)
+    /// Every second: has the alarm, or a snooze, come round since the last look? A Mac that was asleep rings up to ten minutes late.
+    @objc @MainActor private func watchClock() {
+        let now = Date(), from = checkedTo
+        checkedTo = now
+        let parts = time.split(separator: ":").compactMap { Int($0) }
+        var due = Date.distantPast
+        if parts.count == 2, let today = Calendar.current.date(bySettingHour: parts[0], minute: parts[1], second: 0, of: now), today <= now { due = today }
+        if snoozeUntil > 0 {
+            let later = Date(timeIntervalSince1970: snoozeUntil)
+            if later <= now { due = max(due, later) }
+        }
+        guard due > from, now.timeIntervalSince(due) < 600 else { return }
+        dueAt = due
+        let saver = SaverController.shared
+        saver.stop("the alarm")
+        NSApp.activate(ignoringOtherApps: true)
+        if saver.cityWindowOpen, let page = saver.mainWeb {
+            if let window = page.window {
+                if window.isMiniaturized { window.deminiaturize(nil) }
+                window.makeKeyAndOrderFront(nil)
+                window.orderFrontRegardless()
+            }
+            page.evaluateJavaScript("window.cityAlarmCheck && cityAlarmCheck()", completionHandler: nil)
+        }
+        // time for the page to be heard, or for somebody to answer
+        Timer.scheduledTimer(timeInterval: 5, target: self, selector: #selector(ringPlainly), userInfo: nil, repeats: false)
+    }
+
+    /// No city window, or nothing heard from it: the app rings by itself, with a box to stop it.
+    @objc @MainActor private func ringPlainly() {
+        guard handledAt < dueAt else { return }
+        handledAt = Date()
+        var sound: NSSound?
+        if let file = Bundle.main.resourceURL?.appendingPathComponent("Web/sfx/alarm.mp3") { sound = NSSound(contentsOf: file, byReference: true) }
+        sound?.loops = true
+        sound?.play()
+        let box = NSAlert()
+        box.messageText = time.isEmpty ? "City Clock alarm" : "City Clock alarm, \(time)"
+        box.informativeText = "Your alarm is ringing."
+        box.addButton(withTitle: "Stop")
+        box.addButton(withTitle: "Snooze 9 Minutes")
+        box.window.level = .floating
+        let snoozed = box.runModal() == .alertSecondButtonReturn
+        sound?.stop()
+        handledAt = Date()
+        if snoozed {
+            Task { await self.snooze() }
+        } else {
+            snoozeUntil = 0
+            tellPageToStop()
+            book()
+        }
+    }
+
+    /// With an alarm set, the system must not hold back the timer above to save power. The Mac may still go to sleep.
+    private func stayAwakeForAlarm() {
+        let wanted = !time.isEmpty || snoozeUntil > 0
+        if wanted, watching == nil {
+            watching = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "An alarm is set")
+        } else if !wanted, let held = watching {
+            ProcessInfo.processInfo.endActivity(held)
+            watching = nil
+        }
+    }
+    #endif
+
+    private func tellPageToStop() {
+        web?.evaluateJavaScript("window.cityNativeStop && cityNativeStop()", completionHandler: nil)
+    }
+
+    /// The app is open: if the city is ringing the alarm, show nothing on top of it. If it cannot be heard after a moment, let the notification through.
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([])
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            let handled = Date().timeIntervalSince(self.handledAt) < 300
+            completionHandler(handled ? [] : [.banner, .sound])
+        }
     }
 
     /// Snooze, Stop, a tap or a swipe away: each ends today's run of notifications.
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
-        let snoozed = response.actionIdentifier == snoozeAction
+        let snoozed = response.actionIdentifier == snoozeAction, opened = response.actionIdentifier == UNNotificationDefaultActionIdentifier
         Task { @MainActor in
+            self.handledAt = Date()
             if snoozed {
                 await self.snooze()
             } else {
                 self.snoozeUntil = 0
+                if !opened { self.tellPageToStop() }
                 await self.book().value
             }
             completionHandler()

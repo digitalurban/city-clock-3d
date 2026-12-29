@@ -35,7 +35,7 @@ final class SaverController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
     private var startedAt = Date.distantPast
     private var mouseAnchor: NSPoint?
     private var webRestarts = 0
-    private var cityWindowOpen = false
+    private(set) var cityWindowOpen = false
     private var displayMaySleep = false
     private var unavailable = false      // locked, asleep, or macOS's own screen saver is running
     private var isRunning: Bool { !windows.isEmpty }
@@ -61,6 +61,7 @@ final class SaverController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
     /// The city window keeps the display awake, as a clock should; with it closed the Mac sleeps as normal.
     func cityWindow(open: Bool) {
         cityWindowOpen = open
+        setMainPaused(!open || isRunning)     // a closed window must not ring where nobody can stop it
         updateAwake()
     }
 
@@ -229,7 +230,7 @@ final class SaverController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
         for window in windows { window.orderOut(nil); window.contentView = nil; window.close() }
         windows = []
         NSCursor.unhide()
-        setMainPaused(false)
+        setMainPaused(!cityWindowOpen)
         updateAwake()
         if let app = previousApp, app.processIdentifier != ProcessInfo.processInfo.processIdentifier { app.activate(options: []) }
         previousApp = nil
