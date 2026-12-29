@@ -9,7 +9,7 @@ def mod(name, f): sp = importlib.util.spec_from_file_location(name, os.path.join
 argv = sys.argv; sys.argv = argv[:1]; W2 = mod('weather', 'film-2.0-weather.py'); import film; from stage import Stage; sys.argv = argv
 N = dict((p[0], p[2]) for p in W2.PLAN); FPS, WORK, r, Q = film.FPS, film.WORK, film.ramp, film.FADE
 # shot, where to start in it (0 to 1), bars
-CUTS = [('open', .6, 1), ('clock', .9, 2), ('station', .55, 1.5), ('rain', .5, 1), ('snow', .5, 1), ('tide', .4, 1.25), ('storm', .5, .75), ('folk', .5, 1), ('sunset', .75, 1), ('stars', .8, 1), ('end', .9, 2)]
+CUTS = [('open', .6, 1), ('clock', .9, 2), ('station', .55, 1.5), ('rain', .5, 1), ('snow', .5, 1), ('tide', .4, 1.25), ('storm', .5, .75), ('folk', .12, 1), ('sunset', .75, 1), ('stars', .8, 1), ('end', .9, 2)]
 T = film.timeline([(a, c) for a, _, c in CUTS]); PLAN = [(a, round(b * max(0, N[a] - T[a][1])), T[a][1]) for a, b, _ in CUTS]; TOTAL = sum(p[2] for p in PLAN)
 SIZES = {'iphone': (1920, 886, .82), 'ipad': (1600, 1200, .9), 'mac': (1920, 1080, 1)}   # size, scale of the weather card
 PAIR = {('rain', 'snow')}   # these share one caption

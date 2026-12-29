@@ -170,7 +170,7 @@ New in Build 61: the city as a clock face, with houses for the hours and the lig
 | iPad 13" | 1600 × 1200 | `city-clock-preview-2.0-ipad.mp4` |
 | Mac | 1920 × 1080 | `city-clock-preview-2.0-mac.mp4` |
 
-29.7 seconds, 30 fps, H.264 High with a stereo AAC track, within Apple's 15 to 30 second limit. Cut by `tools/preview-2.0.py` from the frames of the Version 2 film (`tools/day-film.py`), to the song *Model City*, mixed with the city's sounds by `tools/film-score.py`. Suggested poster frame: 00:06, when the people have spelled out 09:25. The 1.x previews are the files without `2.0` in the name. The readings on screen are examples.
+28.9 seconds, 24 fps, H.264 High with a stereo 256 kbps AAC track, within Apple's 15 to 30 second limit. Cut by `tools/preview-2.0-weather.py` from the frames of the film *A City Driven by Real World Data* (`tools/film-2.0-weather.py`), to the song *Model City*. Suggested poster frame: 00:04, when the people have spelled out the time. The weather readings on screen are examples. The 1.x previews are the files without `2.0` in the name.
 
 ## Release film
 
