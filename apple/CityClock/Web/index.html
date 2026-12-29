@@ -3670,6 +3670,7 @@ function slotPos(i) {
   return { x: DX[d] + (u0 + (u1 - u0) * t) * DW, z: DZ + (v0 + (v1 - v0) * t) * DH, d, s };
 }
 const STAGE_Z = PLAZA.z0 + 10.5;   // between The Local and Market, clear of their seating
+const STAGE_BOX = { x0: PCX - 4.95, x1: PCX + 4.95, z0: STAGE_Z - 2.4, z1: STAGE_Z + 2.4 };
 let danceSlots = null;
 function danceSlot(i) {
   if (!danceSlots) {   // a dance floor in front of the stage, skipping the fountains
@@ -3861,7 +3862,7 @@ function blocked(x, z, pad = 0.5) {
 function wanderPoint(avoidDigits) {
   for (let i = 0; i < 40; i++) {
     const x = PLAZA.x0 + 6 + R() * (PLAZA.x1 - PLAZA.x0 - 12), z = PLAZA.z0 + 7.5 + R() * (PLAZA.z1 - PLAZA.z0 - 15);
-    if (blocked(x, z, 0.8)) continue;
+    if (blocked(x, z, 0.8) || party && inBox(x, z, STAGE_BOX)) continue;
     if (avoidDigits && inBox(x, z, DIGIT_BOX)) continue;
     return { x, z };
   }
@@ -5938,9 +5939,22 @@ const notes = Array.from({ length: 14 }, (_, i) => {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteTex[i % 3], color: ['#E8A33D', '#d64f8a', '#3f7fd0', '#46a35d'][i % 4], transparent: true, depthWrite: false }));
   sp.scale.set(0.8, 0.8, 0.8); stage.add(sp); return { sp, t: i / 14 * 3, x: 0 };
 });
-let stageK = 0;
+let stageK = 0, stageUp = 0;   // stageUp: 0 no stage, 1 the ground is being cleared for it, 2 it is there
+// People walk round the stage like any kiosk. Before it rises, anyone on that spot is asked to move, and the bench it stands over is closed.
+function clearStage(dt) {
+  const B = STAGE_BOX, on = (x, z, m = 0.35) => x > B.x0 - m && x < B.x1 + m && z > B.z0 - m && z < B.z1 + m, off = p => ({ x: clamp(p.x + (R() - 0.5) * 3, B.x0, B.x1), z: B.z1 + 0.9 + R() * 0.5, free: plazaRect });
+  if (party && !stageUp) {
+    stageUp = 1; clearStage.t = 0; KIOSK_BOXES.push(B);
+    for (const q of seats) if (on(q.x, q.z)) { const p = q.occ >= 0 && peds[q.occ]; if (p) { if (p.state === 'sit') standUp(p); else { p.path = null; p.state = 'idle'; p.idleT = 0; } p.seat = null; } q.occ = 1e9; }
+    for (const p of peds) { if (p.free !== plazaRect) continue; p.legFor = null; const w = p.path && p.path[p.path.length - 1]; if (p.kind !== 'clock' && p.state !== 'sit' && (w ? on(w.x, w.z) : on(p.x, p.z))) setPath(p, [off(p)], 'wander', 2.2); }
+  }
+  if (stageUp === 1 && ((clearStage.t += dt) > 8 || !peds.some(p => !p.hidden && p.free === plazaRect && on(p.x, p.z)))) { stageUp = 2; obstacles.push(B); }
+  if (!party && stageUp && stageK <= 0) {
+    stageUp = 0; for (const L of [KIOSK_BOXES, obstacles]) { const i = L.indexOf(B); if (i >= 0) L.splice(i, 1); } for (const q of seats) if (q.occ === 1e9) q.occ = -1;
+  }
+}
 function updateStage(dt) {
-  stageK = clamp(stageK + (party ? dt : -dt) * 1.5, 0, 1);
+  clearStage(dt); stageK = clamp(stageK + (party ? stageUp > 1 ? dt : 0 : -dt) * 1.5, 0, 1);
   stage.visible = stageK > 0; if (!stage.visible) return;
   const e = stageK * stageK * (3 - 2 * stageK); stage.scale.set(1, e, 1); stage.position.y = 0.22 + 0.24 * e;
   for (const b of band) { const beat = simT * 7.5 + b.ph; b.g.position.y = 0.58 + Math.abs(Math.sin(beat)) * (b.inst === 'mic' ? 0 : 0.03); b.g.rotation.y = Math.sin(simT * 1.7 + b.ph) * (b.inst === 'drums' || b.inst === 'keys' ? 0.08 : 0.3); }
