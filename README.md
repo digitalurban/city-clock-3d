@@ -174,6 +174,16 @@ The Mac app has a **Screen Saver** menu. Set it to start after 5, 10 or 20 idle 
 - A gradient **sky dome** follows the sun: blue at midday, peach and gold at sunrise and sunset, deep navy with stars at night, and grey under rain. The city sits in **open countryside** with a patchwork of fields and hedgerows, copses and rolling hills. They fade into the distance in a haze tinted to match the sky.
 - Fluffy low-poly clouds drift with the wind and cast soft moving shadows. There are a few on clear days, a full sky when cloudy, and dark grey ones in rain. They fade away as you zoom down below them.
 
+### Weather-linked smoke & steam (`smokeWx`)
+
+Every smoke and steam emitter across the world — steam locomotives, town factories, house & kiosk chimneys, canal narrowboats, coastal rescue distress flares, Little Drove cottages, Long Drove Colliery & pit village, Long Reach houseboats & campfire, Withy Vale cottages & mill, Westfield Brickworks kiln & steam navvy, the bakery, brewery, and allotment bonfire — reads one shared `smokeWx()` atmosphere state each frame:
+
+- **Wind speed & gusts**: Combines live `weather.wind` (or the preset wind speed in `WXWIND` when testing manual weather modes) with a smooth gust wave, scaling the unit wind vector (`weather.windX`, `weather.windZ`) from `0.18×` in calm/fog up to `2.8×` in a storm.
+- **Plume rise vs. wind shear**: Calm air lets warm smoke climb tall (`1.32×` vertical rise); strong winds shear plumes lower and flatter (`0.48×` rise in gales).
+- **Turbulence**: Lazy, silky curls in calm air; faster flutter and breakup as wind speed increases.
+- **Rain, hail & fog damping**: Active rain and hail wash plumes down and thin opacity (down to ~55% in heavy rain), while fog softens contrast (~75%) so smoke blends naturally into the mist.
+- **Shared firing rules**: Domestic stoves and chimneys share one `cold` (`≤ 12 °C`, snow, or winter) and `freeze` (`≤ 3 °C` or snow) signal across the town, canal boats, and outlying villages. Outdoor fires (the Long Reach campfire and allotment bonfire) extinguish automatically in rain, snow, or high-wind warnings.
+
 ## Where the data comes from
 
 | Data | From | Used for |
