@@ -177,16 +177,26 @@ New in Build 61: the city as a clock face, with houses for the hours and the lig
 `media/release-1.0.1.mp4`: 70.8 seconds, 1920 × 1080, 30 fps, for the web, YouTube and social posts. It is too long for an App Store preview, so use the files above there.
 
 ## Promotional Header (in `app/screens/store-2.0/`)
-- `header-5244x2950.png`: 16:9, the square at 10:10 with the bay behind, rendered from Build 61.
+- `header-5244x2950.png`: 16:9, the square at 10:10 with the bay behind, rendered from Build 98 by `python3 tools/store-header.py big`.
 
 ## Review notes
 
+As entered in App Store Connect for 2.0 on 29 December 2026. The Mac text says click for tap, and that the alarm uses a notification.
+
 > City Clock 3D is self-contained: no login, no accounts and no in-app purchases.
 >
-> How to review:
-> • The people clock forms in the central square during the first 25 seconds of every minute. Double-tap (double-click on Mac) to show the time at any moment.
-> • Walk about: tap Explore, then board a bus or train, or step into a shop.
-> • Tap the ⚙ button for City Options: Auto-tour camera, Wallpaper mode, Preview time slider, decorations, live weather, spatial City sounds, hourly chimes, alarm and walk mode.
-> • Tap any person or vehicle to follow it; vehicles and trains offer a driver's view.
+> 1. What is new
+> A coast, a countryside, a night sky, local tides, weather instruments, weather widgets, places to go inside, and an alarm that rings with the app closed (it uses AlarmKit, and asks permission only when the user sets an alarm).
 >
-> Network use: only for live weather. The default location is London. If the user types a place name in City Options, that name is sent to the Open-Meteo geocoding API, and the coordinates to the Open-Meteo forecast and marine APIs. The widgets use the same services for the same place. The app does not use Location Services, and nothing is stored off the device. Optional: a user who owns a personal weather station can enter its Weather Underground station ID and their own API key in City Options. The key is stored on the device and sent only to api.weather.com. This feature is not needed to review the app.
+> 2. Purpose and audience
+> City Clock 3D is an ambient clock for anyone who wants a calm, beautiful way to see the time on an iPhone, iPad or Mac.
+>
+> 3. How to use it
+> Open the app and the clock runs straight away. Wait for the start of a minute to see the people form the time, or double-tap at any moment to show it. Tap Explore to walk about. Tap the gear button for City Options. Tap any person or vehicle to follow it.
+>
+> 4. External services
+> Open-Meteo (weather, sea levels and place search), NOAA Space Weather Prediction Center (public aurora forecast), and, only if the user enters their own station and key, api.weather.com. No accounts, analytics, advertising, payment or AI services, no Location Services, and no user data is collected.
+>
+> 5. Regional differences: none.
+> 6. Third-party material: three.js and ez-tree (MIT licence), star positions from d3-celestial, credited in the app.
+> 7. In-App Purchase: none.
