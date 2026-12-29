@@ -112,7 +112,7 @@ body.night #wxp{background:rgba(24,27,38,.9)}
 @media (max-height:500px){#wxp{top:calc(8px + var(--st));bottom:calc(8px + var(--sb));max-height:none;width:360px;right:auto}}
 .frow input{flex:1;min-width:0;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--chip);padding:0 9px;font:inherit;font-size:13px;color:var(--ink);outline:none}
 .frow input:focus{border-color:var(--accent)}
-#alarmState{float:right;text-transform:none;letter-spacing:0;font-weight:650}
+#alarmState{float:right;text-transform:none;letter-spacing:0;font-weight:650}#alarmState.on{color:#2e8b57;font-weight:750}
 #alarmPill{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;z-index:22;white-space:nowrap}
 #alarmPill:not(.hidden) ~ #pill{display:none}
 #walkPill{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;color:var(--ink);z-index:22;white-space:nowrap}
@@ -11472,7 +11472,7 @@ const AUD = { ctx: null, on: !!prefs.sound && !SAVER, bufs: {}, alarm: null };
 const AMB = { ready: false, master: null, beds: null, birdT: 1.5, crickT: 1.2, chuffT: 0, bridgeT: 0, detailT: 6 };
 const SFX = { train: 'sfx/sfx-train.mp3', siren: 'sfx/sfx-siren.mp3', thunder: 'sfx/sfx-thunder.mp3', icecream: 'sfx/sfx-icecream.mp3', alarm: 'sfx/alarm.mp3' };
 function audioInit() {
-  if (AUD.ctx) { if (AUD.ctx.state === 'suspended') AUD.ctx.resume(); if (!AMB.ready) initAmbience(); return; }
+  if (AUD.ctx) { if (AUD.ctx.state !== 'running') AUD.ctx.resume().catch(() => {}); if (!AMB.ready) initAmbience(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; AUD.ctx = new AC(); { const c = AUD.out = AUD.ctx.createDynamicsCompressor(); c.threshold.value = -7; c.knee.value = 6; c.ratio.value = 14; c.attack.value = 0.003; c.release.value = 0.25; c.connect(AUD.ctx.destination); }   // a limiter: bells, trains and the town together never overload
   for (const [k, url] of Object.entries(SFX)) fetch(url).then(r => r.arrayBuffer()).then(b => AUD.ctx.decodeAudioData(b)).then(d => { AUD.bufs[k] = d; }).catch(() => {});
   initAmbience();
@@ -11752,49 +11752,67 @@ async function setLocation() {
 $('locBtn').onclick = setLocation; $('locIn').addEventListener('keydown', e => { if (e.key === 'Enter') setLocation(); });
 
 // ---- alarm: the whole plaza dances to a live band until you snooze or dismiss
-let alarmFiredKey = '', snoozeUntil = 0;
-function renderAlarm() { $('alarmState').textContent = prefs.alarm ? `🔔 ${prefs.alarm}` : 'Off'; $('alarmBtn').textContent = prefs.alarm ? 'Clear' : 'Set'; if (prefs.alarm) $('alarmIn').value = prefs.alarm;
-  const away = Math.abs(zoneShift()) > 60000 ? `Rings on your own time, not ${placeName}'s. ` : '';
-  $('alarmNote').textContent = away + (nativeAlarm ? 'If the app is closed, your device rings instead of the street party.' : 'Keep this page open for the alarm to ring.');
-  syncNativeAlarm();
-}
+const minuteOf = t => Math.floor(t / 60e3) * 60e3;
+let snoozeUntil = 0, alarmFrom = minuteOf(Date.now()), alarmBlocked = false;   // alarmFrom: a ring due before this has been dealt with
 // the iPhone, iPad and Mac app also books a system alarm (or notifications), so the alarm is not lost when the app is closed
 const nativeAlarm = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.cityAlarm;
+const ALARM_LATE = nativeAlarm && !window.webkit.messageHandlers.citySaver ? 60e3 : 10 * 60e3;   // a Mac that was asleep, or a browser tab that was held back, still rings up to ten minutes late. On iPhone and iPad the system has already rung
+// when the alarm last came round, always on this device's real time: never the previewed hour, nor the time in another city
+const alarmAt = now => { const [h, m] = prefs.alarm.split(':'), d = new Date(now); d.setHours(+h, +m, 0, 0); if (d > now) d.setDate(d.getDate() - 1); return d.getTime(); };
+function alarmIn() { const now = Date.now(), d = new Date(alarmAt(now)); if (d.getTime() < Math.max(alarmFrom, minuteOf(now))) d.setDate(d.getDate() + 1); const m = Math.max(0, Math.ceil((d - now) / 60e3)); return m < 1 ? 'now' : m < 60 ? `in ${m} min` : `in ${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; }
+function noteAlarm() {
+  const away = Math.abs(zoneShift()) > 60000 ? ` It goes by your own time, not ${placeName}'s.` : '', closed = !nativeAlarm ? ' Keep this page open for it to ring.' : alarmBlocked ? ' Notifications are off for City Clock, so it can only ring while the app is open. You can turn them on in your device\'s settings.' : ' It rings even if the app is closed.';
+  $('alarmNote').textContent = party ? 'Ringing now.' : !prefs.alarm ? 'Choose a time and press Set.' : (snoozeUntil > Date.now() ? `Snoozed until ${new Date(snoozeUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : `Rings ${alarmIn()}, and every day until you turn it off.`) + away + closed;
+}
+function renderAlarm() {
+  const on = !!prefs.alarm, box = $('alarmIn');
+  $('alarmState').textContent = on ? `✓ Set for ${prefs.alarm}` : 'Off'; $('alarmState').classList.toggle('on', on);
+  $('alarmBtn').textContent = on ? 'Turn off' : 'Set'; $('alarmBtn').classList.toggle('on', !on);
+  if (on) box.value = prefs.alarm; else if (!box.value) box.value = '07:00';   // Safari shows a time in an empty box, as if one had been chosen
+  noteAlarm(); syncNativeAlarm();
+}
 let nativeMet = false;
-function syncNativeAlarm() { if (nativeAlarm) nativeAlarm.postMessage({ time: prefs.alarm || '', snooze: snoozeUntil || 0, hello: !nativeMet }); nativeMet = true; }
-window.cityNativeSnooze = t => { if (t > Date.now() && prefs.alarm) { snoozeUntil = t; if (party) stopParty(); } };   // Snooze was pressed on the lock screen
-$('alarmBtn').onclick = () => {
-  if (prefs.alarm) { prefs.alarm = null; snoozeUntil = 0; }
-  else {
-    if (!$('alarmIn').value) return; prefs.alarm = $('alarmIn').value;
-    // the alarm always rings; the background city sounds go quiet so the night stays peaceful
-    if (AUD.on) { AUD.on = false; prefs.sound = false; renderSound(); }
-    pushAlert('⏰', `Alarm set for ${prefs.alarm} · alarm sound on, city sounds off`);
-  }
+function syncNativeAlarm(ended) { if (nativeAlarm) nativeAlarm.postMessage({ time: prefs.alarm || '', snooze: snoozeUntil || 0, hello: !nativeMet, ended: !!ended }); nativeMet = true; }
+window.cityNativeSnooze = t => { if (t > Date.now() && prefs.alarm) { alarmFrom = Date.now(); if (party) stopParty(); snoozeUntil = t; noteAlarm(); } };   // Snooze was pressed outside the page
+window.cityNativeStop = () => { alarmFrom = Date.now(); snoozeUntil = 0; if (party) stopParty(); noteAlarm(); };   // and Stop
+window.cityAlarmAllowed = ok => { alarmBlocked = !ok; noteAlarm(); };
+function setAlarm(time) {
+  prefs.alarm = time; snoozeUntil = 0; alarmFrom = minuteOf(Date.now());
+  // the alarm always rings; the background city sounds go quiet so the night stays peaceful
+  if (time && AUD.on) { AUD.on = false; prefs.sound = false; renderSound(); }
+  if (time) pushAlert('⏰', `Alarm set for ${time} · alarm sound on, city sounds off`);
   audioInit(); savePrefs(); renderAlarm();
-};
+}
+let alarmEdit = 0;
+$('alarmBtn').onclick = () => { clearTimeout(alarmEdit); setAlarm(prefs.alarm ? null : $('alarmIn').value || '07:00'); };
+$('alarmIn').oninput = () => { clearTimeout(alarmEdit); if (prefs.alarm) alarmEdit = setTimeout(() => { const v = $('alarmIn').value; if (prefs.alarm && v && v !== prefs.alarm) setAlarm(v); }, 1200); };   // changing the time of an alarm that is set moves it
+$('alarmIn').onkeydown = e => { if (e.key === 'Enter' && $('alarmIn').value) { clearTimeout(alarmEdit); setAlarm($('alarmIn').value); } };
 function startParty(why) {
   if (party) return; party = true; clockHold = false;
-  if (nativeAlarm && why !== 'Party') nativeAlarm.postMessage({ ringing: true });   // the city is ringing: no need for the system to as well
   updateHoldBtn();
   if (!autoTour) flyArea('plaza');   // the tour goes there by itself
   audioInit();
-  const ring = (n = 0) => { if (!party || AUD.alarm) return; AUD.alarm = playBuf('alarm', 0.9, true); if (!AUD.alarm && n < 40) setTimeout(() => ring(n + 1), 250); };
+  // keep trying until it can be heard, and only then tell the app, which rings by itself if it hears nothing
+  const ring = (n = 0) => {
+    if (!party) return; const c = AUD.ctx; if (!AUD.alarm) AUD.alarm = playBuf('alarm', 0.9, true);
+    if (AUD.alarm && c.state === 'running') { if (nativeAlarm && why !== 'Party') nativeAlarm.postMessage({ ringing: true }); return; }
+    if (c && c.state !== 'running') c.resume().catch(() => {}); if (n < 480) setTimeout(() => ring(n + 1), 250);
+  };
   ring();
-  $('alarmText').textContent = why; $('alarmPill').classList.remove('hidden');
+  $('alarmText').textContent = why; $('alarmPill').classList.remove('hidden'); noteAlarm();
   pushAlert('🎸', `${why} — the band is on and the whole plaza is dancing`);
 }
 function stopParty() { party = false; if (AUD.alarm) { try { AUD.alarm.stop(); } catch (e) {} AUD.alarm = null; } $('alarmPill').classList.add('hidden'); }
-$('snoozeBtn').onclick = () => { stopParty(); snoozeUntil = Date.now() + 9 * 60e3; syncNativeAlarm(); pushAlert('😴', 'Snoozed for 9 minutes'); };
-$('dismissBtn').onclick = () => { stopParty(); snoozeUntil = 0; syncNativeAlarm(); };
+$('snoozeBtn').onclick = () => { stopParty(); snoozeUntil = Date.now() + 9 * 60e3; syncNativeAlarm(true); noteAlarm(); pushAlert('😴', 'Snoozed for 9 minutes'); };
+$('dismissBtn').onclick = () => { stopParty(); snoozeUntil = 0; syncNativeAlarm(true); noteAlarm(); };
 function checkAlarm() {
-  if (party || cityPaused) return;
-  // always this device's real time: never the previewed hour, nor the time in another city
-  const d = new Date(), hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`, key = d.toDateString() + hm;
-  if (prefs.alarm && hm === prefs.alarm && alarmFiredKey !== key) { alarmFiredKey = key; startParty(`Alarm ${hm}`); }
-  else if (snoozeUntil && Date.now() >= snoozeUntil) { snoozeUntil = 0; startParty(`Alarm (snoozed) ${hm}`); }
+  if (party || cityPaused || SAVER) return;   // the Mac app ends its screen saver when the alarm is due, and the city in the window rings
+  const now = Date.now(), at = prefs.alarm ? alarmAt(now) : 0;
+  if (at && at >= alarmFrom && now - at < ALARM_LATE) { alarmFrom = at + 1; snoozeUntil = 0; startParty(`Alarm ${prefs.alarm}`); }
+  else if (snoozeUntil && now >= snoozeUntil) { const late = now - snoozeUntil; snoozeUntil = 0; if (late < ALARM_LATE) startParty(`Alarm (snoozed) ${pad(new Date(now).getHours())}:${pad(new Date(now).getMinutes())}`); }
 }
-setInterval(checkAlarm, 1000);
+window.cityAlarmCheck = checkAlarm;   // the Mac app calls this on the minute, because a covered window's own timers are held back
+setInterval(checkAlarm, 1000); setInterval(noteAlarm, 20e3);
 renderAlarm();
 window.cityParty = (on = true) => on ? startParty('Party') : stopParty();   // handy for testing
 window.cityFx = { holdClock: (on = true) => { clockHold = on; updateHoldBtn(); }, setWeather: m => { weather.live = false; weather.mode = m; renderWxMenu(); }, snowU, driverPose, heightAt, walkBlocked };   // hooks for the film director
