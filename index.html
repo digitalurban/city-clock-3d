@@ -422,6 +422,27 @@ const RAIL_Z0 = ROWS * CELL + HR;                           // 95.4
 const STATION = { x0: PLAZA.x0, x1: PLAZA.x1, z0: RAIL_Z0, z1: RAIL_Z0 + 7.2 };
 const CANAL = { x0: 197.2, x1: 201.2, z0: -HR, z1: ROWS * CELL - HR };
 const CANAL_CX = (CANAL.x0 + CANAL.x1) / 2;
+// the whole of the canal, by distance along it. Through the town that distance is simply z. South of the town it drops through the lock, goes under the
+// railway, runs down between the fields, swings west past the colliery and leaves by a tunnel in the hill. At the north end it goes in under the railway.
+// off is how far to the side: + is east, then south after the bend
+const WAY = (() => {
+  const Z1 = 262, R = 32, cx = CANAL_CX - R, L1 = Z1, L2 = L1 + R * Math.PI / 2, zW = Z1 + R, PX = 12, GT = 143.1, GB = 152.6, MOUTH = 183.6;
+  const at = (s, off = 0, o = {}) => { if (s < L1) { o.x = CANAL_CX + off; o.z = s; o.dx = 0; o.dz = 1; } else if (s < L2) { const a = (s - L1) / R; o.x = cx + (R + off) * Math.cos(a); o.z = Z1 + (R + off) * Math.sin(a); o.dx = -Math.sin(a); o.dz = Math.cos(a); } else { o.x = cx - (s - L2); o.z = zW + off; o.dx = -1; o.dz = 0; } return o; };
+  const far = (x, z) => { if (x > cx && z > Z1) return Math.abs(Math.hypot(x - cx, z - Z1) - R); if (x > cx) return Math.abs(x - CANAL_CX); return z > Z1 - 6 && x > PX - 14 ? Math.abs(z - zW) : 1e3; };   // how far from the middle of the water
+  const side = (x, z) => x > cx && z > Z1 ? Math.hypot(x - cx, z - Z1) - R : x > cx ? x - CANAL_CX : z - zW;
+  const sOf = (x, z) => x > cx && z > Z1 ? L1 + R * Math.atan2(z - Z1, x - cx) : x > cx ? z : L2 + cx - x;
+  return { Z1, R, cx, L1, L2, zW, PX, GT, GB, MOUTH, S0: -13, S1: L2 + cx - PX + 13, sP: L2 + cx - PX, at, far, side, sOf, near: (x, z, m) => z > 180 && far(x, z) < m };
+})();
+// the colliery branch: a single track from the pit sidings, round behind the fields, over the main line on the level, and in beside the loop to the coal yard
+const BRANCH = (() => {
+  const X0 = 168, Z = 257.4, Xn = -22.5, R = 26, cx = Xn + R, cz = Z - R, L1 = X0 - cx, L2 = L1 + R * Math.PI / 2, ZE = 108, L = L2 + cz - ZE;
+  const at = (q, o = {}) => { if (q < L1) { o.x = X0 - q; o.z = Z; o.dx = -1; o.dz = 0; } else if (q < L2) { const a = (q - L1) / R; o.x = cx - R * Math.sin(a); o.z = cz + R * Math.cos(a); o.dx = -Math.cos(a); o.dz = -Math.sin(a); } else { o.x = Xn; o.z = cz - (q - L2); o.dx = 0; o.dz = -1; } return o; };
+  const far = (x, z) => x < cx && z > cz ? Math.abs(Math.hypot(x - cx, z - cz) - R) : x >= cx ? (x < X0 + 2 ? Math.abs(z - Z) : 1e3) : z > ZE - 3 ? Math.abs(x - Xn) : 1e3;
+  return { L, L1, L2, at, far, Z, Xn, ZE, HOP: X0 - 142, X: L2 + cz - 177.5, STOP: L - 3.2, branch: true };   // HOP: under the loading bunker. X: where it crosses the main line
+})();
+const inYard = (x, z, m = 0) => x > -27 - m && x < -16.2 + m && z > 106 - m && z < 152 + m;
+const PIT = { name: 'Long Drove Colliery', x: 126, z: 272, x0: 88, x1: 168, z0: 256, z1: 290.2, hill: { x: -6, z: 294, r: 26, h: 9.5 } };
+const inPit = (x, z, m = 2.5) => BRANCH.far(x, z) < 2.6 + m || inYard(x, z, m) || WAY.near(x, z, 5 + m) || (x > PIT.x0 - m && x < PIT.x1 + m && z > PIT.z0 - m && z < PIT.z1 + m) || (x > 188 - m && x < 200 && z > 214 && z < 264) || (x > 96 && x < 160 && z > 290 && z < 309) || (x > 160 && x < 196 && z > 255 - m && z < 262 + m) || Math.hypot(x - PIT.hill.x, z - PIT.hill.z) < PIT.hill.r + m;
 let WATER_Y = -1.1;                                  // the canal's level; it rises after a wet week and drops in a dry spell
 // ---- the City Loop: a rounded-rectangle railway around the whole city
 function makeLoop(off, r) {
@@ -1221,18 +1242,19 @@ const houseChimneys = [], terraceLights = [], wharfCranes = [], washingLines = [
 // ground: three thick pieces leave a real channel for the canal
 (function ground() {
   const mats = [M.earth, M.earth, M.asphalt, M.earth, M.earth, M.earth];
-  const mk = (x0, x1, z0, z1) => { const g = new THREE.BoxGeometry(x1 - x0, 2.2, z1 - z0); const m = new THREE.Mesh(g, mats); m.position.set((x0 + x1) / 2, -1.1, (z0 + z1) / 2); m.receiveShadow = true; scene.add(m); };
+  const mk = (x0, x1, z0, z1, h = 2.2) => { const g = new THREE.BoxGeometry(x1 - x0, h, z1 - z0); const m = new THREE.Mesh(g, mats); m.position.set((x0 + x1) / 2, -h / 2, (z0 + z1) / 2); m.receiveShadow = true; scene.add(m); };
   mk(WORLD.x0, CANAL.x0, WORLD.z0, WORLD.z1);
   mk(CANAL.x1, WORLD.x1, WORLD.z0, WORLD.z1);
-  mk(CANAL.x0, CANAL.x1, CANAL.z1, WORLD.z1);
-  mk(CANAL.x0, CANAL.x1, WORLD.z0, CANAL.z0);
-  const bed = new THREE.Mesh(new THREE.BoxGeometry(CANAL.x1 - CANAL.x0, 0.6, CANAL.z1 - CANAL.z0), clay({ color: '#3d4640' }));
-  bed.position.set(CANAL_CX, -1.9, (CANAL.z0 + CANAL.z1) / 2); scene.add(bed);
-  const water = CANAL.water = new THREE.Mesh(new THREE.PlaneGeometry(CANAL.x1 - CANAL.x0, CANAL.z1 - CANAL.z0), M.water); CANAL.foam = [];
-  water.rotation.x = -Math.PI / 2; water.position.set(CANAL_CX, WATER_Y, (CANAL.z0 + CANAL.z1) / 2); water.receiveShadow = true; scene.add(water);
+  mk(CANAL.x0, CANAL.x1, CANAL.z1, WORLD.z1, 0.3);   // roads and railway go over the top of it at both ends
+  mk(CANAL.x0, CANAL.x1, WORLD.z0, CANAL.z0, 0.3);
+  const WZ0 = WORLD.z0 + 0.5, WZ1 = WAY.GT;
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(CANAL.x1 - CANAL.x0, 0.6, WZ1 - WZ0), clay({ color: '#3d4640' }));
+  bed.position.set(CANAL_CX, -1.9, (WZ0 + WZ1) / 2); scene.add(bed);
+  const water = CANAL.water = new THREE.Mesh(new THREE.PlaneGeometry(CANAL.x1 - CANAL.x0, WZ1 - WZ0), M.water); CANAL.foam = [];
+  water.rotation.x = -Math.PI / 2; water.position.set(CANAL_CX, WATER_Y, (WZ0 + WZ1) / 2); water.receiveShadow = true; scene.add(water);
   // subtle canal shoreline foam along both banks (Visual polish)
   const foamMat = new THREE.MeshBasicMaterial({ color: '#e8f4fa', transparent: true, opacity: 0.22, depthWrite: false });
-  const cLen = CANAL.z1 - CANAL.z0, cMid = (CANAL.z0 + CANAL.z1) / 2;
+  const cLen = WZ1 - CANAL.z0, cMid = (CANAL.z0 + WZ1) / 2;
   for (const fx of [CANAL.x0 + 0.28, CANAL.x1 - 0.28]) {
     const fm = new THREE.Mesh(new THREE.PlaneGeometry(0.5, cLen), foamMat);
     fm.rotation.x = -Math.PI / 2; fm.position.set(fx, WATER_Y + 0.015, cMid); scene.add(fm); POLISH_SHOW.push(fm); CANAL.foam.push(fm);
@@ -1285,11 +1307,11 @@ sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky); scene.backgrou
 
 /* ---- the farm: which crop grows where, in a ring round the town (x0, x1, z0, z1). Fields nearest the usual views come first */
 const FARM = { name: 'Station Farm', x: 116, z: 199, fields: [
-  ['beet', 134, 176, 184, 214], ['wheat', 180, 222, 184, 214], ['potato', 60, 98, 184, 214], ['pasture', 16, 56, 184, 214], ['barley', -30, 12, 184, 214],
+  ['beet', 134, 188, 184, 214], ['wheat', 205, 222, 184, 214], ['potato', 60, 98, 184, 214], ['pasture', 16, 56, 184, 214], ['barley', -16, 12, 184, 214],
   ['wheat', 57, 86, -64, -30], ['beet', 90, 115, -62, -29], ['potato', 125, 148, -62, -29], ['lavender', 152, 188, -62, -29], ['barley', 192, 232, -62, -29], ['pasture', 236, 272, -62, -29],
   ['rape', -70, -28, -20, 22], ['potato', -70, -28, 26, 66], ['pasture', -70, -28, 70, 110], ['wheat', -70, -28, 114, 156],
   ['lavender', 279, 319, -20, 22], ['wheat', 279, 319, 26, 66], ['pasture', 279, 319, 70, 110], ['meadow', 279, 319, 114, 156],
-  ['meadow', 34, 98, 218, 252], ['wheat', 136, 190, 218, 252], ['potato', 194, 250, 218, 252], ['rape', 323, 365, 20, 66], ['barley', 323, 365, 70, 116], ['beet', -116, -74, 40, 86],
+  ['meadow', 34, 98, 218, 252], ['wheat', 136, 188, 218, 252], ['potato', 205, 250, 218, 252], ['rape', 323, 365, 20, 66], ['barley', 323, 365, 70, 116], ['beet', -116, -74, 40, 86],
 ].map(([crop, x0, x1, z0, z1], i) => ({ i, crop, x0, x1, z0, z1 })) };
 const ALLOT = { name: 'Railway Allotments', x: 248, z: 199, x0: 226, x1: 270, z0: 184, z1: 214, r: 14, h: 5, dist: 44, cols: 5, rows: 3 };
 // Farm Lane: off the ring road, over its own level crossing, then right round the fields to the farm and the allotments. Rectangles: x0, x1, z0, z1
@@ -1298,9 +1320,9 @@ const LANE = { x: 158.8, n: 181.8, s: 216, w: 14, e: 274, half: 1.55, yard: 127.
 { const h = LANE.half; LANE.rects = [[LANE.x - h - 0.2, LANE.x + h + 0.2, 157.8, LANE.n + h], [LANE.w - h, LANE.e + h, LANE.n - h, LANE.n + h], [LANE.w - h, LANE.e + h, LANE.s - h, LANE.s + h], [LANE.w - h, LANE.w + h, LANE.n, LANE.s], [LANE.e - h, LANE.e + h, LANE.n, LANE.s], [LANE.yard - 2.3, LANE.yard + 2.3, LANE.n, 187], [FARM.x + 0.3, FARM.x + 3.7, 211, LANE.s]]; }
 ALLOT.gx = ALLOT.x0 + (ALLOT.x1 - ALLOT.x0) * 0.4;   // the gate, and the path down the middle
 // the village green with its duck pond, and the cricket ground beyond the allotments
-const POND = { name: 'Duck Pond', x: 116, z: 239.5, rx: 9.4, rz: 6.4, r: 11, h: 3, dist: 34 }, CRICKET = { name: 'Cricket Ground', x: 303, z: 193, rx: 24, rz: 20.5, r: 20, h: 6, dist: 62 }, WXS = { name: 'Weather Station', x: 128, z: 224.5, r: 3, h: 5, dist: 19 };
-const GREENS = [[99, 134, 217, 254], [276, 332, 164, 218]];
-const inFarm = (x, z, m = 2.5) => (x > 274 - m && x < 344 + m && z > -84 && z < -43 + m) || (x > 118 && x < 278 && z > -28.6 && z < -24.6) || (x > 273 && x < 279.4 && z > -46 && z < -24) || (Math.abs(x - 120) < 5.2 + m && z < 2 && z > -86) || GREENS.some(q => x > q[0] - m && x < q[1] + m && z > q[2] - m && z < q[3] + m) || inLane(x, z, m) || inWLane(x, z, Math.min(m, 0.5)) || (x > ALLOT.x0 - m && x < ALLOT.x1 + m && z > ALLOT.z0 - m && z < ALLOT.z1 + m) || FARM.fields.some(F => x > F.x0 - m && x < F.x1 + m && z > F.z0 - m && z < F.z1 + m) || (Math.abs(x - FARM.x) < 17 && z > 182 && z < 216);
+const POND = { name: 'Duck Pond', x: 227, z: 273, rx: 9.4, rz: 6.4, r: 11, h: 3, dist: 34 }, CRICKET = { name: 'Cricket Ground', x: 303, z: 193, rx: 24, rz: 20.5, r: 20, h: 6, dist: 62 }, WXS = { name: 'Weather Station', x: 128, z: 224.5, r: 3, h: 5, dist: 19 };
+const GREENS = [[209, 255, 255, 290], [99, 134, 217, 254], [276, 332, 164, 218]];
+const inFarm = (x, z, m = 2.5) => inPit(x, z, m) || (x > 274 - m && x < 344 + m && z > -84 && z < -43 + m) || (x > 118 && x < 278 && z > -28.6 && z < -24.6) || (x > 273 && x < 279.4 && z > -46 && z < -24) || (Math.abs(x - 120) < 5.2 + m && z < 2 && z > -86) || GREENS.some(q => x > q[0] - m && x < q[1] + m && z > q[2] - m && z < q[3] + m) || inLane(x, z, m) || inWLane(x, z, Math.min(m, 0.5)) || (x > ALLOT.x0 - m && x < ALLOT.x1 + m && z > ALLOT.z0 - m && z < ALLOT.z1 + m) || FARM.fields.some(F => x > F.x0 - m && x < F.x1 + m && z > F.z0 - m && z < F.z1 + m) || (Math.abs(x - FARM.x) < 17 && z > 182 && z < 216);
 
 // the coast, to the north of the town: shoreZ is the mean waterline, and the headland with the lighthouse stands out from it in the east
 let riverY = null;   // ground height beside the river, once it has been dug
@@ -1329,7 +1351,8 @@ const sandY = s => s < -66 ? -0.5854 + (s + 66) * 0.08 : s < -2 ? -0.0734 + (s +
   // the fields surround the city with a hole cut for it, so they never overlap the city ground or cover the canal
   const shoreLine = []; for (let i = 0; i <= 160; i++) { const x = cx - SZ / 2 + SZ * i / 160; shoreLine.push(new THREE.Vector2(x, -(shoreZ(x) + 10))); }
   const fs = new THREE.Shape([...shoreLine, new THREE.Vector2(cx + SZ / 2, -(cz + SZ / 2)), new THREE.Vector2(cx - SZ / 2, -(cz + SZ / 2))]);
-  fs.holes.push(new THREE.Path([new THREE.Vector2(WORLD.x0 + 0.4, -(WORLD.z0 + 0.4)), new THREE.Vector2(WORLD.x0 + 0.4, -(WORLD.z1 - 0.4)), new THREE.Vector2(WORLD.x1 - 0.4, -(WORLD.z1 - 0.4)), new THREE.Vector2(WORLD.x1 - 0.4, -(WORLD.z0 + 0.4))]));
+  const cut = []; { const N = 28, edge = off => { const L = [[CANAL_CX + off, WORLD.z1 - 0.4]]; for (let i = 0; i <= N; i++) { const p = WAY.at(lerp(WAY.L1, WAY.L2, i / N), off); L.push([p.x, p.z]); } L.push([WAY.PX - 13, WAY.zW + off]); return L; }; for (const [x, z] of [...edge(-2), ...edge(2).reverse()]) cut.push(new THREE.Vector2(x, -z)); }   // and the channel, out through the fields
+  fs.holes.push(new THREE.Path([new THREE.Vector2(WORLD.x0 + 0.4, -(WORLD.z0 + 0.4)), new THREE.Vector2(WORLD.x0 + 0.4, -(WORLD.z1 - 0.4)), ...cut, new THREE.Vector2(WORLD.x1 - 0.4, -(WORLD.z1 - 0.4)), new THREE.Vector2(WORLD.x1 - 0.4, -(WORLD.z0 + 0.4))]));
   tex.repeat.set(1 / SZ, 1 / SZ); tex.offset.set(-(cx - SZ / 2) / SZ, (cz + SZ / 2) / SZ);
   const fields = new THREE.Mesh(new THREE.ShapeGeometry(fs), Object.assign(new THREE.MeshLambertMaterial({ map: tex }), { userData: { surface: 'field' } }));
   fields.rotation.x = -Math.PI / 2; fields.position.y = -0.25; fields.receiveShadow = true; scene.add(fields);
@@ -2818,10 +2841,17 @@ layTrack(pathA); layTrack(pathB);
   const m = new THREE.Mesh(g, ballastMat); m.receiveShadow = true; scene.add(m);
   for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz), nx = -dz / l, nz = dx / l, ry = Math.atan2(-dz, dx); for (const o of [-0.72, 0.72]) details.push(box(l + 0.05, 0.13, 0.07, (a.x + b.x) / 2 + nx * o, 0.27, (a.z + b.z) / 2 + nz * o, '#6d5b50', ry), box(l + 0.05, 0.035, 0.1, (a.x + b.x) / 2 + nx * o, 0.342, (a.z + b.z) / 2 + nz * o, '#b4babf', ry)); }
   for (let q = 60, n = 0; q < M.L - 60; n++) { const p = M.at(q); sleepers.push({ x: p.x, z: p.z, y: 0.17, ry: Math.atan2(-p.dz, p.dx), color: ['#6e6258', '#665a50', '#776a5e'][n % 3] }); q += p.x > -110 && p.x < 380 ? 0.95 : 1.9; }
+  // the colliery branch, laid the same way
+  { const B = BRANCH, P = []; for (let q = 0; q < B.L; q += q > B.L1 - 4 && q < B.L2 + 4 ? 1.6 : 12) P.push(B.at(q)); P.push(B.at(B.L)); const V = [], I = [], prof = [[-1.95, -0.34], [-1.3, 0.13], [1.3, 0.13], [1.95, -0.34]]; P.forEach((p, i) => { for (const [w, y] of prof) V.push(p.x - p.dz * w, y, p.z + p.dx * w); if (i) for (let k = 0; k < 3; k++) { const a = i * 4 + k; I.push(a, a - 4, a + 1, a - 4, a - 3, a + 1); } });
+    let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I); g = g.toNonIndexed(); g.computeVertexNormals(); if (g.attributes.normal.getY(9) < 0) { const p = g.attributes.position.array; for (let i = 0; i < p.length; i += 9) for (let k = 0; k < 3; k++) { const t = p[i + 3 + k]; p[i + 3 + k] = p[i + 6 + k]; p[i + 6 + k] = t; } g.computeVertexNormals(); } const m = new THREE.Mesh(g, ballastMat); m.receiveShadow = true; scene.add(m);
+    for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz), nx = -dz / l, nz = dx / l, ry = Math.atan2(-dz, dx); for (const o of [-0.72, 0.72]) details.push(box(l + 0.05, 0.13, 0.07, (a.x + b.x) / 2 + nx * o, 0.27, (a.z + b.z) / 2 + nz * o, '#6d5b50', ry), box(l + 0.05, 0.035, 0.1, (a.x + b.x) / 2 + nx * o, 0.342, (a.z + b.z) / 2 + nz * o, '#b4babf', ry)); }
+    for (let q = 0.5, n = 0; q < B.L; q += 0.95, n++) { const p = B.at(q); if (Math.abs(p.z - 177.5) < 1.1 && q > B.L2) continue; sleepers.push({ x: p.x, z: p.z, y: 0.17, ry: Math.atan2(-p.dz, p.dx), color: ['#6e6258', '#665a50', '#776a5e'][n % 3] }); }
+    for (const q of [0.3, B.L - 0.3]) { const p = B.at(q), al = Math.abs(p.dx) > 0.5; for (const o of [-0.52, 0.52]) details.push(al ? box(0.3, 1.0, 0.24, p.x, 0.6, p.z + o, '#5d646b') : box(0.24, 1.0, 0.3, p.x + o, 0.6, p.z, '#5d646b')); details.push(al ? box(0.26, 0.3, 1.7, p.x, 0.95, p.z, '#c8362c') : box(1.7, 0.3, 0.26, p.x, 0.95, p.z, '#c8362c')); }   // the buffer stops
+    for (const [z, e] of [[182.4, 1], [172.6, -1]]) { const x = B.Xn - e * 2.5; details.push(cyl(0.06, 0.08, 4.2, 8, x, 2.0, z, '#f4f1ea'), cyl(0.09, 0.02, 0.22, 8, x, 4.2, z, '#c8362c'), box(1.0, 0.24, 0.06, x + 0.5 * e, 3.75, z, '#c8362c'), box(0.13, 0.24, 0.07, x + 0.8 * e, 3.75, z, '#f4f1ea')); } }
   // telegraph poles along the line, out in the country
   for (let x = M.W + 26; x < M.E - 20; x += 26) { if (x > -30 && x < 345) continue; const z = M.zAt(x) + 4.4; details.push(cyl(0.07, 0.1, 5.4, 6, x, 2.4, z, '#6b5544'), box(0.07, 0.09, 1.3, x, 4.7, z, '#6b5544'), box(0.07, 0.09, 1.0, x, 4.35, z, '#6b5544')); for (const o of [-0.55, -0.25, 0.25, 0.55]) details.push(cyl(0.035, 0.045, 0.1, 6, x, 4.8, z + o, '#dfe7e2')); }
   // a signal at each end of town
-  for (const [x, e] of [[-24, 1], [322, -1]]) { const z = M.zAt(x) + e * 2.6; details.push(cyl(0.07, 0.09, 5.2, 8, x, 2.5, z, '#f4f1ea'), cyl(0.1, 0.02, 0.24, 8, x, 5.2, z, '#c8362c'), box(0.06, 0.26, 1.15, x, 4.7, z + 0.62 * e, '#c8362c'), box(0.07, 0.26, 0.14, x, 4.7, z + 0.95 * e, '#f4f1ea'), box(0.2, 0.34, 0.26, x, 4.55, z - 0.2 * e, '#26272a')); }
+  for (const [x, e] of [[-33, 1], [322, -1]]) { const z = M.zAt(x) + e * 2.6; details.push(cyl(0.07, 0.09, 5.2, 8, x, 2.5, z, '#f4f1ea'), cyl(0.1, 0.02, 0.24, 8, x, 5.2, z, '#c8362c'), box(0.06, 0.26, 1.15, x, 4.7, z + 0.62 * e, '#c8362c'), box(0.07, 0.26, 0.14, x, 4.7, z + 0.95 * e, '#f4f1ea'), box(0.2, 0.34, 0.26, x, 4.55, z - 0.2 * e, '#26272a')); }
   // the tunnel mouths, in the side of the hills
   for (const [x, e] of [[M.W, -1], [M.E, 1]]) { const z = M.zAt(x), S = '#a79c8a', D = '#8f8473', H = [];
     for (const o of [-1, 1]) H.push(box(1.5, 4.0, 1.3, x + e * 0.5, 1.7, z + o * 2.55, S), box(1.0, 3.2, 5.6, x + e * 0.9, 1.2, z + o * 5.9, D), box(1.9, 0.3, 1.7, x + e * 0.4, 3.75, z + o * 2.55, D));
@@ -2855,7 +2885,7 @@ for (let s = 0; s < pathA.L; s += 7 + rand() * 7) {
 }
 
 for (const t of trees) if (t.z < 0 && Math.abs(t.x - MILL.x) < 3.4) t.x = MILL.x + (t.x < MILL.x ? -4.4 : 4.4); else if (t.z > 157 && Math.abs(t.x - LANE.x) < 3.4) t.x = LANE.x + (t.x < LANE.x ? -4.4 : 4.4);   // clear of the lanes
-for (let i = trees.length - 1; i >= 0; i--) if (MAINL.near(trees[i].x, trees[i].z, 3.3) || inWLane(trees[i].x, trees[i].z, 2.4)) trees.splice(i, 1);   // and of the main line
+for (let i = trees.length - 1; i >= 0; i--) if (MAINL.near(trees[i].x, trees[i].z, 3.3) || BRANCH.far(trees[i].x, trees[i].z) < 2.8 || inYard(trees[i].x, trees[i].z, 1) || inWLane(trees[i].x, trees[i].z, 2.4)) trees.splice(i, 1);   // and of the main line
 
 /* ------------------------------------------------ Central Station */
 slabs.push(box(STATION.x1 - STATION.x0, 0.35, STATION.z1 - STATION.z0, PCX, 0.175, (STATION.z0 + STATION.z1) / 2, '#d9d1c3'));
@@ -2988,6 +3018,7 @@ const stLab = textSprite('Central Station', { h: 1.3, accent: ACCENT }); stLab.p
 obstacles.push({ x0: PCX - 9.6, x1: PCX - 2, z0: RAIL_Z0, z1: FZ + 1.4 }, { x0: PCX + 2, x1: PCX + 9.4, z0: RAIL_Z0, z1: FZ + 1.4 });
 for (let x = STATION.x0 + 5; x < STATION.x1 - 3; x += 9) lamps.push({ x, z: RAIL_Z0 + 6.5, y: 0.35, short: true });
 benches.push({ x: PCX - 21.6, z: RAIL_Z0 + 5.2, ry: Math.PI }, { x: PCX + 26.6, z: RAIL_Z0 + 5.2, ry: Math.PI });
+for (const [x, z] of [[111, 268], [119, 274.5], [129, 278], [142.5, 280], [104, 285.5], [159, 262.5], [191, 240], [97, 268.6]]) lamps.push({ x, z, y: -0.12 }); for (const [x, z] of [[-17, 116], [-17, 131], [-17, 144.6], [-26, 124], [-26, 138]]) lamps.push({ x, z, y: x < -24 ? -0.12 : 0.05 });   // the pit and the coal yard
 for (const x of [-23, -13.5, -5, 6, 14.5]) lamps.push({ x: PCX + x, z: 173.25, y: 0.35, short: true });
 
 /* ------------------------------------------------ Northgate + Wharf Road: brick halts with canopies */
@@ -3063,9 +3094,8 @@ let liftBridge = null;
   });
 }
 // lock gates at the basin, mooring bollards along both banks
-details.push(box(CANAL.x1 - CANAL.x0, 0.6, 0.25, CANAL_CX, WATER_Y + 0.3, CANAL.z1 - 6, '#4e3b2c'));
-details.push(box(0.12, 0.12, 2.2, CANAL.x0 + 0.3, 0.3, CANAL.z1 - 6.9, '#e8e2d6'), box(0.12, 0.12, 2.2, CANAL.x1 - 0.3, 0.3, CANAL.z1 - 6.9, '#e8e2d6'));
-for (let z = CANAL.z0 + 4; z < CANAL.z1 - 3; z += 3.5) if (heightAt(CANAL.x0 - 0.3, z) > 0) details.push(cyl(0.09, 0.11, 0.35, 6, CANAL.x0 - 0.15, 0.36, z, '#3b3b3b'));
+for (const z of [WAY.GT, WAY.GB]) for (const [x0, x1] of [[CANAL.x0 - 1.7, CANAL.x0], [CANAL.x1, CANAL.x1 + 1.7]]) obstacles.push({ x0, x1, z0: z - 0.3, z1: z + 1.5 });   // room for the balance beams
+for (let z = CANAL.z0 + 4; z < CANAL.z1 - 3; z += 3.5) if (heightAt(CANAL.x0 - 0.3, z) > 0 && Math.abs(z - WAY.GT - 0.6) > 1.4 && Math.abs(z - WAY.GB - 0.6) > 1.4) details.push(cyl(0.09, 0.11, 0.35, 6, CANAL.x0 - 0.15, 0.36, z, '#3b3b3b'));
 
 /* ------------------------------------------------ road markings, crossings, signals */
 const marks = [], signalPoles = [], signalLamps = [];
@@ -3327,13 +3357,17 @@ function dijkstraTo(t) {
   }
   // the green: a duck pond with reeds, a willow and a bench, and the weather station in its little enclosure
   { const gr = mulberry32(414), X = POND.x, Z = POND.z, blob = (rx, rz, y, h, c) => { const g = new THREE.CylinderGeometry(1, 1.05, h, 40); const q = g.attributes.position; for (let i = 0; i < q.count; i++) { const a = Math.atan2(q.getZ(i), q.getX(i)), w = 1 + Math.sin(a * 3 + 1) * 0.05 + Math.sin(a * 5) * 0.03; q.setX(i, q.getX(i) * rx * w); q.setZ(i, q.getZ(i) * rz * w); } g.computeVertexNormals(); g.translate(X, y, Z); return colorize(g, c); };
-    greens.push(box(33, 0.1, 35, 116.5, -0.2, 235.5, '#a4c481')); details.push(blob(POND.rx + 0.9, POND.rz + 0.9, -0.14, 0.06, '#a08a66'));
+    greens.push(box(33, 0.1, 35, 116.5, -0.2, 235.5, '#a4c481'), box(45, 0.1, 34, 232, -0.2, 272.6, '#a4c481')); details.push(blob(POND.rx + 0.9, POND.rz + 0.9, -0.14, 0.06, '#a08a66'));
     for (let i = 0; i < 90; i++) { const c = [0.5, 2.6, 5.2][i % 3], a = c + (gr() - 0.5) * 0.8, k = 0.93 + gr() * 0.12, h = 0.6 + gr() * 0.8; details.push(cyl(0.02, 0.035, h, 4, X + Math.cos(a) * POND.rx * k, h / 2 - 0.15, Z + Math.sin(a) * POND.rz * k, ['#7a9a4a', '#8fae58', '#6a8a42'][i % 3])); if (i % 5 === 0) details.push(cyl(0.05, 0.05, 0.22, 6, X + Math.cos(a) * POND.rx * k, h - 0.1, Z + Math.sin(a) * POND.rz * k, '#6b4a2e')); }
     for (let i = 0; i < 14; i++) { const a = 3.6 + gr() * 1.3, k = 0.5 + gr() * 0.34; details.push(cyl(0.3, 0.3, 0.02, 9, X + Math.cos(a) * POND.rx * k, -0.085, Z + Math.sin(a) * POND.rz * k, '#6f9f52')); if (i % 3 === 0) details.push(colorize(new THREE.IcosahedronGeometry(0.11, 0).translate(X + Math.cos(a) * POND.rx * k, 0, Z + Math.sin(a) * POND.rz * k), '#f3d3de')); }
     // Duck Pond Weeping Willow anchor (built below with @dgreenheck/ez-tree weeping-gravity branching & foliage)
     window.__willowPos = { x: X - 11.4, z: Z - 4.4 };
     for (const z of [-0.22, 0, 0.22]) details.push(box(1.9, 0.05, 0.16, X + 3, 0.32, Z - 10.4 + z, '#8a6a46')); details.push(box(1.9, 0.3, 0.05, X + 3, 0.62, Z - 10.75, '#8a6a46')); for (const o of [-0.8, 0.8]) details.push(box(0.08, 0.45, 0.5, X + 3 + o, 0.08, Z - 10.45, '#3d3f42'));
-    details.push(trail([[118, 216.6], [118, 226], [117.7, 230], [116.9, 232.7]], 1.25, -0.115, '#b3a792'), tag('gravel', box(9, 0.04, 1.0, 122.8, -0.135, WXS.z, '#b3a792'))); trees.push({ x: 131.5, z: 250, y: -0.2, s: 1.3, ry: 1 }, { x: 101.5, z: 250.5, y: -0.2, s: 1.1, ry: 2 });
+    details.push(trail([[118, 216.6], [118, 225.2]], 1.25, -0.115, '#b3a792'), trail([[253.2, 216.6], [253.2, 235], [253.1, 254], [249.5, 260], [241, 262.6], [X + 1, Z - 10]], 1.4, -0.115, '#b3a792'), tag('gravel', box(9, 0.04, 1.0, 122.8, -0.135, WXS.z, '#b3a792'))); trees.push({ x: X + 15.5, z: Z + 10.5, y: -0.2, s: 1.3, ry: 1 }, { x: X - 14.5, z: Z + 11, y: -0.2, s: 1.1, ry: 2 });
+    // the orchard, in rows, with three beehives and a ladder against a tree
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) { const x = 102.6 + i * 5.4, z = 231.2 + j * 5.8; trees.push({ x: x + Math.sin(i * 3 + j) * 0.25, z: z + Math.cos(i + j * 4) * 0.25, y: -0.2, s: 0.62 + 0.07 * Math.sin(i * 7 + j * 5), ry: i * 2 + j, apple: true }); if ((i + j * 2) % 4 === 0) for (let k = 0; k < 5; k++) details.push(colorize(new THREE.SphereGeometry(0.09, 7, 5).translate(x + Math.cos(k * 1.9) * (0.7 + k * 0.12), -0.06, z + Math.sin(k * 1.9) * (0.7 + k * 0.1)), k % 2 ? '#c8362c' : '#d9b23c')); }
+    for (const [x, c] of [[102.4, '#f4f1ea'], [104.2, '#cfe0e6'], [106.0, '#f2e3b0']]) { const z = 222.4; for (const [y, w] of [[0.15, 0.72], [0.5, 0.7], [0.82, 0.68]]) details.push(box(w, 0.3, w, x, y, z, c)); details.push(box(0.86, 0.08, 0.86, x, 1.01, z, '#8d9096'), box(0.3, 0.05, 0.04, x, 0.04, z + 0.37, '#2b2320')); for (const e of [-0.28, 0.28]) details.push(box(0.07, 0.24, 0.6, x + e, -0.08, z, '#6b5340')); }
+    for (const o of [-0.2, 0.2]) details.push(box(0.05, 2.0, 0.05, 112.2 + o, 0.85, 234.2, '#a5805a')); for (let k = 0; k < 6; k++) details.push(box(0.42, 0.04, 0.05, 112.2, 0.1 + k * 0.32, 234.2, '#a5805a'));
     const x = WXS.x, z = WXS.z; for (const [w, d, ox, oz] of [[5, 0.06, 0, -2.4], [5, 0.06, 0, 2.4], [0.06, 4.8, 2.5, 0], [0.06, 1.6, -2.5, -1.6], [0.06, 1.6, -2.5, 1.6]]) for (const y of [0.15, 0.5]) details.push(box(w, 0.06, d, x + ox, y, z + oz, '#f4f1ea')); for (const [ox, oz] of [[-2.5, -2.4], [2.5, -2.4], [-2.5, 2.4], [2.5, 2.4], [-2.5, -0.8], [-2.5, 0.8], [0, -2.4], [0, 2.4], [2.5, 0]]) details.push(box(0.1, 0.9, 0.1, x + ox, 0.25, z + oz, '#f4f1ea'));
     details.push(cyl(0.05, 0.07, 5.2, 8, x, 2.4, z - 1, '#d9dcde'), box(1.5, 0.05, 0.05, x, 4.6, z - 1, '#d9dcde'));   // the mast
     for (const [ox, oz] of [[-0.32, -0.25], [0.32, -0.25], [-0.32, 0.25], [0.32, 0.25]]) details.push(box(0.06, 1.1, 0.06, x - 1.3 + ox, 0.4, z + 0.9 + oz, '#f4f1ea')); for (let i = 0; i < 6; i++) details.push(box(0.86, 0.075, 0.7, x - 1.3, 1.0 + i * 0.12, z + 0.9, i % 2 ? '#fbf9f3' : '#e2ded3')); details.push(box(1.0, 0.07, 0.84, x - 1.3, 1.74, z + 0.9, '#fbf9f3'));   // the thermometer screen
@@ -3475,7 +3509,7 @@ splitMesh(details, true, (L, mat) => mergeMesh(L, mat, true, true));
   const oakItems = [], oakIdx = [], limeItems = [], limeIdx = [], tallItems = [], tallIdx = [];
   treeItems.forEach((it, ti) => {
     const m = ti % 10;
-    if (m === 3 || m === 8) { tallItems.push(it); tallIdx.push(ti); }
+    if ((m === 3 || m === 8) && !trees[ti].apple) { tallItems.push(it); tallIdx.push(ti); }
     else if (m === 1 || m === 4 || m === 7) { limeItems.push(it); limeIdx.push(ti); }
     else { oakItems.push(it); oakIdx.push(ti); }
   });
@@ -4753,7 +4787,7 @@ const CROSS2 = { s: [pathA.project(LANE.x, RAIL_Z0 + LOOP_A_OFF), pathB.project(
 const CROSS = { s: [pathA.project(MILL.x, -HR - LOOP_A_OFF), pathB.project(MILL.x, -HR - LOOP_B_OFF)], shut: false, k: 0 };
 // is a train on the crossing, or due within this many seconds?
 const MAINX = (() => { let s = 0; while (MAINL.at(s).x < LANE.x) s += 0.5; return s; })();
-const trainDue = (secs, X = CROSS) => trains.some(T => { if (T.path.main) { if (X !== CROSS2 || T.hid) return false; const d = (MAINX - T.s) * T.dir; if (T.state === 'dwell') return d > 0 && d < 40 && T.t < secs; return d > -T.total - 4 && d < 5 + Math.max(T.v, 1) * secs; } const L = T.path.L, d = mod((X.s[T.path === pathA ? 0 : 1] - T.s) * T.dir, L); return (T.state === 'dwell' && d < 40 && T.t < secs) || d < 5 + Math.max(T.v, T.state === 'dwell' ? 0 : 1) * secs || d > L - T.total - 4; });
+const trainDue = (secs, X = CROSS) => trains.some(T => { if (T.branch) return false; if (T.path.main) { if (X !== CROSS2 || T.hid) return false; const d = (MAINX - T.s) * T.dir; if (T.state === 'dwell') return d > 0 && d < 40 && T.t < secs; return d > -T.total - 4 && d < 5 + Math.max(T.v, 1) * secs; } const L = T.path.L, d = mod((X.s[T.path === pathA ? 0 : 1] - T.s) * T.dir, L); return (T.state === 'dwell' && d < 40 && T.t < secs) || d < 5 + Math.max(T.v, T.state === 'dwell' ? 0 : 1) * secs || d > L - T.total - 4; });
 function laneY(z) { return z > 180.9 ? -0.11 : z > 179.8 ? lerp(-0.11, 0.09, (180.9 - z) / 1.1) : 0.09 + 0.23 * clamp(Math.min(z - 163.8, (179.9 - z) * 2.5), 0, 1); }   // how high Farm Lane is: up over the rails, then down to the fields
 function driveFarmLane(c, dt) {
   const o = c.off, V = c.visit, half = c.len / 2, clear = !CROSS2.shut && !trainDue(o.s < FARMRD.dock ? 13 : 14, CROSS2); let vt = Math.abs(o.s - FARMRD.dock) < 16 ? 1.7 : 3; c.status = 'Moving';
@@ -4855,7 +4889,7 @@ function cylX(r, len, seg, x, y, z, color) { const g = new THREE.CylinderGeometr
 // name, lettering and number for one engine on a single small picture
 function trainPlates(L) {
   if (L.plates) return L.plates;
-  const t = canvasTex(512, 256, g => { const T = (s, y, h, px, bg, fg, rim) => { g.fillStyle = bg; g.fillRect(0, y, 512, h); if (rim) { g.strokeStyle = fg; g.lineWidth = 6; g.strokeRect(6, y + 6, 500, h - 12); } g.fillStyle = fg; g.font = `700 ${px}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 256, y + h / 2 + 3, 460); }; T(L.name.toUpperCase(), 0, 80, 46, '#7c2a26', '#f0d998', true); T(L.no > 5000 ? 'COAST  LINE' : 'CITY  LOOP', 80, 88, 66, L.body, L.line); T(L.no, 168, 88, 78, '#a63a32', '#f3e6c4'); });
+  const t = canvasTex(512, 256, g => { const T = (s, y, h, px, bg, fg, rim) => { g.fillStyle = bg; g.fillRect(0, y, 512, h); if (rim) { g.strokeStyle = fg; g.lineWidth = 6; g.strokeRect(6, y + 6, 500, h - 12); } g.fillStyle = fg; g.font = `700 ${px}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 256, y + h / 2 + 3, 460); }; T(L.name.toUpperCase(), 0, 80, 46, '#7c2a26', '#f0d998', true); T(L.words ? L.words : L.no > 5000 ? 'COAST  LINE' : 'CITY  LOOP', 80, 88, 66, L.body, L.line); T(L.no, 168, 88, 78, '#a63a32', '#f3e6c4'); });
   t.anisotropy = 8; return L.plates = new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 });
 }
 function plateQuad(row, w, h, x, y, z, ry) { const g = new THREE.PlaneGeometry(w, h), v = [[1, 0.6875], [0.6875, 0.34375], [0.34375, 0]][row], uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, lerp(v[1], v[0], uv.getY(i))); return g.rotateY(ry).translate(x, y, z); }
@@ -5028,7 +5062,7 @@ function openDoors(T) {
 function closeDoors(T) { T.doors = false; T.cars.forEach(c => c.doors && c.doors.forEach(d => d.visible = false)); }
 function updateTrains(dt) {
   for (const T of trains) {
-    if (T.path.main) { updateMain(T, dt); continue; }
+    if (T.branch) { updateBranch(T, dt); continue; } if (T.path.main) { updateMain(T, dt); continue; }
     if (T.kind === 'pass') {
       if (T.state === 'dwell') {
         T.t -= dt; T.v = 0; if (WARN.lv > 2) T.t = Math.max(T.t, 2.2);   // a red warning holds the passenger trains in the stations
@@ -5129,7 +5163,7 @@ function setTrainFolk(T) {   // as many people at the windows as there are on bo
   C.forEach((c, i) => { const k = Math.min(COACH_SEATS, Math.round(n / (C.length - i))); n -= k; c.folk.geometry.setDrawRange(0, k * per); c.folk.visible = k > 0; });
 }
 function animateLoco(T, dt) {
-  const E = T.cars[0], th = T.dist / 0.46;
+  const E = T.cars[0], th = (T.wd ?? T.dist) / 0.46;
   for (const w of E.spin) w.rotation.z = -th;
   for (const r of E.rods) {   // coupling rod, connecting rod and crosshead; the two sides are a quarter turn apart
     const a = -th + (r.s > 0 ? Math.PI / 2 : 0), px = 0.2 * Math.cos(a), py = 0.46 + 0.2 * Math.sin(a), xh = px + Math.sqrt(1.15 * 1.15 - (0.66 - py) ** 2);
@@ -5160,6 +5194,7 @@ function updateSteam(dt) {
   if (steam.instanceColor) steam.instanceColor.needsUpdate = true;
 }
 function trainStatus(T) {
+  if (T.branch) return T.word;
   if (T.path.main && T.state === 'dwell') return T.doors ? 'Doors open at Central, platform 2' : 'At Central, platform 2';
   if (T.path.main) return T.hid ? (T.want || 1) > 0 ? 'Due from the west' : 'Due from the east' : `${T.kind === 'express' ? 'Express' : 'Goods'} · ${T.dir > 0 ? 'eastbound' : 'westbound'}${T.kind === 'express' ? T.called ? '' : ', calling at Central' : ', not stopping'}`;
   if (T.kind !== 'pass') return 'Goods · round the City Loop';
@@ -5187,20 +5222,30 @@ const BOAT_CFG = [
   { name: 'Willow', z: 60, dir: -1, len: 5.5, hull: '#1c3d2c', cabin: '#3d6e50', stripe: '#e67e22' },
   { name: 'Maid Marian', z: 100, dir: 1, len: 6.8, hull: '#2a2a3f', cabin: '#4a4a6a', stripe: '#2980b9' },
   { name: 'Rosie', z: 135, dir: -1, len: 5.8, hull: '#4a1f1f', cabin: '#c9b27c', stripe: '#2f6b4f' },
+  { name: 'Black Diamond', z: WAY.L2 + 6, dir: -1, len: 6.8, hull: '#23262b', cabin: '#8a2f2a', stripe: '#d9b75a', coal: 1 },
+  { name: 'Kingfisher', z: 214, dir: 1, len: 6.0, hull: '#1f3f5c', cabin: '#2f7f98', stripe: '#e8a23a' },
+  { name: 'Perseverance', z: WAY.L2 + 96, dir: -1, len: 6.8, hull: '#26302a', cabin: '#2f5d50', stripe: '#c8362c', coal: 1 },
+  { name: 'Little Drover', z: WAY.L2 + 60, dir: 1, len: 5.6, hull: '#5a2f24', cabin: '#e0cfa2', stripe: '#34507a' },
+  { name: 'Fen Lily', z: WAY.L1 + 14, dir: 1, len: 5.8, hull: '#2f4a34', cabin: '#d8d2c0', stripe: '#8a4f9e' },
 ];
+// the lock: gates at the top and the bottom, and a chamber between them that fills and empties
+const LOCK = { name: 'Station Lock', L: 0, T: 0, B: 0, own: null, ph: '', n: 0, y: WATER_Y };   // L: 0 full, 1 empty. T and B: how far the gates are open
+const COALX = 133, WHARF_S = WAY.L2 + WAY.cx - COALX + 0.8;   // under the chute
+const lowY = () => WATER_Y - 0.42, wayY = s => s < WAY.GT ? WATER_Y : s < WAY.GB ? LOCK.y : lowY();
 const BW = 1.4;
 const laneX = dir => dir > 0 ? CANAL_CX + 0.95 : CANAL_CX - 0.95;
 const boatRot = dir => dir > 0 ? -Math.PI / 2 : Math.PI / 2;
+const boatRnd = mulberry32(88);
 const boats = BOAT_CFG.map((b, i) => {
   const g = new THREE.Group(); scene.add(g);
-  const L = b.len, bow = L * 0.15, sh = new THREE.Shape();
+  const L = b.len, bow = L * 0.15, sh = new THREE.Shape(), CL = b.coal ? 0.24 : 0.62, CO = b.coal ? -0.24 : -0.05, RB = i < 4 ? R : boatRnd;
   sh.moveTo(-L / 2, -BW / 2); sh.lineTo(L / 2 - bow, -BW / 2); sh.lineTo(L / 2, 0); sh.lineTo(L / 2 - bow, BW / 2); sh.lineTo(-L / 2, BW / 2); sh.closePath();
   const hull = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.32, bevelEnabled: false }), clay({ color: b.hull })); hull.rotation.x = -Math.PI / 2; hull.position.y = -0.08; g.add(hull);
   const st = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: false }), clay({ color: b.stripe })); st.rotation.x = -Math.PI / 2; st.position.y = 0.24; st.scale.set(1.01, 1.04, 1); g.add(st);
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(L * 0.62, 0.34, BW * 0.82), clay({ color: b.cabin })); cab.position.set(-L * 0.05, 0.46, 0); g.add(cab);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(L * 0.64, 0.06, BW * 0.9), clay({ color: shade(b.cabin, -0.15) })); roof.position.set(-L * 0.05, 0.66, 0); g.add(roof);
-  const win = new THREE.Mesh(new THREE.BoxGeometry(L * 0.5, 0.1, BW * 0.84), new THREE.MeshStandardMaterial({ color: '#2a3540', emissive: '#ffcf7a', emissiveIntensity: 0 })); win.position.set(-L * 0.05, 0.5, 0); g.add(win);
-  const chim = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.3, 6), clay({ color: '#222' })); chim.position.set(L * 0.18, 0.8, 0.2); g.add(chim); g.chim = chim;
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(L * CL, 0.34, BW * 0.82), clay({ color: b.cabin })); cab.position.set(L * CO, 0.46, 0); g.add(cab);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(L * (CL + 0.02), 0.06, BW * 0.9), clay({ color: shade(b.cabin, -0.15) })); roof.position.set(L * CO, 0.66, 0); g.add(roof);
+  const win = new THREE.Mesh(new THREE.BoxGeometry(L * CL * 0.8, 0.1, BW * 0.84), new THREE.MeshStandardMaterial({ color: '#2a3540', emissive: '#ffcf7a', emissiveIntensity: 0 })); win.position.set(L * CO, 0.5, 0); g.add(win);
+  const chim = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.3, 6), clay({ color: '#222' })); chim.position.set(b.coal ? -L * 0.17 : L * 0.18, 0.8, 0.2); g.add(chim); g.chim = chim;
   // bow & port/starboard navigation lanterns (glow warmly after dusk)
   const navBowMat = new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffdf9a', emissiveIntensity: 0, roughness: 0.3 });
   const navPortMat = new THREE.MeshStandardMaterial({ color: '#6b1a1a', emissive: '#ff3b30', emissiveIntensity: 0, roughness: 0.3 });
@@ -5208,36 +5253,68 @@ const boats = BOAT_CFG.map((b, i) => {
   const nb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 5), navBowMat); nb.position.set(L * 0.44, 0.36, 0); g.add(nb);
   const np = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), navPortMat); np.position.set(L * 0.24, 0.56, -BW * 0.44); g.add(np);
   const ns = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), navStbdMat); ns.position.set(L * 0.24, 0.56, BW * 0.44); g.add(ns);
-  for (let k = 0; k < 3; k++) { const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.12, 6), clay({ color: ['#c94c4c', '#E8A33D', '#2f6b4f'][k] })); pot.position.set(-L * 0.25 + k * 0.4, 0.75, -0.2); g.add(pot); }
+  let heap = null;
+  if (b.coal) {   // an open hold with high sides, and the coal in it
+    const wood = clay({ color: '#6b4f3a' }), dark = clay({ color: '#191a1c' }), a = -L * 0.1, e = L * 0.34, w = e - a, m = (a + e) / 2; for (const q of [-1, 1]) { const m2 = new THREE.Mesh(new THREE.BoxGeometry(w, 0.26, 0.06), wood); m2.position.set(m, 0.42, q * BW * 0.43); g.add(m2); } for (const x of [a, m, e]) { const m2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, BW * 0.86), wood); m2.position.set(x, 0.42, 0); g.add(m2); } const fl = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, BW * 0.84), dark); fl.position.set(m, 0.32, 0); g.add(fl);
+    const hg = new THREE.PlaneGeometry(w - 0.1, BW * 0.8, 18, 7).rotateX(-Math.PI / 2), P = hg.attributes.position, q = mulberry32(50 + i); for (let k = 0; k < P.count; k++) { const u = P.getX(k) / (w / 2), v = P.getZ(k) / (BW * 0.4); P.setY(k, 0.34 * (1 - v * v * 0.75) * (0.82 + 0.18 * Math.cos(u * 9.4)) * Math.min(1, (1 - Math.abs(u)) * 6 + 0.35) + (q() - 0.5) * 0.07); } hg.computeVertexNormals(); heap = new THREE.Mesh(hg.toNonIndexed(), clay({ color: '#1d1e21', roughness: 0.55 })); heap.geometry.computeVertexNormals(); heap.position.set(m, 0.34, 0); g.add(heap);
+  } else for (let k = 0; k < 3; k++) { const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.12, 6), clay({ color: ['#c94c4c', '#E8A33D', '#2f6b4f'][k] })); pot.position.set(-L * 0.25 + k * 0.4, 0.75, -0.2); g.add(pot); }
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  return { ...b, i, group: g, win, navMats: [navBowMat, navPortMat, navStbdMat], chimX: L * 0.18, chimZ: 0.2, x: laneX(b.dir), y: WATER_Y, rot: boatRot(b.dir), v: 0.7, maxV: 0.65 + R() * 0.2, state: 'cruise', t: 0, bob: R() * 6 };
+  return { ...b, i, group: g, win, heap, load: b.dir < 0 && b.z < WHARF_S ? 1 : 0, navMats: [navBowMat, navPortMat, navStbdMat], chimX: b.coal ? -L * 0.17 : L * 0.18, chimZ: 0.2, s: b.z, off: b.dir * 0.95, x: laneX(b.dir), y: WATER_Y, rot: boatRot(b.dir), v: 0.7, maxV: 0.65 + RB() * 0.2, state: 'cruise', t: 0, bob: RB() * 6 };
 });
-const BZ0 = CANAL.z0 + 4.5, BZ1 = CANAL.z1 - 9;
+// out in the light and back: each boat goes the whole way, and turns round out of sight in the tunnel at either end. Coal boats load below the screens and unload in town
+const TOWN_S = 30, _wp = {};
+function updateLock(dt) {
+  const K = LOCK, b = K.own, step = (k, to, r) => { K[k] = K[k] + clamp(to - K[k], -dt * r, dt * r); return Math.abs(K[k] - to) < 1e-4; };
+  if (b) {
+    const top = b.dir > 0, N = top ? 'T' : 'B', F = top ? 'B' : 'T', near = top ? 0 : 1;
+    if (K.ph === 'ready') { if (step(F, 0, 0.3) && step(N, K.L === near ? 1 : 0, 0.3) && step('L', near, 0.11) && K[N] === 1) K.ph = 'in'; }
+    else if (K.ph === 'work') { if (step(N, 0, 0.3) && step('L', 1 - near, 0.11) && step(F, 1, 0.3)) { K.ph = 'out'; K.n++; } }
+    else if (K.ph === 'out' && (top ? b.s > WAY.GB + b.len / 2 + 0.6 : b.s < WAY.GT - 2.3 - b.len / 2)) { K.own = null; K.ph = ''; }
+  } else {   // whoever is waiting: first the side where the water already stands
+    const w = boats.filter(o => o.atLock); w.sort((p, q) => Math.abs((p.dir > 0 ? 0 : 1) - K.L) - Math.abs((q.dir > 0 ? 0 : 1) - K.L) + (q.lockT - p.lockT) * 0.02); if (w[0]) { K.own = w[0]; K.ph = 'ready'; }
+  }
+  K.y = lerp(WATER_Y, lowY(), K.L * K.L * (3 - 2 * K.L));
+}
 function updateBoats(dt, time) {
+  updateLock(dt);
   for (const b of boats) {
+    b.atLock = false;
     if (b.state === 'cruise') {
-      let vt = b.maxV, hardStop = false;
+      let vt = b.maxV, hardStop = false, why = '';
+      const hold = (at, w) => { const d = (at - b.s) * b.dir; if (d < -0.3) return false; const v = Math.max(0, d) * 0.6; if (v < vt) { vt = d < 0.04 ? 0 : Math.max(0.05, v); why = w; } return d < 0.12; };
       for (const o of boats) {
         if (o === b) continue;
-        const sameLane = o.dir === b.dir || Math.abs(o.x - b.x) < 1.45 || o.state !== 'cruise';
-        if (sameLane) {
-          const ahead = (o.z - b.z) * b.dir, minGap = (o.len + b.len) / 2 + 2.6;
-          if (ahead > -0.5 && ahead < minGap) { vt = 0; if (ahead < (o.len + b.len) / 2 + 1.2) hardStop = true; }
+        if (o.dir === b.dir || o.state === 'turn') {
+          const ahead = (o.s - b.s) * b.dir, minGap = (o.len + b.len) / 2 + 2.6;
+          if (ahead > -0.5 && ahead < minGap) { vt = 0; why = 'Waiting for the boat ahead'; if (ahead < (o.len + b.len) / 2 + 1.2) hardStop = true; }
         }
       }
-      b.v = hardStop ? 0 : b.v + (vt - b.v) * Math.min(1, dt * (vt === 0 ? 4.0 : 1.0));
-      b.z += b.v * b.dir * dt;
-      b.x += (laneX(b.dir) - b.x) * Math.min(1, dt * 1.4);
-      b.status = vt === 0 ? 'Waiting for the boat ahead' : 'Cruising';
-      if ((b.dir > 0 && b.z >= BZ1) || (b.dir < 0 && b.z <= BZ0)) { b.state = 'wait'; b.t = 5 + R() * 6; b.v = 0; b.status = b.dir > 0 ? 'Moored at the lock' : 'At the winding hole'; }
+      // the lock
+      const K = LOCK, top = b.dir > 0, door = top ? WAY.GT - 2.4 - b.len / 2 : WAY.GB + 0.7 + b.len / 2, before = (door - b.s) * b.dir > -0.3;
+      if (K.own !== b) { if (before && hold(door, 'Waiting at Station Lock')) { b.atLock = true; b.lockT = (b.lockT || 0) + dt; } else b.lockT = 0; }
+      else if (K.ph === 'ready') hold(door, 'Waiting for the lock gates');
+      else if (K.ph === 'in') { if (hold(WAY.GT + 0.35 + b.len / 2, 'Into Station Lock')) K.ph = 'work'; why ||= 'Into Station Lock'; vt = Math.min(vt, 0.45); }
+      else if (K.ph === 'work') { vt = 0; why = top ? 'Going down in Station Lock' : 'Coming up in Station Lock'; }
+      else if (K.ph === 'out') vt = Math.min(vt, 0.5);
+      // coal
+      if (b.coal && !top) {
+        if (b.load < 1 && b.s > WAY.L2) { if (hold(WHARF_S, 'Coming in to the colliery wharf')) { why = 'Loading coal'; b.fill = true; b.load = Math.min(1, b.load + dt / 90); } else b.fill = false; } else b.fill = false;
+        if (b.load > 0 && b.s < 100 && hold(TOWN_S, 'Coming in to unload')) { why = 'Unloading coal'; b.load = Math.max(0, b.load - dt / 45); }
+      }
+      b.v = hardStop ? 0 : b.v + (vt - b.v) * Math.min(1, dt * (vt < b.v ? 4.0 : 1.0));
+      b.s += b.v * b.dir * dt;
+      b.off += (b.dir * 0.95 - b.off) * Math.min(1, dt * 1.4);
+      b.status = why || (b.s > WAY.sP || b.s < -2 || b.s > CANAL.z1 && b.s < WAY.MOUTH ? 'In the tunnel' : 'Cruising');
+      if (b.dir > 0 ? b.s >= WAY.S1 : b.s <= WAY.S0) { b.state = 'wait'; b.t = 5 + Math.random() * 9; b.v = 0; b.status = 'In the tunnel'; }
+      b.turn = 0;
     } else if (b.state === 'wait') {
-      b.t -= dt;
-      if (b.t <= 0 && boats.every(o => o === b || Math.abs(o.z - b.z) > (o.len + b.len) / 2 + 3.2)) { b.state = 'turn'; b.t = 0; b.fx = b.x; b.fr = b.rot; b.dir = -b.dir; b.status = 'Turning'; }
+      b.t -= dt; if (b.t <= 0) { b.state = 'turn'; b.t = 0; b.fx = b.off; b.dir = -b.dir; if (!b.coal) b.load = 0; }
     } else if (b.state === 'turn') {
-      b.t += dt / 6; const e = smooth(Math.min(1, b.t)); b.x = lerp(b.fx, laneX(b.dir), e); b.rot = b.fr + Math.PI * e;
-      if (b.t >= 1) { b.state = 'cruise'; b.rot = boatRot(b.dir); }
+      b.t += dt / 6; const e = smooth(Math.min(1, b.t)); b.off = lerp(b.fx, b.dir * 0.95, e); b.turn = -Math.PI * (1 - e);
+      if (b.t >= 1) { b.state = 'cruise'; b.turn = 0; }
     }
-    b.group.position.set(b.x, WATER_Y + Math.sin(time * 1.3 + b.bob) * 0.02, b.z); b.group.rotation.y = b.rot; b.group.chim.scale.y = WATER_Y > -1.05 ? 0.35 : 1; b.group.chim.position.y = WATER_Y > -1.05 ? 0.72 : 0.8;   // chimneys come down when the water is high under the bridges
+    const p = WAY.at(b.s, b.off, _wp); b.x = p.x; b.z = p.z; b.y = wayY(b.s); b.rot = Math.atan2(-p.dz * b.dir, p.dx * b.dir) + (b.turn || 0); if (b.heap) { b.heap.visible = b.load > 0.02; b.heap.scale.y = 0.15 + 0.85 * b.load; b.heap.position.y = 0.22 + 0.12 * b.load; }
+    const high = b.y > -1.05; b.group.position.set(b.x, b.y + Math.sin(time * 1.3 + b.bob) * 0.02, b.z); b.group.rotation.y = b.rot; b.group.chim.scale.y = high ? 0.35 : 1; b.group.chim.position.y = high ? 0.72 : 0.8;   // chimneys come down when the water is high under the bridges
   }
 }
 
@@ -5481,7 +5558,7 @@ const NBOATSM = boats.length * 4;
 const boatSmoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.14, 0), new THREE.MeshLambertMaterial({ color: '#ece9e2', transparent: true, opacity: 0.42, depthWrite: false }), Math.max(1, NBOATSM));
 boatSmoke.frustumCulled = false; scene.add(boatSmoke);
 const boatSmokeData = [];
-for (let bi = 0; bi < boats.length; bi++) for (let k = 0; k < 4; k++) boatSmokeData.push({ b: boats[bi], age: k * 0.9 + R() * 0.5, life: 3.4 + R() * 1.0 });
+for (let bi = 0; bi < boats.length; bi++) for (let k = 0; k < 4; k++) { const q = bi < 4 ? R : boatRnd; boatSmokeData.push({ b: boats[bi], age: k * 0.9 + q() * 0.5, life: 3.4 + q() * 1.0 }); }
 // living micro-atmosphere: warm lantern moths orbiting streetlamps at night + golden sunlit dust motes in golden hour
 const NMOTES = 150, motePos = new Float32Array(NMOTES * 3), moteSeed = [];
 {
@@ -5858,11 +5935,11 @@ function updateCityAdditions(dt) {
   for (const b of boats) if (b.navMats) for (const m of b.navMats) m.emissiveIntensity = navGlow;
   for (let i = 0; i < boatSmokeData.length; i++) {
     const q = boatSmokeData[i]; q.age += dt; if (q.age > q.life) q.age = 0;
-    if (!chimOn) { boatSmoke.setMatrixAt(i, HIDE); continue; }
+    if (!chimOn || q.b.s > CANAL.z1 - 1 && q.b.s < WAY.MOUTH + 1 || q.b.s < 1 || q.b.s > WAY.sP - 2) { boatSmoke.setMatrixAt(i, HIDE); continue; }
     const b = q.b, cos = Math.cos(b.rot), sin = -Math.sin(b.rot);
     const sx = b.x + cos * b.chimX - sin * b.chimZ, sz = b.z + sin * b.chimX + cos * b.chimZ;
     const t = q.age / q.life, s = (0.3 + t * 1.25) * (t > 0.78 ? (1 - t) / 0.22 : 1) * (t < 0.1 ? t / 0.1 : 1);
-    _q.identity(); _v.set(sx + t * 2.0 * weather.windX, WATER_Y + 0.96 + t * 2.4, sz + t * 1.4 * weather.windZ);
+    _q.identity(); _v.set(sx + t * 2.0 * weather.windX, b.y + 0.96 + t * 2.4, sz + t * 1.4 * weather.windZ);
     _s.set(s, s * 0.85, s); _m4.compose(_v, _q, _s); boatSmoke.setMatrixAt(i, _m4);
   }
   boatSmoke.instanceMatrix.needsUpdate = true;
@@ -7580,7 +7657,7 @@ function updateEvents(dt) {
 }
 // ---- people who walk out from town and back: the farm shop's customers, visitors to the ducks, and the cricket crowd
 const trekkers = [], figure = (coat, hat, legs = '#4a4640', skin = 0, kind = 'figure', o = {}) => { const g = FOLK.obj(kind, { top: coat, hatC: hat, legs, skin: SKIN[skin % SKIN.length], ...o }); g.visible = false; scene.add(g); return g; };
-const TOWN = [[LANE.x + 1.1, 158.7], [LANE.x + 1.1, LANE.n - 0.3]], toShop = [...TOWN, [LANE.yard + 1.7, LANE.n - 0.4], [LANE.yard + 0.7, 188], [124.6, 196.4], [119.6, 205], [118.4, 213.4]], toGreen = [...toShop, [118, 217], [118, 226]], toCricket = [...TOWN, [LANE.e, LANE.n - 0.1]];
+const TOWN = [[LANE.x + 1.1, 158.7], [LANE.x + 1.1, LANE.n - 0.3]], toShop = [...TOWN, [LANE.yard + 1.7, LANE.n - 0.4], [LANE.yard + 0.7, 188], [124.6, 196.4], [119.6, 205], [118.4, 213.4]], toGreen = [...TOWN, [LANE.e - 0.3, LANE.n], [LANE.e - 0.3, LANE.s], [253.2, LANE.s], [253.1, 254], [249.5, 260], [241, 262.4]], toCricket = [...TOWN, [LANE.e, LANE.n - 0.1]];
 const rowY = (x, z) => z < 183.4 && x < 275.4 ? laneY(z) : z > 186 && z < 212.8 && x > FARM.x - 15 && x < FARM.x + 15 ? 0.02 : -0.12;
 const trek = (g, route, spot, open, stay, hd = null) => { const h = { g, route, spot, open, stay, hd0: hd, at: 'town', way: null, x: route[0][0], z: route[0][1], hd: 0, t: R() * 9, wait: R() * 40 }; trekkers.push(h); return h; };
 function stepTrek(h, dt, first) {   // open(): should they be there? spot(): where they stand. They come, stay a while, and go home
@@ -7652,7 +7729,7 @@ function updatePond(dt) {
   } for (const m of duckIM) m.instanceMatrix.needsUpdate = true;
   duckRipples.instanceMatrix.needsUpdate = true;
 }
-POND.card = () => ({ ic: '🦆', sub: 'On the green by Station Farm', status: POND.ice > 0.5 ? 'Frozen over: the ducks are on the bank' : POND.night ? 'Asleep on the bank' : POND.feed ? 'Feeding time' : 'Paddling about', rows: { 'Mallards': 8, 'Ducklings': farmMonth >= 3 && farmMonth <= 5 ? 6 : 'In spring', 'Visitors': feeders.filter(h => h.at === 'there').length } });
+POND.card = () => ({ ic: '🦆', sub: 'Across the canal, beyond the fields', status: POND.ice > 0.5 ? 'Frozen over: the ducks are on the bank' : POND.night ? 'Asleep on the bank' : POND.feed ? 'Feeding time' : 'Paddling about', rows: { 'Mallards': 8, 'Ducklings': farmMonth >= 3 && farmMonth <= 5 ? 6 : 'In spring', 'Visitors': feeders.filter(h => h.at === 'there').length } });
 // ---- cricket on Sunday afternoons: two teams of eleven, twenty overs a side
 const CR = { on: false, inn: 1, runs: 0, wkts: 0, balls: 0, target: 0, end: 1, ph: 'walk', t: 0, note: '', actors: [], first: true }, OVERS = 20;
 EVENTS.cricket = { name: 'Cricket match', ic: '🏏', when: 'Sundays from May to September, 13:00 to 18:30', x: CRICKET.x, z: CRICKET.z - 3, d: 66, az: 0.18, po: 1.08 };
@@ -8152,7 +8229,8 @@ const HUTC = ['#e8645a', '#f2c94c', '#4f9fc4', '#6bb58a', '#f29c5a', '#b58ad0', 
     { const T4 = [], maxT = 0;
       const addZone = (n, fn) => { for (let i = 0; i < n && T4.length < maxT; i++) { const p = fn(); if (p) T4.push(p); } };
       // Duck Pond village green (lush meadow encircling the pond, avoiding paths & weather station)
-      addZone(1650, () => { const x = 100.5 + q() * 32, z = 219 + q() * 33; if (Math.hypot((x - POND.x) / (POND.rx + 1.1), (z - POND.z) / (POND.rz + 1.1)) < 1 || (Math.abs(x - 118) < 1.2 && z < 231) || (Math.abs(x - WXS.x) < 3.2 && Math.abs(z - WXS.z) < 3.0)) return null; return [x, -0.15, z, 0.85]; });
+      addZone(1650, () => { const x = POND.x + (q() - 0.5) * 34, z = POND.z + (q() - 0.5) * 32; if (Math.hypot((x - POND.x) / (POND.rx + 1.1), (z - POND.z) / (POND.rz + 1.1)) < 1 || Math.abs(z - POND.z + 10.4) < 1.6 && x > POND.x - 1) return null; return [x, -0.15, z, 0.85]; });
+      addZone(1650, () => { const x = 100.5 + q() * 32, z = 219 + q() * 33; if ((Math.abs(x - 118) < 1.2 && z < 226) || (Math.abs(x - WXS.x) < 3.2 && Math.abs(z - WXS.z) < 3.0)) return null; return [x, -0.15, z, 0.85]; });
       // Windmill mound & surrounding green around Mill Quay
       addZone(1850, () => { const a = q() * 6.283, r = 4.2 + q() * 19.5, x = MILL.x + Math.cos(a) * r, z = MILL.z + Math.sin(a) * r; if (Math.abs(r - MILL.ring) < 2.2 || (Math.abs(x - MILL.x) < 2.4 && z > MILL.z - 2) || Math.hypot(x - (MILL.x + 12.4), z - (MILL.z + 0.4)) < 4.5 || Math.hypot(x - (MILL.x - 13.2), z - (MILL.z + 2.2)) < 4.2) return null; return [x, moundY(x, z) - 0.02, z, 0.90]; });
       // Promenade grass verge behind the beach huts + Pier Walk green shoulders
@@ -9711,6 +9789,194 @@ VILLAGE.card = () => ({ ic: '🏡', sub: 'Up the river, west of the town', statu
 CHURCH.card = () => ({ ic: '⛪', sub: `Little Drove · round flint tower`, status: nowD.getDay() === 0 && vHour(10, 12) ? 'Morning service' : vHour(9, 17) ? 'Open to visitors' : 'Closed for the night', rows: { 'Tower': 'About 1100', 'Windows': 'About 1450', 'Bells': 5, 'Tower open': 'Saturdays, if dry' } });
 FENMILL.card = () => { const wet = Math.max(MARK.level || 0, (MARK.damp || 0) * 0.5); return { ic: '💨', sub: 'Lifts water from the fen into the river', status: FENMILL.w < 0.05 ? 'Waiting for wind' : wet > 0.4 ? 'Pumping hard after the rain' : 'Turning over', rows: { 'Sails': `${(FENMILL.w * 9.55).toFixed(0)} turns a minute`, 'Fen water': wet > 0.6 ? 'High' : wet > 0.25 ? 'Rising' : 'Low', 'Land here': 'Two metres below high tide' } }; };
 Object.assign(SHOPS, { village: VILLAGE, church: CHURCH, fenmill: FENMILL }); for (const [q, y, b] of [[VILLAGE, 8.2, [62, 6, 24]], [CHURCH, 17.4, [22, 9, 9]], [FENMILL, 11.6, [6, 10, 6]]]) { const l = textSprite(q.name, { h: 1.1, accent: '#7a6ab0' }); l.position.set(q.x, y, q.z); scene.add(l); const hb = new THREE.Mesh(new THREE.BoxGeometry(...b), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(q.x, b[1] / 2 - 0.2, q.z); hb.userData = { kind: 'place', ref: q }; scene.add(hb); pickables.push(hb); }
+// ---- the canal beyond the lock, Long Drove Colliery, and the branch line that carries its coal to the yard beside the town
+PIT.waters = [];
+{
+  const N = Math.PI, P = [], GA = [], WH = [], LMP = [], pr = mulberry32(1912), G = new THREE.Group(); scene.add(G);
+  const bx = (w, h, d, x, y, z, c, s) => { const q = colorize(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c); return s ? tag(s, q) : q; }, cy = (a, b, h, n, x, y, z, c, s) => { let q = new THREE.CylinderGeometry(a, b, h, n).translate(x, y, z); if (s) { q = q.toNonIndexed(); q.computeVertexNormals(); } q = colorize(q, c); return s ? tag(s, q) : q; };
+  const bar = (a, b, r, c, n = 6) => { const A = new THREE.Vector3(...a), D = new THREE.Vector3(...b).sub(A), l = D.length(), g = new THREE.CylinderGeometry(r, r, l, n).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), D.normalize())), m = new THREE.Vector3(...a).add(new THREE.Vector3(...b)).multiplyScalar(0.5); return colorize(g.translate(m.x, m.y, m.z), c); };
+  // a gabled building with its ridge along x
+  const shed = (w, h, d, rh, x, y, z, wall, surf, roof, rs = 'roof') => { const L = [bx(w, h, d, x, y + h / 2, z, wall, surf)], q = colorize(new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-d / 2, 0), new THREE.Vector2(d / 2, 0), new THREE.Vector2(0, rh)]), { depth: w, bevelEnabled: false }).translate(0, 0, -w / 2).rotateY(N / 2).translate(x, y + h, z), wall); L.push(surf ? tag(surf, q) : q); const l = Math.hypot(d / 2, rh) + 0.3, a = Math.atan2(rh, d / 2); for (const e of [1, -1]) { const s = colorize(new THREE.BoxGeometry(w + 0.5, 0.12, l).translate(0, 0.06, l / 2).rotateX(e * a).translate(0, 0, 0), roof); if (e < 0) { s.dispose(); const t = colorize(new THREE.BoxGeometry(w + 0.5, 0.12, l).translate(0, 0.06, -l / 2).rotateX(-a), roof); L.push(tag(rs, t.translate(x, y + h + rh, z))); } else L.push(tag(rs, s.translate(x, y + h + rh, z))); } L.push(bx(w + 0.5, 0.12, 0.2, x, y + h + rh + 0.1, z, shade(roof, -0.15))); return L; };
+  const win = (w, h, x, y, z, ax, s, glass = GA) => { const t = 0.07; if (ax === 'z') { P.push(bx(w + 0.2, h + 0.2, t, x, y, z + s * 0.03, '#efe9da'), bx(0.05, h, 0.13, x, y, z + s * 0.03, '#efe9da'), bx(w, 0.05, 0.13, x, y + h * 0.12, z + s * 0.03, '#efe9da')); glass.push(ni(new THREE.BoxGeometry(w, h, 0.1).translate(x, y, z + s * 0.03))); } else { P.push(bx(t, h + 0.2, w + 0.2, x + s * 0.03, y, z, '#efe9da'), bx(0.13, h, 0.05, x + s * 0.03, y, z, '#efe9da')); glass.push(ni(new THREE.BoxGeometry(0.1, h, w).translate(x + s * 0.03, y, z))); } };
+  const coalHeap = (x, z, r, h, y = -0.13, c = '#232427', sq = 1) => { const g = new THREE.ConeGeometry(r, h, 18, 5).toNonIndexed(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), d = p.getZ(i), k = 1 + 0.16 * Math.sin(a * 5 + d * 3 + x) * Math.sin(b * 6 + z); p.setXYZ(i, a * k, b * (0.94 + 0.08 * Math.sin(a * 4 + d * 5)), d * k * sq); } g.computeVertexNormals(); return colorize(g.translate(x, y + h / 2, z), c); };
+
+  // ---- the channel: stone walls, a bed, the towpath on the inside of the bend, grass banks, and water
+  const strip = (s0, s1, a, b, c, surf, step = 3) => {   // a ribbon along the canal from [off, y] to [off, y]
+    const S = []; for (let s = s0; s < s1 - 0.01; s += s > WAY.L1 - 2 && s < WAY.L2 + 2 ? 1.2 : step) S.push(s); S.push(s1); const V = [], U = []; const pt = (s, [o, y]) => { const p = WAY.at(s, o); return [p.x, y, p.z]; };
+    for (let i = 1; i < S.length; i++) { const A = pt(S[i - 1], a), B = pt(S[i], a), C = pt(S[i - 1], b), D = pt(S[i], b); V.push(...A, ...C, ...B, ...B, ...C, ...D); const l = Math.hypot(a[0] - b[0], a[1] - b[1]); U.push(S[i - 1], 0, S[i - 1], l, S[i], 0, S[i], 0, S[i - 1], l, S[i], l); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); if (!c) return g; const q = colorize(g, c); return surf ? tag(surf, q) : q;
+  };
+  { const M0 = WAY.MOUTH, SE = WAY.S1 + 3, T0 = CANAL.z1 + 0.05, W = '#8d8576', DK = '#3a3430';
+    // off runs east to west and then south to north, so a strip from the low side to the high side of off faces up. The walls face the water
+    P.push(strip(M0, WAY.sP, [-2, -2.5], [-2, -0.12], W, 'ashlar'), strip(M0, WAY.sP, [2, -0.12], [2, -2.5], W, 'ashlar'));
+    P.push(strip(WAY.GT - 0.3, SE, [2, -2.16], [-2, -2.16], '#343c36'));
+    P.push(strip(T0, M0, [-1.97, -2.5], [-1.97, -0.28], DK, 'brick'), strip(T0, M0, [1.97, -0.28], [1.97, -2.5], DK, 'brick'), strip(WAY.sP, SE, [-1.97, -2.5], [-1.97, 0.95], DK, 'brick'), strip(WAY.sP, SE, [1.97, 0.95], [1.97, -2.5], DK, 'brick'), bx(17, 0.4, 5.2, WAY.PX - 8.4, 0.92, WAY.zW, '#2a2522'), bx(17, 3.6, 0.5, WAY.PX - 8.4, -0.7, WAY.zW - 2.35, '#2a2522'), bx(17, 3.6, 0.5, WAY.PX - 8.4, -0.7, WAY.zW + 2.35, '#2a2522'), strip(-23, -1.9, [-1.97, -2.0], [-1.97, -0.28], DK, 'brick'), strip(-23, -1.9, [1.97, -0.28], [1.97, -2.0], DK, 'brick'));
+    for (const e of [-1, 1]) { P.push(strip(M0, WAY.sP, e < 0 ? [-2, -0.1] : [2.38, -0.1], e < 0 ? [-2.38, -0.1] : [2, -0.1], '#b5ab98', 'ashlar')); }   // the coping
+    P.push(strip(M0 + 0.4, WAY.sP - 1, [-2.7, -0.13], [-4.1, -0.13], '#b3a68c', 'gravel'));   // the towpath
+    P.push(bx(4, 0.6, 4.4, CANAL_CX, -0.55, 181.75, '#5f5044'));   // the ground over the tunnel, under the lane
+    for (const [z, y] of [[WAY.GT - 0.1, -1.72]]) P.push(bx(4, 0.9, 0.5, CANAL_CX, y - 0.25, z, '#6f685c', 'ashlar'));   // the step under the top gates
+    // tunnel fronts: brick, a stone string course and a parapet
+    const front = (x, z, ry, w, top) => { const L = [bx(w, top + 0.34, 0.5, 0, (top - 0.34) / 2, 0, '#8f5a48', 'brick'), bx(w + 0.2, 0.14, 0.66, 0, top, 0, '#cfc5b0', 'ashlar'), bx(4.3, 0.2, 0.56, 0, -0.3, 0.02, '#cfc5b0', 'ashlar')]; for (const e of [-1, 1]) L.push(bx(0.26, 2.3, 0.4, e * 1.98, -1.4, 0.05, '#8f5a48', 'brick'), bx(0.6, top + 0.5, 0.7, e * w / 2, top / 2 - 0.1, 0, '#8f5a48', 'brick'), bx(0.74, 0.16, 0.84, e * w / 2, top + 0.2, 0, '#cfc5b0', 'ashlar')); for (const q of L) P.push(q.rotateY(ry).translate(x, 0, z)); };
+    front(CANAL_CX, M0 + 0.05, 0, 6.4, 0.75); front(CANAL_CX, CANAL.z1 - 0.05, N, 2.9, 0.42); 
+    // the hill, with the tunnel under it
+    { const H = PIT.hill, g = new THREE.PlaneGeometry(H.r * 2, H.r * 2, 72, 72).rotateX(-N / 2).toNonIndexed(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x * 1.0, z) / H.r, k = Math.max(0, 1 - d * d), X = x + H.x, Z = z + H.z; let y = H.h * k * k * (1 + 0.1 * Math.sin(x * 0.23 + 1) * Math.sin(z * 0.27)) - 0.32; const cut = clamp((X - WAY.PX + 0.1) / 1.6, 0, 1), side = clamp((Math.abs(z) - 3.0) / 4, 0, 1); if (Math.abs(z) < 7) y = Math.min(y, lerp(y, -0.32 + side * 1.6, cut)); p.setY(i, y); } for (let i = 0; i < p.count; i += 3) { const X = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3 + H.x, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3; if (X > WAY.PX - 0.5 && Math.abs(z) < 2.7) for (let k = 0; k < 3; k++) p.setXYZ(i + k, 0, -9, 0); } g.computeVertexNormals(); g.translate(H.x, 0, H.z); const m = new THREE.Mesh(g, Object.assign(clay({ color: '#93ad72', flatShading: false }), { userData: { surface: 'down' } })); m.receiveShadow = m.castShadow = true; G.add(m);
+      const wall = [bx(0.6, 3.1, 1.5, 0, 0.95, -2.7, '#8f5a48', 'brick'), bx(0.6, 3.1, 1.5, 0, 0.95, 2.7, '#8f5a48', 'brick'), bx(0.6, 1.7, 4.0, 0, 1.65, 0, '#8f5a48', 'brick'), bx(0.8, 0.18, 7.2, 0, 2.55, 0, '#cfc5b0', 'ashlar'), bx(0.7, 0.22, 4.2, 0.02, 0.82, 0, '#cfc5b0', 'ashlar')]; for (const e of [-1, 1]) wall.push(bx(3.4, 1.6, 0.4, 1.6, 0.2, e * 3.6, '#8f5a48', 'brick'), bx(3.6, 0.14, 0.56, 1.6, 1.05, e * 3.6, '#cfc5b0', 'ashlar')); for (const q of wall) P.push(q.translate(WAY.PX, 0, WAY.zW)); P.push(bx(0.3, 3.3, 4.2, WAY.PX - 13.6, -0.9, WAY.zW, '#0d0c0b')); }
+    P.push(bx(4, 2.4, 0.2, CANAL_CX, -1.4, -23.2, '#0d0c0b'));
+    // the lane's bridge
+    P.push(bx(5.2, 0.34, 4.2, CANAL_CX, -0.29, LANE.s, '#9a8f7c', 'ashlar')); for (const e of [-1, 1]) P.push(bx(6.4, 0.62, 0.24, CANAL_CX, 0.2, LANE.s + e * 2.0, '#8f5a48', 'brick'), bx(6.6, 0.1, 0.36, CANAL_CX, 0.55, LANE.s + e * 2.0, '#cfc5b0', 'ashlar'));
+    // a road over at the head of the yard would spoil the view: just a footbridge, in iron, to the far bank
+    { const x = 104, z = WAY.zW, L = [bx(0.9, 0.08, 6.6, x, 1.25, z, '#7a5a3c', 'deck')]; for (const e of [-1, 1]) { for (let i = 0; i < 6; i++) L.push(bx(0.9, 0.07, 0.34, x, 0.02 + i * 0.22, z + e * (5.2 - i * 0.34), '#7a5a3c', 'deck')); for (const o of [-0.48, 0.48]) { L.push(bar([x + o, 2.05, z - 3.3], [x + o, 2.05, z + 3.3], 0.03, '#2f3a36'), bar([x + o, 2.05, z + e * 3.3], [x + o, 0.85, z + e * 5.3], 0.03, '#2f3a36')); for (const u of [0.8, 2.0, 3.25]) L.push(bar([x + o, 1.25, z + e * u], [x + o, 2.05, z + e * u], 0.022, '#2f3a36')); L.push(bar([x + o, -0.2, z + e * 2.7], [x + o, 1.3, z + e * 2.7], 0.07, '#2f3a36')); } } P.push(...L); }
+    const wat = (s0, s1) => { const g = strip(s0, s1, [2, 0], [-2, 0]), m = new THREE.Mesh(g, M.water); m.receiveShadow = true; scene.add(m); PIT.waters.push(m); return m; }; PIT.low = wat(WAY.GB, SE); PIT.cham = wat(WAY.GT, WAY.GB);
+    if (PIT.low.geometry.attributes.normal.getY(0) < 0) console.error('Shader Error: canal water faces down');
+    // reeds along the far bank, and moored fishermen's punts
+    const RD = []; for (let i = 0; i < 190; i++) { const s = 190 + pr() * (WAY.sP - 200), o = 1.55 + pr() * 0.38; if (Math.abs(s - LANE.s) < 4 || Math.sin(s * 0.21) + Math.sin(s * 0.083) < 0.1) continue; const p = WAY.at(s, o), h = 0.9 + pr() * 0.8; for (let k = 0; k < 4; k++) RD.push(bar([p.x + (pr() - 0.5) * 0.3, -1.7, p.z + (pr() - 0.5) * 0.3], [p.x + (pr() - 0.5) * 0.5, -1.6 + h, p.z + (pr() - 0.5) * 0.5], 0.014, ['#7f9a52', '#93a85c', '#6d8748'][k % 3], 3)); if (i % 3 === 0) RD.push(cy(0.035, 0.035, 0.2, 5, p.x, -1.55 + h, p.z, '#5d3f28')); } P.push(...RD);
+  }
+  // ---- the lock gates: a pair at each end, pointing up the hill, with long white-tipped beams to push them by
+  LOCK.leaves = []; for (const [z, key] of [[WAY.GT, 'T'], [WAY.GB, 'B']]) for (const e of [-1, 1]) {
+    const g = new THREE.Group(), K = TK(); g.position.set(CANAL_CX + e * 1.96, 0, z); const L = 2.05, W = '#4e3b2c', D = '#3a2c21', bot = key === 'T' ? -1.75 : -2.1, h = 0.12 - bot; K.b(L, h, 0.12, L / 2, bot + h / 2, 0, W); for (const y of [0.05, bot + h * 0.35, bot + h * 0.68]) K.b(L, 0.12, 0.2, L / 2, y, 0, D); for (const x of [0.08, L - 0.08]) K.b(0.16, h + 0.1, 0.2, x, bot + h / 2 + 0.04, 0, D); K.y(0.09, 0.8, 0, 0.35, 0, D, 10); K.b(2.5, 0.2, 0.2, -0.55, 0.62, 0, W); K.b(0.42, 0.215, 0.215, -1.6, 0.62, 0, '#f0ece0'); K.b(L - 0.2, 0.04, 0.28, L / 2 + 0.1, 0.16, 0.16, '#8a6a46'); K.bar([0.5, 0.18, 0.28], [0.5, 0.75, 0.28], 0.02, '#e8e2d6'); K.bar([1.8, 0.18, 0.28], [1.8, 0.75, 0.28], 0.02, '#e8e2d6'); K.bar([0.5, 0.75, 0.28], [1.8, 0.75, 0.28], 0.02, '#e8e2d6'); K.mesh(g); scene.add(g); LOCK.leaves.push({ g, key, e }); }
+
+  // ---- the colliery
+  const Y = -0.13, BR = '#9a5a46', ST = '#cfc5b0', IRN = '#34383d', RUST = '#7a4436';
+  P.push(tag('gravel', bx(PIT.x1 - PIT.x0, 0.24, PIT.z1 - 260.2, (PIT.x0 + PIT.x1) / 2, Y - 0.12, (PIT.z1 + 260.2) / 2, '#7d7467')), tag('gravel', bx(PIT.x1 - PIT.x0, 0.2, 5.2, (PIT.x0 + PIT.x1) / 2, Y - 0.12, 257.6, '#837a6c')));
+  for (const [x, z, w, d] of [[133, 279, 15, 9], [142, 260.4, 13, 3], [124, 268, 6, 7], [146, 286, 13, 6]]) P.push(tag('gravel', bx(w, 0.03, d, x, Y + 0.005, z, '#4b4641')));
+  P.push(tag('gravel', bx(2.7, 0.1, 46, 191.6, -0.19, 240.4, '#a79c89')), tag('gravel', bx(27, 0.1, 2.7, 179.2, -0.19, 262.1, '#a79c89')), bx(0.4, 0.02, 44, 191.6, -0.13, 239, '#9dab78'), tag('gravel', bx(1.4, 0.1, 6, 194, -0.2, 262.1, '#a79c89')));   // Pit Lane
+  // the headframe: a steel tower over the shaft, two big wheels, and legs that lean back against the pull of the ropes
+  { const X = 124, Z = 265, H = 12.2, c = RUST, L = []; const leg = (a, b, r = 0.13) => L.push(bar(a, b, r, c, 4));
+    for (const ez of [-1, 1]) { for (const ex of [-1, 1]) leg([X + ex * 1.5, Y, Z + ez * 1.5], [X + ex * 1.05, H, Z + ez * 1.15], 0.15); leg([X - 8.6, Y, Z + ez * 1.9], [X - 0.9, H + 0.3, Z + ez * 1.15], 0.16); for (const t of [0.22, 0.44, 0.66]) leg([lerp(X - 8.6, X - 0.9, t), lerp(Y, H, t), Z + ez * lerp(1.9, 1.15, t)], [X - lerp(1.5, 1.05, t), lerp(Y, H, t), Z + ez * lerp(1.5, 1.15, t)], 0.07); }
+    const lev = [3.1, 5.6, 8.0, 10.2, H]; lev.forEach((y, i) => { const w = lerp(1.5, 1.05, y / H), d = lerp(1.5, 1.15, y / H), q = i ? lev[i - 1] : null; for (const ez of [-1, 1]) L.push(bx(w * 2, 0.13, 0.1, X, y, Z + ez * d, c)); for (const ex of [-1, 1]) L.push(bx(0.1, 0.13, d * 2, X + ex * w, y, Z, c)); if (q) for (const e of [-1, 1]) { const w0 = lerp(1.5, 1.05, q / H), d0 = lerp(1.5, 1.15, q / H); leg([X - w0, q, Z + e * d0], [X + w, y, Z + e * d], 0.05); leg([X + w0, q, Z + e * d0], [X - w, y, Z + e * d], 0.05); leg([X + e * w0, q, Z - d0], [X + e * w, y, Z + d], 0.05); } });
+    for (const t of [0.25, 0.5, 0.75]) L.push(bx(0.1, 0.1, lerp(3.8, 2.3, t), lerp(X - 8.6, X - 0.9, t), lerp(Y, H, t), Z, c)); L.push(bx(3.2, 0.1, 3.1, X, H + 0.1, Z, '#5b4a3c', 'deck')); for (const ez of [-1, 1]) { L.push(bar([X - 1.6, H + 1.05, Z + ez * 1.5], [X + 1.6, H + 1.05, Z + ez * 1.5], 0.03, IRN)); for (const u of [-1.55, 0, 1.55]) L.push(bar([X + u, H + 0.1, Z + ez * 1.5], [X + u, H + 1.05, Z + ez * 1.5], 0.025, IRN)); } for (const ez of [-0.95, -0.15, 0.15, 0.95]) L.push(bx(0.5, 1.5, 0.1, X, H + 0.7, Z + ez, c)); 
+    for (const ez of [-0.45, 0.45]) for (const ex of [-0.8, 0.8]) L.push(bx(0.08, H, 0.08, X + ex, H / 2, Z + ez * 2.0, '#6b5340'));   // guides for the cage
+    L.push(bx(2.3, 0.03, 2.3, X, Y + 0.02, Z, '#0b0b0c')); for (const [w, d, ox, oz] of [[2.6, 0.18, 0, -1.25], [0.18, 2.6, -1.25, 0], [0.18, 2.6, 1.25, 0]]) L.push(bx(w, 0.24, d, X + ox, Y + 0.12, Z + oz, '#8a8274', 'ashlar'));
+    for (const ez of [-0.55, 0.55]) L.push(bar([X - 0.95, H + 2.45, Z + ez], [108.4, 3.9, 264.6 + ez * 0.8], 0.028, '#22252a', 5)); P.push(...L);
+    PIT.wheels = [-0.55, 0.55].map(ez => { const g = new THREE.Group(), K = TK(); K.add(new THREE.TorusGeometry(1.32, 0.075, 8, 40), '#c8362c'); K.add(new THREE.TorusGeometry(1.2, 0.04, 6, 40), IRN); K.z(0.17, 0.34, 0, 0, 0, IRN); for (let i = 0; i < 10; i++) K.add(new THREE.BoxGeometry(1.24, 0.05, 0.06).translate(0.62, 0, 0).rotateZ(i / 10 * 2 * N), i % 2 ? '#c8362c' : '#b53027'); farmMesh(K.G, g); g.position.set(X, H + 1.45, Z + ez); G.add(g); return g; });
+    const cage = PIT.cage = new THREE.Group(), K = TK(); K.b(1.5, 0.08, 1.7, 0, 0.04, 0, '#4a4c52'); K.b(1.5, 0.08, 1.7, 0, 2.3, 0, '#4a4c52'); for (const x of [-0.72, 0.72]) for (const z of [-0.8, 0.8]) K.b(0.07, 2.3, 0.07, x, 1.15, z, '#c79a3a'); for (const x of [-0.72, 0.72]) for (const y of [0.6, 1.1]) K.b(0.05, 0.05, 1.6, x, y, 0, '#c79a3a'); K.b(0.12, 0.5, 0.12, 0, 2.55, 0, IRN); farmMesh(K.G, cage); cage.position.set(X, Y, Z); G.add(cage);
+    const rg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 5).translate(0, -0.5, 0), clay({ color: '#22252a' })); rg.position.set(X, H + 1.4, Z); G.add(rg); PIT.rope = rg; }
+  // the winding house, its boilers and the tall chimney
+  { P.push(...shed(8.6, 5.2, 6, 2.3, 104, Y, 264.6, BR, 'brick', '#5d646b'), bx(8.8, 0.5, 6.2, 104, Y + 0.25, 264.6, '#8d867a', 'ashlar'), bx(8.75, 0.2, 6.15, 104, 4.4, 264.6, ST, 'ashlar')); for (const u of [-2.7, 0, 2.7]) for (const s of [-1, 1]) { if (u === 0 && s > 0) continue; win(1.05, 2.5, 104 + u, 2.35, 264.6 + s * 3, 'z', s); P.push(colorize(new THREE.CylinderGeometry(0.62, 0.62, 0.1, 20, 1, false, -N / 2, N).rotateX(-N / 2).translate(104 + u, 3.66, 264.6 + s * 3.03), ST)); }
+    P.push(bx(1.5, 2.5, 0.1, 104, 1.15, 267.63, '#2f5d50'), bx(1.8, 0.2, 0.16, 104, 2.5, 267.64, ST, 'ashlar'), bx(0.12, 1.4, 1.9, 108.34, 3.7, 264.6, '#191a1c')); 
+    P.push(...shed(6, 3.0, 5.2, 1.5, 96.6, Y, 264.6, '#8c5140', 'brick', '#6d7175', 'corrug')); for (const s of [1]) for (const u of [-1.6, 1.4]) win(1.0, 1.1, 96.6 + u, 1.7, 264.6 + s * 2.6, 'z', s); const sx = PIT.stack = { x: 91.2, z: 266, h: 16.5 };
+    P.push(bx(2.8, 1.6, 2.8, sx.x, Y + 0.8, sx.z, BR, 'brick'), bx(3.0, 0.2, 3.0, sx.x, Y + 1.7, sx.z, ST, 'ashlar'), cy(0.72, 1.14, sx.h - 1.6, 20, sx.x, Y + 1.7 + (sx.h - 1.6) / 2, sx.z, BR, 'brick'), cy(0.98, 0.76, 0.6, 20, sx.x, sx.h - 0.3, sx.z, '#7d4636'), cy(0.86, 0.86, 0.12, 20, sx.x, sx.h + 0.05, sx.z, '#2a2522')); for (const y of [5, 9, 13]) P.push(cy(lerp(1.14, 0.72, y / sx.h) + 0.05, lerp(1.14, 0.72, y / sx.h) + 0.06, 0.12, 20, sx.x, y, sx.z, IRN)); P.push(bx(2.4, 1.0, 0.8, 93.4, 0.3, 265.6, '#7d4636', 'brick')); }
+  // the lamp room and baths, with a door the men come and go by, and the time office
+  { P.push(...shed(9, 2.7, 4.4, 1.5, 106.5, Y, 281.6, '#a86a53', 'brick', '#5d646b'), bx(9.1, 0.3, 4.5, 106.5, Y + 0.15, 281.6, '#8d867a', 'ashlar')); for (const u of [-3.4, -1.7, 1.7, 3.4]) win(0.85, 1.0, 106.5 + u, 1.45, 279.4, 'z', -1); for (const u of [-3, -1, 1, 3]) win(0.85, 1.0, 106.5 + u, 1.45, 283.8, 'z', 1); P.push(bx(1.2, 2.0, 0.1, 106.5, 0.88, 279.36, '#2f5d50'), bx(1.5, 0.16, 0.6, 106.5, 2.02, 279.2, ST, 'ashlar')); for (const u of [-3.2, 3.2]) P.push(bx(0.6, 1.4, 0.6, 106.5 + u, 4.3, 281.6, BR, 'brick'));
+    P.push(...shed(4, 2.4, 3.4, 1.3, 113, Y, 286.4, '#ece4d2', 'stucco', '#9c5a45')); win(0.8, 0.9, 112.1, 1.3, 284.7, 'z', -1); P.push(bx(0.8, 1.8, 0.1, 113.9, 0.78, 284.66, '#34507a')); win(0.8, 0.9, 115, 1.3, 286.4, 'x', 1);
+    for (let i = 0; i < 6; i++) P.push(bx(0.04, 0.72, 0.05, 99.6 + i * 0.42, 0.25, 285.2, '#8d9096')); P.push(bx(2.6, 0.05, 0.05, 100.6, 0.6, 285.2, '#8d9096')); }
+  // tubs on an endless rope: full ones down to the screens, empty ones back
+  const T0 = 263.4, T1 = 281.2, TX = 133, TR = 0.95, TL = 2 * (T1 - T0) + 2 * N * TR; PIT.tubAt = u => { u = mod(u, TL); const S = T1 - T0; if (u < S) return [TX + TR, T0 + u, 0]; u -= S; if (u < N * TR) { const a = u / TR; return [TX + TR * Math.cos(a), T1 + TR * Math.sin(a), a]; } u -= N * TR; if (u < S) return [TX - TR, T1 - u, N]; u -= S; const a = N + u / TR; return [TX + TR * Math.cos(a), T0 + TR * Math.sin(a), a]; }; PIT.TL = TL; PIT.TS = T1 - T0;
+  { for (let u = 0; u < TL; u += 0.8) { const [x, z, a] = PIT.tubAt(u); P.push(colorize(new THREE.BoxGeometry(0.95, 0.05, 0.14).rotateY(-a).translate(x, Y + 0.03, z), '#5e4c38')); } for (const o of [-0.27, 0.27]) for (let u = 0; u < TL; u += 0.5) { const [x, z, a] = PIT.tubAt(u + 0.25); P.push(colorize(new THREE.BoxGeometry(0.05, 0.06, 0.54).rotateY(-a).translate(x + Math.cos(a) * o, Y + 0.08, z + Math.sin(a) * o), '#a9afb4')); }
+    // a roof over the landing at the shaft side
+    for (const [x, z] of [[130.4, 261.6], [135.6, 261.6], [130.4, 265.6], [135.6, 265.6]]) P.push(bx(0.2, 3.2, 0.2, x, Y + 1.6, z, '#6b5340')); for (const e of [-1, 1]) P.push(tag('corrug', colorize(new THREE.BoxGeometry(6, 0.08, 2.5).rotateX(e * 0.32).translate(133, 3.4, 263.6 + e * 1.15), '#7a6a5c'))); P.push(bx(5.6, 0.16, 0.16, 133, 3.0, 261.6, '#6b5340'), bx(5.6, 0.16, 0.16, 133, 3.0, 265.6, '#6b5340'), tag('deck', bx(6.6, 0.08, 1.6, 128.2, Y + 0.05, 264.9, '#6b5340'))); 
+    const g = mergeGeometries([bx(0.78, 0.52, 1.05, 0, 0.5, 0, '#6a4a38'), bx(0.84, 0.07, 1.1, 0, 0.76, 0, IRN), bx(0.84, 0.07, 1.1, 0, 0.3, 0, IRN), ...[-0.3, 0.3].flatMap(z => [-0.3, 0.3].map(x => colorize(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 12).rotateZ(N / 2).translate(x, 0.15, z), '#4a4c52')))].map(ni)), h = mergeGeometries([...Array(12)].map((_, i) => ni(colorize(new THREE.DodecahedronGeometry(0.14 + (i % 3) * 0.03, 0).translate((i % 3 - 1) * 0.22, 0.8 + (i % 2) * 0.05, (Math.floor(i / 3) - 1.5) * 0.25), i % 2 ? '#1f2023' : '#2a2b30'))));
+    PIT.NT = 12; PIT.tubs = new THREE.InstancedMesh(g, M.vc, PIT.NT); PIT.tubCoal = new THREE.InstancedMesh(h, M.vc, PIT.NT); for (const m of [PIT.tubs, PIT.tubCoal]) { m.frustumCulled = false; m.castShadow = m.receiveShadow = true; G.add(m); } }
+  // the screens: a tall timber house on brick, where the coal is sorted, with a chute over the wharf
+  { P.push(bx(9.4, 2.6, 5.6, 133, Y + 1.3, 285.2, BR, 'brick'), ...shed(9.8, 3.2, 6, 1.9, 133, Y + 2.6, 285.2, '#5f5348', 'board', '#7a6a5c', 'corrug'), bx(3.4, 2.1, 0.12, 133, 0.92, 282.36, '#141416')); for (const u of [-3.4, -1.7, 0, 1.7, 3.4]) { win(0.9, 1.0, 133 + u, 4.2, 282.2, 'z', -1); win(0.9, 1.0, 133 + u, 4.4, 288.2, 'z', 1); }
+    P.push(colorize(new THREE.BoxGeometry(1.5, 0.1, 4.9).rotateX(0.5).translate(133, 1.42, 290.3), '#5d646b'), ...[-0.75, 0.75].map(o => colorize(new THREE.BoxGeometry(0.08, 0.4, 4.9).rotateX(0.5).translate(133 + o, 1.58, 290.3), '#4a4c52')), bar([132.2, Y, 291.2], [132.2, 1.0, 291.2], 0.07, IRN), bar([133.8, Y, 291.2], [133.8, 1.0, 291.2], 0.07, IRN));
+    P.push(tag('deck', bx(34, 0.1, 1.9, 138, -0.1, 291.0, '#6f5a45'))); for (let i = 0; i < 8; i++) P.push(cy(0.1, 0.12, 0.42, 9, 122.6 + i * 4.4, 0.12, 291.7, '#33353a')); }
+  // the loading bunker over the branch line, and the belt that fills it
+  { const x = 142, z = BRANCH.Z; for (const ex of [-2.3, 2.3]) for (const ez of [-1.75, 1.75]) P.push(bx(0.28, 4.2, 0.28, x + ex, 1.9, z + ez, '#5b4a3c')); for (const ez of [-1.75, 1.75]) P.push(bar([x - 2.3, 0.4, z + ez], [x + 2.3, 3.6, z + ez], 0.07, '#5b4a3c'), bx(4.9, 0.2, 0.2, x, 4.0, z + ez, '#5b4a3c')); P.push(tag('board', bx(5.0, 2.3, 3.8, x, 5.1, z, '#5f5348')), ...[-1, 1].map(e => tag('corrug', colorize(new THREE.BoxGeometry(5.5, 0.08, 2.4).rotateX(e * 0.4).translate(x, 6.65, z + e * 1.06), '#7a6a5c'))), cy(0.7, 0.36, 0.9, 12, x, 3.6, z, '#4a4c52')); win(0.8, 0.8, x - 1.2, 5.3, z + 1.9, 'z', 1); win(0.8, 0.8, x + 1.2, 5.3, z + 1.9, 'z', 1);
+    const a = [134.6, 1.2, 266.4], b = [140.4, 5.6, 258.6]; const D = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = D.length(), q = new THREE.BoxGeometry(l, 0.16, 1.1), h = Math.atan2(-D.z, D.x), pi = Math.asin(D.y / l); const belt = (g, c) => colorize(g.rotateZ(pi).rotateY(h).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), c); P.push(belt(q, '#4a4c52'), belt(new THREE.BoxGeometry(l, 0.05, 0.8).translate(0, 0.1, 0), '#1f2023'), tag('corrug', belt(new THREE.BoxGeometry(l * 0.92, 0.06, 1.4).translate(0, 1.0, 0), '#7a6a5c'))); for (const e of [-0.62, 0.62]) P.push(belt(new THREE.BoxGeometry(l * 0.92, 0.06, 0.06).translate(0, 0.62, e), '#6b5340')); for (const t of [0.35, 0.7]) P.push(bar([lerp(a[0], b[0], t), Y, lerp(a[2], b[2], t)], [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)], 0.1, '#5b4a3c')); }
+  // the tip: years of stone from underground, grassed over where it is oldest
+  { const cx = 155, cz = 274, r = 12.4, h = 8.6, g = new THREE.CylinderGeometry(1.7, r, h, 40, 14, true).toNonIndexed(), p = g.attributes.position, C = new Float32Array(p.count * 3), a = new THREE.Color('#4c4844'), b = new THREE.Color('#6b8a50'), d = new THREE.Color('#5d564f'), t = new THREE.Color(); const f = (x, y, z) => 0.5 * Math.sin(x * 1.1 + z * 0.4) * Math.sin(y * 1.3) + 0.3 * Math.sin(z * 2.3 + x) + 0.2 * Math.sin(y * 3.7 + x * 2); for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = 1 + 0.055 * f(x, y, z); p.setXYZ(i, x * q, y - 0.0, z * q * 0.94); } g.computeVertexNormals(); for (let i = 0; i < p.count; i += 3) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); t.copy(f(x * 1.7, y, z) > 0 ? a : d); const gr = clamp((x * 0.6 - z * 0.5 - y * 1.1 + f(z, x, y) * 5) / 7, 0, 1); t.lerp(b, gr * 0.85); for (let k = 0; k < 3; k++) C.set([t.r, t.g, t.b], (i + k) * 3); } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); P.push(g.translate(cx, Y + h / 2, cz), coalHeap(cx, cz, 1.75, 0.9, Y + h - 0.12, '#4c4844')); PIT.tip = { a: [142.6, 0.1, 271], b: [153.4, h + 0.15, 273.8] };
+    const { a: A, b: B } = PIT.tip; for (const o of [-0.3, 0.3]) P.push(bar([A[0], A[1] + 0.1, A[2] + o], [B[0], B[1] + 0.1, B[2] + o], 0.035, '#a9afb4', 4)); for (let i = 0; i <= 16; i++) { const u = i / 16; P.push(bx(0.16, 0.08, 0.95, lerp(A[0], B[0], u), lerp(A[1], B[1], u) + 0.03, lerp(A[2], B[2], u), '#5e4c38')); if (i % 3 === 1 && i < 7) P.push(bar([lerp(A[0], B[0], u), Y, lerp(A[2], B[2], u)], [lerp(A[0], B[0], u), lerp(A[1], B[1], u), lerp(A[2], B[2], u)], 0.08, '#5b4a3c')); }
+    const s = new THREE.Group(), K = TK(); K.b(1.1, 0.55, 0.8, 0, 0.5, 0, '#6a4a38'); K.b(1.16, 0.07, 0.86, 0, 0.78, 0, IRN); for (const x of [-0.32, 0.32]) for (const z of [-0.36, 0.36]) K.z(0.15, 0.06, x, 0.16, z, '#4a4c52', 12); farmMesh(K.G, s); G.add(s); PIT.skip = s; const load = new THREE.Mesh(coalHeap(0, 0, 0.5, 0.36, 0.72, '#5d564f', 0.7), M.vc); s.add(load); PIT.skipLoad = load; }
+  // coal in stock by the wharf, sleepers and pit props in stacks, a pony paddock
+  P.push(coalHeap(143.5, 287.6, 2.3, 1.5), coalHeap(147, 287.2, 1.9, 1.2), coalHeap(150.2, 287.8, 2.1, 1.35)); for (let j = 0; j < 4; j++) for (let i = 0; i < 6 - j; i++) P.push(colorize(new THREE.CylinderGeometry(0.13, 0.14, 3.0, 9).rotateZ(N / 2).translate(117, 0.02 + j * 0.24, 259.8 + i * 0.28 + j * 0.14), ['#a5805a', '#98734e', '#b08c64'][(i + j) % 3])); for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) P.push(j % 2 ? bx(0.34, 0.18, 2.2, 125.6 + i * 0.55, Y + 0.1 + j * 0.19, 288.6, '#5e4c38') : bx(2.2, 0.18, 0.34, 126.4, Y + 0.1 + j * 0.19, 287.8 + i * 0.55, '#5e4c38'));
+  { const x0 = 88.8, x1 = 99.6, z0 = 272.6, z1 = 280.6; P.push(bx(x1 - x0, 0.05, z1 - z0, (x0 + x1) / 2, Y + 0.015, (z0 + z1) / 2, '#7d9c5e')); const post = (x, z) => P.push(bx(0.13, 1.1, 0.13, x, 0.4, z, '#7d5e40')); for (let x = x0; x <= x1 + 0.01; x += 1.8) { post(x, z0); post(x, z1); } for (let z = z0 + 2; z < z1; z += 2) { post(x0, z); post(x1, z); } for (const y of [0.4, 0.8]) P.push(bx(x1 - x0, 0.08, 0.06, (x0 + x1) / 2, y, z0, '#8a6a48'), bx(x1 - x0, 0.08, 0.06, (x0 + x1) / 2, y, z1, '#8a6a48'), bx(0.06, 0.08, z1 - z0, x0, y, (z0 + z1) / 2, '#8a6a48'), bx(0.06, 0.08, z1 - z0, x1, y, (z0 + z1) / 2, '#8a6a48')); P.push(...shed(3, 1.7, 2.4, 0.8, 91.2, Y, 274.4, '#7a5a3f', 'board', '#7a6a5c', 'corrug'), bx(1.5, 0.36, 0.5, 98.2, 0.05, 279.6, '#8d9096'));
+    const hide = clay({ vertexColors: true, flatShading: false, roughness: 0.75 }); PIT.ponies = [['#7a5236', '#33231a', 94.3, 277.2], ['#c9c3b5', '#8f887b', 97.4, 274.6], ['#4a3f37', '#1c1714', 97.8, 278]].map(([c, m, x, z], i) => { const g = new THREE.Group(), farmMesh = (L, o) => { const m = new THREE.Mesh(mergeGeometries(L), hide); m.castShadow = m.receiveShadow = true; o.add(m); }, K = TK(), E = (r, a, b, d, x, y, z, col) => K.add(new THREE.SphereGeometry(r, 14, 10).scale(a, b, d).translate(x, y, z), col); E(0.36, 1.55, 1, 0.92, 0, 0.92, 0, c); E(0.31, 1, 1.02, 0.95, 0.38, 0.97, 0, c); E(0.32, 1, 1, 0.98, -0.38, 0.98, 0, c); farmMesh(K.G, g); const legs = [[0.42, 0.15], [0.42, -0.15], [-0.42, 0.15], [-0.42, -0.15]].map(([lx, lz]) => { const l = new THREE.Group(), Q = TK(); Q.add(new THREE.CylinderGeometry(0.085, 0.055, 0.44, 9).translate(0, -0.2, 0), c); Q.add(new THREE.CylinderGeometry(0.05, 0.055, 0.34, 9).translate(0, -0.56, 0), c); Q.add(new THREE.CylinderGeometry(0.07, 0.085, 0.1, 10).translate(0, -0.74, 0), m); farmMesh(Q.G, l); l.position.set(lx, 0.8, lz); g.add(l); return l; });
+      const tail = new THREE.Group(), Tq = TK(); Tq.add(new THREE.CylinderGeometry(0.05, 0.09, 0.62, 8).translate(0, -0.3, 0), m); farmMesh(Tq.G, tail); tail.position.set(-0.68, 1.1, 0); tail.rotation.z = -0.25; g.add(tail);
+      const nk = new THREE.Group(), Q = TK(); Q.add(new THREE.CylinderGeometry(0.13, 0.21, 0.66, 12).translate(0, 0.3, 0), c); Q.add(new THREE.SphereGeometry(0.16, 12, 9).scale(1.1, 0.95, 0.9).translate(0.05, 0.66, 0), c); Q.add(new THREE.CylinderGeometry(0.085, 0.13, 0.36, 11).rotateZ(-1.25).translate(0.25, 0.6, 0), c); Q.add(new THREE.SphereGeometry(0.1, 10, 8).translate(0.42, 0.54, 0), m); for (const e of [-1, 1]) { Q.add(new THREE.ConeGeometry(0.045, 0.16, 7).translate(-0.03, 0.86, e * 0.09), c); Q.add(new THREE.SphereGeometry(0.026, 8, 6).translate(0.15, 0.7, e * 0.125), '#15110f'); } for (let k = 0; k < 6; k++) Q.add(new THREE.SphereGeometry(0.075, 8, 6).scale(0.8, 1.4, 0.6).translate(-0.13 - k * 0.012, 0.82 - k * 0.13, 0), m); farmMesh(Q.G, nk); nk.position.set(0.52, 1.02, 0); g.add(nk); g.scale.setScalar(0.92); g.position.set(x, Y + 0.02, z); G.add(g); return { g, legs, nk, tail, x, z, hd: i * 2, t: 3 + i * 4, go: null, ph: i * 2.1, gt: 0 }; }); PIT.pad = [94, x1 - 1.2, z0 - 0.2, z1 - 1.8]; }
+  // trees round the edge
+  { const T = [], TG = ['#6b9a55', '#5f8f4c', '#7aa85c', '#557f45'], t = (x, z, s) => T.push({ x, z, y: -0.3, sx: s * (0.85 + pr() * 0.35), ry: pr() * 6, color: TG[Math.floor(pr() * 4)] }); for (const [x, z, s] of [[86, 288, 2.2], [84.5, 279, 1.9], [86, 262, 2], [172, 268, 2.3], [174, 277, 2.0], [170, 284, 1.7], [182, 300, 2.4], [160, 304, 1.8], [84, 302, 2], [70, 303, 2.2], [52, 288, 1.9], [46, 303, 2.4], [66, 285, 1.6], [206.5, 262, 2.1], [207, 214, 1.0], [-14, 286, 1.8], [-10, 302, 2], [-19, 296, 1.6], [2, 283, 1.7], [-2, 288, 1.5]]) { t(x, z, s); const H = PIT.hill, d = Math.hypot(x - H.x, z - H.z) / H.r; if (d < 1) T[T.length - 1].y = H.h * (1 - d * d) ** 2 - 0.5; } instanced(window.__ctGeo, window.__ctMat, T, true, true); }
+
+  // ---- the coal yard beside the town: bins with stone walls, an office, scales and a cart
+  { const y = 0.05; P.push(tag('gravel', bx(5.0, 0.1, 44, -18.65, y + 0.045, 129, '#6f675c')), tag('gravel', bx(2.6, 0.1, 44, -25.4, -0.17, 129, '#8a8172'))); PIT.bins = []; for (let i = 0; i <= 5; i++) P.push(bx(3.2, 1.1, 0.24, -18.6, y + 0.55, 113.4 + i * 4.4, '#8d8576', 'ashlar'), bx(3.3, 0.1, 0.32, -18.6, y + 1.12, 113.4 + i * 4.4, '#b5ab98', 'ashlar')); P.push(bx(0.24, 1.1, 22, -17.0, y + 0.55, 124.4, '#8d8576', 'ashlar')); for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(coalHeap(0, 0, 1.55, 1.25, 0, ['#1f2023', '#26272b', '#1c1d20'][i % 3], 1.15), M.vc); m.castShadow = m.receiveShadow = true; m.position.set(-18.7, y, 115.6 + i * 4.4); G.add(m); PIT.bins.push({ m, k: 0.35 + pr() * 0.4 }); P.push(colorize(new THREE.BoxGeometry(1.0, 0.07, 1.3).rotateZ(-0.7).translate(-20.7, 0.62, 115.6 + i * 4.4), '#4a4c52')); }
+    P.push(...shed(3, 2.3, 3.4, 1.0, -18.7, y, 146.6, '#a86a53', 'brick', '#5d646b')); win(0.8, 0.9, -20.2, 1.35, 147.4, 'x', -1); win(0.8, 0.9, -18.7, 1.35, 144.9, 'z', -1); P.push(bx(0.1, 1.75, 0.8, -20.24, 0.9, 146.1, '#2f5d50'), bx(1.1, 0.12, 1.1, -19, 0.12, 141.6, '#5d646b'), bx(0.1, 1.2, 0.1, -18.5, 0.7, 141.6, IRN), bx(0.5, 0.4, 0.12, -18.5, 1.4, 141.6, '#e9dfc4')); for (let i = 0; i < 7; i++) P.push(colorize(new THREE.CapsuleGeometry(0.17, 0.3, 4, 8).translate(-17.7 - (i % 4) * 0.42, 0.34 + (i > 3 ? 0.5 : 0), 139.6 + (i % 2) * 0.1), '#8b7a5a'));
+    const l = textSprite('Westgate Coal Yard', { h: 1.0, accent: '#5d646b' }); l.position.set(-19, 5.0, 130); scene.add(l); PIT.yard = { name: 'Westgate Coal Yard', x: -19.5, z: 129, r: 5, h: 4, dist: 44 }; }
+
+  for (const g of P) { if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'uv'].includes(k)) g.deleteAttribute(k); }
+  farmMesh(P, G); PIT.glass = new THREE.MeshStandardMaterial({ color: '#33424c', roughness: 0.12, metalness: 0.25, emissive: '#ffc172', emissiveIntensity: 0 }); G.add(new THREE.Mesh(mergeGeometries(GA.map(g => { for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); return g; })), PIT.glass));
+  // smoke from the tall chimney, a breath of steam from the engine, and coal falling: off the chute, and out of the bunker
+  const sm = PIT.sm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: RESCUE.smoke.material.map, color: '#b9b4ac', transparent: true, opacity: 0.5, depthWrite: false }), 24); sm.frustumCulled = false; sm.renderOrder = 3; G.add(sm);
+  PIT.fall = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.09, 0), clay({ color: '#1f2023' }), 60); PIT.fall.frustumCulled = false; G.add(PIT.fall);
+
+  // ---- the coal train: an old green engine, five hoppers and a brake van
+  { const LV = { name: 'Fenland Pride', no: '1912', body: '#2f5d43', line: '#e8c25a', wheel: '#8a2f2a', low: '#2f5d43', words: 'LONG DROVE', high: '#2f5d43', seat: '#2f5d43', cap: BRASS }; for (const k in LIVERIES[3]) if (!(k in LV)) LV[k] = LIVERIES[3][k]; delete LV.plates; delete LV.wg; delete LV.coach; const cars = [buildLoco(LV), buildTender(LV)];
+    const hop = i => { const g = new THREE.Group(), K = TK(), c = ['#5d646b', '#6a5a50', '#5d646b', '#54606a', '#6a5a50'][i]; K.b(3.35, 0.16, 0.9, 0, 0.7, 0, IRON); for (const x of [-1, 1]) for (const z of [-0.6, 0.6]) { K.wheel(0.3, x, z, '#4a4c52'); K.b(0.5, 0.07, 0.07, x, 0.5, z * 1.16, '#33353a'); } for (const s of [-1, 1]) { K.b(0.08, 0.22, 1.5, s * 1.7, 0.76, 0, '#3b3d42'); K.buffers(s * 1.7, s); } K.b(1.7, 0.4, 0.8, 0, 0.6, 0, c); for (const z of [-0.74, 0.74]) { K.b(3.3, 0.86, 0.05, 0, 1.3, z, c); for (const x of [-1.6, -0.8, 0, 0.8, 1.6]) K.b(0.07, 0.86, 0.05, x, 1.3, z * 1.05, shade(c, -0.2)); K.b(3.4, 0.07, 0.1, 0, 1.76, z, shade(c, -0.25)); K.b(0.9, 0.34, 0.02, -0.1, 1.34, z * 1.05, '#e9dfc4'); K.b(0.7, 0.05, 0.03, -0.1, 1.4, z * 1.06, '#2b2320'); K.b(0.5, 0.05, 0.03, -0.1, 1.28, z * 1.06, '#2b2320'); } for (const x of [-1.62, 1.62]) K.b(0.05, 0.86, 1.46, x, 1.3, 0, c); K.b(3.2, 0.04, 1.44, 0, 0.9, 0, '#26272a'); K.mesh(g);
+      const hg = new THREE.PlaneGeometry(3.14, 1.38, 14, 6).rotateX(-N / 2), p = hg.attributes.position, q = mulberry32(70 + i); for (let k = 0; k < p.count; k++) { const u = p.getX(k) / 1.57, v = p.getZ(k) / 0.69; p.setY(k, 0.3 * (1 - v * v * 0.8) * (0.75 + 0.25 * Math.cos(u * 6.3 + i)) + (q() - 0.5) * 0.06); } const h2 = hg.toNonIndexed(); h2.computeVertexNormals(); const heap = new THREE.Mesh(h2, clay({ color: '#1d1e21', roughness: 0.55 })); heap.position.y = 1.62; heap.receiveShadow = true; g.add(heap); return { g, len: 3.6, heap, load: 1 }; };
+    for (let i = 0; i < 5; i++) cars.push(hop(i)); cars.push(buildWagon('brake')); let off = 0; for (const c of cars) { c.off = off + c.len / 2; off += c.len + 0.35; scene.add(c.g); }
+    const T = PIT.train = { kind: 'coal', livery: LV, name: LV.name, path: BRANCH, dir: 1, branch: true, s: 0, v: 0, u: 0, wd: 0, cars, total: off - 0.35, state: 'run', job: 'out', t: 0, doors: false, at: null, load: 0, coal: 0, trips: 0, code: '9K12', dist: 0, speedHist: [], puffAcc: 0, vmax: 5.4, word: '' }; T.s = BRANCH.L2 + 6; placeTrain(T); trains.push(T); }
+}
+const mainAtX = (() => { let q = 0; while (MAINL.at(q).x < BRANCH.Xn) q += 0.5; return q; })();
+// is the main line clear for long enough to get right across? The coal train always gives way
+const branchClear = () => mainTurn.every(T => { if (T.hid) return !(T.rest < 3); const d = (mainAtX - T.s) * T.dir; if (d < -T.total - 5) return true; return T.state === 'dwell' ? d < 0 && d < -T.total - 5 || T.t > 16 : d > Math.max(T.v, 9) * 14 + 14; });
+function updateBranch(T, dt) {
+  const B = BRANCH, h = nowHour, work = h > 5.2 && h < 21.8 && WARN.lv < 3, first = T.cars[2], last = T.cars[6]; let vt = 0, dir = 0, word = '';
+  const to = (s, d, vmax = T.vmax) => { const g = (s - T.s) * d; if (g <= 0.05) return true; dir = d; vt = Math.min(vmax, Math.max(0.25, Math.sqrt(1.1 * g))); return false; };
+  const fr = T.s, re = T.s - T.total;   // the ends of the train
+  if (T.job === 'out') { word = 'To Westgate with coal'; if (to(B.STOP, 1)) { T.job = 'tip'; T.t = 4; } else if (fr < B.X - 4.5 && fr > B.X - 40) { const c = branchClear() || fr > B.X - 5; if (!c) { const g = B.X - 5.5 - fr; vt = Math.min(vt, g < 0.1 ? 0 : Math.sqrt(1.1 * g)); if (g < 1) word = 'Waiting for the main line'; } } if (fr > B.L - 34) word = 'Coming in to the coal yard'; }
+  else if (T.job === 'tip') { word = 'Unloading at Westgate'; if ((T.t -= dt) < 0) { const c = T.cars.slice(2, 7).find(c => c.load > 0); if (c) { c.load = Math.max(0, c.load - dt / 6); const b = PIT.bins[T.cars.indexOf(c) - 2]; b.k = Math.min(1, b.k + dt / 6 * 0.5); } else if (work) { T.job = 'back'; T.trips++; T.blew = false; } else word = 'Finished for the day'; } }
+  else if (T.job === 'back') { word = 'Back to the pit with empties'; if (to(B.HOP + first.off, -1, 4.6)) { T.job = 'load'; T.t = 3; } else if (re > B.X + 4.5 && re < B.X + 40) { if (!branchClear() && re > B.X + 5) { const g = re - B.X - 5.5; vt = Math.min(vt, g < 0.1 ? 0 : Math.sqrt(1.1 * g)); if (g < 1) word = 'Waiting for the main line'; } } }
+  else { word = 'Loading at the pit'; if ((T.t -= dt) < 0) { for (const c of T.cars.slice(2, 7)) if (Math.abs(T.s - c.off - B.HOP) < 1.75) c.load = Math.min(1, c.load + dt * (T.u + 0.02) / 3.2); if (to(B.HOP + last.off + 2.2, 1, 0.42)) { if (work) { for (const c of T.cars.slice(2, 7)) c.load = 1; T.job = 'out'; } else word = 'In the siding for the night'; } } }
+  const want = vt * dir; T.u += clamp(want - T.u, -(want < T.u && T.u > 0 ? 1.6 : 0.6) * dt, (want > T.u && T.u < 0 ? 1.6 : 0.6) * dt); if (!vt && Math.abs(T.u) < 0.02) T.u = 0; T.s += T.u * dt; T.v = Math.abs(T.u); T.dist += T.v * dt; T.wd += T.u * dt; T.word = word; T.coal = T.cars.reduce((a, c) => a + (c.load || 0), 0); T.state = T.v < 0.02 ? 'dwell' : 'run';
+  for (const c of T.cars) if (c.heap) { c.heap.visible = c.load > 0.02; c.heap.position.y = 0.95 + 0.67 * c.load; } placeTrain(T); animateLoco(T, dt);
+  const gap = T.dir * T.u > 0 ? B.X - fr : re - B.X; if (!T.blew && gap > 0 && gap < 20 && T.v > 2) { T.blew = true; if (window.playSfx) playAt('train', 0.14, () => T.cars[0], { ref: 11, max: 85 }); } if (T.job === 'load' || T.job === 'tip') T.blew = false;
+}
+PIT.walk = (x, z) => z > 180 && ((x > 252.3 && x < 254 && z > 214 && z < 258) || (x > 190.4 && x < 192.8 && z < 263 && z > 214) || (z > 260.8 && z < 263.4 && x > 160 && x < 196) || (x > PIT.x0 + 0.4 && x < PIT.x1 - 0.4 && z > 259.6 && z < 292 && WAY.side(x, z) < -2.3) || (WAY.near(x, z, 4.2) && z > 184.4 && WAY.side(x, z) < -2.45 && x > WAY.PX + 2));
+const PITBOX = [[99.5, 108.5, 261.4, 267.9], [89.7, 99.8, 261.8, 267.6], [101.8, 111.2, 279.2, 284], [110.8, 115.2, 284.5, 288.3], [128, 138, 282, 288.4], [122.4, 125.6, 263.4, 266.6], [132, 134.4, 280.4, 292], [88.6, 99.8, 272.4, 280.8], [142, 152.2, 285.6, 290], [115.4, 118.6, 259.4, 261.6], [125, 128, 287.4, 290], [103.2, 104.8, 288.4, 292]];
+PIT.solid = (x, z) => PITBOX.some(q => x > q[0] - 0.25 && x < q[1] + 0.25 && z > q[2] - 0.25 && z < q[3] + 0.25) || Math.hypot(x - 155, (z - 274) / 0.94) < 12.4 || (Math.abs(x - 133) < 1.6 && z > 262 && z < 282.5) || (z > 211.8 && z < 214.4 && Math.abs(x - 195.6) < 1.4 ? false : false);
+PIT.open = () => nowHour >= 5.5 && nowHour < 22 && !(nowD.getDay() === 0);
+// the men who work here. Four come up as four go down, and the ones who come up need a wash
+PIT.people = () => {
+  const F = FOLK, dirt = c => shade(c, -0.3), fix = o => ({ fSkirt: 0, stick: false, brolly: false, bagless: true, handbag: null, case: null, fCoat: 0, fScarf: 0, thigh: '#3f434c', shin: '#3f434c', fBoots: 1, shoe: '#17191c', fHat: F.HATS.hard, ...o }), man = (kind, x, z, ry, i, o, y = -0.13) => { const sk = SKIN[i % SKIN.length], g = F.obj('day', { s: 0.95, seed: 1912 + i * 17, skin: sk, hair: HAIR3[i % 3], plain: true, ...o, fix: fix({ ...(o.black ? { skin: dirt(sk), hand: dirt(sk) } : {}), ...o.fix }) }); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g); return g; };
+  const W = ['#5d6470', '#6b5a48', '#4f5b52', '#66504a'];
+  PIT.up = [0, 1, 2, 3].map(i => man('up', 124, 265, 0, i, { black: true, top: shade(W[i], -0.12), legs: '#3a383a', fix: { hat: '#c9a23a', thigh: '#3a383a', shin: '#3a383a' } }, -9)); PIT.down = [0, 1, 2, 3].map(i => man('down', 124, 265, 0, i + 5, { top: W[(i + 2) % 4], legs: '#3d4048', fix: { thigh: '#3d4048', shin: '#3d4048', hat: i % 2 ? '#e8e2d6' : '#c9a23a' } }, -9));
+  const vis = { fOver: F.OVER.vis, over: '#e4682e' }, A = F.ARMS, Pp = F.PROPS; PIT.men = [
+    { g: man('bank', 126.6, 267.2, 2.4, 10, { top: '#3f5a6b', fix: { ...vis, hat: '#e8e2d6' } }), turn: 2.4, say: 'cage' },
+    { g: man('screen', 129.4, 290.0, 0.6, 11, { top: '#6b5a48', fix: { hat: '#c9a23a' } }), turn: -0.9, say: 'dig', prop: Pp.spade }, { g: man('screen', 141.6, 285.4, -0.6, 12, { top: '#4f5b52', fix: { hat: '#c9a23a' } }), turn: -0.7, say: 'dig', prop: Pp.spade },
+    { g: man('clerk', 116.4, 283.4, 1.2, 13, { top: '#27406b', old: true, fix: { fHat: F.HATS.bowler, hat: '#2b2320', fBoots: 0, fOver: F.OVER.tie, over: '#8a2f2a', fCoat: F.COATS.jacket } }), turn: 1.2, say: 'read', prop: Pp.paper }, { g: man('pony', 98.8, 281.6, 1.9, 14, { top: '#8a5a38', fix: { fHat: F.HATS.flat, hat: '#5b4a3c' } }), turn: 1.9, say: 'lean', prop: Pp.can },
+    { g: man('yard', -20.6, 118.2, 0, 15, { top: '#5d6470', fix: { fHat: F.HATS.flat, hat: '#3f3a36', fOver: F.OVER.apron, over: '#4a3a2c' } }, 0.06), turn: 0, say: 'dig', prop: Pp.spade, yard: true }, { g: man('yard', -21.0, 143.2, 1.6, 16, { top: '#8a2f35', fix: { fHat: F.HATS.cap, hat: '#27304a', ...vis } }, 0.06), turn: 2.4, say: 'yard', yard: true }];
+  PIT.keeper = man('lock', 202.7, 146, 0, 17, { top: '#27406b', old: true, fix: { fHat: F.HATS.cap, hat: '#1f2a3a', fBeard: 1, fCoat: F.COATS.jacket } }, 0.18); PIT.keeper.k = { x: 202.7, z: 146 };
+  // someone at the tiller of every narrowboat
+  for (const b of boats) { const o = [['#8a2f35', F.HATS.flat, '#5b4a3c'], ['#3f6f8a', F.HATS.brim, '#a5805a'], ['#4f7d4a', F.HATS.cap, '#27304a'], ['#c79a3a', F.HATS.beret, '#7a2f45'], ['#2f3a36', F.HATS.flat, '#33353a'], ['#b5432f', F.HATS.sun, '#e8d9a8'], ['#5d6470', F.HATS.bowler, '#2b2320'], ['#7a5aa0', F.HATS.scarf, '#c9607f'], ['#2f7f78', F.HATS.bobble, '#c8362c']][b.i % 9], g = F.obj('day', { s: 0.86, seed: 2600 + b.i * 13, top: o[0], skin: SKIN[(b.i * 2 + 1) % SKIN.length], hair: HAIR3[b.i % 3], plain: true, fix: { fSkirt: 0, stick: false, brolly: false, bagless: true, handbag: null, case: null, fHat: o[1], hat: o[2] } }), f = F.on(g); f.still = true; f.arm = A.steer; g.position.set(-b.len * 0.43, 0.24, 0.12); b.group.add(g); b.skip = g; const t = new THREE.Mesh(mergeGeometries([ni(new THREE.CylinderGeometry(0.025, 0.03, 0.8, 7).rotateZ(1.35).translate(-0.1, 0.72, -0.1)), ni(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 7).translate(-0.46, 0.52, -0.1))]), clay({ color: '#c8362c' })); t.position.set(-b.len * 0.43 + 0.16, -0.08, 0); b.group.add(t); }
+};
+const PITC = 92;   // seconds for a shift in the cage
+function updatePit(dt) {
+  const K = LOCK, on = PIT.on = PIT.open() && WARN.lv < 3, h = nowHour;
+  PIT.low.position.y = lowY(); PIT.cham.position.y = K.y; for (const { g, key, e } of K.leaves) { const o = smooth(K[key]), a = lerp(0.29, Math.PI / 2 - 0.02, o); g.rotation.y = e < 0 ? a : Math.PI - a; }
+  const near = (x, z, r) => (camera.position.x - x) ** 2 + (camera.position.z - z) ** 2 < r * r, L = PIT.keeper;
+  if (L) {   // the lock-keeper walks to whichever gate is moving and leans on the beam
+    const k = L.k, f = FOLK.on(L), b = K.own, mT = Math.abs((PIT.oT ?? 0) - K.T) > 1e-5, mB = Math.abs((PIT.oB ?? 0) - K.B) > 1e-5; PIT.oT = K.T; PIT.oB = K.B; const push = mT || mB, gz = b ? (mB || !mT && (b.dir > 0) === (K.ph === 'work' || K.ph === 'out') ? WAY.GB : WAY.GT) : 147.6, tx = CANAL_CX + 3.7 , tz = b ? gz + 0.7 : gz; const dx = tx - k.x, dz = tz - k.z, d = Math.hypot(dx, dz); if (d > 0.08) { const v = Math.min(d, 1.35 * dt); k.x += dx / d * v; k.z += dz / d * v; k.hd = Math.atan2(-dz, dx); f.arm = 0; f.bend = 0; } else { k.hd = push ? Math.PI : Math.PI * 0.5 + 0.8 + Math.sin(simT * 0.11) * 0.7; f.arm = push ? FOLK.ARMS.push : lampF > 0.5 ? FOLK.ARMS.lantern : 0; f.bend = push ? 0.3 : 0; }
+    let a = k.hd - L.rotation.y; a -= Math.round(a / 6.28319) * 6.28319; L.rotation.y += a * Math.min(1, dt * 6); L.position.set(k.x, 0.18, k.z); L.visible = near(CANAL_CX, 148, 150);
+  }
+  for (const b of boats) if (b.skip) { b.skip.visible = near(b.x, b.z, 170) && b.status !== 'In the tunnel'; const f = FOLK.on(b.skip); f.gaze = Math.sin(simT * 0.21 + b.bob) * 0.6; f.arm = Math.sin(simT * 0.07 + b.bob) > 0.93 ? FOLK.ARMS.wave : FOLK.ARMS.steer; }
+  for (const b of PIT.bins) { b.k = Math.max(0.22, b.k - dt / 900); b.m.scale.set(0.6 + 0.4 * b.k, Math.max(0.2, b.k), 0.6 + 0.4 * b.k); }
+  const vis = near(PIT.x, PIT.z, 330); PIT.glass.emissiveIntensity = lampF * (h > 5 && h < 22.6 ? 1.1 : 0.12); PIT.sm.visible = vis;
+  for (const m of [...(PIT.men || []), ...(PIT.up || []).map(g => ({ g, cage: 1 })), ...(PIT.down || []).map(g => ({ g, cage: 1 }))]) if (!m.cage) { m.g.visible = (m.yard ? h > 5.5 && h < 21.5 && near(-20, 128, 150) : on && near(PIT.x, PIT.z, 170)); if (!m.g.visible) continue; const f = FOLK.on(m.g), A = FOLK.ARMS, w = Math.sin(simT * 0.13 + m.turn * 3); let ry = m.turn; f.prop = 0; f.bend = 0; f.arm = 0; if (m.say === 'dig') { if (w > -0.55) { f.arm = A.dig; f.prop = m.prop; f.bend = 0.22 + 0.16 * Math.sin(simT * 2.6 + m.turn); } else f.arm = A.wave * (w > -0.7); } else if (m.say === 'read') { f.arm = A.read; f.prop = m.prop; ry += w * 0.4; } else if (m.say === 'lean') { f.arm = A.hold; f.prop = m.prop; ry += w * 0.5; } else if (m.say === 'cage') { ry += w * 0.6; f.arm = PIT.wind > 0.4 ? A.wave : 0; } else { ry += w * 0.5; f.arm = PIT.train.job === 'back' || PIT.train.job === 'out' && PIT.train.s > BRANCH.L - 34 ? A.wave : 0; } let a = ry - m.g.rotation.y; a -= Math.round(a / 6.28319) * 6.28319; m.g.rotation.y += a * Math.min(1, dt * 3); f.still = true; }
+  if (!vis) { PIT.wind = 0; for (const g of [...(PIT.up || []), ...(PIT.down || [])]) g.visible = false; PIT.fall.visible = false; return; }
+  // the cage: men up, men down, then two winds of coal
+  const c = PIT.c = on ? ((PIT.c || 0) + dt) % PITC : PIT.c || 70, Y0 = -0.13, LOW = -3.4, ramp = (a, b) => smooth(clamp((c - a) / (b - a), 0, 1)); let y = c < 12 ? lerp(LOW, Y0, ramp(0, 12)) : c < 58 ? Y0 : c < 70 ? lerp(Y0, LOW, ramp(58, 70)) : c < 80 ? lerp(LOW, Y0, ramp(70, 79)) : lerp(Y0, LOW, ramp(83, 92)); const v = on ? ((c < 12 ? 1 : c < 58 ? 0 : c < 70 ? -1 : c < 79 ? 1 : c < 83 ? 0 : -1)) : 0; PIT.wind = (PIT.wind || 0) + (Math.abs(v) - (PIT.wind || 0)) * Math.min(1, dt * 1.6); PIT.wv = (PIT.wv || 0) + (v - (PIT.wv || 0)) * Math.min(1, dt * 0.9);
+  PIT.wheels.forEach((w, i) => { w.rotation.z -= PIT.wv * 4.2 * dt * (i ? -1 : 1); }); PIT.cage.position.y = y; PIT.rope.scale.y = 13.6 - (y + 2.75);
+  if (PIT.up) {
+    const show = near(PIT.x, PIT.z, 170), walk = (g, i, W, s, inside) => { let q = s; const f = FOLK.on(g); for (let k = 1; k < W.length; k++) { const a = W[k - 1], b = W[k], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (q <= l || k === W.length - 1) { const t = clamp(q / l, 0, 1); g.position.set(lerp(a[0], b[0], t), Y0, lerp(a[1], b[1], t)); let w = Math.atan2(-(b[1] - a[1]), b[0] - a[0]) - g.rotation.y; w -= Math.round(w / 6.28319) * 6.28319; g.rotation.y += w * Math.min(1, dt * 8); f.still = s <= 0 || q >= l; return q >= l; } q -= l; } };
+    const slot = i => [124 + (i % 2 ? 0.36 : -0.36), 265 + (i < 2 ? 0.42 : -0.38)];
+    PIT.up.forEach((g, i) => { const [sx, sz] = slot(i); g.visible = show && on && c < 44; if (!g.visible) return; if (c < 12.5 + i * 1.1) { g.position.set(sx, y + 0.08, sz); g.rotation.y = -Math.PI / 2; FOLK.on(g).still = true; return; } if (walk(g, i, [[sx, sz], [124 + (i % 2) * 0.3, 267.4], [120.4, 270.6], [108.4, 277.2], [106.5, 279.6]], (c - 12.5 - i * 1.1) * 1.25)) g.visible = false; });
+    PIT.down.forEach((g, i) => { const [sx, sz] = slot(i), st = 27 + i * 1.2; g.visible = show && on && c > st && c < 69; if (!g.visible) return; if (c >= 57.5) { g.position.set(sx, y + 0.08, sz); FOLK.on(g).still = true; let w = -Math.PI / 2 - g.rotation.y; w -= Math.round(w / 6.28319) * 6.28319; g.rotation.y += w * Math.min(1, dt * 4); return; } walk(g, i, [[106.5, 279.4], [109.4, 278.4], [121.6, 272.2], [124.6, 268.2], [sx, sz]], (c - st) * 1.25); });
+  }
+  // tubs, the tip and falling coal
+  if (on) PIT.tu = (PIT.tu || 0) + dt * 0.8; for (let i = 0; i < PIT.NT; i++) { const u = mod((PIT.tu || 0) + i * PIT.TL / PIT.NT, PIT.TL), [x, z, a] = PIT.tubAt(u); _q.setFromAxisAngle(_v.set(0, 1, 0), -a); _m4.compose(_v.set(x, Y0 + 0.1, z), _q, _s.setScalar(1)); PIT.tubs.setMatrixAt(i, _m4); PIT.tubCoal.setMatrixAt(i, u < PIT.TS + 0.4 ? _m4 : HIDE); } PIT.tubs.instanceMatrix.needsUpdate = PIT.tubCoal.instanceMatrix.needsUpdate = true;
+  { if (on) PIT.tk = ((PIT.tk || 0) + dt / 46) % 1; const t = PIT.tk || 0, { a, b } = PIT.tip, k = t < 0.42 ? smooth(t / 0.42) : t < 0.56 ? 1 : t < 0.9 ? 1 - smooth((t - 0.56) / 0.34) : 0, tip = t > 0.43 && t < 0.55 ? Math.sin((t - 0.43) / 0.12 * Math.PI) : 0, S = PIT.skip; S.position.set(lerp(a[0], b[0], k), lerp(a[1], b[1], k) + 0.12, lerp(a[2], b[2], k)); S.rotation.set(0, -Math.atan2(b[2] - a[2], b[0] - a[0]), Math.atan2(b[1] - a[1], Math.hypot(b[0] - a[0], b[2] - a[2])) * (k > 0.99 ? 1 - tip * 2.1 : 1)); PIT.skipLoad.visible = t < 0.48 || t > 0.96; }
+  { const bt = boats.find(o => o.fill), T = PIT.train, tr = T.job === 'load' && T.u > 0.1 && T.cars.some(c => c.heap && Math.abs(T.s - c.off - BRANCH.HOP) < 1.6); PIT.fall.visible = !!bt || tr; if (PIT.fall.visible) { for (let i = 0; i < 60; i++) { const w = i % 2 ? tr : !!bt, t = (simT * (i % 2 ? 1.5 : 0.8) + i * 0.217) % 1, r1 = Math.sin(i * 12.9) * 0.5, r2 = Math.sin(i * 78.2) * 0.5; if (!w) { PIT.fall.setMatrixAt(i, HIDE); continue; } if (i % 2) _v.set(142 + r1 * 0.5, 3.1 - t * t * 1.4, BRANCH.Z + r2 * 0.5); else { const k = t / 0.75; if (k < 1) _v.set(133 + r1 * 1.0, 2.6 - k * 2.2, 288.2 + k * 4.2); else { const q = (t - 0.75) / 0.25; _v.set(133 + r1 * 1.0, 0.4 - q * q * 1.3, 292.4 + q * 0.5); } } _q.setFromAxisAngle(_s.set(0.6, 0.6, 0.5).normalize(), t * 9 + i); _m4.compose(_v, _q, _s.setScalar(0.7 + (i % 5) * 0.16)); PIT.fall.setMatrixAt(i, _m4); } PIT.fall.instanceMatrix.needsUpdate = true; } }
+  // ponies: graze, look up, wander
+  for (const p of PIT.ponies) { p.t -= dt; const q = PIT.pad; if (p.t < 0) { if (p.go || Math.random() < 0.5) { p.go = null; p.t = 5 + Math.random() * 12; p.up = Math.random() < 0.35; } else { p.go = [lerp(q[0], q[1], Math.random()), lerp(q[2] + 1.4, q[3], Math.random())]; p.t = 12; if (PIT.ponies.some(o => o !== p && Math.hypot(o.x - p.go[0], o.z - p.go[1]) < 2.4)) { p.go = null; p.t = 2; } } }
+    let v = 0; if (p.go) { const dx = p.go[0] - p.x, dz = p.go[1] - p.z, d = Math.hypot(dx, dz); let a = Math.atan2(-dz, dx) - p.hd; a -= Math.round(a / 6.28319) * 6.28319; p.hd += clamp(a, -dt * 1.3, dt * 1.3); if (d < 0.2) { p.go = null; p.t = 6 + Math.random() * 10; } else if (Math.abs(a) < 0.7) { const nx = p.x + Math.cos(p.hd) * dt * 0.6, nz = p.z - Math.sin(p.hd) * dt * 0.6; if (PIT.ponies.every(o => o === p || Math.hypot(o.x - nx, o.z - nz) > 2.1 || Math.hypot(o.x - nx, o.z - nz) > Math.hypot(o.x - p.x, o.z - p.z))) { v = 0.6; p.x = nx; p.z = nz; } else p.go = null; } }
+    p.gt += v * dt * 6.4; p.g.position.set(p.x, Y0 + 0.02, p.z); p.g.rotation.y = p.hd; p.legs.forEach((l, i) => { l.rotation.z = v ? Math.sin(p.gt + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.36 : l.rotation.z * (1 - Math.min(1, dt * 6)); }); const want = v ? -0.75 : p.up ? -0.55 : -2.35 + Math.sin(simT * 1.4 + p.ph) * 0.05; p.nk.rotation.z += (want - p.nk.rotation.z) * Math.min(1, dt * 1.6); p.tail.rotation.x = Math.sin(simT * 1.7 + p.ph) * 0.22 * (0.4 + Math.max(0, Math.sin(simT * 0.5 + p.ph))); }
+  // smoke
+  { const S = PIT.stack, sm = PIT.sm; let n = 0; for (let i = 0; i < 16; i++, n++) { const t = (simT / 8.5 + i / 16) % 1, s = (0.9 + t * 4.2) * Math.min(1, t * 9) * Math.min(1, (1 - t) * 3) * (on ? 1 : 0.55); _m4.compose(_v.set(S.x + t * t * 9 * weather.windX + Math.sin(t * 6 + i) * 0.2, S.h + 0.3 + t * 6.5, S.z + t * t * 9 * weather.windZ), camera.quaternion, _s.setScalar(s)); sm.setMatrixAt(n, _m4); } for (let i = 0; i < 8; i++, n++) { const t = (simT / 2.6 + i / 8) % 1, k = PIT.wind * (Math.sin(simT * 7 + i) > -0.3 ? 1 : 0.4); if (k < 0.1) { sm.setMatrixAt(n, HIDE); continue; } _m4.compose(_v.set(99.4 + t * 0.6 * weather.windX, 5.4 + t * 2.6, 264.6), camera.quaternion, _s.setScalar((0.3 + t * 1.3) * k * Math.min(1, (1 - t) * 3))); sm.setMatrixAt(n, _m4); } sm.instanceMatrix.needsUpdate = true; sm.material.opacity = 0.5 * (1 - nightF * 0.55); }
+}
+PIT.r = 9; PIT.h = 8; PIT.dist = 74; PIT.card = () => ({ ic: '⛏️', sub: 'South of the fields, on the canal', status: !PIT.on ? nowD.getDay() === 0 ? 'Closed on Sundays. The ponies are out' : 'Quiet until the morning shift' : PIT.c < 12 ? 'The cage is coming up' : PIT.c < 58 ? 'Changing shift' : PIT.c < 70 ? 'The cage is going down' : 'Winding coal', rows: { 'Shifts': 'Half past five to ten, Monday to Saturday', 'Coal goes out': 'By canal and by the branch line', 'Coal train': PIT.train.word, 'At the wharf': (boats.find(b => b.fill) || { name: 'No boat' }).name, 'Pit ponies': '3, retired' } });
+PIT.yard.card = () => ({ ic: '🪨', sub: 'Beside the loop, west of the town', status: PIT.train.job === 'tip' ? 'Unloading' : 'Waiting for the next train', rows: { 'Coal in the bins': `${Math.round(PIT.bins.reduce((a, b) => a + b.k, 0) * 18)} tons`, 'Coal train': PIT.train.word, 'Trains today': PIT.train.trips } });
+Object.assign(LOCK, { x: CANAL_CX, z: 147.9, r: 4, h: 4, dist: 30 }); LOCK.card = () => ({ ic: '🚪', sub: 'Where the canal leaves the town', status: LOCK.own ? `${LOCK.own.name} is ${LOCK.own.dir > 0 ? 'going down' : 'coming up'}` : 'Waiting for a boat', rows: { 'Water in the lock': LOCK.L < 0.03 ? 'Up' : LOCK.L > 0.97 ? 'Down' : LOCK.ph === 'work' ? (LOCK.own?.dir > 0 ? 'Falling' : 'Rising') : 'Moving', 'Boats waiting': boats.filter(b => b.atLock).length, 'Boats through': LOCK.n } });
+Object.assign(SHOPS, { colliery: PIT, coalyard: PIT.yard, lock: LOCK }); for (const [q, y, b, t] of [[PIT, 18.6, [26, 12, 12], 1], [PIT.yard, 0, [8, 3, 40], 0], [LOCK, 0, [7, 2, 11], 0]]) { if (t) { const l = textSprite(q.name, { h: 1.2, accent: '#4b4e54' }); l.position.set(q.x, y, q.z - 7); scene.add(l); } const hb = new THREE.Mesh(new THREE.BoxGeometry(...b), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(q.x - (t ? 4 : 0), b[1] / 2 - 0.2, q.z - (t ? 6 : 0)); hb.userData = { kind: 'place', ref: q }; scene.add(hb); pickables.push(hb); }
+
 // ---- winter: skaters on the duck pond when it bears, and snowmen that go up when the snow lies and shrink as it thaws
 const WINTER = (() => {
   const HUE = ['#d2433a', '#2c5f8d', '#eab02d', '#2f7f78', '#8a4f9e', '#e4682e', '#3b7d4f', '#c9608a'], sk = [];
@@ -9865,7 +10131,7 @@ const MARK = { level: 0, dry: 0, frost: 0, damp: 0, goal: { level: 0, dry: 0, fr
 const floods = new THREE.InstancedMesh((() => { const g = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), q = g.attributes.position; for (let i = 1; i < q.count; i++) { const a = Math.atan2(q.getZ(i), q.getX(i)), w = 1 + Math.sin(a * 2 + 1) * 0.16 + Math.sin(a * 5) * 0.06; q.setX(i, q.getX(i) * w); q.setZ(i, q.getZ(i) * w); } return g; })(), new THREE.MeshStandardMaterial({ color: '#7d98a0', roughness: 0.12, metalness: 0.2, transparent: true, opacity: 0.86, depthWrite: false }), 26);
 floods.frustumCulled = false; floods.receiveShadow = true; floods.visible = false; scene.add(floods);
 // pools on the green, and water lying on the quays beside the canal: x, z, half-length, half-width, height, when it appears
-const POOLS = [[103, 230, 3.6, 2.0, -0.115, 0.3], [128, 243, 4.2, 2.1, -0.115, 0.4], [98.5, 246.5, 3.0, 1.7, -0.115, 0.55], [133.5, 233.5, 2.6, 1.5, -0.115, 0.6]];
+const POOLS = [[POND.x - 13, POND.z - 9.5, 3.6, 2.0, -0.115, 0.3], [POND.x + 12, POND.z + 3.5, 4.2, 2.1, -0.115, 0.4], [105.5, 228, 3.0, 1.7, -0.115, 0.55], [POND.x + 17.5, POND.z - 6, 2.6, 1.5, -0.115, 0.6]];
 for (let z = CANAL.z0 + 9, i = 0; z < CANAL.z1 - 9 && POOLS.length < 26; z += 6.7, i++) { const x = i % 2 ? CANAL.x0 - 0.85 : CANAL.x1 + 0.85; if (heightAt(x, z) > 0.1 && heightAt(x, z - 2.4) > 0.1 && heightAt(x, z + 2.4) > 0.1) POOLS.push([x, z, 0.62, 2.0 + farmR(i, 2), 0.195, 0.45 + farmR(i, 3) * 0.35]); }
 function markGoals() {   // from the last month of weather, or the setting in City Options
   const G = MARK.goal, o = weather.obs, pick = prefs.marks || 'auto'; Object.assign(G, { level: 0, dry: 0, frost: 0 });
@@ -10136,7 +10402,7 @@ let countryLast = null, countryTick = 0;
 function updateCountry(dt) {
   const first = countryLast == null || Math.abs(nowHour - countryLast) > 0.15 || Math.abs(countryTick - simT) > 5; countryLast = nowHour; countryTick = simT;
   if (stockMonth !== farmMonth) stockShop(); keeper.visible = FSHOP.open(); keeper.position.set(FSHOP.x + 2.4 + Math.sin(simT * 0.3) * 0.7, 0.06, FSHOP.z - 0.6); keeper.rotation.y = -Math.PI / 2;
-  updateWarn(dt); updateMarks(dt, first); updateSea(dt, first); updateFleet(dt, first); updateRiver(dt, first); updateFerry(dt, first); updateRescue(dt, first); updateSkyShow(dt, first); updateBalloons(dt, first); updateVillage(dt); if (window.__treeDay !== nowD.getDate() && !LAPSE.on) { window.__treeDay = nowD.getDate(); window.refreshTreeSeason(); } if (COAST.sub) COAST.sub.value = COAST.y; updatePier(dt, first); updateFish(dt); updateWinter(dt); updateWakes(dt, first); updateIsle(dt, first); updateSeaside(dt, first); updateCoastLife(dt); updateFootball(dt, first); updateCricket(dt, first); updateBuses(dt, first); updateCinema(dt, first); updateAnglers(dt, first); for (const h of trekkers) stepTrek(h, dt, first); updatePond(dt); updateWxStation(dt); updateWild(dt, first);
+  updateWarn(dt); updateMarks(dt, first); updateSea(dt, first); updateFleet(dt, first); updateRiver(dt, first); updateFerry(dt, first); updateRescue(dt, first); updateSkyShow(dt, first); updateBalloons(dt, first); updateVillage(dt); updatePit(dt); if (window.__treeDay !== nowD.getDate() && !LAPSE.on) { window.__treeDay = nowD.getDate(); window.refreshTreeSeason(); } if (COAST.sub) COAST.sub.value = COAST.y; updatePier(dt, first); updateFish(dt); updateWinter(dt); updateWakes(dt, first); updateIsle(dt, first); updateSeaside(dt, first); updateCoastLife(dt); updateFootball(dt, first); updateCricket(dt, first); updateBuses(dt, first); updateCinema(dt, first); updateAnglers(dt, first); for (const h of trekkers) stepTrek(h, dt, first); updatePond(dt); updateWxStation(dt); updateWild(dt, first);
 }
 let steamT = 0;
 function updateShops(dt) {
@@ -10181,7 +10447,9 @@ const AREAS = {
   ...(SHOPS.school ? { school: { label: 'School', x: (SHOPS.school.x + SHOPS.school.gateIn.x) / 2, z: (SHOPS.school.z + SHOPS.school.gateIn.z) / 2, d: 46, az: Math.atan2(SHOPS.school.gateOut.x - SHOPS.school.x, SHOPS.school.gateOut.z - SHOPS.school.z) + 0.3, po: 0.72 } } : {}),
   farm: { label: 'Farm', x: FARM.x + 12, z: FARM.z + 1, d: 70, az: 0.42, po: 1.12 },
   allot: { label: 'Allotments', x: ALLOT.x, z: ALLOT.z + 1, d: 48, az: 0.3, po: 0.95 },
-  pond: { label: 'Duck pond', x: 114.5, z: 229, d: 52, az: 0.22, po: 1.0 },
+  mine: { label: 'Colliery', x: 126, z: 276, d: 74, az: 0.42, po: 1.14 },
+  lock: { label: 'Canal lock', x: CANAL_CX, z: 147.5, d: 30, az: 0.7, po: 0.92 },
+  pond: { label: 'Duck pond', x: POND.x, z: POND.z - 1, d: 46, az: 0.5, po: 1.06 },
   cricket: { label: 'Cricket', x: CRICKET.x, z: CRICKET.z - 3, d: 66, az: 0.18, po: 1.08 },
   ...(SHOPS.cinema ? { cinema: { label: 'Cinema', x: SHOPS.cinema.x + SHOPS.cinema.ox, z: SHOPS.cinema.z + SHOPS.cinema.oz, d: 30, az: Math.atan2(SHOPS.cinema.ox, SHOPS.cinema.oz) + 0.35, po: 1.05 } } : {}),
   event: { label: 'Event', x: PCX, z: PCZ, d: 40, az: 0, po: 0.9 },
@@ -10242,7 +10510,7 @@ function selPos(s) {
     case 'folk': return new THREE.Vector3(r.x, (r.wet ? COAST.y + 0.05 : r.py || 0) + 0.05, r.z);
     case 'sail': return new THREE.Vector3(r.x, r.air || r.life ? r.y : COAST.y + 0.1, r.z);
     case 'train': return new THREE.Vector3(r.cars[0].x, 0.3, r.cars[0].z);
-    case 'boat': return new THREE.Vector3(r.x, WATER_Y + 0.3, r.z);
+    case 'boat': return new THREE.Vector3(r.x, r.y + 0.3, r.z);
     case 'venue': return new THREE.Vector3(r.x, 0.25, r.z);
     case 'station': return new THREE.Vector3(r.cx, 0.4, r.cz);
     case 'fountain': return new THREE.Vector3(PCX, 0.25, PCZ);
@@ -10280,7 +10548,8 @@ function driverPose(d) {
     if (b.life && boatView > 1) return { x: b.x, z: b.z, y: by, rot, h: boatView === 2 ? 1.5 : 2.2, fwd: boatView === 2 ? 2.2 : -2.0, side: 0, drop: 0.6, isBoat: true };
     if (b === FERRY && boatView > 1) return { x: b.x, z: b.z, y: by, rot, h: boatView === 2 ? 1.5 : 1.95, fwd: boatView === 2 ? 2.0 : -2.3, side: boatView === 2 ? 0 : 0.75, drop: 0.3, isBoat: true };   // up in the bow, or at the rail astern, clear of the awning
     const fwd = isCanal ? bv.canalFwd : (b.sails ? bv.sailFwd : bv.fishFwd);
-    const h = isCanal ? bv.canalH : (b.sails ? bv.sailH : bv.fishH);
+    let low = 0; if (isCanal && bv.id !== 'drone') { const q = b.s + bv.canalFwd * b.dir, inn = (a, e) => smooth01(a - 2.5, a - 0.6, q) * (1 - smooth01(e + 0.6, e + 2.5, q)); low = Math.max(inn(-40, CANAL.z0), inn(CANAL.z1 - 0.2, WAY.MOUTH), inn(WAY.sP, 999), inn(LANE.s - 2.1, LANE.s + 2.1)); }   // heads down under the bridge and through the tunnels
+    const h = isCanal ? lerp(bv.canalH, Math.min(bv.canalH, 0.93), low) : (b.sails ? bv.sailH : bv.fishH);
     return { x: b.x, z: b.z, y: by, rot, h, fwd, side: bv.side || 0, drop: bv.drop, isBoat: true, drone: bv.id === 'drone' };
   }
   // trains: lean out of the cab on either side, sit in the middle of the cab over the boiler, or take a seat by
@@ -10392,7 +10661,7 @@ function updateDriving(dt) {
     const orb = driving.yaw + Math.PI + Math.sin(simT * 0.16) * (isCanal ? 0.18 : 0.75) + (driving.lookYaw || 0);
     const dist = Math.abs(pose.fwd), alt = (isCanal ? 11.5 : pose.h) + Math.sin(simT * 0.28) * 0.8 + (driving.lookPitch || 0) * 6.0;
     let tx = pose.x + Math.cos(orb) * dist, ty = Math.max(isCanal ? 8.5 : 2.2, gy + alt), tz = pose.z - Math.sin(orb) * dist;
-    if (isCanal) tx = clamp(tx, CANAL.x0 + 1.6, CANAL.x1 - 1.6);
+    if (isCanal && pose.z < 180 && tz < 190) tx = clamp(tx, CANAL.x0 + 1.6, CANAL.x1 - 1.6);
     camera.position.lerp(_dv.set(tx, ty, tz), Math.min(1, dt * 3.5));
     _dv.set(pose.x + fx * 2.0, gy + 1.1, pose.z + fz * 2.0);
     camera.lookAt(_dv);
@@ -10466,9 +10735,9 @@ const CAB = { on: null, kinds: {}, hid: [], t: 0, yaw: 0, steer: 0, roll: 0, pit
   const horizon = (q, x, y, r, roll, pitch) => { q.save(); q.fillStyle = '#5a6066'; q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); q.beginPath(); q.arc(x, y, r * 0.92, 0, 7); q.clip(); q.translate(x, y); q.save(); q.rotate(roll); const d = clamp(pitch * r * 2.4, -r * 0.7, r * 0.7); q.fillStyle = '#3d8fd6'; q.fillRect(-r * 2, -r * 3, r * 4, r * 3 + d); q.fillStyle = '#8a5a34'; q.fillRect(-r * 2, d, r * 4, r * 3); q.fillStyle = '#fff'; q.fillRect(-r * 2, d - r * 0.02, r * 4, r * 0.04); for (const k of [-2, -1, 1, 2]) q.fillRect(-r * (k % 2 ? 0.16 : 0.3), d + k * r * 0.2, r * (k % 2 ? 0.32 : 0.6), r * 0.025); q.restore(); q.fillStyle = '#ffd24a'; q.fillRect(-r * 0.6, -r * 0.03, r * 0.36, r * 0.06); q.fillRect(r * 0.24, -r * 0.03, r * 0.36, r * 0.06); q.beginPath(); q.arc(0, 0, r * 0.05, 0, 7); q.fill(); q.restore(); };
   const compass = (q, x, y, r, hd) => { q.fillStyle = '#5a6066'; q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); q.fillStyle = '#14171a'; q.beginPath(); q.arc(x, y, r * 0.92, 0, 7); q.fill(); q.save(); q.translate(x, y); q.rotate(-hd); q.fillStyle = q.strokeStyle = '#f2f0e8'; q.textAlign = 'center'; q.textBaseline = 'middle'; for (let i = 0; i < 24; i++) { q.lineWidth = r * (i % 6 ? 0.02 : 0.045); q.beginPath(); q.moveTo(0, -r * 0.88); q.lineTo(0, -r * (i % 2 ? 0.8 : 0.74)); q.stroke(); if (!(i % 6)) { q.font = F(r * 0.3); q.fillStyle = i ? '#f2f0e8' : '#ff7a3c'; q.fillText('NESW'[i / 6], 0, -r * 0.54); } q.rotate(Math.PI / 12); } q.restore(); q.fillStyle = '#ffd24a'; q.beginPath(); q.moveTo(x, y - r * 0.32); q.lineTo(x + r * 0.13, y + r * 0.2); q.lineTo(x, y + r * 0.1); q.lineTo(x - r * 0.13, y + r * 0.2); q.fill(); };
   // the map: the coast, the river, the railway and the streets as they are, drawn once and moved under the arrow
-  let mapC = null; const MS = 3, MX = -190, MZ = -330, mapOf = () => { if (mapC) return mapC; const c = mapC = document.createElement('canvas'); c.width = 600 * MS; c.height = 600 * MS; const q = c.getContext('2d'), X = x => (x - MX) * MS, Z = z => (z - MZ) * MS; q.fillStyle = '#2b5f8c'; q.fillRect(0, 0, 1800, 1800); q.fillStyle = '#4e7a48'; q.beginPath(); q.moveTo(0, 1800); for (let x = MX; x <= MX + 600; x += 3) q.lineTo(X(x), Z(shoreZ(x))); q.lineTo(1800, 1800); q.fill(); q.strokeStyle = '#dcc890'; q.lineWidth = 14; q.beginPath(); for (let x = MX; x <= MX + 600; x += 3) q.lineTo(X(x), Z(shoreZ(x) + 4)); q.stroke(); q.fillStyle = '#4e7a48'; q.beginPath(); q.ellipse(X(ISLE.x), Z(ISLE.z), 25 * MS, 18 * MS, 0, 0, 7); q.fill();
-    q.strokeStyle = '#2b5f8c'; q.lineWidth = 9 * MS; q.lineJoin = 'round'; q.beginPath(); for (let i = 0; i < RIVER.P.length; i += 4) q.lineTo(X(RIVER.P[i][0]), Z(RIVER.P[i][1])); q.stroke(); q.fillStyle = '#8d8577'; q.fillRect(X(WORLD.x0), Z(WORLD.z0), (WORLD.x1 - WORLD.x0) * MS, (WORLD.z1 - WORLD.z0) * MS); q.strokeStyle = '#e9e4d6'; q.lineWidth = 2.6 * MS; for (const n of cnodes) for (const a of n.adj) if (a > n.id) { q.beginPath(); q.moveTo(X(n.x), Z(n.z)); q.lineTo(X(cnodes[a].x), Z(cnodes[a].z)); q.stroke(); } q.fillStyle = '#e6c98d'; q.fillRect(X(PLAZA.x0), Z(PLAZA.z0), (PLAZA.x1 - PLAZA.x0) * MS, (PLAZA.z1 - PLAZA.z0) * MS); q.strokeStyle = '#23272b'; q.lineWidth = 1.6 * MS; q.beginPath(); for (let i = 0; i <= 240; i++) { const p = pathA.at(pathA.L * i / 240); q.lineTo(X(p.x), Z(p.z)); } q.stroke(); q.strokeStyle = '#b98a55'; q.lineWidth = 3 * MS; q.beginPath(); q.moveTo(X(120), Z(shoreZ(120) + 20)); q.lineTo(X(120), Z(shoreZ(120) - 32)); q.stroke();
-    q.font = F(9 * MS, 700); q.textAlign = 'center'; q.fillStyle = '#ffffff'; q.strokeStyle = 'rgba(20,30,40,.7)'; q.lineWidth = 2 * MS; for (const [t, x, z] of [['Market Square', PCX, PCZ], ['Lighthouse', LIGHT.x, LIGHT.z + 4], ['Harbour', 16, -134], ['Pier', 134, -128], ['Tern Holm', ISLE.x, ISLE.z], ['Little Drove', -112, 6], ['Heliport', 318, -58], ['Farm', FARM.x, FARM.z], ['Central Station', PCX, 164]]) { q.strokeText(t, X(x), Z(z)); q.fillText(t, X(x), Z(z)); } return c; };
+  let mapC = null; const MS = 3, MX = -190, MZ = -330, mapOf = () => { if (mapC) return mapC; const c = mapC = document.createElement('canvas'); c.width = 600 * MS; c.height = 660 * MS; const q = c.getContext('2d'), X = x => (x - MX) * MS, Z = z => (z - MZ) * MS; q.fillStyle = '#2b5f8c'; q.fillRect(0, 0, 1800, 1980); q.fillStyle = '#4e7a48'; q.beginPath(); q.moveTo(0, 1980); for (let x = MX; x <= MX + 600; x += 3) q.lineTo(X(x), Z(shoreZ(x))); q.lineTo(1800, 1980); q.fill(); q.strokeStyle = '#dcc890'; q.lineWidth = 14; q.beginPath(); for (let x = MX; x <= MX + 600; x += 3) q.lineTo(X(x), Z(shoreZ(x) + 4)); q.stroke(); q.fillStyle = '#4e7a48'; q.beginPath(); q.ellipse(X(ISLE.x), Z(ISLE.z), 25 * MS, 18 * MS, 0, 0, 7); q.fill();
+    q.strokeStyle = '#2b5f8c'; q.lineWidth = 9 * MS; q.lineJoin = 'round'; q.beginPath(); for (let i = 0; i < RIVER.P.length; i += 4) q.lineTo(X(RIVER.P[i][0]), Z(RIVER.P[i][1])); q.stroke(); q.lineWidth = 4 * MS; q.beginPath(); for (let s = 176; s <= WAY.sP; s += 4) { const p = WAY.at(s); q.lineTo(X(p.x), Z(p.z)); } q.stroke(); q.fillStyle = '#8d8577'; q.fillRect(X(WORLD.x0), Z(WORLD.z0), (WORLD.x1 - WORLD.x0) * MS, (WORLD.z1 - WORLD.z0) * MS); q.strokeStyle = '#e9e4d6'; q.lineWidth = 2.6 * MS; for (const n of cnodes) for (const a of n.adj) if (a > n.id) { q.beginPath(); q.moveTo(X(n.x), Z(n.z)); q.lineTo(X(cnodes[a].x), Z(cnodes[a].z)); q.stroke(); } q.fillStyle = '#e6c98d'; q.fillRect(X(PLAZA.x0), Z(PLAZA.z0), (PLAZA.x1 - PLAZA.x0) * MS, (PLAZA.z1 - PLAZA.z0) * MS); q.strokeStyle = '#23272b'; q.lineWidth = 1.6 * MS; q.beginPath(); for (let i = 0; i <= 240; i++) { const p = pathA.at(pathA.L * i / 240); q.lineTo(X(p.x), Z(p.z)); } q.stroke(); q.strokeStyle = '#b98a55'; q.lineWidth = 3 * MS; q.beginPath(); q.moveTo(X(120), Z(shoreZ(120) + 20)); q.lineTo(X(120), Z(shoreZ(120) - 32)); q.stroke();
+    q.font = F(9 * MS, 700); q.textAlign = 'center'; q.fillStyle = '#ffffff'; q.strokeStyle = 'rgba(20,30,40,.7)'; q.lineWidth = 2 * MS; for (const [t, x, z] of [['Market Square', PCX, PCZ], ['Lighthouse', LIGHT.x, LIGHT.z + 4], ['Harbour', 16, -134], ['Pier', 134, -128], ['Tern Holm', ISLE.x, ISLE.z], ['Little Drove', -112, 6], ['Heliport', 318, -58], ['Farm', FARM.x, FARM.z], ['Colliery', PIT.x, PIT.z], ['Central Station', PCX, 164]]) { q.strokeText(t, X(x), Z(z)); q.fillText(t, X(x), Z(z)); } return c; };
   const map = (q, x, y, w, h, wx, wz, hd, zoom = 1) => { q.save(); q.beginPath(); q.rect(x, y, w, h); q.clip(); q.fillStyle = '#2b5f8c'; q.fillRect(x, y, w, h); q.translate(x + w / 2, y + h * 0.56); q.scale(zoom, zoom); q.drawImage(mapOf(), -(wx - MX) * MS, -(wz - MZ) * MS); q.scale(1 / zoom, 1 / zoom); q.rotate(hd); q.fillStyle = '#fff'; q.strokeStyle = '#c8262f'; q.lineWidth = 4; q.beginPath(); q.moveTo(0, -20); q.lineTo(13, 15); q.lineTo(0, 7); q.lineTo(-13, 15); q.closePath(); q.fill(); q.stroke(); q.restore(); };
   const sky = () => ({ clear: nightF > 0.5 ? 'Clear night' : 'Sunny', cloudy: 'Cloudy', rain: 'Rain', snow: 'Snow', fog: 'Fog' })[WB] || '', heading = h => mod(Math.PI / 2 - h, 6.28319);
   const info = (q, x, y, w, s, c2 = '#9fc3da') => { q.textAlign = 'left'; q.textBaseline = 'alphabetic'; q.fillStyle = '#ffffff'; q.font = F(s * 1.9); q.fillText(hm(), x, y + s * 1.6); q.textAlign = 'right'; q.fillText(fmtT(weather.temp), x + w, y + s * 1.6); q.font = F(s * 0.92, 500); q.fillStyle = c2; q.fillText(sky(), x + w, y + s * 2.9); q.textAlign = 'left'; q.fillText(`Wind ${fmtW(SEA.wind)} ${WU}`, x, y + s * 2.9); };
@@ -10634,6 +10903,7 @@ function walkBlocked(x, z, air = false) {
   if (z > 180 && (inLane(x, z, -0.1) || (x > FARM.x + 0.5 && x < FARM.x + 7 && z > 195 && z < 212) || (x > FARM.x + 9 && x < FARM.x + 13.5 && z > 186 && z < 197.5) || (x > FARM.x + 5 && x < FARM.x + 13 && z > 193.5 && z < 197.5)
     || (z > 183 && z < ALLOT.z1 - 0.3 && (Math.abs(x - ALLOT.gx) < 0.6 || (x > ALLOT.x0 + 0.4 && x < ALLOT.x1 - 0.4 && [0, 1, 2].some(j => Math.abs(z - ALLOT.z0 - j * 10 - 9.55) < 0.4)))))) return false;
   if (GREENS.some(q => x > q[0] && x < q[1] && z > q[2] && z < q[3])) return Math.hypot((x - POND.x) / (POND.rx + 0.3), (z - POND.z) / (POND.rz + 0.3)) < 1 || (Math.abs(x - CRICKET.px) < 5.3 && z < CRICKET.pz + 1.3);
+  if (PIT.walk(x, z)) return PIT.solid(x, z);
   if (x < WORLD.x0 + 2 || x > WORLD.x1 - 2 || z < WORLD.z0 + 2 || z > WORLD.z1 - 2) return true;
   if (!air && blocked(x, z, 0.25)) return true;
   for (const b of blocks) if (b.type !== 'park' && b.type !== 'wharf' && pip(b.ring, x, z)) return true;
@@ -10738,9 +11008,9 @@ function getTourStops() {
   add('village', true, spot(-110, 4, 66, 27, -2.6)); add('river', true, spot(4, -57, 76, 36, -0.95)); add('bridge', true, spot(CANAL_CX, liftBridge ? liftBridge.z : PCZ, 42, 28, 0.9)); add('event', eventOn, area('event'));
   add('beach', true, spot(74, -100, 50, 20, 0.35, [186, -100])); add('school', term && S.school, S.school && spot(S.school.gateIn.x, S.school.gateIn.z, 34, 26, AREAS.school.az - 0.4)); add('mill', true, spot(MILL.x, MILL.z + 4, 66, 19, -0.95, null, 4));
   add('rocks', day && ROCKS.open() > 6, area('rocks')); add('harbour', true, area('harbour')); add('cinema', eve && S.cinema, area('cinema')); add('station', true, spot(PCX, RAIL_Z0 + 5, 48, 30, 0.25)); add('allot', day, spot(ALLOT.x, ALLOT.z, 32, 22, -0.1));
-  add('pier', true, spot(118, -112, 58, 22, 0.3)); add('lifeboat', true, spot(RESCUE.x, RESCUE.Z - 9, 40, 13, -2.7, null, 2)); add('fire', S.fire, S.fire && spot(S.fire.x + S.fire.out.x * 2, S.fire.z + S.fire.out.z * 2, 26, 15, Math.atan2(S.fire.out.x, S.fire.out.z) - 0.5)); add('heliport', day, spot(AIRF.x, AIRF.z + 3, 46, 21, 0.5)); add('meadow', day && !balloonWhy(), spot(MEADOW.x, MEADOW.z, 26, 11, 0.5, null, 4)); add('pond', day, spot(115, 230, 34, 20, 0));
+  add('pier', true, spot(118, -112, 58, 22, 0.3)); add('lifeboat', true, spot(RESCUE.x, RESCUE.Z - 9, 40, 13, -2.7, null, 2)); add('fire', S.fire, S.fire && spot(S.fire.x + S.fire.out.x * 2, S.fire.z + S.fire.out.z * 2, 26, 15, Math.atan2(S.fire.out.x, S.fire.out.z) - 0.5)); add('heliport', day, spot(AIRF.x, AIRF.z + 3, 46, 21, 0.5)); add('meadow', day && !balloonWhy(), spot(MEADOW.x, MEADOW.z, 26, 11, 0.5, null, 4)); add('pond', day, spot(POND.x, POND.z - 1, 34, 18, 0.3));
   add('quay', true, spot(6, -58, 33, 17, -1.2)); add('brewery', S.brewery, S.brewery && spot(S.brewery.x, S.brewery.z, 27, 19, Math.atan2(S.brewery.ox, S.brewery.oz) - 0.5)); add('cricket', day, spot(CRICKET.x, CRICKET.z - 3, 50, 24, -0.05));
-  add('starlings', WILD.flock, spot(112, -140, 74, 13, 0.25, null, 17)); add('bay', true, spot(150, -92, 128, 62, -0.6)); add('park', day && pk, pk && spot(pk.cx, pk.cz, 38, 26, 0.5));
+  add('mine', true, spot(126, 277, 58, 24, 0.55, null, 3)); add('lock', true, spot(CANAL_CX, 148, 22, 15, 0.9)); add('starlings', WILD.flock, spot(112, -140, 74, 13, 0.25, null, 17)); add('bay', true, spot(150, -92, 128, 62, -0.6)); add('park', day && pk, pk && spot(pk.cx, pk.cz, 38, 26, 0.5));
   allViews().forEach((v, i) => { if (!v.mine && !v.tour) return; const dx = v.p[0] - v.t[0], dz = v.p[2] - v.t[2], s = { id: viewKey(i), slow: 0.0016, ...spot(v.t[0], v.t[2], Math.hypot(dx, dz), v.p[1], Math.atan2(dx, dz)) }; out.splice(Math.min(out.length, 2 + i * 3), 0, s); });
   return out;
 }
@@ -10811,7 +11081,7 @@ function updateCamera(dt) {
   else if (sel && following) {
     const p = selPos(sel); if (p) { const delta = p.setY(skyY(sel)).sub(controls.target).multiplyScalar(1 - Math.exp(-dt * 4)); controls.target.add(delta); camera.position.add(delta); }
   }
-  controls.target.x = clamp(controls.target.x, WORLD.x0 - 70, WORLD.x1 + 74); controls.target.z = clamp(controls.target.z, WORLD.z0 - 226, WORLD.z1 + 60); if (!(sel && following && skyY(sel))) { controls.target.y *= Math.exp(-dt * 3); if (Math.abs(controls.target.y) < 0.01) controls.target.y = 0; }
+  controls.target.x = clamp(controls.target.x, WORLD.x0 - 70, WORLD.x1 + 74); controls.target.z = clamp(controls.target.z, WORLD.z0 - 226, WORLD.z1 + 125); if (!(sel && following && skyY(sel))) { controls.target.y *= Math.exp(-dt * 3); if (Math.abs(controls.target.y) < 0.01) controls.target.y = 0; }
 }
 function updateSelectionFx(time) {
   const lab = document.getElementById('label');
@@ -10908,7 +11178,7 @@ function pickAt(cx, cy) {
   for (const p of peds) if (!p.hidden) test(p.x + p.ox, p.y + 0.45, p.z + p.oz, { kind: 'ped', ref: p }); else if (p.win && p.win.awake && (camera.position.x - p.win.x) * p.win.ox + (camera.position.z - p.win.z) * p.win.oz > 0 && Math.hypot(camera.position.x - p.win.x, camera.position.z - p.win.z) < 45) test(p.win.x, p.win.y, p.win.z, { kind: 'ped', ref: p });
   for (const c of cars) if (c.active) { if (c.bus) for (const u of [-1.6, -0.55, 0.55, 1.6]) for (const y of [0.5, 1.25, 2]) test(c.x + Math.cos(c.rot) * u, y, c.z - Math.sin(c.rot) * u, { kind: 'car', ref: c }); else test(c.x, 0.4, c.z, { kind: 'car', ref: c }); }
   for (const m of farmMachines) test(m.x, 1, m.z, { kind: 'tractor', ref: m });
-  for (const b of boats) test(b.x, WATER_Y + 0.4, b.z, { kind: 'boat', ref: b });
+  for (const b of boats) test(b.x, b.y + 0.4, b.z, { kind: 'boat', ref: b });
   for (const l of [bathers, strollers]) for (const h of l) if (h.k > 0.3) test(h.x, h.py + 0.5, h.z, { kind: 'folk', ref: h });
   for (const h of riders) if (h.k > 0.5) test(h.x, h.py + 0.5, h.z, h.at === 'bus' && h.bus ? { kind: 'car', ref: h.bus } : { kind: 'folk', ref: h });
   for (const h of REGULARS) if (h.k > 0.3) test(h.x, h.py + 0.5, h.z, { kind: 'folk', ref: h });
@@ -11163,7 +11433,7 @@ $('lapseBtn').onclick = () => { setLapse(!LAPSE.on); if (LAPSE.on) $('opts').cla
 $('seaSel').value = prefs.sea || 'auto'; $('seaSel').onchange = e => { prefs.sea = e.target.value; savePrefs(); seaT = 0; };
 $('marksSel').value = prefs.marks || 'auto'; $('marksSel').onchange = e => { prefs.marks = e.target.value; savePrefs(); markT = 0; };
 $('sayTempSel').value = String(prefs.sayTemp || 0); $('sayTempSel').onchange = e => { prefs.sayTemp = +e.target.value; savePrefs(); };
-WXS.card = () => { const o = weather.obs || {}; return { ic: '🌡️', sub: o.src === 'station' ? `Live from ${esc(prefs.pws.id)}` : 'On the green, by the duck pond', status: `${WX[weather.mode].label}, ${fmtT(weather.temp)}`, rows: { 'Wind': o.wind == null ? '–' : `${COMP[Math.round((o.dir ?? 0) / 22.5) % 16]} ${fmtW(o.wind)}, gusting ${fmtW(o.gust)} ${WU}`, 'Pressure': `${inP(o.pres)}${o.trend == null ? '' : ', ' + trendWord(o.trend).toLowerCase()}`, 'Rain today': inR(o.rain), 'Humidity': o.hum == null ? '–' : `${Math.round(o.hum)}%` } }; };
+WXS.card = () => { const o = weather.obs || {}; return { ic: '🌡️', sub: o.src === 'station' ? `Live from ${esc(prefs.pws.id)}` : 'In the orchard by Station Farm', status: `${WX[weather.mode].label}, ${fmtT(weather.temp)}`, rows: { 'Wind': o.wind == null ? '–' : `${COMP[Math.round((o.dir ?? 0) / 22.5) % 16]} ${fmtW(o.wind)}, gusting ${fmtW(o.gust)} ${WU}`, 'Pressure': `${inP(o.pres)}${o.trend == null ? '' : ', ' + trendWord(o.trend).toLowerCase()}`, 'Rain today': inR(o.rain), 'Humidity': o.hum == null ? '–' : `${Math.round(o.hum)}%` } }; };
 // ---- The City Chronicle: one edition a day, out at six, written from what has happened in the city and to its weather
 const NEWSP = { name: 'News Stand', x: NEWS.x, z: NEWS.z, r: 1.8, h: 2.6, dist: 20 }, LOG = (() => { try { return JSON.parse(localStorage.getItem('cc3d-news')) || []; } catch (e) { return []; } })(); SHOPS.news = NEWSP;
 { const hb = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.7, 2.2), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(NEWS.x, 1.4, NEWS.z + 0.2); hb.userData = { kind: 'place', ref: NEWSP }; scene.add(hb); pickables.push(hb); }
@@ -11442,6 +11712,9 @@ const SYN = {   // each worked out once, at half rate, and looped
   diesel: [3, (d, sr, q) => { let a = 0; for (let i = 0; i < d.length; i++) { const u = i / sr, w = u * 14 % 1; a += (q() * 2 - 1 - a) * 0.09; d[i] = 0.5 * Math.exp(-w * 7) * Math.sin(6.2832 * 62 * w / 14 * 2) + a * (0.25 + 0.5 * Math.exp(-w * 9)); } }],
   motor: [4, (d, sr, q) => { let a = 0, b = 0; for (let i = 0; i < d.length; i++) { const u = i / sr; a += (q() * 2 - 1 - a) * 0.13; b += (a - b) * 0.4; d[i] = b * 0.75 + 0.07 * Math.sin(6.2832 * 55 * u) + 0.04 * Math.sin(6.2832 * 110 * u + 1) + 0.02 * Math.sin(6.2832 * 165 * u); } }],
   putt: [4, (d, sr, q) => { for (let k = 0; k < 14; k++) { const s = Math.floor(k / 14 * d.length), n = Math.floor(0.13 * sr); let a = 0; for (let i = 0; i < n; i++) { a += (q() * 2 - 1 - a) * 0.12; d[(s + i) % d.length] += Math.exp(-i / n * 5) * (0.5 * Math.sin(6.2832 * 78 * i / sr) + a * 0.7); } } }],
+  // the winding engine: a slow double beat of steam. And the tubs: iron wheels over the joints in the rails
+  winder: [4, (d, sr, q) => { for (let k = 0; k < 10; k++) { const s = Math.floor(k / 10 * d.length), n = Math.floor((k % 2 ? 0.24 : 0.3) * sr); let a = 0, b = 0; for (let i = 0; i < n; i++) { const u = i / n, w = q() * 2 - 1; a += (w - a) * 0.22; b += (a - b) * 0.05; d[(s + i) % d.length] += Math.min(1, u * 14) * Math.exp(-u * 4.5) * ((a - b) * 1.1 + 0.34 * Math.sin(6.2832 * 54 * i / sr)) * (k % 2 ? 0.75 : 1); } } }],
+  tubs: [5, (d, sr, q) => { let a = 0; for (let i = 0; i < d.length; i++) { a += (q() * 2 - 1 - a) * 0.05; d[i] = a * 0.5; } for (let k = 0; k < 24; k++) { const s = Math.floor((k / 24 + (k % 2 ? 0.012 : 0)) * d.length), f = 700 + q() * 900, n = Math.floor(0.09 * sr); for (let i = 0; i < n; i++) d[(s + i) % d.length] += Math.exp(-i / n * 7) * (0.22 * Math.sin(6.2832 * f * i / sr) + 0.12 * Math.sin(6.2832 * f * 2.76 * i / sr) + 0.2 * Math.sin(6.2832 * 110 * i / sr)); } }],
   tick: [4, (d, sr, q) => { for (const [per, f, A] of [[0.5, 2100, 0.3], [0.8, 1350, 0.2], [0.25, 3300, 0.1]]) for (let k = 0; k * per < 3.999; k++) { const s = Math.floor(k * per * sr), n = Math.floor(0.018 * sr), g = k % 2 ? f * 0.8 : f; for (let i = 0; i < n; i++) d[(s + i) % d.length] += A * Math.sin(6.2832 * g * i / sr) * Math.exp(-i / n * 5); } }],
   brew: [6, (d, sr, q) => { let a = 0; for (let i = 0; i < d.length; i++) { const w = q() * 2 - 1; a += (w - a) * 0.5; d[i] = (w - a) * 0.06; } for (let k = 0; k < 70; k++) { const s = Math.floor(q() * d.length), f = 160 + q() * 300, n = sr * 0.05; for (let i = 0; i < n; i++) d[(s + i) % d.length] += 0.14 * Math.sin(6.2832 * f * (1 + i / n) * i / sr) * Math.sin(i / n * 3.1416); } }],
   leaves: [8, (d, sr, q) => { let a = 0, b = 0; for (let i = 0; i < d.length; i++) { const u = i / d.length * 6.2832; a += (q() * 2 - 1 - a) * 0.5; b += (a - b) * 0.12; d[i] = (a - b) * 0.42 * (0.4 + 0.35 * Math.sin(u * 2) * Math.sin(u * 3 + 1) + 0.25 * Math.sin(u)) ; } }],
@@ -11455,7 +11728,8 @@ function synth(k) { if (ROUND.bufs[k]) return ROUND.bufs[k]; const [T, fn] = SYN
 function townSounds() {
   const L = [], add = (k, at, vol, ref, max, on = () => 1, rate = 1) => L.push({ k, at: typeof at === 'function' ? at : () => at, vol, ref, max, on, rate, id: L.length }), dry = () => WB !== 'rain' && WB !== 'snow' ? 1 : 0.25, open = (a, b) => () => nowHour >= a && nowHour < b ? dry() : 0, P = (o, y = 1) => ({ x: o.x, y, z: o.z });
   for (const f of fountains) add('splash', P(f), 0.11, 3.2, 20, () => f.k);
-  add('lap', () => ({ x: CANAL_CX, y: 0, z: clamp(camera.position.z, 0, 150) }), 0.13, 6, 32);
+  add('lap', () => ({ x: CANAL_CX, y: 0, z: clamp(camera.position.z, 0, 150) }), 0.13, 6, 32); add('lap', () => { const p = WAY.at(clamp(WAY.sOf(camera.position.x, camera.position.z), 188, WAY.sP)); return { x: p.x, y: 0, z: p.z }; }, 0.1, 6, 30);
+  add('winder', { x: 104, y: 4, z: 264 }, 0.34, 9, 62, () => PIT.wind || 0); add('tubs', { x: 133, y: 1, z: 273 }, 0.24, 6, 40, () => PIT.on ? 1 : 0); add('lap', { x: CANAL_CX, y: -1, z: WAY.GB }, 0.3, 5, 34, () => LOCK.ph === 'work' || LOCK.ph === 'ready' ? 1 : 0.15, 1.5);
   for (const x of [-10, 30, 75, 120, 170, 215]) add('lap', P({ x, z: shoreZ(x) - 1 }, 0), 0.12, 7, 34, () => 0.8);
   for (const [i, v] of VENUES.entries()) add('chat', P(v), 0.17, 4.5, 24, open(v.name === 'The Local' || v.name === 'Night Owl' ? 11 : 8, v.name === 'The Local' || v.name === 'Night Owl' ? 23.5 : 20), 0.94 + i % 4 * 0.04);
   for (const s of STATIONS) add('chat', P(s.inner), 0.13, 5, 24, () => nowHour > 6 && nowHour < 22 ? 0.9 : 0.1, 1.03);
@@ -12158,15 +12432,15 @@ function renderDetail(force) {
     r.speedHist = r.speedHist || []; spark = sparkSVG(r.speedHist, Math.max(...r.speedHist, 4));
   } else if (sel.kind === 'train') {
     const pass = r.kind === 'pass'; ic = '🚂';
-    sub = pass || r.kind === 'express' ? `Steam ${pass ? 'passenger' : 'express'} · ${r.cars.length - 2} coaches` : `Steam goods · ${r.cars.length - 2} wagons`; status = trainStatus(r);
+    sub = pass || r.kind === 'express' ? `Steam ${pass ? 'passenger' : 'express'} · ${r.cars.length - 2} coaches` : `Steam goods · ${r.cars.length - (r.branch ? 3 : 2)} wagons`; status = trainStatus(r);
     const o = { 'Engine': r.name, 'Headcode': r.code, 'Speed': `${kmh(r.v)} km/h` };
-    if (pass) { const st = r.state === 'dwell' ? r.at : r.next; o['Next stop'] = st ? st.name : '—'; o['On board'] = r.load; o['Waiting there'] = st ? peds.filter(p => p.state === 'platform' && p.plat === st).length + railFolk.filter(h => (h.at === 'wait' || h.at === 'in') && h.st === st).length : 0; }
+    if (r.branch) { o['Route'] = 'Colliery branch'; o['Coal on board'] = `${Math.round(r.coal * 10)} tons`; o['Trips today'] = r.trips; } else if (pass) { const st = r.state === 'dwell' ? r.at : r.next; o['Next stop'] = st ? st.name : '—'; o['On board'] = r.load; o['Waiting there'] = st ? peds.filter(p => p.state === 'platform' && p.plat === st).length + railFolk.filter(h => (h.at === 'wait' || h.at === 'in') && h.st === st).length : 0; }
     else if (r.path.main) { if (r.kind === 'express') o['Next stop'] = r.called && r.state !== 'dwell' ? 'The city' : 'Central, platform 2'; o['Route'] = r.dir > 0 ? 'Main line, to the east' : 'Main line, to the west'; if (r.load) o['On board'] = r.load; } else o['Route'] = 'Outer track, clockwise';
     o['Miles today'] = (r.dist * UNIT_M / 1609).toFixed(1);
     body = rows(o); r.speedHist = r.speedHist || []; spark = sparkSVG(r.speedHist, r.vmax * 1.2);
   } else if (sel.kind === 'boat') {
     ic = '🛶'; sub = `Narrowboat · ${(r.len * UNIT_M * 3.28).toFixed(0)} ft`; status = r.status || 'Cruising';
-    body = rows({ 'Heading': r.dir > 0 ? 'South to the lock' : 'North to the winding hole', 'Speed': `${(r.v * UNIT_M * 2.237).toFixed(1)} mph`, 'Speed limit': '4 mph', 'Lane': r.dir > 0 ? 'East (keep right)' : 'West (keep right)' });
+    body = rows({ 'Heading': r.dir > 0 ? (r.s < WAY.GB ? 'South, down the lock' : 'Past the colliery to the tunnel') : r.s > WAY.GB ? 'Up to the town' : 'North through the town', ...(r.coal ? { 'Cargo': r.load > 0.05 ? `Coal, ${Math.round(r.load * 24)} tons` : 'Empty, going back for coal' } : {}), 'Speed': `${(r.v * UNIT_M * 2.237).toFixed(1)} mph`, 'Speed limit': '4 mph', 'Lane': r.dir > 0 ? 'East (keep right)' : 'West (keep right)' });
   } else if (sel.kind === 'venue') {
     const occ = r.seats.filter(s => s.occ >= 0).length, shutW = WARN.shut[VENUES.indexOf(r)], open = nowHour >= r.open[0] && nowHour < r.open[1] && !shutW;
     ic = { cafe: '☕', pub: '🍺', bar: '🍸', restaurant: '🍽️', shop: '🛍️' }[r.type]; sub = r.type[0].toUpperCase() + r.type.slice(1) + ' on the plaza'; status = shutW ? 'Shut up for the weather warning' : open ? `Open until ${pad(r.open[1] % 24)}:00` : `Closed · opens ${pad(r.open[0])}:00`;
@@ -12507,16 +12781,16 @@ const bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.55, 0.
 // depth-aware miniature bokeh + tilt-shift: blends real depth distance from the camera's focus point with soft miniature framing
 const _rn = new THREE.Vector3(0, 1, 0), _rp = new THREE.Plane(), _r1 = new THREE.Vector3(), _r2 = new THREE.Vector3(), _r3 = new THREE.Vector3(), _r4 = new THREE.Vector4(), _rq = new THREE.Vector4(), _rm = new THREE.Matrix4();
 function mirrorScene(dt) {
-  const Q = REFL, c = camera, inTown = Math.abs(c.position.x - CANAL_CX) < 46 && Math.abs(controls.target.x - CANAL_CX) < 34 && c.position.y < 42 && c.position.z > CANAL.z0 - 20 && c.position.z < CANAL.z1 + 20, near = inTown || Math.min(controls.target.z, c.position.z) < 6 || controls.target.x < -20, want = Q.on && fx.on && near && c.position.y < 85 && !(walking && walking.room) ? 1 : 0;
-  if (Q.canal !== inTown) { Q.k = 0; Q.canal = inTown; } Q.k = clamp(Q.k + (want ? dt : -dt) * 1.6, 0, 1); const calm = inTown ? 1 : 1 - smooth01(1.4, 3.2, SEA.h); Q.K.value = Q.k * calm * (inTown ? 0 : 1); Q.C.value = Q.k * (inTown ? 1 : 0); if (Q.k * calm < 0.02) return;
+  const Q = REFL, c = camera, inTown = Math.abs(c.position.x - CANAL_CX) < 46 && Math.abs(controls.target.x - CANAL_CX) < 34 && c.position.y < 42 && c.position.z > CANAL.z0 - 20 && c.position.z < CANAL.z1 + 20, outTown = !inTown && c.position.y < 42 && c.position.z > 176 && WAY.far(c.position.x, c.position.z) < 46 && WAY.far(controls.target.x, controls.target.z) < 34 ? 2 : 0, near = inTown || outTown || Math.min(controls.target.z, c.position.z) < 6 || controls.target.x < -20, want = Q.on && fx.on && near && c.position.y < 85 && !(walking && walking.room) ? 1 : 0;
+  const canal = outTown || (inTown ? 1 : 0); if (Q.canal !== canal) { Q.k = 0; Q.canal = canal; } Q.k = clamp(Q.k + (want ? dt : -dt) * 1.6, 0, 1); const calm = canal ? 1 : 1 - smooth01(1.4, 3.2, SEA.h); Q.K.value = Q.k * calm * (canal ? 0 : 1); Q.C.value = Q.k * (canal ? 1 : 0); if (Q.k * calm < 0.02) return;
   if (!Q.rt) { Q.rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 0 }); Q.rt.texture.generateMipmaps = false; Q.T.value = Q.rt.texture; Q.cam = new THREE.PerspectiveCamera(); }
   const pr = renderer.getPixelRatio(), w = Math.max(8, Math.round(rw * pr * 0.85 * (Q.sc || 1))), h = Math.max(8, Math.round(rh * pr * 0.85 * (Q.sc || 1))); if (Q.rt.width !== w || Q.rt.height !== h) Q.rt.setSize(w, h);
-  const y = Q.Y.value = inTown ? WATER_Y : COAST.y + 0.02, v = Q.cam; c.updateMatrixWorld(); _r1.set(c.position.x, y, c.position.z); if (c.position.y <= y + 0.05) return;
+  const y = Q.Y.value = canal === 2 ? lowY() : canal ? WATER_Y : COAST.y + 0.02, v = Q.cam; c.updateMatrixWorld(); _r1.set(c.position.x, y, c.position.z); if (c.position.y <= y + 0.05) return;
   v.position.set(c.position.x, 2 * y - c.position.y, c.position.z); c.getWorldDirection(_r2); _r2.y *= -1; _r3.set(0, 1, 0).applyQuaternion(c.quaternion); _r3.y *= -1; v.up.copy(_r3).negate(); v.up.set(-_r3.x, -_r3.y, -_r3.z); v.up.copy(_r3); v.lookAt(_r3.copy(v.position).add(_r2)); v.near = c.near; v.far = c.far; v.updateMatrixWorld(); v.projectionMatrix.copy(c.projectionMatrix);
   Q.M.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
   // cut away everything below the surface
   _rp.setFromNormalAndCoplanarPoint(_rn, _r1).applyMatrix4(v.matrixWorldInverse); _r4.set(_rp.normal.x, _rp.normal.y, _rp.normal.z, _rp.constant); const p = v.projectionMatrix, e = p.elements; _rq.set((Math.sign(_r4.x) + e[8]) / e[0], (Math.sign(_r4.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); _r4.multiplyScalar(2 / _r4.dot(_rq)); e[2] = _r4.x; e[6] = _r4.y; e[10] = _r4.z + 1 - 0.002; e[14] = _r4.w; v.projectionMatrixInverse.copy(p).invert();
-  if (!Q.hide) { Q.hide = [COAST.sea, RIVER.wake, WAKE.mesh, pilingFoam, waterLine, RESCUE.rings, CANAL.water, ...CANAL.foam, ...GRASS.parts, ...LABELS.map(l => l.s)].filter(Boolean); scene.traverse(o => { if (o.material === M.river || o.userData.grass) Q.hide.push(o); }); }
+  if (!Q.hide) { Q.hide = [COAST.sea, RIVER.wake, WAKE.mesh, pilingFoam, waterLine, RESCUE.rings, CANAL.water, ...CANAL.foam, ...PIT.waters, ...GRASS.parts, ...LABELS.map(l => l.s)].filter(Boolean); scene.traverse(o => { if (o.material === M.river || o.userData.grass) Q.hide.push(o); }); }
   const was = Q.hide.map(o => o.visible); for (const o of Q.hide) o.visible = false; const sh = renderer.shadowMap.autoUpdate, old = renderer.getRenderTarget(); renderer.shadowMap.autoUpdate = false; const pk = skyFix(v.position); renderer.setRenderTarget(Q.rt); renderer.clear(); renderer.render(scene, v); renderer.setRenderTarget(old); skyFix(null, pk); renderer.shadowMap.autoUpdate = sh; Q.hide.forEach((o, i) => { o.visible = was[i]; }); Q.n++;
   // give it up on a machine that can't afford it
   const now = performance.now(); if (Q.last && !window.__f) { const ms = now - Q.last; if (ms < 200) { Q.avg = (Q.avg || 16) * 0.98 + ms * 0.02; if (Q.avg > 27 && ++Q.slow > 240) { Q.on = false; Q.K.value = Q.C.value = 0; } else if (Q.avg < 24) Q.slow = 0; } } Q.last = now;
@@ -12924,7 +13198,8 @@ if (SAVER) {
 } else if (macSaver) { $('saverRow').classList.remove('hidden'); $('saverBtn').onclick = () => macSaver.postMessage({ start: true }); }
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
 window.cityAudio = { AUD, AMB, spots, hear };
-window.cityClock = { canalSwans, sealIM, fx, WALKW: () => walking, DOGS, SOLID, trekkers, REGULARS, ROUND, AUD, AMB, EXP, audioInit, hear, updateAmbience, synth, FOLK, shoreZ, COAST, HALO, lookBack: (y = 2.7, p = 0) => { if (driving) { driving.lookYaw = y; driving.lookPitch = p; } }, CREW, BRIDE, CAB, cars, AIRF, HELIS, NEWSH, TOURH, newsStory, SHOALS, HOP, HOPRD, CROSS3, WLANE, GALLOP, PDECK, REFL, LAPSE, setLapse, WINTER, dofPass, POND, VILLAGE, CHURCH, FENMILL, BALLOONS, MEADOW, flyBalloon, SEA, NS, ASTRO, STARS, SKYSHOW, meteor, prefs, rainWet: n => { wxAmt.rain = n; }, setBoatView, RESCUE, HELI, PAD, rescueCall, heliJob, floatsNow, seaU, VIEWPOINTS, flyView, allViews, renderer, composer, controls, getTourStops, ISLP, railY, mainTurn, mainEta, fleet, ROOMS: EXP.ROOMS, EXP, busWorld, doorSpots, STATIONS, useAct: EXP.useAct, startWalking, stopWalking, get walking() { return walking; }, WAKE, startDriving, setBusView, MAINL, railFolk, updateMain, WILD, WPARTY, GEESE, DOLPH, rabbits, squirrels, fountains, SUNDEG, PARKPLANT, parkList, lamps, ISLE, ferryFloor, FERRY, ferryFolk, ferryTimes, ferryState, ferryDepth, VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, SONG, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+PIT.people();
+window.cityClock = { PIT, BRANCH, trains, LOCK, WAY, boats, canalSwans, sealIM, fx, WALKW: () => walking, DOGS, SOLID, trekkers, REGULARS, ROUND, AUD, AMB, EXP, audioInit, hear, updateAmbience, synth, FOLK, shoreZ, COAST, HALO, lookBack: (y = 2.7, p = 0) => { if (driving) { driving.lookYaw = y; driving.lookPitch = p; } }, CREW, BRIDE, CAB, cars, AIRF, HELIS, NEWSH, TOURH, newsStory, SHOALS, HOP, HOPRD, CROSS3, WLANE, GALLOP, PDECK, REFL, LAPSE, setLapse, WINTER, dofPass, POND, VILLAGE, CHURCH, FENMILL, BALLOONS, MEADOW, flyBalloon, SEA, NS, ASTRO, STARS, SKYSHOW, meteor, prefs, rainWet: n => { wxAmt.rain = n; }, setBoatView, RESCUE, HELI, PAD, rescueCall, heliJob, floatsNow, seaU, VIEWPOINTS, flyView, allViews, renderer, composer, controls, getTourStops, ISLP, railY, mainTurn, mainEta, fleet, ROOMS: EXP.ROOMS, EXP, busWorld, doorSpots, STATIONS, useAct: EXP.useAct, startWalking, stopWalking, get walking() { return walking; }, WAKE, startDriving, setBusView, MAINL, railFolk, updateMain, WILD, WPARTY, GEESE, DOLPH, rabbits, squirrels, fountains, SUNDEG, PARKPLANT, parkList, lamps, ISLE, ferryFloor, FERRY, ferryFolk, ferryTimes, ferryState, ferryDepth, VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, SONG, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>
