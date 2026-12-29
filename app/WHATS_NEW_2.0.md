@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 80.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 98.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -172,3 +172,197 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 ## Straight inside (Build 80)
 - Tap The Local, Books & Co, Tempus & Daughter, the pier, the Tern Inn or the lighthouse, then press Go inside on its card
 - Tap a station and press Walk from here to start exploring on its platform
+
+## A smoother city tour (Build 81)
+- The whole city is made ready while it loads. Before, each new place on the tour stopped the picture for a moment the first time it came into view
+- Reflections are made again only when the sky changes, not every four seconds
+- The camera glides evenly when frames don't, and sets off on each flight at the speed it was already going
+- Shadows sharpen and soften with the flight, with no steps
+- A device that falls behind loses a little sharpness first, and keeps its light, haze and shading
+
+## Viewpoints (Build 82)
+- Eight chosen views in City Options: the harbour boats, the lighthouse, the pier from the sea, the river and mill, the rooftops, Central Station, the duck pond and Tern Holm
+- Save this view keeps up to twelve of your own, by name. The city tour stops at them too
+- Place names stay a sensible size when you are close to them
+- After dark: rounder beacons, softer ripples round the jetty posts, no hard edges where the river meets the sea, and stars that go behind the clouds
+
+## Sea rescue (Build 83)
+- A lifeboat station on legs below the headland, with a slipway down to the sea. The *Samphire* launches for calls, for practice on Sunday mornings and Wednesday evenings, or when you press Launch
+- The crew run down the gangway, she goes down the slip, finds whoever is in trouble by their orange smoke, brings them in under tow and is winched back up stern first
+- A coastguard helicopter with its pad by the lighthouse. It winches people up, with a searchlight after dark, and patrols the coast four times a day. It stays down in fog, thunder and strong wind
+- With the tide right out the boat can't launch, so the helicopter goes alone. The Chronicle reports it either way
+- Take the helicopter tour from its card, or walk up to it in Explore
+
+## The real sky (Build 83)
+- About 3,800 real stars, each in its own place, brightness and colour, turned to your latitude, longitude and the time. The Milky Way, and the lines of the constellations if you want them
+- The real moon: its true position, phase and face. It lights the streets and the sea, more when full and hardly at all when new
+- Mercury, Venus, Mars, Jupiter and Saturn where they really are
+- Northern lights when NOAA's forecast says they could be seen from where you are, southern lights in the south
+- Meteor showers on their real dates, from their real part of the sky
+- Rainbows after rain, opposite the sun, with a fainter second bow
+- Weather instruments has a card for the sky: the moon's phase, rising and setting, and the planets that are up
+- The sky, in City Options, lets you see each of these when you like
+
+## Balloons (Build 83)
+- Up to four fly over in the first and last hours of calm, dry days, drifting with the real wind, with their burners glowing at dusk
+- *The Skylark* stands ready on Balloon Meadow, below Station Farm. Go up in her and drift over the town to a field in the east
+
+## Little Drove and the country (Build 83)
+- A village up the river: sixteen houses, an inn, a flint church with a round tower, a landing with boats, and a drainage mill that turns to the live wind
+- Real hedges round the fields for a long way out, fuller trees, and softer hills down to the sea
+
+## Winter (Build 83)
+- Skaters on the duck pond when it bears, and snowmen that go up when the snow lies and shrink as it thaws
+
+## More to look at (Build 83)
+- A day in a minute: the light, tide, lamps, moon and stars run through to this time tomorrow
+- High quality on the Mac: true reflections in the sea, the river and the canal, bent by the ripples
+- High quality: close to something, what is far behind it falls softly out of focus
+
+## Clearer water (Build 83)
+- Look down into the shallows and see the seabed: rippled sand, stones, shells and weed, bending and swimming as each ripple passes
+- The deeper it gets, and the lower you look, the less of the bed comes back, as with real water
+- Sunlight dances on the bed itself, and the sea climbs a little round every post and pile
+- Spray from the lifeboat's launch leaves rings where it falls
+
+## Skies, trees and roofs (Build 83)
+- Clear nights are really clear, so that the stars have the sky to themselves
+- In rain and haze, trees keep their whole crowns. Their outer leaves used to fade into the distance behind them
+- Wet roofs have a soft sheen under a thick sky, not the glare of the sun
+- The sun's track on the water is only ever under the sun. A second, false one used to show on the opposite side
+- The weather is asked for afresh on opening and whenever you come back to the app. Drizzle is only shown when rain is measured, and a weather station's own sunshine reading decides whether the sun is out
+- Balloons come down out of rain, snow and fog
+
+## The sea, again (Build 84)
+- See-through water. Near the beach the sea is clear, and the real sand, posts and steps show through it. It turns green, then blue, as it deepens, so what you see follows the tide in and out
+- Wind, breaking waves and dull weather cloud it, and at a low angle it goes over to reflections
+- Proper waves: the height is mostly the marine forecast's, part your local wind, with peaked crests, steep small chop and fine ripples. Sunlight breaks into glints
+- Small shoals of fish over the sand. They turn together, come and go with the tide, and dart away from boats
+- The swell dies down as it runs up to Tern Holm
+
+## The pier (Build 84)
+- Rebuilt: a domed gateway, lattice railings, bracing and bunting, a small deck with gallopers that go round, two striped stalls, and turrets and a lantern on the tea room
+
+## A road to Little Drove (Build 84)
+- Drove Road runs from the town over a level crossing to the village green
+- The No. 3 double-decker goes between Market Square and Little Drove from 06:30 to 22:30. It waits at the gates for trains, and you can ride it
+
+## City Heliport (Build 84)
+- Behind the headland: three pads, a hangar, a control tower, a tour office with people waiting, a car park, and a road from Pier Walk
+- The coastguard helicopter flies to calls and patrols the coast four times a day
+- The City Chronicle's news helicopter circles rescues, fires and whatever else the day offers. Fly with the crew
+- City Air Tours goes out six times a day, and whenever you ask
+
+## Put right (Build 84)
+- People keep out of each other's way at the stations and on the pavements. They step aside, fall in behind, keep to one side on the stairs, and queue at the train doors
+- Boats keep moving. Two that met used to stop nose to nose for good; now one eases off and both steer round
+- People go in and out through front doors, which open for them, and keep clear of the walls. Nobody stands in a wall
+- No dark specks round distant trees
+
+## Front seats (Build 85)
+- Proper insides for the front seat views, with the driver's or pilot's hands on the controls. Drag to look round
+- Helicopter: a windscreen all round, a glass floor, the pilot beside you, and working airspeed, horizon, height, climb, compass and rotor dials
+- Cars, taxis and vans: a dashboard with speed, revs, indicators and a moving map of the real streets, and the bonnet in the car's own colour
+- Buses: the driver's big wheel, split windscreen and ticket machine
+- Trains: the footplate, with the fire, gauges, regulator, water glasses and the boiler ahead through the round windows
+- All show the city's time, and most the temperature. Wipers sweep in the rain, and the dials light up at night
+
+## Trees through the year (Build 85)
+- Each tree follows the calendar in its own time: colours from late September, leaves down through November, bare boughs and twigs in winter, and new leaf and blossom from the end of March. Conifers stay green
+
+## High quality mode (Build 85)
+- On the Mac only. Renamed from Picture quality, and now something you can see at a glance: light from the real sky fills the shade, windows and wet surfaces reflect it, sunlight is warmer and shadows cooler and softer, with fuller clouds and their shadows, more light in the air, fuller trees and a crisper picture
+- It uses sharper shadows and reflections than before, and eases off by itself if the picture slows down
+
+## The ferry (Build 85)
+- She sails all day. The harbour quay runs out into the channel, and there is a deep berth at the pier, so she no longer sits on the sand
+
+## Balloons (Build 85)
+- When the balloon lands the envelope keels over and settles flat on the grass. A crew drives out with a trailer, rolls it up, lifts the basket on and takes it home
+- The burner is used less often, and roads no longer flicker when seen from a balloon or helicopter
+
+## Insides (Build 86)
+- The front seats are lit properly: sunlight comes in through the windows and moves across the cabin as you turn, with real shade under the dashboard and seats
+- Leather, wood, cloth, metal and paint each look like themselves, with softened edges, stitching, screws, switches and rings round the dials
+- Closed and furnished behind you: a passenger cabin in the helicopter with two aboard, a rear bench and back window in the car, a bulkhead in the van, a partition in the taxi, and the whole lower deck of the bus, with passengers
+- Arms with elbows: the pilot's hands stay on the stick and the lever, his head turns, and a driver's hands go round with the wheel
+- The driver and fireman are on the footplate
+- Helicopter blades blur into a turning disc at speed, so they no longer seem to stop. From inside they are a faint shimmer overhead (Build 87)
+
+## Lights on the water (Build 86)
+- The harbour mouth has a red and a green light tower. The channel marks have a platform, ladder, solar panel and ribbed lens, and the quay has swan-neck lamps
+- The ferry, fishing boats, yachts and lifeboat carry proper lamps: red to port, green to starboard, seen only from the right side, with white at the masthead and stern
+- Lamps have a soft glow, and the harbour lights reflect in the water
+
+## Lanterns (Build 86)
+- After dark the clock people carry the solar Kilner jar lantern from digitalurban.org, with its mustard handle and solar panel
+
+## Indoors (Build 88)
+- Every room rebuilt: lit by its own lamps, windows and fire, with real shadows, wooden floors, panelling, wallpaper, curtains and a view from the window
+- The people indoors have arms, legs and faces, and shift about as they talk
+- Things to do: sit down, order a pint or a cup of tea and drink it, take down a book, play the piano on the pier, set the clocks chiming. The button shows only when there is something to do, and says what it is
+
+## The coast and the country (Build 88)
+- The ferry calls at the seaward end of the pier, so there is no channel cut through the beach at low water
+- Fish steer for themselves: they shoal, stop to feed, scatter from boats and paddlers, and gather again
+- Farm machines work at a natural pace. Crops change strip by strip behind them, and a finished field stays finished
+- Click any part of a balloon to fly up to it and follow it
+
+## Put right (Build 88)
+- On some clear nights a black square could flicker over the sky. One bad pixel can no longer spread
+
+## Behind the glass (Build 91)
+
+- The people seen through shop, office, school and house windows match the people outside: proper faces and hair, rounded arms, and aprons on the shop staff. They look about, fold their arms, wave or carry a parcel.
+- From inside the pub, the bookshop and the clockmaker's, the parasols just outside are folded so they don't block the view.
+- The crews of the fishing boats and yachts are busy: hauling together when the net is out, coiling rope, sorting the catch, steering, drinking tea, looking about, and waving. By day one stays aboard in the harbour to tidy up (Build 94).
+- The net being mended on the quay lies over its heap and is gathered up to the fisherman's hands (Build 94).
+- Everybody on foot walks round what is in the way: benches, café tables, lamp posts, bushes, parked cars, dogs, and one another, turning as they go (Build 95).
+- People vary in height and build, turn their shoulders as they walk, and shift their weight when they stand.
+- Six sorts of dog, from a dachshund to a greyhound, on their leads at their owners' sides. They sit when their owners stop.
+- Yacht crews sit in the cockpit on the windward side, below a higher boom, and cross over when it swings.
+- The band's audience at the fête sit on their straw bales, and kiosk staff keep clear of the oven.
+- Dusk: the sun hands over to the moon gradually. The glow and haze used to go out all at once.
+- A more natural walk: arms swing low from the shoulder (Build 96).
+- An arm that has carried a lantern or an umbrella comes down again when it is put away (Build 97).
+- The people who spell out the time stay their own size (Build 98).
+- Little Drove: each hearth keeps its own hours, so only some chimneys smoke, and no two alike.
+- Eyes sit properly in the face, and both look the same way.
+- On foot you can look right up: drag, use Page Up and Page Down, or press Sky (Stars after dark). You can keep walking while you look.
+- Swans redrawn, on the canal and the river. They swim about, dip for food, preen and stretch their wings, and three cygnets follow in summer.
+- Seals redrawn, with spotted coats and whiskers. They lift their heads and tails, and two or three watch from the water.
+- Classic people: a setting in City Options that brings back the people of Version 1.
+- The helicopter cabin has a proper floor, with rubber mats, sills under the doors and two small windows by the nose (Build 93).
+- At very low tide the deep water kept for the ferry at the pier end is a natural curve in the sand, not a square notch (Build 92).
+- Gulls no longer stand on thin air by the harbour, and sit properly on the bollards.
+
+## The townsfolk (Build 90)
+
+- Twenty people with a trade, a name and a daily round, in the same places each day: Hettie Sparrow the miller, Enoch Fairlight and Morwenna Shaw who keep the lighthouse, Jory Crane, Silas Marsh and Bess Penhallow who fish from the harbour, Isolde Finch the harbour master, Orla and Sam Pettigrew at the bakery, and a clockmaker, brewer, window cleaner, constable, milkman, lamplighter, station master, park keeper, vicar, innkeeper and ferry hand.
+- Click one to see who they are and what they are doing, or find them by name in the search. On foot, they turn and wave when you walk up.
+- After dark the keeper, the constable and the lamplighter carry lanterns.
+
+## Faces, windows and the top deck (Build 90)
+
+- Close to, people have proper eyes that look about and blink, eyebrows, and four different mouths.
+- The windows of the pub, the bookshop, the clockmaker's, the tea room, the inn and the lighthouse look out on the real city from where they stand, with its weather, light, traffic and people.
+- The top deck of the bus is fitted out: patterned seats with grab rails, a ribbed ceiling with lamps, wood trim and slatted floor. The passengers fit their seats.
+
+## Sound (Build 90)
+
+- Each sound now comes from where it is made and is heard only near it: fountains, the canal, café talk, the busker, the gallopers, the school yard, the mill, tractors, cars, buses and boats, and ticking at the clockmaker's.
+- Fountains, trains, sirens and the ice-cream van are much quieter, and fade sooner.
+- From above, a soft mix of the whole town takes over, with more of the square, the sea or the country depending on where you look.
+- Indoors the street is muffled and you hear the room. On a bus you hear the engine.
+- A Sound level slider in City Options. The hour bells are unchanged.
+
+## The people (Build 89)
+- Everyone outdoors has arms, legs and a face. They swing their arms as they walk, run when they are late, and turn to look about them
+- Work clothes: nurses, doctors, scientists, bakers, builders, printers, painters, police, couriers, gardeners, librarians, a vicar and more. The job goes with the place of work, and is on their card
+- Dressed for the weather, from the live forecast: sun hats and shorts, umbrellas, raincoats and wellingtons, scarves, gloves and bobble hats. When the weather turns, people change over a few seconds
+- Dressed for the time of day: joggers early on, school uniform, and long dresses and dinner jackets in the evening
+- Sitting, reading the paper, drinking coffee, eating ice cream, clapping the busker, digging, fishing, skating, pedalling, singing from a carol book and waving for the lifeboat
+- The people who make the clock wear one strong colour and stand a little taller, so the time still reads from across the city
+
+## Put right (Build 89)
+- Park benches and cafe chairs faced the wrong way

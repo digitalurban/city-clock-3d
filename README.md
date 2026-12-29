@@ -21,7 +21,7 @@ The city now has a coast, a countryside, a main line, and places you can go insi
 | ![Central Station with the express at platform 2](media/v2-central.jpg) | ![A yacht running before the wind under a striped spinnaker](media/v2-yacht.jpg) |
 | **Central Station**: a glass roof, a footbridge and an express to catch | **Yachts** that trim their sails to the live wind |
 | ![The Drove Belle at the island](media/v2-ferry.jpg) | ![The Tern Inn lit up at night](media/v2-tern-inn.jpg) |
-| **The ferry to Tern Holm**, when the tide floats her | **The Tern Inn**, on the island |
+| **The ferry to Tern Holm** | **The Tern Inn**, on the island |
 | ![Inside the clockmaker's shop](media/v2-clockmaker.jpg) | ![The view from the lighthouse gallery](media/v2-gallery.jpg) |
 | **Go inside**: every clock at Tempus & Daughter is right | **Climb the lighthouse** and step out on to the gallery |
 | ![A fishing boat hauling a net](media/v2-fishing.jpg) | ![Harbour lights reflected in the water](media/v2-harbour-night.jpg) |
@@ -31,7 +31,7 @@ The city now has a coast, a countryside, a main line, and places you can go insi
 | ![A storm breaking on the island](media/v2-storm.jpg) | ![Starlings over the pier at dusk](media/v2-starlings.jpg) |
 | **Seas** that follow the forecast | **Starlings** over the pier on winter afternoons |
 
-These were taken with **High quality** on: City Options, Picture quality, or `?hq=1` in the address. It adds shafts of light, shadows that soften with distance, leaves that glow against the sun and layered cloud. It is off to begin with because it asks more of the device.
+These were taken with **High quality** on (the Mac only): City Options, High quality mode, or `?hq=1` in the address. It adds shafts of light, shadows that soften with distance, leaves that glow against the sun and layered cloud. It is off to begin with because it asks more of the device.
 
 ### Showcase film
 
@@ -79,6 +79,19 @@ The city is laid out as an **organic European old town** rather than a grid. The
 | **Tide times** | The next high and low water sit in the top bar (on a phone, on a line under the time). Tap them, or use City Options or the weather menu, for a card with the day's curve, the next four tides and the best time for rock pools. Turn the bar's line off under Alarm & sound. Places with no sea within about 110 km show none |
 | **Rock Pools** | Under the cliffs below the light: 24 pools with starfish and anemones. The sea covers them, and a big low tide lays them bare. People come along the beach with nets and leave when the tide turns |
 | **The sea** | Three wave trains carry the shape, driven by the live wave height and wind. The rest is light: ripples at three scales, sky at a low angle, light through the backs of the crests, sun and moon glitter paths, dual-layer caustics over submerged sand-ripple ridges, sandbars and kelp/pebble mottling in the shallows, foam that breaks into lace, and glossy wet sand where the last wave reached |
+| **Clear water** | The sea is drawn over the real sand and lets it show, less with every bit of depth (`seaA`), so the tide decides how much you see. Surf, dull skies and a low angle close it over. The bed is tinted by the water above it, and stones and weed are worked out where the bent line of sight reaches |
+| **Fish** | Five small shoals (`SHOALS`) over the sand and in the harbour. They keep to the depth they like as the tide moves, and dart from boats |
+| **True reflections** | `REFL`: with High quality on, on a computer, the coast, river and canal are drawn a second time in a mirror and bent by the ripples. It turns itself off if the frame rate falls. `?refl=0` leaves it out |
+| **Sea rescue** | The Lifeboat Station and the *Samphire*, and the coastguard helicopter at the heliport. `cityClock.rescueCall('yacht')` or `rescueCall('dinghy')` sets off a call |
+| **Drove Road and the No. 3** | From the town over a level crossing to Little Drove (`HOPRD`, `CROSS3`). The bus `HOP` runs from 06:30 to 22:30 between Market Square and the green, and waits for trains |
+| **Rule of the road** | `seaRoom` keeps boats apart: the lower rank eases off, both steer round, and none stops at sea |
+| **City Heliport** | `AIRF`, with three helicopters from one `makeHeli`: `HELI` (coastguard), `NEWSH` (films `newsStory()`) and `TOURH` (tours) |
+| **Trees** | `treeDay()` and `leafy()` give each tree its own date to turn, drop and leaf; bare ones swap to `TREESETS[].bare` |
+| **Front seats** | `CAB`: detailed insides for `heli`, `car`, `bus` and `loco`, built round the eye when first used, with canvas dials (`updateCab`) |
+| **Front doors** | `DOPEN`: homes and shops open their door for whoever goes in or out, and `offWall` keeps walkers off the walls |
+| **The real sky** | 3,833 stars from a catalogue, the planets, and the moon's position and phase, all worked out for the city's place and time (`ASTRO`, `STARS`). Aurora follows NOAA's Kp forecast, meteor showers their real dates and radiants, and rainbows the sun (`SKYSHOW`) |
+| **Balloons** | Four balloons on calm, dry mornings and evenings, and the *Skylark* on Balloon Meadow to ride in |
+| **Little Drove** | A village up the river with an inn, a round-towered flint church and a drainage mill |
 | **Drove Head Light** | The lighthouse on the headland. It lights at dusk and in fog, when it also sounds its horn. Its single hero optical beam sweeps round once every thirty seconds with a real sweeping `SpotLight` across the cottage, cliffs and sea, and the lantern glows warmly between flashes before flaring bright white-gold as the beam faces you |
 | **River Drove** | A tidal river that comes in from the west, bends past Drove Mill and reaches the sea beside the harbour. Its flow reverses with the live tide — flooding inland with clearer seawater on a rising tide, pausing at slack water, and ebbing seaward on a falling tide — with sky reflections, shallow caustics, bank foam and depth absorption. Heavy rain turns it brown and fast. Swans, a heron and wading birds live along it, and walkers follow the bank to a footbridge |
 | **Mill Quay** | Three fishing boats, Boy Jack, Silver Darling and Mary Ann. They come and go when there is water enough, sit on the mud when there isn't, and wait in the channel if they are late for the tide. Three hands carry the catch ashore |
@@ -137,7 +150,7 @@ The Mac app has a **Screen Saver** menu. Set it to start after 5, 10 or 20 idle 
 
 ## Weather and light
 
-- **Live** pulls current conditions for London, or the place you set, from [Open-Meteo](https://open-meteo.com) every 30 minutes, including temperature and wind direction (smoke and snow drift with the wind).
+- **Live** pulls current conditions for London, or the place you set, from [Open-Meteo](https://open-meteo.com) every 15 minutes, including temperature and wind direction (smoke and snow drift with the wind).
 - **Your own weather station**: enter a [Weather Underground](https://www.wunderground.com) station ID and your own API key in City Options. The station then supplies temperature, wind, gusts, pressure, humidity, sun and rain (about every 5 minutes), and sets the city's location. Clouds and sky, and snow, still come from Open-Meteo, because a station can't see them. If the station goes quiet for over an hour, or you set a place more than 40 km away, Open-Meteo takes over. The key is kept only on the device.
 - **Buses** (Build 65): `BUS_LINES` has two circular lines of eight stops, run both ways round to a timetable (`BUS_ROUND`). `riders` walk to a stop, queue, board, sit where you can see them and walk home. `busCard` gives the departures.
 - **Grass** (Build 65): `mapGrass` photographs the district from straight above at load for the colour and height of every patch of grass; the blades, flowers and crop tops in `plantGrass` read that map in the vertex shader and follow the view, so the cost does not grow with the area. `leafHedges` lays leaves over the hedges.
@@ -160,6 +173,17 @@ The Mac app has a **Screen Saver** menu. Set it to start after 5, 10 or 20 idle 
 - The sun position is computed for London's latitude and the real date and time. You get long low winter shadows, a golden hour, then night with lit windows, glowing street lamps, headlights and lit carriages. The ◐ button forces day or night.
 - A gradient **sky dome** follows the sun: blue at midday, peach and gold at sunrise and sunset, deep navy with stars at night, and grey under rain. The city sits in **open countryside** with a patchwork of fields and hedgerows, copses and rolling hills. They fade into the distance in a haze tinted to match the sky.
 - Fluffy low-poly clouds drift with the wind and cast soft moving shadows. There are a few on clear days, a full sky when cloudy, and dark grey ones in rain. They fade away as you zoom down below them.
+
+## Where the data comes from
+
+| Data | From | Used for |
+|---|---|---|
+| Weather, sunrise and forecast | [Open-Meteo](https://open-meteo.com) (CC BY 4.0) | Cloud, rain, snow, fog, wind, temperature |
+| Waves, sea temperature and tide | [Open-Meteo marine forecast](https://open-meteo.com/en/docs/marine-weather-api) | The sea, the tide and the ferry's times |
+| Your own readings, if you connect a station | [Weather Underground](https://www.wunderground.com) | Temperature, wind, gusts, pressure, humidity and rain |
+| Planetary K index forecast | [NOAA Space Weather Prediction Center](https://www.swpc.noaa.gov) | Northern and southern lights |
+| Star positions, brightness and colour, constellation lines and the Milky Way | [d3-celestial](https://github.com/ofrohn/d3-celestial), copyright Olaf Frohn, BSD 3-Clause licence | The night sky |
+| Sun, moon and planets | Worked out in the app from their orbits | Light, shadows, moonlight, phases |
 
 ## Performance
 
