@@ -1,4 +1,4 @@
-# App Store listing: City Clock 3D 2.0 (Build 95)
+# App Store listing: City Clock 3D 2.0 (Build 96)
 
 City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) for **iPhone, iPad and Mac** (universal purchase). The copy below stays within Apple's character limits (locale: English U.K.). Counts are checked by `python3 tools/store-text.py`.
 
@@ -22,7 +22,7 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 > • The city follows the real forecast for the place you choose: sunshine, rain that wets the streets, thunder, fog, and snow that settles on every roof
 > • Connect your own Weather Underground station and the town runs on your garden's weather
 > • The sea rises and falls with your nearest tides, and the waves follow the wind
-> • Real sunrise and sunset, the moon in its true phase and 3,800 real stars
+> • Real sunrise and sunset, the moon in its true phase, and 3,800 real stars to look up at
 > • Compass, barometer, rain gauge and charts of the day, and weather widgets
 >
 > A TOWN WITH A LIFE OF ITS OWN
@@ -62,9 +62,9 @@ City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) 
 **Age rating:** 4+ (no objectionable content)
 **App Privacy:** Data Not Collected
 **Copyright:** `2026 digitalurban` (App Store Connect adds the ©)
-**Version:** 2.0 (Build 95)
+**Version:** 2.0 (Build 96)
 
-## What's New in 2.0 (Build 95)
+## What's New in 2.0 (Build 96)
 
 The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 
@@ -80,7 +80,7 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • The clock tower rings the Westminster chimes, and strikes on the hour
 >
 > THE REAL SKY
-> • 3,800 real stars, the planets and the moon in its true phase, for your place and time
+> • 3,800 real stars, the planets and the moon in its true phase, for your place and time. Look up at them as you walk
 > • Northern lights when they are really forecast for you, and meteor showers on their dates
 > • Rainbows after rain, and hot-air balloons on calm mornings and evenings
 > • A day in a minute: watch the light, tide and stars go round
@@ -112,6 +112,7 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • Step inside the pub, the bookshop and the tea room: sit down, order a drink or play the piano
 > • Meet the people: dressed for their work, the weather and the time of day, and out with their dogs
 > • Get to know the townsfolk: a miller, two lighthouse keepers, fishermen, bakers and more
+> • Prefer the originals? Turn on Classic people in City Options
 > • Sounds that come from where they are, and a soft hum of the city from above
 > • Sit up front in the cockpit, a car, a bus or an engine cab, with working dials and sunlight through the windows
 > • Little Drove, a village up the river with a round-towered church
@@ -119,7 +120,7 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 >
 > WILD PLACES
 > • Starlings that swirl over the pier at dusk in winter, then pour in to roost
-> • Gulls that follow the fishing boats, geese, swallows, an owl, seals and dolphins
+> • Gulls that follow the fishing boats, geese, swallows, an owl, seals, dolphins, and swans with their cygnets
 > • Real grass that moves in the wind, wild flowers and grassy dunes
 > • Crops you can recognise, from lavender to rippling corn
 > • Stone fountains and cast-iron street lamps
@@ -135,7 +136,7 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 
 ## Screenshots (in `app/screens/store-2.0/`)
 
-Rendered from Build 60 by `python3 tools/store-shots.py` at each device's exact App Store Connect resolution, framed with a headline. Ten per device, which is Apple's maximum. The 1.x set is still in `app/screens/store/`.
+Rendered from Build 96 by `python3 tools/store-shots.py` at each device's exact App Store Connect resolution, framed with a headline. Ten per device, which is Apple's maximum. The 1.x set is still in `app/screens/store/`.
 
 | Device | Size (landscape) | Files |
 |---|---|---|
@@ -149,7 +150,7 @@ Order (the first three show in search results):
 3. **Your own weather station**: the windmill and the instruments
 4. **A light to guide boats home**: the lighthouse at dusk
 5. **Whatever your sky is doing**: noon in heavy snow
-6. **Home on the tide**: River Drove at high water, with a boat at the quay
+6. **Everyone has a trade**: a fisherman mending his net on the quay
 7. **Someone behind every counter**: lunchtime at the pizzeria
 8. **News from your own city**: The City Chronicle
 9. **Night falls when yours does**: 20:25 in lamplight

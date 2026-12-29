@@ -1,6 +1,6 @@
 # City Clock 3D 2.0: what's new
 
-Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 95.
+Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 to 96.
 
 ## Time
 - The clock, the light and the daily routines keep the local time of the place you set, not of your device
@@ -323,6 +323,12 @@ Everything added since 1.0 (Build 22), the version on the App Store. Builds 23 t
 - Yacht crews sit in the cockpit on the windward side, below a higher boom, and cross over when it swings.
 - The band's audience at the fête sit on their straw bales, and kiosk staff keep clear of the oven.
 - Dusk: the sun hands over to the moon gradually. The glow and haze used to go out all at once.
+- A more natural walk: arms swing low from the shoulder (Build 96).
+- Eyes sit properly in the face, and both look the same way.
+- On foot you can look right up: drag, use Page Up and Page Down, or press Sky (Stars after dark). You can keep walking while you look.
+- Swans redrawn, on the canal and the river. They swim about, dip for food, preen and stretch their wings, and three cygnets follow in summer.
+- Seals redrawn, with spotted coats and whiskers. They lift their heads and tails, and two or three watch from the water.
+- Classic people: a setting in City Options that brings back the people of Version 1.
 - The helicopter cabin has a proper floor, with rubber mats, sills under the doors and two small windows by the nose (Build 93).
 - At very low tide the deep water kept for the ferry at the pier end is a natural curve in the sand, not a square notch (Build 92).
 - Gulls no longer stand on thin air by the harbour, and sit properly on the bollards.
