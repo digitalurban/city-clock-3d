@@ -1354,9 +1354,9 @@ sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky); scene.backgrou
 const FARM = { name: 'Station Farm', x: 116, z: 199, fields: [
   ['beet', 134, 188, 184, 214], ['wheat', 205, 222, 184, 214], ['potato', 60, 98, 184, 214], ['pasture', 16, 56, 184, 214], ['barley', -16, 12, 184, 214],
   ['wheat', 57, 86, -64, -30], ['beet', 90, 115, -62, -29], ['potato', 125, 148, -62, -29], ['lavender', 152, 188, -62, -29], ['barley', 212, 232, -62, -29], ['pasture', 236, 272, -62, -29],
-  ['rape', -70, -28, -20, 22], ['potato', -70, -28, 26, 66], ['pasture', -70, -28, 70, 106.5], ['wheat', -70, -34.6, 114, 156],
+  ['rape', -70, -28, -20, 22], ['potato', -70, -28, 26, 66], ['pasture', -70, -45, 70, 106.5], ['wheat', -70, -34.6, 114, 156],
   ['lavender', 279, 319, -20, 22], ['wheat', 279, 319, 26, 66], ['pasture', 279, 319, 70, 110], ['meadow', 279, 319, 114, 156],
-  ['meadow', 34, 98, 218, 252], ['wheat', 136, 188, 218, 252], ['potato', 205, 250, 218, 252], ['rape', 323, 365, 20, 66], ['barley', 323, 365, 70, 116], ['beet', -116, -74, 40, 86],
+  ['meadow', 34, 98, 218, 252], ['wheat', 136, 188, 218, 252], ['potato', 224, 250, 218, 252], ['rape', 323, 365, 20, 66], ['barley', 323, 365, 70, 116], ['beet', -116, -74, 40, 86],
 ].map(([crop, x0, x1, z0, z1], i) => ({ i, crop, x0, x1, z0, z1 })) };
 const ALLOT = { name: 'Railway Allotments', x: 248, z: 199, x0: 226, x1: 270, z0: 184, z1: 214, r: 14, h: 5, dist: 44, cols: 5, rows: 3 };
 // Farm Lane: off the ring road, over its own level crossing, then right round the fields to the farm and the allotments. Rectangles: x0, x1, z0, z1
@@ -5661,12 +5661,22 @@ const ffSeeds = Array.from({ length: NFF }, (_, i) => {
   const pcz = pk ? (pk.park ? pk.park.pz : pk.cz) : PCZ;
   return { cx: pcx + (R() - 0.5) * 8, cz: pcz + (R() - 0.5) * 8, r: 1.2 + R() * 2.4, spd: 0.45 + R() * 0.5, ph: R() * 6.28, y0: PG + 0.55 + R() * 0.9 };
 });
-// narrowboat wood-stove smoke wisps
-const NBOATSM = boats.length * 4;
-const boatSmoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.14, 1), new THREE.MeshLambertMaterial({ color: '#dfe5ea', transparent: true, opacity: 0.36, depthWrite: false }), Math.max(1, NBOATSM));
-boatSmoke.frustumCulled = false; scene.add(boatSmoke);
+// narrowboat wood-stove smoke wisps (soft textured billboards with per-boat stove personalities, colours & wind turbulence)
+const NBOATSM = boats.length * 6;
+const boatSmoke = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.4, depthWrite: false }), Math.max(1, NBOATSM));
+boatSmoke.frustumCulled = false; boatSmoke.renderOrder = 3; scene.add(boatSmoke);
 const boatSmokeData = [];
-for (let bi = 0; bi < boats.length; bi++) for (let k = 0; k < 4; k++) { const q = bi < 4 ? R : boatRnd; boatSmokeData.push({ b: boats[bi], age: k * 0.9 + q() * 0.5, life: 3.4 + q() * 1.0 }); }
+{ const BCOL = ['#dfe6ec', '#e8e2d6', '#cfd9e2', '#dcd6ca', '#d4dce4'];
+  for (let bi = 0; bi < boats.length; bi++) {
+    const b = boats[bi], q = bi < 4 ? R : boatRnd;
+    const col = b.coal ? (bi % 2 ? '#b4aea4' : '#a8a298') : BCOL[bi % BCOL.length];
+    const rise = 1.65 + q() * 1.45, drift = 1.5 + q() * 1.8, sz = 0.46 + q() * 0.42, life = 3.6 + q() * 2.4, ph = q() * 6.28, spin = (bi % 2 ? 1 : -1) * (0.8 + q() * 0.9), keep = 3 + Math.floor(q() * 4);
+    for (let k = 0; k < 6; k++) {
+      boatSmoke.setColorAt(bi * 6 + k, _col.set(col));
+      boatSmokeData.push({ b, bi, k, keep, age: (k / 6 + q() * 0.14) * life, life: life * (0.88 + q() * 0.24), rise, drift, sz, ph: ph + k * 1.37, spin });
+    }
+  }
+  if (boatSmoke.instanceColor) boatSmoke.instanceColor.needsUpdate = true; }
 // living micro-atmosphere: warm lantern moths orbiting streetlamps at night + golden sunlit dust motes in golden hour
 const NMOTES = 150, motePos = new Float32Array(NMOTES * 3), moteSeed = [];
 {
@@ -6038,19 +6048,23 @@ function updateCityAdditions(dt) {
     }
     parkFireflies.instanceMatrix.needsUpdate = true;
   }
-  // 16. narrowboat navigation lanterns & cosy wood-stove smoke wisps
+  // 16. narrowboat navigation lanterns & organic per-boat wood-stove smoke wisps
   const navGlow = n * 2.6;
   for (const b of boats) if (b.navMats) for (const m of b.navMats) m.emissiveIntensity = navGlow;
+  const coldBoat = weather.temp != null ? weather.temp < 13 : (nowHour < 9.5 || nowHour > 17.5);
   for (let i = 0; i < boatSmokeData.length; i++) {
-    const q = boatSmokeData[i]; q.age += dt; if (q.age > q.life) q.age = 0;
-    if (!chimOn || q.b.s > CANAL.z1 - 1 && q.b.s < WAY.MOUTH + 1 || q.b.state === 'yard') { boatSmoke.setMatrixAt(i, HIDE); continue; }
-    const b = q.b, cos = Math.cos(b.rot), sin = -Math.sin(b.rot);
+    const q = boatSmokeData[i]; q.age += dt; if (q.age > q.life) q.age -= q.life;
+    const b = q.b, lit = coldBoat ? (q.bi % 5 !== 2 || nowHour > 18) : ((Math.sin(q.bi * 1.9 + Math.floor(nowHour / 2) * 0.8) + 1) * 0.5 < 0.52);
+    if (!chimOn || !lit || q.k >= q.keep || (b.s > CANAL.z1 - 1 && b.s < WAY.MOUTH + 1) || b.state === 'yard') { boatSmoke.setMatrixAt(i, HIDE); continue; }
+    const cos = Math.cos(b.rot), sin = -Math.sin(b.rot);
     const sx = b.x + cos * b.chimX - sin * b.chimZ, sz = b.z + sin * b.chimX + cos * b.chimZ;
-    const t = q.age / q.life, s = (0.3 + t * 1.25) * (t > 0.78 ? (1 - t) / 0.22 : 1) * (t < 0.1 ? t / 0.1 : 1);
-    _q.identity(); _v.set(sx + t * 2.0 * weather.windX, b.y + 0.96 + t * 2.4, sz + t * 1.4 * weather.windZ);
-    _s.set(s, s * 0.85, s); _m4.compose(_v, _q, _s); boatSmoke.setMatrixAt(i, _m4);
+    const t = q.age / q.life, s = q.sz * (0.28 + t * 1.45) * Math.min(1, t * 7.5) * Math.min(1, (1 - t) * 2.4);
+    const wobX = Math.sin(t * 5.2 + q.ph) * 0.24 * t, wobZ = Math.cos(t * 4.4 + q.ph * 1.3) * 0.24 * t;
+    _v.set(sx + t * t * q.drift * weather.windX + wobX, b.y + 0.94 + t * q.rise, sz + t * t * q.drift * weather.windZ + wobZ);
+    _s.set(s, s, s); _m4.compose(_v, smokeQ(q.ph + t * q.spin), _s); boatSmoke.setMatrixAt(i, _m4);
   }
   boatSmoke.instanceMatrix.needsUpdate = true;
+  boatSmoke.material.opacity = 0.4 * (1 - nightF * 0.58);
 }
 // fluffy clouds drifting over the city: visible from above and casting soft moving shadows
 const cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35, transparent: true, opacity: 0.88, depthWrite: false,
@@ -9458,6 +9472,7 @@ const SMOKE_TEX = {
   steam: canvasTex(128, 128, q => { const r = mulberry32(53); for (let i = 0; i < 36; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 25, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, e = 15 + r() * 14, k = q.createRadialGradient(x, y, 0, x, y, e); k.addColorStop(0, 'rgba(255,255,255,0.3)'); k.addColorStop(0.65, 'rgba(255,255,255,0.1)'); k.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = k; q.fillRect(0, 0, 128, 128); } }),
 };
 const smokeQ = a => _q.setFromAxisAngle(_v2z, a).premultiply(camera.quaternion);
+boatSmoke.material.map = SMOKE_TEX.wisp; boatSmoke.material.needsUpdate = true;
 const floatsNow = () => COAST.y > -0.27, CASES = {
   dinghy: ['An inflatable with a dead engine', 'Two people in an inflatable'], board: ['A paddleboarder blown out to sea', 'A paddleboarder'], yacht: ['A small yacht with a torn sail', 'The crew of a small yacht'], drill: ['Practice launch', '']
 };
@@ -11752,7 +11767,7 @@ const AREAS = {
   village: { label: 'Village', x: -110, z: 0, d: 92, az: -2.55, po: 1.16 },
   saltmarsh: { label: 'Saltmarsh', x: 392, z: -112, d: 56, az: 0.45, po: 1.05 },
   shed: { label: 'Steam Shed', x: -32.0, z: 98, d: 46, az: -0.65, po: 1.04 },
-  observatory: { label: 'Observatory', x: 602, z: 162, d: 58, az: -0.75, po: 1.05 },
+  observatory: { label: 'Observatory', x: 602, z: 162, d: 88, az: -0.78, po: 0.74 },
   fairground: { label: 'Fairground', x: 166, z: shoreZ(166) + 26.5, d: 50, az: 0.35, po: 1.05 },
   river: { label: 'River', x: 5, z: -54, d: 92, az: -0.75, po: 1.16 },
   mill: { label: 'Windmill', x: MILL.x + 1, z: MILL.z + 5, d: 80, az: -0.4, po: 1.29 },
