@@ -10391,8 +10391,32 @@ PIT.waters = [];
     const Yv = -0.22, hs = (w, h, d, rh, x, z, ry, wall, surf, roof, dc, thatch) => { const L = [...shed(w, h, d, rh, 0, 0, 0, wall, surf, roof), bx(w + 0.1, 0.26, d + 0.1, 0, 0.13, 0, '#8d867a', 'ashlar')], g = [], wn = (u, y, s, ww = 0.72, hh = 0.8) => { const Z = s * (d / 2 + 0.03); L.push(bx(ww + 0.18, hh + 0.18, 0.07, u, y, Z, WHv), bx(0.045, hh, 0.13, u, y, Z, WHv), bx(ww, 0.045, 0.13, u, y + 0.06, Z, WHv)); g.push(ni(new THREE.BoxGeometry(ww, hh, 0.1).translate(u, y, Z))); }; for (const s of [1, -1]) for (let y = 1.25; y < h - 0.4; y += 1.7) for (const u of [-w * 0.3, 0, w * 0.3]) if (u || y > 2 || s < 0) wn(u, y, s); L.push(bx(0.95, 1.75, 0.07, 0, 0.87, d / 2 + 0.03, WHv), bx(0.76, 1.62, 0.11, 0, 0.81, d / 2 + 0.04, dc), bx(0.6, 1.5, 0.55, w * 0.36, h + rh + 0.2, 0, '#a86a53', 'brick'), cy(0.09, 0.11, 0.3, 8, w * 0.36, h + rh + 1.1, 0, '#c4785a')); for (let i = 0; i < 12; i++) L.push(colorize(new THREE.IcosahedronGeometry(0.17, 0).translate((i % 2 ? 1 : -1) * (0.75 + pr() * (w / 2 - 0.7)), 0.12, d / 2 + 0.36), ['#c9607f', '#e2bd52', '#7f68b4', '#5d9150', '#e9e4d6'][i % 5]));
       for (const q of L) V.push(q.rotateY(ry).translate(x, Yv, z)); for (const q of g) GLv.push(q.rotateY(ry).translate(x, Yv, z)); SMv.push([x + w * 0.36 * Math.cos(ry), Yv + h + rh + 1.35, z - w * 0.36 * Math.sin(ry)]); };
     hs(5.2, 2.4, 3.8, 1.8, 484, 207.6, N, '#ece4d2', 'stucco', '#9c5a45', '#2f5d50'); hs(5.4, 3.7, 4, 1.8, 491.6, 208.2, N, '#a8654e', 'brick', '#5d646b', '#34507a'); hs(5.0, 2.4, 3.8, 1.8, 509.6, 208, N - 0.1, '#c9c3b4', 'ashlar', '#9c5a45', '#8a2f2a'); hs(5.6, 3.7, 4, 1.8, 517.6, 203.4, N + 0.5, '#e6c6b6', 'stucco', '#6d737b', '#c79a3a');
-    { const wx = O.xS(189) - 0.55, mx = wx - 4.1; hs(6.4, 5.5, 5.6, 2.5, mx, 189, 0, '#b39c84', 'ashlar', '#8c5140', '#3a3f4a'); V.push(bx(1.3, 1.5, 1.5, mx - 1.4, 5.9, 191.7, '#7a5a3c', 'board'), bx(0.1, 0.1, 1.3, mx - 1.4, 6.5, 193.0, DK), bar([mx - 1.4, 6.45, 193.5], [mx - 1.4, 2.4, 193.5], 0.015, '#d8cba8', 4), bx(0.5, 0.6, 0.4, mx - 1.4, 2.1, 193.5, '#d9c9a0')); for (let i = 0; i < 7; i++) V.push(bx(0.6, 0.26, 0.4, mx + 1.1 + (i % 4) * 0.62 + (i > 3 ? 0.3 : 0), Yv + 0.14 + (i > 3 ? 0.27 : 0), 192.6, i % 2 ? '#e0d2ac' : '#d3c49a'));
-      const wh = O.wheel = new THREE.Group(), K = TK(); for (const u of [-0.38, 0.38]) { K.add(new THREE.TorusGeometry(1.75, 0.07, 6, 32).rotateY(N / 2).translate(u, 0, 0), '#5b4632'); for (let i = 0; i < 8; i++) K.add(new THREE.BoxGeometry(0.07, 3.4, 0.09).rotateX(i / 8 * N).translate(u, 0, 0), '#6b5340'); } for (let i = 0; i < 16; i++) K.add(new THREE.BoxGeometry(0.84, 0.34, 0.06).translate(0, 1.66, 0).rotateX(i / 16 * 2 * N), '#7a5f45'); K.x(0.11, 1.6, 0, 0, 0, DK); farmMesh(K.G, wh); wh.position.set(wx + 0.12, 1.3, 189); VG.add(wh); O.mill = { x: mx, z: 189 }; }
+    { const wx = O.xS(189) - 0.55, mx = wx - 4.1; hs(6.4, 5.5, 5.6, 2.5, mx, 189, 0, '#b39c84', 'ashlar', '#8c5140', '#3a3f4a');
+      // lucarne sack-hoist dormer, pulley beam, hanging sack + timber loading bay dock & awning + cobbled mill yard connecting to VALE.lane (z=201.5)
+      V.push(bx(1.45, 1.65, 1.65, mx - 1.4, 5.95, 191.75, '#7a5a3c', 'board'), bx(1.75, 0.14, 1.9, mx - 1.4, 6.84, 191.85, '#5d4736', 'roof'), bx(0.1, 0.1, 1.35, mx - 1.4, 6.55, 193.05, DK), bar([mx - 1.4, 6.5, 193.55], [mx - 1.4, 2.4, 193.55], 0.015, '#d8cba8', 4), bx(0.52, 0.62, 0.42, mx - 1.4, 2.1, 193.55, '#dfd0a8'));
+      // cobbled mill yard & driveway directly joining VALE.lane
+      V.push(tag('gravel', bx(8.6, 0.08, 10.6, mx + 0.4, Yv + 0.05, 196.6, '#aba08c')));
+      // timber loading bay dock, pitched awning, oak flour barrels & stacked sacks
+      V.push(bx(5.6, 0.55, 1.65, mx, Yv + 0.28, 192.6, '#7a5a3c', 'deck'), colorize(new THREE.BoxGeometry(6.0, 0.12, 2.1).rotateX(0.32).translate(mx, Yv + 2.55, 192.75), '#5a636b'));
+      for (const dx of [-2.6, 0, 2.6]) V.push(bx(0.12, 2.2, 0.12, mx + dx, Yv + 1.45, 193.35, '#5a4432'));
+      for (let i = 0; i < 9; i++) V.push(bx(0.6, 0.26, 0.4, mx + 0.9 + (i % 4) * 0.62 + (i > 3 ? 0.25 : 0), Yv + 0.68 + (i > 3 ? 0.27 : 0), 192.55, i % 2 ? '#e4d6b0' : '#d5c69c'));
+      for (let i = 0; i < 3; i++) V.push(cy(0.24, 0.24, 0.58, 10, mx - 2.1 + i * 0.56, Yv + 0.84, 192.5, i % 2 ? '#8a5a38' : '#7a4a2c'));
+      // stone wheel-pit race wall & elevated timber mill-flume feeding water over the breastshot wheel
+      V.push(bx(0.55, 1.8, 5.2, wx + 0.95, Yv + 0.7, 189, '#8d867a', 'ashlar'), bx(1.05, 0.55, 4.6, wx + 0.15, 2.95, 191.5, '#6b5340', 'board'), bx(0.75, 0.12, 4.5, wx + 0.15, 3.05, 191.5, '#4f8db0'));
+      const mt = canvasTex(512, 80, q => { q.fillStyle = '#2b3238'; q.fillRect(0, 0, 512, 80); q.strokeStyle = '#e8c25a'; q.lineWidth = 6; q.strokeRect(4, 4, 504, 72); q.fillStyle = '#f4e6c0'; q.font = '700 36px Georgia,serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('WITHY WATER MILL · 1782', 256, 42); });
+      const mm = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.52), new THREE.MeshStandardMaterial({ map: mt, roughness: 0.75 })); mm.position.set(mx, Yv + 3.15, 191.88); VG.add(mm);
+      // animated white water foam churning off the breastshot wheel
+      const fm = O.millFoam = new THREE.Mesh(new THREE.SphereGeometry(0.65, 10, 8).scale(1.1, 0.35, 1.7), new THREE.MeshBasicMaterial({ color: '#eef7fa', transparent: true, opacity: 0.62, depthWrite: false })); fm.position.set(wx + 0.15, -0.02, 188.6); VG.add(fm);
+      const wh = O.wheel = new THREE.Group(), K = TK(); for (const u of [-0.38, 0.38]) { K.add(new THREE.TorusGeometry(1.75, 0.07, 6, 32).rotateY(N / 2).translate(u, 0, 0), '#5b4632'); for (let i = 0; i < 8; i++) K.add(new THREE.BoxGeometry(0.07, 3.4, 0.09).rotateX(i / 8 * N).translate(u, 0, 0), '#6b5340'); } for (let i = 0; i < 16; i++) K.add(new THREE.BoxGeometry(0.84, 0.34, 0.06).translate(0, 1.66, 0).rotateX(i / 16 * 2 * N), '#7a5f45'); K.x(0.11, 1.6, 0, 0, 0, DK); farmMesh(K.G, wh); wh.position.set(wx + 0.12, 1.3, 189); VG.add(wh); O.mill = { x: mx, z: 189 };
+      // vintage green Miller's Flour Delivery Lorry running along VALE.lane to & from Withy Mill's loading bay
+      const lg = O.lorry = new THREE.Group(), KL = TK();
+      KL.b(1.35, 0.22, 3.6, 0, 0.52, 0, '#26292e'); KL.b(1.32, 0.85, 1.15, 0, 1.05, 1.15, '#244a3a'); KL.b(1.38, 0.1, 1.25, 0, 1.52, 1.15, '#e8e0cc'); KL.b(1.24, 0.42, 0.06, 0, 1.18, 1.74, '#9fc6d8');
+      KL.b(1.36, 0.52, 2.25, 0, 0.88, -0.58, '#6b4e34'); for (const sx of [-0.68, 0.68]) for (const sz of [-1.2, 1.1]) KL.add(new THREE.CylinderGeometry(0.3, 0.3, 0.18, 12).rotateZ(N / 2).translate(sx, 0.32, sz), '#1d1f22');
+      farmMesh(KL.G, lg);
+      const sacks = new THREE.Group(), KS = TK(); for (let i = 0; i < 8; i++) KS.b(0.48, 0.28, 0.65, -0.26 + (i % 2) * 0.52, 0.84 + (i > 3 ? 0.28 : 0), -1.15 + ((i >> 1) % 2) * 0.72, i % 2 ? '#e8dcc0' : '#d8c9a4'); farmMesh(KS.G, sacks); lg.add(sacks); lg.sacks = sacks;
+      const hlM = new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffe099', emissiveIntensity: 0 });
+      for (const sx of [-0.46, 0.46]) { const hl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), hlM); hl.position.set(sx, 0.74, 1.76); lg.add(hl); }
+      lg.hlM = hlM; scene.add(lg); }
     // the hare: turf cut away to the chalk
     { const cv = canvasTex(1024, 768, q => { q.clearRect(0, 0, 1024, 768); q.fillStyle = q.strokeStyle = '#f6f3ea'; q.lineCap = q.lineJoin = 'round'; const E = (x, y, a, b, r) => { q.beginPath(); q.ellipse(x, y, a, b, r, 0, 7); q.fill(); }, Ln = (w, ...P) => { q.lineWidth = w; q.beginPath(); q.moveTo(P[0], P[1]); for (let i = 2; i < P.length; i += 4) q.quadraticCurveTo(P[i], P[i + 1], P[i + 2], P[i + 3]); q.stroke(); }; E(300, 400, 150, 120, -0.25); Ln(150, 330, 390, 470, 300, 640, 340); E(775, 270, 78, 56, 0.35); Ln(90, 640, 330, 700, 310, 740, 280); Ln(40, 735, 235, 660, 130, 520, 90); Ln(38, 770, 225, 720, 110, 610, 40); Ln(46, 660, 380, 800, 420, 930, 400); Ln(42, 620, 400, 740, 500, 880, 520); Ln(58, 260, 480, 180, 590, 60, 640); Ln(50, 330, 480, 290, 610, 170, 700); E(140, 330, 40, 32, 0); q.globalCompositeOperation = 'destination-out'; E(800, 255, 11, 11, 0); }); const g = new THREE.PlaneGeometry(42, 33, 42, 33), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const z = 209 + a.getX(i), x = 559 + a.getY(i) * 0.95; a.setXYZ(i, x, gy(x, z) + 0.13, z); } g.computeVertexNormals(); if (g.attributes.normal.getY(500) < 0) { const ix = g.index.array; for (let k = 0; k < ix.length; k += 3) [ix[k], ix[k + 1]] = [ix[k + 1], ix[k]]; g.computeVertexNormals(); } const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: cv, alphaTest: 0.5, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; VG.add(m); }
     // sheep on both hills, and some trees
@@ -10528,7 +10552,7 @@ function updatePit(dt) {
 PIT.r = 9; PIT.h = 8; PIT.dist = 74; PIT.card = () => ({ ic: '⛏️', sub: 'South of the farm, on the canal', status: !PIT.on ? nowD.getDay() === 0 ? 'Closed on Sundays. The ponies are out' : 'Quiet until the morning shift' : PIT.c < 12 ? 'The cage is coming up' : PIT.c < 58 ? 'Changing shift' : PIT.c < 70 ? 'The cage is going down' : 'Winding coal', rows: { 'Shifts': 'Half past five to ten, Monday to Saturday', 'Coal goes out': 'By canal and by the branch line', 'Coal train': PIT.train.word, 'At the wharf': (boats.find(b => b.fill) || { name: 'No boat' }).name, 'Pit ponies': '3, retired' } });
 PIT.yard.card = () => ({ ic: '🪨', sub: 'Beside the loop, west of the town', status: PIT.train.job === 'tip' ? 'Coal coming in by rail' : COAL.L.some(c => c.off && c.status === 'Loading coal') ? 'Loading a lorry for the town' : 'Waiting for the next train', rows: { 'Coal in the bins': `${Math.round(PIT.bins.reduce((a, b) => a + b.k, 0) * 18)} tons`, 'Coal train': PIT.train.word, 'Trains today': PIT.train.trips, 'Lorries sent out': COAL.trips } });
 Object.assign(LOCK, { x: CANAL_CX, z: 147.9, r: 4, h: 4, dist: 30 }); Object.assign(LOCK2, { x: WAY.XW, z: -36.8, r: 4, h: 4, dist: 34 }); for (const K of LOCKS) K.card = () => ({ ic: '🚪', sub: K === LOCK ? 'Where the canal leaves the town' : 'Where the canal meets the river', status: K.own ? `${K.own.name} is ${goesDown(K, K.own) ? 'going down' : 'coming up'}` : 'Waiting for a boat', rows: { 'Water in the lock': K.L < 0.03 ? 'Up' : K.L > 0.97 ? 'Down' : K.ph === 'work' ? (K.own && goesDown(K, K.own) ? 'Falling' : 'Rising') : 'Moving', 'Boats waiting': boats.filter(b => b.atLock === K).length, 'Boats through': K.n } });
-const BASIN = { name: 'North Basin Wharf', x: 199.2, z: -44, r: 7, h: 3, dist: 48, card: () => ({ ic: '⚓', sub: 'Open canal basin linked under the railway to the town canal & coast', status: boats.some(b => b.s < -30) ? `Unloading ${boats.find(b => b.s < -30).name}` : nowHour > 7 && nowHour < 19 ? 'Sorting timber & stores' : 'Quiet', rows: { 'Moored here': 5, 'Canal link': 'Open cut under the twin cast-iron railway bridges', 'Access': 'Foot-crossing to Wharf St & lane to seafront promenade', 'Afloat on the canal': boats.length } }), act: () => ({ label: '🪵 Ship timber to Boatyard', fn() { if (window.BUILD) window.BUILD.onTimber(); renderDetail(true); } }) };
+const BASIN = { name: 'North Basin Wharf', x: 199.2, z: -44, r: 7, h: 3, dist: 48, card: () => ({ ic: '⚓', sub: 'Open canal basin linked under the railway to the town canal & coast', status: boats.some(b => b.s < -30) ? `Unloading ${boats.find(b => b.s < -30).name}` : nowHour > 7 && nowHour < 19 ? 'Sorting timber & stores' : 'Quiet', rows: { 'Moored here': 5, 'Canal link': 'Open cut under the twin cast-iron railway bridges', 'Access': 'Foot-crossing to Wharf St & lane to seafront promenade', 'Afloat on the canal': boats.length } }), act: () => window.BUILD && window.BUILD.canTimber() ? { label: '🪵 Ship daily timber to Boatyard', fn() { window.BUILD.onTimber(true); renderDetail(true); } } : null };
 Object.assign(SHOPS, { colliery: PIT, coalyard: PIT.yard, lock: LOCK, lock2: LOCK2, basin: BASIN }); for (const [q, y, b, t] of [[PIT, 18.6, [26, 12, 12], 1], [PIT.yard, 0, [8, 3, 40], 0], [LOCK, 0, [7, 2, 11], 0], [LOCK2, 0, [8, 3, 12], 0], [BASIN, 0, [13, 2, 24], 0]]) { if (t) { const l = textSprite(q.name, { h: 1.2, accent: '#4b4e54' }); l.position.set(q.x, y, q.z - 7); scene.add(l); } const hb = new THREE.Mesh(new THREE.BoxGeometry(...b), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(q.x - (t ? 4 : 0), b[1] / 2 - 0.2, q.z - (t ? 6 : 0)); hb.userData = { kind: 'place', ref: q }; scene.add(hb); pickables.push(hb); }
 
 // ---- who lives and works along the reach
@@ -10683,6 +10707,22 @@ function stopHalt(T, dt, vt) {   // the express calls at Withy Halt, either way
 function updateVale(dt) {
   const V = VALE, h = nowHour, wet = WB === 'rain' || WB === 'snow', cam = camera.position, near = (x, z, r) => (cam.x - x) ** 2 + (cam.z - z) ** 2 < r * r; if (!V.L) return; V.offT += dt; V.gone = Math.max(0, (V.gone || 0) - dt);
   V.wheel.rotation.x -= dt * (0.45 + Math.min(0.8, Math.abs(RIVER.flowVel || 0.5) * 0.35)); V.glass.emissiveIntensity = lampF * (h > 6 && h < 22.8 ? 1.1 : 0.04);
+  if (V.millFoam) { const f = 0.92 + Math.sin(simT * 9.5) * 0.12; V.millFoam.scale.set(1.1 * f, 0.35, 1.7 * (1.05 - Math.sin(simT * 7.2) * 0.1)); }
+  if (V.lorry) {
+    const L = V.lorry, active = h > 6.5 && h < 19.5 && WARN.lv < 3; L.visible = active;
+    if (active) {
+      L.hlM.emissiveIntensity = lampF * 2.2;
+      // 64s delivery cycle: 0..22s drive from Withy Halt/lane to mill driveway, 22..28s pull into mill bay, 28..40s load flour sacks, 40..46s reverse to lane, 46..64s drive out with sacks
+      const c = simT % 64, mx = V.mill.x + 0.5;
+      let lx = mx, lz = 195.2, yaw = Math.PI;
+      if (c < 22) { const u = lerp(0.06, 0.42, c / 22), p = V.C.getPointAt(u), t = V.C.getTangentAt(u); lx = p.x; lz = p.z; yaw = Math.atan2(t.x, t.z); L.sacks.visible = false; }
+      else if (c < 28) { const k = smooth((c - 22) / 6), p = V.C.getPointAt(0.42); lx = lerp(p.x, mx, k); lz = lerp(p.z, 195.2, k); yaw = Math.atan2(mx - p.x, 195.2 - p.z); L.sacks.visible = false; }
+      else if (c < 40) { lx = mx; lz = 195.2; yaw = Math.PI; L.sacks.visible = c > 34; }
+      else if (c < 46) { const k = smooth((c - 40) / 6), p = V.C.getPointAt(0.42); lx = lerp(mx, p.x, k); lz = lerp(195.2, p.z, k); yaw = Math.atan2(p.x - mx, p.z - 195.2); L.sacks.visible = true; }
+      else { const u = lerp(0.42, 0.94, (c - 46) / 18), p = V.C.getPointAt(u), t = V.C.getTangentAt(u); lx = p.x; lz = p.z; yaw = Math.atan2(t.x, t.z); L.sacks.visible = true; }
+      L.position.set(lx, V.at(lx, lz) - 0.16, lz); L.rotation.y = yaw;
+    }
+  }
   if (V.semArm) { const clr = mainTurn.some(T => !T.hid && T.cars[0].x > 340 && T.cars[0].x < 462 && T.hs !== 'done'); V.semA += ((clr ? -0.78 : 0) - V.semA) * Math.min(1, dt * 4.5); V.semArm.rotation.z = V.semA; const g = V.semA < -0.35; V.semLamp.color.set(g ? '#48e07a' : '#ff4a3a'); V.semLamp.emissive.set(g ? '#48e07a' : '#ff4a3a'); V.semLamp.emissiveIntensity = 0.7 + lampF * 1.4; }
   if (V.heron) { V.heron.visible = h > 5.5 && h < 21.5; if (V.heron.visible) { const cyc = simT % 19, dip = cyc > 15 && cyc < 16.4 ? Math.sin((cyc - 15) / 1.4 * Math.PI) : 0; V.heronNk.rotation.z = -dip * 0.75 + Math.sin(simT * 0.6) * 0.04; V.heronNk.rotation.y = Math.sin(simT * 0.27) * 0.35; } }
   if (V.skiff) V.skiff.position.y = Math.max(-0.28, COAST.y) + Math.sin(simT * 1.5) * 0.022;
@@ -10751,7 +10791,11 @@ SHOPS.bricks = BRICK; for (const [b, x, z] of [[[23, 7, 10], -224, 240.5], [[12,
 const BUILD = (() => {
   const KEY = 'cc3d-build', N = Math.PI, Y = -0.13;
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
-  const S = Object.assign({ bricks: 0, boat: 0, boatCol: 0, launched: '', civic: 0, civicVote: '', startedAt: Date.now() }, load());
+  const S = Object.assign({ bricks: 0, boat: 0, boatCol: 0, launched: '', civic: 0, civicVote: '', lastBrickDay: '', lastTimberDay: '', lastCivicDay: '', startedAt: Date.now() }, load());
+  const todayKey = () => typeof editionDay === 'function' ? dayId(editionDay()) : new Date().toISOString().slice(0, 10);
+  const canBrick = () => S.lastBrickDay !== todayKey();
+  const canTimber = () => S.lastTimberDay !== todayKey();
+  const canCivic = () => S.lastCivicDay !== todayKey();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
   const days = () => Math.max(0, Math.floor((Date.now() - (S.startedAt || Date.now())) / 864e5));
   const bx = (w, h, d, x, y, z, c, s) => { const q = colorize(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c); return s ? tag(s, q) : q; };
@@ -10848,12 +10892,12 @@ const BUILD = (() => {
   const BANDSTAND = {
     name: 'Long Drove Bandstand', x: BX, z: BZ, r: 5, h: 5, dist: 34,
     card: () => { const bs = bStage(), loads = S.bricks + days(); return { ic: '🎺', sub: 'Civic build on Long Drove green', status: bandOn() ? 'Brass band playing!' : ST_NAMES[bs], rows: { 'Stage': `${bs + 1} of 5 (${Math.min(100, Math.round(loads / 8 * 100))}%)`, 'Bricks from Westfield': `${loads} / 8 boatloads`, 'Concerts': 'Sundays 1–5 pm & Fridays 5:30–9:30 pm', 'Note': bs < 4 ? 'Advances as Westfield brick boats load, and over real days' : 'Lanterns lit every evening' } }; },
-    act: () => bStage() < 4 ? { label: '🧱 Deliver brick load', fn() { BUILD.onBricks('Westfield barge'); renderDetail(true); } } : { label: bandDemo ? '🎺 End band rehearsal' : '🎺 Call brass band rehearsal', fn() { bandDemo = !bandDemo; pushAlert('🎺', bandDemo ? 'Long Drove Brass Band struck up on the bandstand!' : 'The brass band packed up their stands.'); renderDetail(true); } },
+    act: () => bStage() < 4 ? (canBrick() ? { label: '🧱 Dispatch today’s brick barge', fn() { BUILD.onBricks('Westfield barge', true); renderDetail(true); } } : null) : { label: bandDemo ? '🎺 End band rehearsal' : '🎺 Call brass band rehearsal', fn() { bandDemo = !bandDemo; pushAlert('🎺', bandDemo ? 'Long Drove Brass Band struck up on the bandstand!' : 'The brass band packed up their stands.'); renderDetail(true); } },
   };
   const BOATHOUSE = {
     name: 'Withy Estuary Boathouse', x: EX, z: EZ, r: 6, h: 5, dist: 42,
     card: () => { const cs = cStage(); return { ic: '⛵', sub: 'Civic Vote build by the tidal Withy Brook mouth', status: cs < 0 ? 'Proposed · vote to begin in Almanac' : CV_NAMES[cs], rows: { 'Stage': cs < 0 ? 'Not started' : `${cs + 1} of 3 (${Math.min(100, Math.round(S.civic / 4 * 100))}%)`, 'Supplied by': 'North Basin timber & Westfield brick', 'Tide': tideText() } }; },
-    act: () => cStage() < 2 ? { label: cStage() < 0 ? '🗳️ Start Boathouse build' : '🪵 Deliver timber & brick', fn() { BUILD.onCivic(); renderDetail(true); } } : null,
+    act: () => cStage() < 2 && (cStage() < 0 || canCivic()) ? { label: cStage() < 0 ? '🗳️ Start Boathouse build' : '🪵 Dispatch today’s timber', fn() { BUILD.onCivic(true); renderDetail(true); } } : null,
   };
   SHOPS.bandstand = BANDSTAND; SHOPS.boathouse = BOATHOUSE;
   for (const [q, b] of [[BANDSTAND, [6.2, 5, 6.2]], [BOATHOUSE, [7, 5.5, 6]]]) { const hb = new THREE.Mesh(new THREE.BoxGeometry(...b), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(q.x, b[1] / 2, q.z); hb.userData = { kind: 'place', ref: q }; scene.add(hb); pickables.push(hb); }
@@ -10861,11 +10905,11 @@ const BUILD = (() => {
     ? { label: `🍾 Launch "${LAUNCH_NAMES[S.boatCol % LAUNCH_NAMES.length]}"`, fn() { BUILD.launchBoat(LAUNCH_NAMES[S.boatCol % LAUNCH_NAMES.length]); renderDetail(true); } }
     : { label: `🎨 Paint new boat (${BOAT_PALS[(S.boatCol + 1) % BOAT_PALS.length][0]})`, fn() { S.boatCol = (S.boatCol + 1) % BOAT_PALS.length; if (nStage() < 2) S.boat = Math.max(S.boat, 2); save(); sync(); pushAlert('🎨', `Drove Boatyard: new hull painted ${BOAT_PALS[S.boatCol][0]}`); renderDetail(true); } };
   const api = {
-    S, sync, bStage, nStage, cStage, bandOn, ST_NAMES, NB_NAMES, CV_NAMES, BANDSTAND, BOATHOUSE, LAUNCH_NAMES,
-    onBricks(who) { S.bricks++; if (S.civicVote && cStage() < 2) S.civic++; save(); sync(); pushAlert('🧱', `${who} delivered Westfield bricks to Long Drove Bandstand (${Math.min(100, Math.round((S.bricks + days()) / 8 * 100))}%)`); logNews('build', { what: 'bandstand', stage: bStage(), who }); if (window.ALMANAC) window.ALMANAC.stamp('builder'); },
+    S, sync, bStage, nStage, cStage, bandOn, canBrick, canTimber, canCivic, ST_NAMES, NB_NAMES, CV_NAMES, BANDSTAND, BOATHOUSE, LAUNCH_NAMES,
+    onBricks(who, manual = false) { if (manual) { if (!canBrick()) { pushAlert('⏳', 'Today’s manual brick barge is already dispatched — watch Westfield boats or return tomorrow!'); return; } S.lastBrickDay = todayKey(); } S.bricks++; if (S.civicVote && cStage() < 2) S.civic++; save(); sync(); pushAlert('🧱', `${who} delivered Westfield bricks to Long Drove Bandstand (${Math.min(100, Math.round((S.bricks + days()) / 8 * 100))}%)`); logNews('build', { what: 'bandstand', stage: bStage(), who }); if (window.ALMANAC) window.ALMANAC.stamp('builder'); },
     onBoat() { S.boat++; save(); sync(); pushAlert('🛶', `Drove Boatyard progressed the new narrowboat (${NB_NAMES[nStage()]})`); },
-    onTimber() { S.boat++; if (S.civicVote && cStage() < 2) S.civic++; save(); sync(); pushAlert('🪵', `North Basin Wharf shipped sawn timber to Drove Boatyard (${NB_NAMES[nStage()]})`); },
-    onCivic() { if (!S.civicVote) S.civicVote = 'boathouse'; S.civic++; save(); sync(); pushAlert('⛵', `Withy Estuary Boathouse: ${CV_NAMES[cStage()]}`); },
+    onTimber(manual = false) { if (manual) { if (!canTimber()) { pushAlert('⏳', 'Today’s North Basin timber load is already shipped — next shipment tomorrow!'); return; } S.lastTimberDay = todayKey(); } S.boat++; if (S.civicVote && cStage() < 2) S.civic++; save(); sync(); pushAlert('🪵', `North Basin Wharf shipped sawn timber to Drove Boatyard (${NB_NAMES[nStage()]})`); },
+    onCivic(manual = false) { if (!S.civicVote) { S.civicVote = 'boathouse'; S.civic = 1; S.lastCivicDay = todayKey(); save(); sync(); pushAlert('🗳️', `Civic Vote passed! Withy Estuary Boathouse begun (${CV_NAMES[cStage()]})`); return; } if (manual) { if (!canCivic()) { pushAlert('⏳', 'Today’s boathouse materials are already on site — next delivery tomorrow!'); return; } S.lastCivicDay = todayKey(); } S.civic++; save(); sync(); pushAlert('⛵', `Withy Estuary Boathouse: ${CV_NAMES[cStage()]}`); },
     launchBoat(name) { if (S.launched) return; S.launched = name || LAUNCH_NAMES[0]; save(); sync(); const b = spawnLaunchedBoat(S.launched, S.boatCol); pushAlert('🍾', `Launched "${S.launched}" from Drove Boatyard onto the canal!`); logNews('build', { what: 'launch', name: S.launched }); if (window.ALMANAC) window.ALMANAC.stamp('launcher'); flyTo(new THREE.Vector3(b.x, 1, b.z), camPosFor({ x: b.x, z: b.z, d: 28, az: 0.6, po: 1.0 })); },
     update() {
       bLampMat.emissiveIntensity = bStage() >= 4 ? lampF * 2.1 : 0;
@@ -10956,8 +11000,8 @@ const EXPANSION = (() => {
   const wx0 = 32.5, wz0 = shoreZ(32.5) + 19.5, wy0 = Math.max(0.25, sandY(19.5));
   const stormCone = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.56, 10), new THREE.MeshStandardMaterial({ color: '#1b1d20', roughness: 0.7 }));
   { const L = [];
-    L.push(bx(4.9, 0.42, 3.9, wx0, wy0 + 0.21, wz0, '#8d877c', 'ashlar'), bx(4.6, 2.8, 3.6, wx0, wy0 + 1.8, wz0, '#f3efe4', 'plaster'));
-    gableRoof(L, 4.65, 3.65, 1.45, wx0, wy0 + 3.18, wz0, '#f3efe4', '#47505a', '#1f4a66', 0, 'plaster');
+    L.push(bx(4.9, 0.42, 3.9, wx0, wy0 + 0.21, wz0, '#8d877c', 'ashlar'), bx(4.6, 2.8, 3.6, wx0, wy0 + 1.8, wz0, '#dfd8c8', 'stucco'));
+    gableRoof(L, 4.65, 3.65, 1.45, wx0, wy0 + 3.18, wz0, '#dfd8c8', '#47505a', '#1f4a66', 0, 'stucco');
     L.push(bx(0.55, 1.4, 0.55, wx0 + 1.4, wy0 + 4.3, wz0 + 0.4, '#cfc6b5', 'ashlar'), cy(0.1, 0.12, 0.4, 8, wx0 + 1.4, wy0 + 5.15, wz0 + 0.4, '#b86848'));
     L.push(bx(1.05, 1.9, 0.14, wx0, wy0 + 1.25, wz0 + 1.82, '#1f4a66'), bx(1.35, 0.14, 0.5, wx0, wy0 + 2.26, wz0 + 2.02, '#1f4a66'));
     L.push(cy(0.06, 0.09, 5.2, 8, wx0 - 2.75, wy0 + 2.6, wz0 - 1.2, '#f4f1ea'), bx(1.25, 0.07, 0.07, wx0 - 2.75, wy0 + 4.6, wz0 - 1.2, '#f4f1ea'));
@@ -11045,8 +11089,8 @@ const EXPANSION = (() => {
   }
   const MARSH = addPlace('saltmarsh', { name: 'Withy Saltmarsh & Bird Hide', x: mx0, y: my0, z: mz0, r: 8, h: 4.5, dist: 54, card: () => ({ ic: '🦆', sub: 'Tidal reedbeds, timber boardwalk & bird hide linking North Basin to Withy Estuary', status: nowHour > 6 && nowHour < 20.5 ? 'Marsh birds active over the creeks' : 'Quiet twilight over the saltmarsh', rows: { 'Tide': tideText(), 'Boardwalk': 'Links Drove Head to Withy Estuary', 'Walk-in': 'Step inside the Bird Hide' } }) }, [6.4, 4.4, 5.2]);
 
-  // 8. Westgate Steam Engine Shed & Working Turntable (x=-44.0, z=104.0, clear of hedges): gabled brick shed, arched multi-pane windows, corbelled water tower & detailed 0-6-0T loco
-  const shx = -44.0, shz = 104.0, ttx = shx, ttz = 93.4;
+  // 8. Westgate Steam Engine Shed & Working Turntable (x=-34.0, z=91.5, facing south into turntable at z=102.5 & connected directly to Westgate Branch track at x=-22.5, z=108..116!)
+  const shx = -34.0, shz = 91.5, ttx = shx, ttz = 102.5;
   const turnG = new THREE.Group(); turnG.position.set(ttx, Y0 + 0.12, ttz); scene.add(turnG);
   let turnGoal = 0;
   { const L = [];
@@ -11055,42 +11099,43 @@ const EXPANSION = (() => {
     for (const dz of [-5.25, -2.6, 0, 2.6, 5.25]) for (const ex of [-3.94, 3.94]) L.push(bx(0.24, 4.2, 0.36, shx + ex, Y0 + 2.4, shz + dz, '#8c4332', 'brick'));
     gableRoof(L, 10.65, 7.85, 2.15, shx, Y0 + 4.5, shz, '#9e4e3a', '#464e56', '#d6cec0', N / 2, 'brick');
     L.push(bx(2.1, 0.72, 8.0, shx, Y0 + 6.7, shz, '#4a3d34'), bx(2.4, 0.16, 8.4, shx, Y0 + 7.12, shz, '#3a4046'));
-    // 4 individual multi-pane Victorian engine-shed windows per side (no giant glowing slab!)
+    // 4 individual multi-pane Victorian engine-shed windows per side
     for (const dz of [-3.6, -1.2, 1.2, 3.6]) {
       mullWin(L, shx - 3.92, Y0 + 2.55, shz + dz, 1.45, 1.65, 'x', -1, 3, 3, '#2b3036');
       mullWin(L, shx + 3.92, Y0 + 2.55, shz + dz, 1.45, 1.65, 'x', 1, 3, 3, '#2b3036');
     }
-    // twin shed doorways with stone lintels & open timber doors
+    // twin shed doorways facing south toward the turntable with stone lintels & open timber doors
     for (const dx of [-1.85, 1.85]) {
-      L.push(bx(2.35, 3.25, 0.24, shx + dx, Y0 + 1.65, shz - 5.32, '#1c1d20'), bx(2.65, 0.22, 0.32, shx + dx, Y0 + 3.35, shz - 5.35, '#d0c6b2', 'ashlar'));
-      L.push(bx(0.14, 3.2, 1.1, shx + dx - 1.22, Y0 + 1.65, shz - 5.85, '#4a3220'), bx(0.14, 3.2, 1.1, shx + dx + 1.22, Y0 + 1.65, shz - 5.85, '#4a3220'));
+      L.push(bx(2.35, 3.25, 0.24, shx + dx, Y0 + 1.65, shz + 5.32, '#1c1d20'), bx(2.65, 0.22, 0.32, shx + dx, Y0 + 3.35, shz + 5.35, '#d0c6b2', 'ashlar'));
+      L.push(bx(0.14, 3.2, 1.1, shx + dx - 1.22, Y0 + 1.65, shz + 5.85, '#4a3220'), bx(0.14, 3.2, 1.1, shx + dx + 1.22, Y0 + 1.65, shz + 5.85, '#4a3220'));
     }
-    // corbelled brick water tower with cast-iron tank, iron ladder & swinging water crane + roofed coal stage
-    L.push(bx(2.8, 0.4, 2.8, shx + 6.3, Y0 + 0.2, shz - 2.0, '#7c756b', 'ashlar'), bx(2.5, 4.1, 2.5, shx + 6.3, Y0 + 2.35, shz - 2.0, '#964c38', 'brick'), bx(2.9, 0.22, 2.9, shx + 6.3, Y0 + 4.42, shz - 2.0, '#cfc6b3', 'ashlar'), bx(3.15, 1.65, 3.15, shx + 6.3, Y0 + 5.35, shz - 2.0, '#323940'), bx(3.3, 0.14, 3.3, shx + 6.3, Y0 + 6.22, shz - 2.0, '#24292e'));
-    L.push(cy(0.12, 0.14, 3.2, 8, shx + 4.6, Y0 + 1.6, shz - 5.0, '#2b3036'), bx(1.2, 0.12, 0.12, shx + 4.0, Y0 + 3.15, shz - 5.0, '#2b3036'));
-    L.push(bx(3.2, 1.2, 2.6, shx - 6.3, Y0 + 0.6, shz - 2.2, '#6b5340'), bx(3.6, 0.14, 3.0, shx - 6.3, Y0 + 3.1, shz - 2.2, '#4a525a'));
-    for (const ex of [-1.5, 1.5]) for (const ez of [-1.2, 1.2]) L.push(bx(0.14, 2.0, 0.14, shx - 6.3 + ex, Y0 + 2.1, shz - 2.2 + ez, '#5a4432'));
-    L.push(colorize(new THREE.SphereGeometry(1.05, 10, 8).scale(1.2, 0.55, 0.9).translate(shx - 6.3, Y0 + 1.35, shz - 2.2), '#1c1d20'));
-    // circular brick-lined turntable pit with coping ring + ballasted depot yard & steel rail link to Westgate line
+    // corbelled brick water tower with cast-iron tank & swinging water crane + roofed coal stage
+    L.push(bx(2.8, 0.4, 2.8, shx + 6.3, Y0 + 0.2, shz + 2.2, '#7c756b', 'ashlar'), bx(2.5, 4.1, 2.5, shx + 6.3, Y0 + 2.35, shz + 2.2, '#964c38', 'brick'), bx(2.9, 0.22, 2.9, shx + 6.3, Y0 + 4.42, shz + 2.2, '#cfc6b3', 'ashlar'), bx(3.15, 1.65, 3.15, shx + 6.3, Y0 + 5.35, shz + 2.2, '#323940'), bx(3.3, 0.14, 3.3, shx + 6.3, Y0 + 6.22, shz + 2.2, '#24292e'));
+    L.push(cy(0.12, 0.14, 3.2, 8, shx + 4.6, Y0 + 1.6, shz + 5.4, '#2b3036'), bx(1.2, 0.12, 0.12, shx + 4.0, Y0 + 3.15, shz + 5.4, '#2b3036'));
+    L.push(bx(3.2, 1.2, 2.6, shx - 6.3, Y0 + 0.6, shz + 2.2, '#6b5340'), bx(3.6, 0.14, 3.0, shx - 6.3, Y0 + 3.1, shz + 2.2, '#4a525a'));
+    for (const ex of [-1.5, 1.5]) for (const ez of [-1.2, 1.2]) L.push(bx(0.14, 2.0, 0.14, shx - 6.3 + ex, Y0 + 2.1, shz + 2.2 + ez, '#5a4432'));
+    L.push(colorize(new THREE.SphereGeometry(1.05, 10, 8).scale(1.2, 0.55, 0.9).translate(shx - 6.3, Y0 + 1.35, shz + 2.2), '#1c1d20'));
+    // circular brick-lined turntable pit + ballasted depot yard + curved steel rail spur joining the real Westgate Branch track at x=-22.5!
     L.push(cy(4.9, 4.9, 0.18, 32, ttx, Y0 + 0.05, ttz, '#8f887c', 'ashlar'), cy(4.52, 4.52, 0.2, 32, ttx, Y0 + 0.07, ttz, '#3c3834'));
-    L.push(bx(16.5, 0.08, 25.5, shx + 0.5, Y0 + 0.03, shz - 5.2, '#6d6860', 'gravel'));
-    // rail helper: builds ballasted bed, wooden sleepers & twin steel rails along a polyline
+    L.push(bx(16.5, 0.08, 25.5, shx + 0.5, Y0 + 0.03, shz + 5.6, '#6d6860', 'gravel'));
     const layRail = pts => {
       for (let i = 0; i < pts.length - 1; i++) {
         const [ax, az] = pts[i], [bx1, bz1] = pts[i + 1], dx = bx1 - ax, dz = bz1 - az, len = Math.hypot(dx, dz), ang = Math.atan2(dx, dz);
         const mx = (ax + bx1) / 2, mz = (az + bz1) / 2;
-        L.push(colorize(new THREE.BoxGeometry(2.1, 0.09, len + 0.2).rotateY(ang).translate(mx, Y0 + 0.04, mz), '#68635c'));
+        L.push(colorize(new THREE.BoxGeometry(2.2, 0.1, len + 0.25).rotateY(ang).translate(mx, Y0 + 0.05, mz), '#68635c'));
         const ns = Math.max(2, Math.round(len / 0.65));
-        for (let s = 0; s <= ns; s++) { const u = s / ns; L.push(colorize(new THREE.BoxGeometry(1.45, 0.06, 0.16).rotateY(ang).translate(lerp(ax, bx1, u), Y0 + 0.09, lerp(az, bz1, u)), '#4f3b2c')); }
-        for (const e of [-0.46, 0.46]) L.push(colorize(new THREE.BoxGeometry(0.07, 0.08, len + 0.06).rotateY(ang).translate(mx + Math.cos(ang) * e, Y0 + 0.15, mz - Math.sin(ang) * e), '#9aa2aa'));
+        for (let s = 0; s <= ns; s++) { const u = s / ns; L.push(colorize(new THREE.BoxGeometry(1.48, 0.06, 0.16).rotateY(ang).translate(lerp(ax, bx1, u), Y0 + 0.11, lerp(az, bz1, u)), '#4f3b2c')); }
+        for (const e of [-0.46, 0.46]) L.push(colorize(new THREE.BoxGeometry(0.07, 0.08, len + 0.08).rotateY(ang).translate(mx + Math.cos(ang) * e, Y0 + 0.17, mz - Math.sin(ang) * e), '#9aa2aa'));
       }
     };
-    // two shed roads into the turntable + curved spur directly into the Westgate railway line + water-crane siding with buffer stop
-    layRail([[shx - 1.85, shz - 4.8], [shx - 1.2, ttz + 4.9]]);
-    layRail([[shx + 1.85, shz - 4.8], [shx + 1.2, ttz + 4.9]]);
-    layRail([[ttx, ttz - 4.8], [ttx + 1.2, ttz - 9.2], [ttx + 5.5, ttz - 13.5], [ttx + 12.5, ttz - 16.5], [ttx + 21.0, ttz - 18.2]]);
-    layRail([[ttx + 4.2, ttz - 2.2], [shx + 4.6, shz - 6.5]]);
-    L.push(bx(1.5, 0.72, 0.22, shx + 4.6, Y0 + 0.45, shz - 6.65, '#c8362c'), bx(1.5, 0.18, 0.26, shx + 4.6, Y0 + 0.62, shz - 6.65, '#f4f1ea'));
+    // two shed roads into the turntable
+    layRail([[shx - 1.85, shz + 4.8], [shx - 1.15, ttz - 4.7]]);
+    layRail([[shx + 1.85, shz + 4.8], [shx + 1.15, ttz - 4.7]]);
+    // smooth curved spur from turntable east/south directly into Westgate Branch track at x=-22.5, z=108..118!
+    layRail([[ttx + 4.6, ttz + 1.6], [ttx + 7.8, ttz + 3.6], [ttx + 10.4, ttz + 6.5], [-22.5, 112.5], [-22.5, 108.0]]);
+    // water-crane stabling siding with buffer stop
+    layRail([[ttx + 4.2, ttz - 2.2], [shx + 4.6, shz + 6.6]]);
+    L.push(bx(1.5, 0.72, 0.22, shx + 4.6, Y0 + 0.45, shz + 6.75, '#c8362c'), bx(1.5, 0.18, 0.26, shx + 4.6, Y0 + 0.62, shz + 6.75, '#f4f1ea'));
     scene.add(mkG(L));
     // rotating turntable bridge + detailed 0-6-0T tank locomotive with 6 wheels, coupling rods, buffers & brass fittings
     const TL = [];
@@ -11106,20 +11151,21 @@ const EXPANSION = (() => {
   }
   const SHED = addPlace('shed', { name: 'Westgate Steam Shed & Turntable', x: shx, z: 99, r: 9, h: 7.2, dist: 54, card: () => ({ ic: '🚂', sub: 'Two-road Victorian engine shed, water tower & working turntable', status: '0-6-0 tank engine simmering on the turntable', rows: { 'Locomotive': 'No. 47 “Fenland” (0-6-0T)', 'Facilities': 'Rotating turntable, water tower & coal stage', 'Line': 'Branch & Westgate Loop' } }), act: () => ({ label: '🔄 Turn locomotive 180°', fn() { turnGoal += N; pushAlert('🚂', 'Westgate turntable swinging No. 47 “Fenland” round 180°!'); if (window.ALMANAC) window.ALMANAC.stamp('turntable'); } }) }, [13, 7.2, 19]);
 
-  // 9. St. Aldhelm's Hilltop Observatory & Abbey Ruins (x=548, z=178): rusticated stone drum, pilasters, mullioned windows, ribbed copper dome & Gothic pointed Abbey arches
-  const ox0 = 548, oz0 = 178, oy0 = VALE.at(ox0, oz0) - 0.18;
+  // 9. St. Aldhelm's Hilltop Observatory & Abbey Ruins (right on the true eastern hill summit: x=604, z=158, elevation ~26m!)
+  const ox0 = 604, oz0 = 158, oy0 = VALE.at(ox0, oz0) - 0.35;
   const domeG = new THREE.Group(); domeG.position.set(ox0, oy0 + 4.1, oz0); scene.add(domeG);
   let domeGoal = 0;
   { const L = [];
-    L.push(cy(3.55, 3.78, 0.65, 24, ox0, oy0 + 0.3, oz0, '#8d867a', 'ashlar'), cy(3.2, 3.3, 3.65, 24, ox0, oy0 + 2.35, oz0, '#e2dbc9', 'ashlar'), cy(3.48, 3.48, 0.28, 24, ox0, oy0 + 4.2, oz0, '#c6beac', 'ashlar'));
+    // deep stone foundation plinth so it sits rock-solid on the hilltop crest with zero floating edges
+    L.push(cy(3.85, 4.4, 2.2, 24, ox0, oy0 - 0.4, oz0, '#7d776c', 'ashlar'), cy(3.55, 3.78, 0.65, 24, ox0, oy0 + 0.3, oz0, '#8d867a', 'ashlar'), cy(3.2, 3.3, 3.65, 24, ox0, oy0 + 2.35, oz0, '#e2dbc9', 'ashlar'), cy(3.48, 3.48, 0.28, 24, ox0, oy0 + 4.2, oz0, '#c6beac', 'ashlar'));
     // 8 stone pilasters around the observatory drum
     for (let i = 0; i < 8; i++) { const a = i * N / 4; L.push(bx(0.32, 3.6, 0.32, ox0 + Math.cos(a) * 3.25, oy0 + 2.35, oz0 + Math.sin(a) * 3.25, '#cfc7b4', 'ashlar')); }
     L.push(bx(0.42, 2.1, 1.15, ox0 - 3.22, oy0 + 1.35, oz0, '#4a3220'), bx(0.55, 0.16, 1.45, ox0 - 3.28, oy0 + 2.48, oz0, '#c6beac', 'ashlar'));
     mullWin(L, ox0 + 3.24, oy0 + 2.35, oz0, 1.1, 1.35, 'x', 1, 2, 2, '#4a3220');
     mullWin(L, ox0, oy0 + 2.35, oz0 + 3.24, 1.1, 1.35, 'z', 1, 2, 2, '#4a3220');
     mullWin(L, ox0, oy0 + 2.35, oz0 - 3.24, 1.1, 1.35, 'z', -1, 2, 2, '#4a3220');
-    // St. Aldhelm's Abbey Ruins (x=532, z=186): stepped buttresses, pointed Gothic arch ribs, tracery window & moss
-    const ax0 = 532, az0 = 186, ay0 = VALE.at(ax0, az0) - 0.22;
+    // St. Aldhelm's Abbey Ruins on the summit shoulder beside the Observatory (x=592, z=172)
+    const ax0 = 592, az0 = 172, ay0 = VALE.at(ax0, az0) - 0.45;
     for (let i = 0; i < 4; i++) {
       const px = ax0 + i * 3.1, ph = i === 3 ? 3.2 : 4.8;
       L.push(bx(0.82, ph, 0.85, px, ay0 + ph / 2, az0, '#cbc2b0', 'ashlar'), bx(1.05, 0.4, 1.15, px, ay0 + 0.2, az0, '#b5ac9a', 'ashlar'), bx(0.48, 2.4, 0.48, px, ay0 + 1.2, az0 + 0.62, '#bfb6a4', 'ashlar'));
@@ -11707,8 +11753,8 @@ const AREAS = {
   rescue: { label: 'Lifeboat', x: RESCUE.x, z: RESCUE.Z - 6, d: 58, az: -2.35, po: 1.2 },
   village: { label: 'Village', x: -110, z: 0, d: 92, az: -2.55, po: 1.16 },
   saltmarsh: { label: 'Saltmarsh', x: 392, z: -112, d: 56, az: 0.45, po: 1.05 },
-  shed: { label: 'Steam Shed', x: -44.0, z: 98, d: 48, az: -0.65, po: 1.04 },
-  observatory: { label: 'Observatory', x: 544, z: 180, d: 58, az: -0.55, po: 1.08 },
+  shed: { label: 'Steam Shed', x: -32.0, z: 98, d: 46, az: -0.65, po: 1.04 },
+  observatory: { label: 'Observatory', x: 602, z: 162, d: 58, az: -0.75, po: 1.05 },
   fairground: { label: 'Fairground', x: 166, z: shoreZ(166) + 26.5, d: 50, az: 0.35, po: 1.05 },
   river: { label: 'River', x: 5, z: -54, d: 92, az: -0.75, po: 1.16 },
   mill: { label: 'Windmill', x: MILL.x + 1, z: MILL.z + 5, d: 80, az: -0.4, po: 1.29 },
@@ -12813,8 +12859,8 @@ const ALMANAC = (() => {
     { id: 'launcher', ic: '🍾', n: 'Maiden Voyage', d: 'Launch the newly built narrowboat from Drove Boatyard', area: 'byard', check: () => !!BUILD.S.launched },
     { id: 'finder', ic: '🔍', n: 'Good Neighbour', d: 'Find and return a daily Lost & Found item', area: 'square', check: () => (S.foundCount || 0) > 0 },
     { id: 'marsh', ic: '🦆', n: 'Saltmarsh Birder', d: 'Visit Withy Saltmarsh Reserve & spot birds from the Bird Hide', area: 'saltmarsh', check: () => Math.hypot(controls.target.x - 392, controls.target.z + 112) < 60 },
-    { id: 'turntable', ic: '🚂', n: 'Shed Master', d: 'Turn No. 47 “Fenland” on the Westgate Steam Shed turntable', area: 'shed', check: () => Math.hypot(controls.target.x + 38.5, controls.target.z - 98) < 55 },
-    { id: 'stargazer', ic: '🔭', n: 'Hilltop Stargazer', d: 'Visit St. Aldhelm’s Observatory & Abbey Ruins above Withy Vale', area: 'observatory', check: () => Math.hypot(controls.target.x - 544, controls.target.z - 180) < 65 },
+    { id: 'turntable', ic: '🚂', n: 'Shed Master', d: 'Turn No. 47 “Fenland” on the Westgate Steam Shed turntable', area: 'shed', check: () => Math.hypot(controls.target.x + 34.0, controls.target.z - 98) < 55 },
+    { id: 'stargazer', ic: '🔭', n: 'Hilltop Stargazer', d: 'Visit St. Aldhelm’s Observatory & Abbey Ruins above Withy Vale', area: 'observatory', check: () => Math.hypot(controls.target.x - 602, controls.target.z - 162) < 65 },
     { id: 'fair', ic: '🎪', n: 'Fun of the Fair', d: 'Visit the Weekend Coastal Travelling Fairground', area: 'fairground', check: () => EXPANSION.fairOn() && Math.hypot(controls.target.x - 166, controls.target.z - (shoreZ(166) + 31)) < 55 },
   ];
   const JOBS = [
@@ -12868,22 +12914,22 @@ const ALMANAC = (() => {
       <div class="acard"><h3>📷 Today’s Chronicle Photo Commission ${done ? '✓' : ''}</h3><div><b>${esc(job.title)}</b> — ${esc(job.prompt)}</div>
         <div class="row"><button class="tg" data-go="${job.area}">🧭 Go there</button><button class="tg on" id="almSnap">${done ? '📷 Retake front-page photo' : '📷 Snap current view for Chronicle'}</button>${done ? '<button class="tg" id="almRead">📰 View in Chronicle</button>' : ''}</div></div>
       <div class="acard"><h3>🏗️ Living Builds &amp; Civic Vote</h3><div class="abars">
-        <div><b>🎺 Long Drove Bandstand</b> (${bPct}%)<div class="abar"><i style="width:${bPct}%"></i></div><small>${esc(BUILD.ST_NAMES[bs])}</small><div class="row"><button class="tg" data-go="drove">Go to green</button>${bs < 4 ? '<button class="tg on" id="almBrick">🧱 Deliver load</button>' : '<button class="tg on" id="almBand">🎺 Band rehearsal</button>'}</div></div>
-        <div><b>🛶 Boatyard New Boat</b> (${nPct}%)<div class="abar"><i style="width:${nPct}%"></i></div><small>${BUILD.S.launched ? `Launched as “${esc(BUILD.S.launched)}” — cruising the canal!` : esc(BUILD.NB_NAMES[ns])}</small><div class="row"><button class="tg" data-go="byard">Go to boatyard</button>${BUILD.S.launched ? '' : ns >= 3 ? '<button class="tg on" id="almLaunch">🍾 Launch boat</button>' : '<button class="tg on" id="almPaint">🎨 Paint hull</button><button class="tg" id="almTimb">🪵 Ship timber</button>'}</div></div>
-        <div><b>⛵ Civic Vote: Withy Estuary Boathouse</b> (${cPct}%)<div class="abar"><i style="width:${cPct}%"></i></div><small>${cs < 0 ? 'Next build by the tidal Withy Brook mouth' : esc(BUILD.CV_NAMES[cs])}</small><div class="row"><button class="tg" id="almEst">Go to estuary</button>${cs < 2 ? `<button class="tg on" id="almCiv">${cs < 0 ? '🗳️ Vote &amp; start' : '🪵 Deliver timber'}</button>` : ''}</div></div>
+        <div><b>🎺 Long Drove Bandstand</b> (${bPct}%)<div class="abar"><i style="width:${bPct}%"></i></div><small>${esc(BUILD.ST_NAMES[bs])}</small><div class="row"><button class="tg" data-go="drove">Go to green</button>${bs < 4 ? (BUILD.canBrick() ? '<button class="tg on" id="almBrick">🧱 Dispatch daily load</button>' : '<button class="tg" disabled style="opacity:.55">✓ Dispatched today</button>') : '<button class="tg on" id="almBand">🎺 Band rehearsal</button>'}</div></div>
+        <div><b>🛶 Boatyard New Boat</b> (${nPct}%)<div class="abar"><i style="width:${nPct}%"></i></div><small>${BUILD.S.launched ? `Launched as “${esc(BUILD.S.launched)}” — cruising the canal!` : esc(BUILD.NB_NAMES[ns])}</small><div class="row"><button class="tg" data-go="byard">Go to boatyard</button>${BUILD.S.launched ? '' : ns >= 3 ? '<button class="tg on" id="almLaunch">🍾 Launch boat</button>' : `<button class="tg on" id="almPaint">🎨 Paint hull</button>${BUILD.canTimber() ? '<button class="tg" id="almTimb">🪵 Ship daily timber</button>' : '<button class="tg" disabled style="opacity:.55">✓ Timber sent today</button>'}`}</div></div>
+        <div><b>⛵ Civic Vote: Withy Estuary Boathouse</b> (${cPct}%)<div class="abar"><i style="width:${cPct}%"></i></div><small>${cs < 0 ? 'Next build by the tidal Withy Brook mouth' : esc(BUILD.CV_NAMES[cs])}</small><div class="row"><button class="tg" id="almEst">Go to estuary</button>${cs < 2 ? (cs < 0 || BUILD.canCivic() ? `<button class="tg on" id="almCiv">${cs < 0 ? '🗳️ Vote &amp; start' : '🪵 Send daily timber'}</button>` : '<button class="tg" disabled style="opacity:.55">✓ Sent today</button>') : ''}</div></div>
       </div></div>
       <div class="acard"><h3>🔖 Field Stamps</h3><div class="stamps">${STAMPS.map(st => `<button class="st${S.stamps[st.id] ? ' on' : ''}" data-go="${st.area}"><b>${st.ic} ${esc(st.n)}${S.stamps[st.id] ? ' ✓' : ''}</b><small>${esc(st.d)}</small></button>`).join('')}</div></div>`;
     el.querySelector('#almClose').onclick = () => open(false);
     el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { open(false); const a = b.dataset.go; if (a === 'village') flyTo(new THREE.Vector3(VILLAGE.x, 0, VILLAGE.z), camPosFor({ x: VILLAGE.x, z: VILLAGE.z, d: 68, az: 0.4, po: 1.0 })); else if (AREAS[a]) flyArea(a); });
     const sn = el.querySelector('#almSnap'); if (sn) sn.onclick = () => { open(false); try { const img = newsPhotoFromCam(); S.dayPhoto = { id: job.id, img, area: job.area, cap: job.title }; S.photos++; save(); syncLost(); pushAlert('📰', `Front-page photo printed in The City Chronicle!`); openNews(true); } catch (e) { pushAlert('⚠️', 'Could not capture photo'); } };
     const rd = el.querySelector('#almRead'); if (rd) rd.onclick = () => { open(false); openNews(true); };
-    const br = el.querySelector('#almBrick'); if (br) br.onclick = () => { BUILD.onBricks('Westfield barge'); render(); };
+    const br = el.querySelector('#almBrick'); if (br) br.onclick = () => { BUILD.onBricks('Westfield barge', true); render(); };
     const bd = el.querySelector('#almBand'); if (bd) bd.onclick = () => { open(false); BUILD.BANDSTAND.act().fn(); flyArea('drove'); };
     const pt = el.querySelector('#almPaint'); if (pt) pt.onclick = () => { YARD.act().fn(); render(); };
-    const tb = el.querySelector('#almTimb'); if (tb) tb.onclick = () => { BUILD.onTimber(); render(); };
+    const tb = el.querySelector('#almTimb'); if (tb) tb.onclick = () => { BUILD.onTimber(true); render(); };
     const ln = el.querySelector('#almLaunch'); if (ln) ln.onclick = () => { open(false); YARD.act().fn(); };
     const es = el.querySelector('#almEst'); if (es) es.onclick = () => { open(false); flyTo(new THREE.Vector3(BUILD.BOATHOUSE.x, 0.5, BUILD.BOATHOUSE.z), camPosFor({ x: BUILD.BOATHOUSE.x, z: BUILD.BOATHOUSE.z, d: 46, az: 0.6, po: 1.0 })); };
-    const cv = el.querySelector('#almCiv'); if (cv) cv.onclick = () => { BUILD.onCivic(); render(); };
+    const cv = el.querySelector('#almCiv'); if (cv) cv.onclick = () => { BUILD.onCivic(true); render(); };
   }
   function open(on) { isOpen = !!on; const el = $('almanac'); if (!el) return; el.classList.toggle('hidden', !isOpen); if (isOpen) { $('opts').classList.add('hidden'); $('gear').classList.remove('on'); openNews(false); openWx(false); render(); } }
   function tick(dt) {
@@ -13582,7 +13628,7 @@ const roomMat = (geo, lights, amb, fire) => { const V = roomGrid(geo), NL = ligh
       #include <opaque_fragment>`.replace('ROX', '@@')); s.fragmentShader = s.fragmentShader.replace('@@', m.userData.ox.toFixed(1)); };
   m.customProgramCacheKey = () => 'room' + NL + '-' + ST + '-' + m.userData.ox; return m; };
 const roomKit = (ox, lights, amb = 0.34) => {   // everything is measured from the middle of the floor
-  const G = [], glow = [], T = [], K = { glow, T, ox, seats: [], men: [], mt: null, ph: 0 }, BR = new Set(['#d8b060', '#e0b04a', '#c9ced2', '#dfe5e8', '#e8c25a', '#b8913f', '#c98a3c']), WD = new Set(['#5b3626', '#8a5a36', '#6d4430', '#6b4430', '#4a2d20', '#3d2819', '#5b3d28', '#6b4a30', '#4a3222', '#3a2c22', '#8a6440', '#6b3424', '#7a4f30', '#7a5636', '#4a3626', '#3a2a1e', '#a9744a']);
+  const G = [], glow = [], T = [], K = { glow, T, ox, seats: [], men: [], mt: null, ph: 0 }, BR = new Set(['#d8b060', '#e0b04a', '#c9ced2', '#dfe5e8', '#e8c25a', '#b8913f', '#c98a3c', '#d9b24a']), WD = new Set(['#5b3626', '#8a5a36', '#6d4430', '#6b4430', '#4a2d20', '#3d2819', '#5b3d28', '#6b4a30', '#4a3222', '#3a2c22', '#8a6440', '#6b3424', '#7a4f30', '#7a5636', '#4a3626', '#3a2a1e', '#a9744a', '#4c2c1f', '#7c4e2d', '#5e3927', '#6b4228', '#3a2518', '#4b2f20', '#7e5230', '#5e3c28', '#3d2519', '#68472e', '#6a482d', '#7a5a3a', '#7a5c3e', '#5a442e', '#684f36', '#8a6846', '#7a5838', '#6b4428', '#4a3220', '#9c7852', '#6b5340', '#5a3d28', '#4a3624']);
   const clean = g => { g = ni(g); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); return g; };
   const add = (g, c, m) => { g = clean(colorize(g, c)); const l = String(c).toLowerCase(), n = g.attributes.position.count, A = new Float32Array(n * 2), v = m ?? K.mt ?? (BR.has(l) ? 2 : WD.has(l) ? 4 : SKIN.includes(c) ? 6 : 0); for (let i = 0; i < n; i++) { A[i * 2] = v; A[i * 2 + 1] = K.ph; } g.setAttribute('aRm', new THREE.BufferAttribute(A, 2)); G.push(g); return K; };
   K.add = add; K.as = (m, f) => { const o = K.mt; K.mt = m; f(); K.mt = o; return K; };
@@ -13776,46 +13822,56 @@ const venueAt = n => { const v = VENUES.find(q => q.name === n); return v && { x
   for (const [x, z] of [[-1.4, 0.4], [1.5, -0.2]]) K.lamp(x, 2.35, z);
   K.b(1.05, 2.1, 0.06, 0, 1.05, 3.15, '#5b3d28');
   const R = ROOMS.wmill = K.done({ name: 'Withy Mill', out: { x: VALE.mill.x, z: 193.5, r: 3.2 }, open: [7, 19], start: [0, 2.35, 0], w: 3.4, d: 3.0, door: [0, 2.9], solid: [[-0.8, -1.2, 2.1, 2.2], [-0.8, 0.25, 1.0, 0.8], [2.3, -1.2, 1.2, 2.8], [-2.55, -1.6, 1.1, 1.9]] });
-  // rotating upper runner millstone synced to Withy Mill's tidal waterwheel
+  // rotating upper runner millstone synced to Withy Mill's tidal waterwheel (warmly shaded MeshBasicMaterial for indoor lighting at RY=-300)
   const runnerG = new THREE.Group(); runnerG.position.set(-0.8, 0.88, -1.2);
-  runnerG.add(new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.84, 0.22, 24), new THREE.MeshStandardMaterial({ color: '#b4ae9e', roughness: 0.9 })));
-  for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.02, 0.05), new THREE.MeshStandardMaterial({ color: '#6b655c' })); m.position.y = 0.115; m.rotation.y = i * Math.PI / 3; runnerG.add(m); }
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.6, 10), new THREE.MeshStandardMaterial({ color: '#4a3220', roughness: 0.85 })); shaft.position.y = 0.85; runnerG.add(shaft);
+  runnerG.add(new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.84, 0.22, 24), new THREE.MeshBasicMaterial({ color: '#9c927e', fog: false })));
+  for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.02, 0.05), new THREE.MeshBasicMaterial({ color: '#5d5548', fog: false })); m.position.y = 0.115; m.rotation.y = i * Math.PI / 3; runnerG.add(m); }
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.6, 10), new THREE.MeshBasicMaterial({ color: '#4a3220', fog: false })); shaft.position.y = 0.85; runnerG.add(shaft);
   R.g.add(runnerG);
   R.tick = () => { runnerG.rotation.y = VALE.wheel.rotation.x * 1.6; };
 }
-{ // Withy Halt Signal Box: 10-lever mechanical frame, block-bell shelf, train register & panoramic track windows
-  const K = roomKit(360, [[0, 2.2, 0.2, 1.3, ...WARM], [0, 1.7, -1.8, 1.0, ...DAY]], 0.36);
-  K.shell(5.4, 4.2, 2.75, '#7a5a3a', '#f0eadb', '#1f3f35', '#e8e0cc');
+{ // Withy Halt Signal Box: 10-lever mechanical frame, cast-iron stove, track-diagram board, brass block bells & panoramic track windows
+  const K = roomKit(360, [[-1.0, 2.2, 0.2, 1.25, ...WARM], [1.2, 2.2, 0.2, 1.25, ...WARM], [0, 1.7, -1.8, 1.0, ...DAY]], 0.36);
+  K.curtain = '#1f3f35'; K.shell(5.4, 4.2, 2.75, '#7a5a3a', '#f0eadb', '#1f3f35', '#e8e0cc');
+  for (let x = -2.2; x <= 2.2; x += 1.1) K.b(0.16, 0.16, 4.2, x, 2.66, 0, '#4a3220');
+  K.as(3, () => { K.b(3.8, 0.02, 1.2, 0, 0.012, 0.35, '#7a2f35'); K.b(3.5, 0.025, 0.92, 0, 0.013, 0.35, '#c98a3c'); }); // woven runner rug
   K.b(3.4, 0.85, 0.48, 0, 0.42, -1.35, '#2b2e33');
   const lc = ['#c8362c', '#c8362c', '#2b5ea8', '#e2be52', '#23262a', '#23262a', '#c8362c', '#2b5ea8', '#f4f1ea', '#23262a'];
   for (let i = 0; i < 10; i++) { const lx = -1.35 + i * 0.3; K.b(0.05, 0.72, 0.05, lx, 1.12, -1.35, lc[i], 0); K.s(0.04, lx, 1.5, -1.35, '#d8b060'); }
   K.b(3.2, 0.06, 0.35, 0, 1.65, -1.88, '#5b3d28');
   for (const bx of [-0.9, 0, 0.9]) K.c(0.11, 0.14, 0.18, bx, 1.77, -1.85, '#d8b060', 14); // brass block bells
-  K.table(1.85, 1.05, '#7a5636', 0.36); K.b(0.32, 0.04, 0.24, 1.85, 0.65, 1.05, '#f6f1e4', 0.15);
-  K.man(-1.6, -0.35, 0.4, '#27406b', SK(1), HC[4], 0, 0.4);
+  K.pic(0, 2.18, -1.96, 0, 2.1, 0.42, ['#f4efe0', '#2b5ea8', '#c8362c']); // framed track diagram
+  K.c(0.24, 0.28, 0.78, -2.15, 0.4, 1.25, '#26282c', 16); K.c(0.06, 0.06, 1.9, -2.15, 1.75, 1.25, '#26282c', 10); K.lit(new THREE.BoxGeometry(0.16, 0.14, 0.06).translate(-1.92, 0.38, 1.25), '#ff8a3a'); // cast-iron stove
+  K.table(1.85, 1.05, '#7a5636', 0.38); K.stool(1.25, 1.05); K.b(0.32, 0.04, 0.24, 1.85, 0.65, 1.05, '#f6f1e4', 0.15); K.c(0.04, 0.035, 0.07, 1.65, 0.66, 0.92, '#f4f1ea', 10);
+  K.man(-1.4, -0.35, 0.4, '#27406b', SK(1), HC[4], 0, 0.4);
   K.pane(3.6, 1.25, 0, 1.72, -2.06, 0); K.pane(2.6, 1.25, -2.66, 1.72, 0, Math.PI / 2); K.pane(2.6, 1.25, 2.66, 1.72, 0, -Math.PI / 2);
-  K.lamp(0, 2.15, 0.2); K.b(0.95, 2.0, 0.06, 0, 1.0, 2.05, '#1f3f35');
-  ROOMS.sigbox = K.done({ lever: [0, -0.65, 1.45], name: 'Withy Halt Signal Box', out: { x: 447.2, z: 162.8, r: 2.8 }, open: [5.5, 23], start: [0, 1.45, 0], w: 2.45, d: 1.9, door: [0, 1.85], solid: [[0, -1.45, 3.6, 0.7], [1.85, 1.05, 0.9, 0.9]] });
+  K.lamp(-1.0, 2.15, 0.2); K.lamp(1.2, 2.15, 0.2); K.b(0.95, 2.0, 0.06, 0, 1.0, 2.05, '#1f3f35');
+  ROOMS.sigbox = K.done({ lever: [0, -0.65, 1.45], name: 'Withy Halt Signal Box', out: { x: 447.2, z: 162.8, r: 2.8 }, open: [5.5, 23], start: [0, 1.45, 0], w: 2.45, d: 1.9, door: [0, 1.85], solid: [[0, -1.45, 3.6, 0.7], [1.85, 1.05, 0.9, 0.9], [-2.15, 1.25, 0.65, 0.65]] });
 }
-{ // Harbourmaster's Watch House: chart table, brass telescope, ship's wheel & coastal harbour windows
-  const K = roomKit(400, [[0, 2.15, 0.2, 1.25, ...WARM], [0, 1.65, -1.9, 1.0, ...DAY]], 0.36);
-  K.shell(5.4, 4.6, 2.75, '#6b4a30', '#f3efe4', '#1f4a66', '#ebe5d6');
-  K.table(0, -0.4, '#6b4428', 0.65); K.b(0.85, 0.015, 0.62, 0, 0.64, -0.4, '#f2e8ce', 0.08); // nautical chart
-  K.c(0.03, 0.05, 1.15, -1.7, 0.58, -1.45, '#5b3d28', 8); K.add(new THREE.CylinderGeometry(0.045, 0.07, 0.72, 12).rotateX(Math.PI / 2 - 0.18).translate(-1.7, 1.22, -1.55), '#d8b060'); // brass telescope
-  K.add(new THREE.TorusGeometry(0.32, 0.04, 8, 20).translate(2.62, 1.72, -0.4).rotateY(0), '#6b4428');
+{ // Harbourmaster's Watch House: oak beams, woven rug, chart table, brass telescope, ship's wheel, barometer & pilot log bookcase
+  const K = roomKit(400, [[-1.0, 2.15, 0.2, 1.2, ...WARM], [1.1, 2.15, 0.2, 1.2, ...WARM], [0, 1.65, -1.9, 1.0, ...DAY]], 0.36);
+  K.curtain = '#1f4a66'; K.shell(5.4, 4.6, 2.75, '#6b4a30', '#f3efe4', '#1f4a66', '#ebe5d6');
+  for (let x = -2.2; x <= 2.2; x += 1.1) K.b(0.18, 0.18, 4.6, x, 2.66, 0, '#4a3220');
+  K.as(3, () => { K.add(new THREE.CylinderGeometry(1.35, 1.35, 0.02, 28).translate(0, 0.012, -0.35), '#27406b'); K.add(new THREE.CylinderGeometry(1.08, 1.08, 0.025, 28).translate(0, 0.013, -0.35), '#d8b060'); });
+  K.table(0, -0.4, '#6b4428', 0.68); K.stool(-0.92, -0.4); K.b(0.88, 0.015, 0.64, 0, 0.64, -0.4, '#f2e8ce', 0.08); K.c(0.06, 0.075, 0.18, 0.35, 0.72, -0.58, '#d8b060', 14); K.lit(new THREE.SphereGeometry(0.045, 10, 8).translate(0.35, 0.85, -0.58), '#ffe099');
+  K.c(0.03, 0.05, 1.15, -1.7, 0.58, -1.45, '#5b3d28', 8); K.add(new THREE.CylinderGeometry(0.045, 0.07, 0.72, 12).rotateX(Math.PI / 2 - 0.18).translate(-1.7, 1.22, -1.55), '#d8b060');
+  K.add(new THREE.TorusGeometry(0.32, 0.04, 8, 20).translate(2.62, 1.72, -0.4), '#6b4428');
+  K.pic(2.64, 1.65, 0.95, -Math.PI / 2, 0.82, 0.58, ['#bcd6e2', '#1f4a66', '#e8c25a']); K.c(0.16, 0.16, 0.04, -2.64, 1.72, 0.9, '#d8b060', 18); // brass barometer
   K.man(1.4, -0.6, 2.7, '#1f4a66', SK(3), HC[4], 0, 0.4);
   K.pane(3.2, 1.2, 0, 1.65, -2.26, 0); K.pane(2.0, 1.2, -2.66, 1.65, 0, Math.PI / 2);
-  K.lamp(0, 2.1, 0.2); K.b(0.95, 2.0, 0.06, 0, 1.0, 2.25, '#1f4a66');
+  K.lamp(-1.0, 2.1, 0.2); K.lamp(1.1, 2.1, 0.2); K.b(0.95, 2.0, 0.06, 0, 1.0, 2.25, '#1f4a66');
   ROOMS.watch = K.done({ name: 'Harbourmaster’s Watch House', out: { x: EXPANSION.WATCH.x, z: EXPANSION.WATCH.z + 2.6, r: 2.6 }, open: [7, 22], start: [0, 1.65, 0], w: 2.45, d: 2.1, door: [0, 2.0], solid: [[0, -0.4, 1.5, 1.5], [-1.7, -1.45, 0.6, 0.6]] });
 }
-{ // Withy Saltmarsh Bird Hide: rough timber benches, field-guide posters & wide estuary viewing slot
-  const K = roomKit(440, [[0, 2.1, 0.3, 0.85, ...WARM], [0, 1.55, -1.6, 1.15, ...DAY]], 0.38);
+{ // Withy Saltmarsh Bird Hide: timber rafters, viewing shelf with brass binoculars, bird-sighting board, thermos & hanging storm lantern
+  const K = roomKit(440, [[-0.9, 2.0, 0.2, 0.95, ...WARM], [0.9, 2.0, 0.2, 0.95, ...WARM], [0, 1.55, -1.6, 1.2, ...DAY]], 0.38);
   K.shell(5.2, 3.8, 2.45, '#6a4e34', '#7a5c3e', '#5a442e', '#684f36');
-  K.b(4.4, 0.07, 0.38, 0, 1.05, -1.65, '#8a6846'); K.b(4.4, 0.06, 0.34, 0, 0.48, -1.05, '#7a5838'); // viewing shelf & bench
-  K.pic(-1.5, 1.55, 1.84, Math.PI, 0.72, 0.52, ['#bcd6e2', '#1298b8', '#e87424']); K.pic(1.5, 1.55, 1.84, Math.PI, 0.72, 0.52, ['#e8e2d0', '#23262a', '#eb6824']);
+  for (let x = -2.0; x <= 2.0; x += 1.0) K.b(0.14, 0.14, 3.8, x, 2.36, 0, '#4a3220');
+  K.b(4.4, 0.07, 0.4, 0, 1.05, -1.64, '#8a6846'); K.b(4.4, 0.06, 0.36, 0, 0.48, -1.02, '#7a5838');
+  for (const bx of [-0.08, 0.08]) K.add(new THREE.CylinderGeometry(0.032, 0.042, 0.22, 10).rotateX(Math.PI / 2).translate(bx, 1.12, -1.56), '#26282c'); // binoculars
+  K.c(0.045, 0.045, 0.24, 1.1, 1.2, -1.58, '#244a3a', 12); K.c(0.038, 0.035, 0.08, 1.26, 1.12, -1.56, '#e8e0cc', 10); // thermos & mug
+  K.pic(-1.5, 1.55, 1.84, Math.PI, 0.78, 0.54, ['#bcd6e2', '#1298b8', '#e87424']); K.pic(1.5, 1.55, 1.84, Math.PI, 0.78, 0.54, ['#e8e2d0', '#23262a', '#eb6824']); K.pic(0, 1.55, 1.84, Math.PI, 0.85, 0.54, ['#1f3f35', '#f4f1ea', '#e8c25a']);
   K.pane(3.8, 0.72, 0, 1.48, -1.86, 0); K.pane(1.8, 0.72, 2.56, 1.48, -0.2, -Math.PI / 2);
-  K.b(0.9, 1.95, 0.06, 0, 0.98, 1.85, '#4a3624');
+  K.lamp(0, 1.95, 0.2, 0.35); K.b(0.9, 1.95, 0.06, 0, 0.98, 1.85, '#4a3624');
   ROOMS.hide = K.done({ birding: [0, -0.8, 1.8], name: 'Withy Saltmarsh Bird Hide', out: { x: EXPANSION.MARSH.x, z: EXPANSION.MARSH.z + 2.8, r: 3.0 }, open: [5.5, 21.5], start: [0, 1.2, 0], w: 2.35, d: 1.7, door: [0, 1.65], solid: [[0, -1.65, 4.6, 0.55]] });
 }
 // ---- one button does everything: it says what can be done here
