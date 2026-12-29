@@ -38,7 +38,7 @@ def over(st, body):
 def cut(song, path):
     st = Stage(); caps = {s[0]: over(st, f'<div class=g></div><h1>{s[7]}</h1>') for s in SHOTS if s[7]}; caps['end'] = over(st, '<div class=g></div><h1>City Clock <b>3D</b></h1><p class=p style="top:392px">Free in your browser<br>digitalurban.org</p>'); st.close()
     enc = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', '1080x1920', '-r', str(FPS), '-i', '-', '-ss', f'{film.BAR0 + 8 * BAR:.3f}', '-i', song, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p',
-        '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-af', f'afade=t=in:d=.05,afade=t=out:st={TOTAL / FPS - .9:.2f}:d=.9,loudnorm=I=-14:TP=-1.2', '-ar', '48000', '-c:a', 'aac', '-b:a', '256k', '-t', f'{TOTAL / FPS:.3f}', '-movflags', '+faststart', path], stdin=subprocess.PIPE)
+        '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-af', f'afade=t=in:d=0.05,afade=t=out:st={TOTAL / FPS - .9:.2f}:d=0.9,loudnorm=I=-14:TP=-1.2', '-ar', '48000', '-c:a', 'aac', '-b:a', '256k', '-t', f'{TOTAL / FPS:.3f}', '-movflags', '+faststart', path], stdin=subprocess.PIPE)
     for s in SHOTS:
         n = T[s[0]][1]
         for k in range(n):
