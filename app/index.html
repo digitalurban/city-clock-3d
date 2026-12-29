@@ -7,7 +7,7 @@
 <meta name="description" content="Every minute, 140 tiny residents walk into the square and spell out the time. Live weather, spatial city sounds, steam trains &amp; moonlit nights for iPhone, iPad and Mac.">
 <meta property="og:title" content="City Clock 3D: Living Town">
 <meta property="og:description" content="Every minute, 140 tiny residents walk into the square and spell out the time. Live weather, spatial city sounds, steam trains &amp; moonlit nights.">
-<meta property="og:image" content="https://digitalurban.org/city-clock-3d/app/screens/store/mac-1.jpg">
+<meta property="og:image" content="https://digitalurban.org/city-clock-3d/app/screens/store-2.0/mac-1.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
@@ -86,7 +86,7 @@ footer .r{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap}
     <a class="btn light" href="../">Try it in your browser →</a>
   </div>
   <div class="platforms">iPhone · iPad · Mac · Web</div>
-  <div class="film"><video src="preview/city-clock-preview-mac.mp4" poster="screens/store/mac-1.jpg" controls playsinline preload="metadata"></video></div>
+  <div class="film"><video src="preview/city-clock-preview-2.0-mac.mp4" poster="preview/city-clock-preview-2.0-poster.jpg" controls playsinline preload="metadata"></video></div>
 </div></header>
 
 <section id="features"><div class="wrap">
@@ -152,20 +152,20 @@ footer .r{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap}
 <script>
 document.getElementById('y').textContent = new Date().getFullYear();
 const ALTS = [
-  'the time spelled out by residents in Market Square',
-  'the tidal river at high water, with fishing boats at the quay and the windmill',
-  'the pier, beach huts and bathers on a summer afternoon',
+  'the time spelled out by residents in the market square',
+  'the pier and beach huts at low water, with the tide panel open',
+  'the windmill, with readings from a weather station',
   'the lighthouse at dusk with its beam over the sea',
-  'the front page of The City Chronicle',
-  'a combine harvesting wheat beside the railway',
-  'the square at night with lit windows and lamplight',
-  'two florists at work inside the flower kiosk',
   'the square at noon in heavy snow',
-  'the alarm bandstand and dancing crowd',
+  'a fisherman mending his net on the quay',
+  'the pizzeria kiosk serving at lunchtime',
+  'the front page of The City Chronicle',
+  'the square at night with lit windows and lamplight',
+  'a combine harvesting wheat beside the railway',
 ];
 const shots = document.getElementById('shots');
 function show(d) {
-  shots.innerHTML = ALTS.map((alt, i) => `<img loading="lazy" src="screens/store/${d}-${i + 1}.jpg" alt="City Clock 3D on ${d}: ${alt}">`).join('');
+  shots.innerHTML = ALTS.map((alt, i) => `<img loading="lazy" src="screens/store-2.0/${d}-${i + 1}.jpg" alt="City Clock 3D on ${d}: ${alt}">`).join('');
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.d === d));
 }
 document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.d); };
