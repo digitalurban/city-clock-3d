@@ -112,7 +112,7 @@ body.night #wxp{background:rgba(24,27,38,.9)}
 @media (max-height:500px){#wxp{top:calc(8px + var(--st));bottom:calc(8px + var(--sb));max-height:none;width:360px;right:auto}}
 .frow input{flex:1;min-width:0;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--chip);padding:0 9px;font:inherit;font-size:13px;color:var(--ink);outline:none}
 .frow input:focus{border-color:var(--accent)}
-#alarmState{float:right;text-transform:none;letter-spacing:0;font-weight:650}#alarmState.on{color:#2e8b57;font-weight:750}
+#alarmH,#alarmM{flex:1;min-width:0;height:34px;font-size:16px;font-weight:700;text-align:center;text-align-last:center}.frow .colon{align-self:center}#alarmBtn{min-width:74px;height:34px}#alarmState{float:right;text-transform:none;letter-spacing:0;font-weight:650}#alarmState.on{color:#2e8b57;font-weight:750}
 #alarmPill{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;z-index:22;white-space:nowrap}
 #alarmPill:not(.hidden) ~ #pill{display:none}
 #walkPill{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;color:var(--ink);z-index:22;white-space:nowrap}
@@ -344,7 +344,7 @@ body.saver,body.saver *{cursor:none!important}body.saver #cleanExit,body.saver #
   </div>
   <div class="opage" data-p="time">
   <div class="ol">Alarm <span id="alarmState">Off</span></div>
-  <div class="frow"><input id="alarmIn" type="time"><button class="tg on" id="alarmBtn">Set</button></div>
+  <div class="frow"><select id="alarmH" class="tg" aria-label="Hour"></select><b class="colon">:</b><select id="alarmM" class="tg" aria-label="Minutes"></select><button class="tg on" id="alarmBtn">Set</button></div>
   <div class="onote" id="alarmNote"></div>
   <div class="orow"><span>Hourly chime</span><button class="tg" id="chimeBtn">🔔 On</button></div>
   <div class="orow"><span>City sounds</span><button class="tg" id="soundBtn">🔇 Off</button></div>
@@ -5904,7 +5904,7 @@ const stage = new THREE.Group(); stage.position.set(PCX, 0.22, STAGE_Z); stage.v
 const band = [];
 {
   const add = (geo, color, x, y, z, parent = stage) => { const m = new THREE.Mesh(geo, clay({ color })); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
-  add(new THREE.BoxGeometry(9.6, 0.5, 4.6), '#8a6446', 0, 0.25, 0);                 // deck
+  add(new THREE.BoxGeometry(9.6, 0.74, 4.6), '#8a6446', 0, 0.13, 0);                // deck, high enough to clear the bench it stands over
   add(new THREE.BoxGeometry(9.8, 0.12, 4.8), '#E8A33D', 0, 0.52, 0);               // trim
   for (const x of [-4.6, 4.6]) add(new THREE.CylinderGeometry(0.14, 0.14, 4, 8), '#3d3f42', x, 2.5, -2);
   add(new THREE.BoxGeometry(10, 0.35, 2.2), '#c94f3d', 0, 4.5, -1.2);              // canopy
@@ -5912,16 +5912,23 @@ const band = [];
   add(new THREE.BoxGeometry(9.6, 3.6, 0.15), '#2c2f36', 0, 2.3, -2.2);              // backdrop
   for (const x of [-4.1, 4.1]) add(new THREE.BoxGeometry(0.9, 1.3, 0.8), '#222326', x, 1.2, -1.6);   // speakers
   const players = [
-    { x: 0, z: 0.9, col: '#d64f8a', inst: 'mic' }, { x: -2.3, z: 0.3, col: '#3f7fd0', inst: 'guitar' }, { x: 2.3, z: 0.3, col: '#46a35d', inst: 'bass' },
-    { x: -1, z: -1.2, col: '#e0a23a', inst: 'drums' }, { x: 2.6, z: -1.1, col: '#8b5bc7', inst: 'keys' },
+    { x: 0, z: 0.9, col: '#d64f8a', inst: 'mic', arm: 'dance', o: { fem: true }, fix: { fHair: FOLK.HAIR.curls, hair: '#1f1a17', fSkirt: 1, skirt: '#7a2350', shoe: '#e8c25a', mood: 4 } },
+    { x: -2.3, z: 0.3, col: '#3f7fd0', inst: 'guitar', arm: 'guitar', o: { fem: false }, fix: { fHat: FOLK.HATS.brim, hat: '#4a3426', hat2: '#e8c25a', prop: '#b5562f', thigh: '#2b3442', shin: '#2b3442', shoe: '#7a5230', mood: 2 } },
+    { x: 2.3, z: 0.3, col: '#46a35d', inst: 'bass', arm: 'guitar', o: { fem: true }, fix: { fHair: FOLK.HAIR.bob, hair: '#8a3a22', fGlasses: 2, fHat: 0, fSkirt: 0, prop: '#c5342b', thigh: '#34435e', shin: '#34435e', shoe: '#f1ede4', mood: 1 } },
+    { x: -1, z: -1.2, col: '#e0a23a', inst: 'drums', arm: 'sort', o: { fem: false }, fix: { fHair: FOLK.HAIR.short, hair: '#6b4426', skin: '#f1c9a5', hand: '#f1c9a5', fBeard: 0, fHat: 0, thigh: '#4a4f57', shin: '#4a4f57', shoe: '#17191c', mood: 2 } },
+    { x: 2.6, z: -1.1, col: '#8b5bc7', inst: 'keys', arm: 'sort', o: { fem: false }, fix: { fHat: FOLK.HATS.bowler, hat: '#23262b', hat2: '#8b5bc7', fGlasses: 1, thigh: '#27303b', shin: '#27303b', shoe: '#17191c', mood: 2 } },
   ];
   for (const pl of players) {
     const g = new THREE.Group(); g.position.set(pl.x, 0.58, pl.z); stage.add(g);
-    add(new THREE.CylinderGeometry(0.2, 0.28, 0.75, 8), pl.col, 0, 0.38, 0, g);
-    add(new THREE.IcosahedronGeometry(0.2, 1), '#e8c39e', 0, 0.97, 0, g);
-    if (pl.inst === 'mic') { add(new THREE.CylinderGeometry(0.02, 0.02, 1, 5), '#222', 0, 0.5, 0.42); add(new THREE.IcosahedronGeometry(0.06, 0), '#222', 0, 1.02, 0.42, g); }
-    if (pl.inst === 'guitar' || pl.inst === 'bass') { const b = add(new THREE.BoxGeometry(pl.inst === 'bass' ? 0.95 : 0.8, 0.28, 0.08), pl.inst === 'bass' ? '#3a2a20' : '#b5562f', 0.05, 0.45, 0.26, g); b.rotation.z = 0.45; }
-    if (pl.inst === 'drums') { add(new THREE.CylinderGeometry(0.35, 0.35, 0.4, 12), '#f4f1ea', 0, 0.2, 0.5, g); for (const dx of [-0.55, 0.55]) add(new THREE.CylinderGeometry(0.22, 0.22, 0.18, 10), '#c0392b', dx, 0.55, 0.45, g); add(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 12), '#d4b04c', 0.75, 0.95, 0.2, g); }
+    const man = lifePerson(g, pl.col, 0, 0, 0, 'day', -1, { s: 1, vivid: true, seed: 900 + band.length, ...pl.o, fix: { fCoat: 0, fOver: 0, fScarf: 0, fBoots: 0, ...pl.fix } }), f = FOLK.on(man);
+    f.arm = FOLK.ARMS[pl.arm]; f.still = true; f.rain = false; f.bag = 0; if (pl.arm === 'guitar') f.prop = FOLK.PROPS.guitar;
+    if (pl.inst === 'mic') { add(new THREE.CylinderGeometry(0.014, 0.014, 0.96, 6), '#222', 0, 0.48, 0.42, g); add(new THREE.CylinderGeometry(0.13, 0.15, 0.03, 14), '#222', 0, 0.015, 0.42, g); add(new THREE.SphereGeometry(0.04, 12, 9), '#222', 0, 0.98, 0.4, g); }
+    if (pl.inst === 'drums') {
+      const stand = (x, z, h) => { add(new THREE.CylinderGeometry(0.012, 0.012, h, 6), '#8d9399', x, h / 2, z, g); add(new THREE.CylinderGeometry(0.02, 0.13, 0.05, 8), '#8d9399', x, 0.025, z, g); };
+      add(new THREE.CylinderGeometry(0.3, 0.3, 0.34, 28).rotateX(Math.PI / 2), '#c0392b', 0, 0.3, 0.52, g); add(new THREE.CylinderGeometry(0.27, 0.27, 0.36, 28).rotateX(Math.PI / 2), '#f4f1ea', 0, 0.3, 0.52, g);
+      for (const dx of [-0.5, 0.5]) { stand(dx, 0.38, 0.5); add(new THREE.CylinderGeometry(0.19, 0.19, 0.16, 24), '#c0392b', dx, 0.55, 0.38, g); add(new THREE.CylinderGeometry(0.175, 0.175, 0.17, 24), '#f4f1ea', dx, 0.55, 0.38, g); }
+      stand(0.82, 0.1, 0.94); add(new THREE.CylinderGeometry(0.05, 0.25, 0.03, 28), '#d4b04c', 0.82, 0.94, 0.1, g);
+    }
     if (pl.inst === 'keys') { add(new THREE.BoxGeometry(1.1, 0.08, 0.35), '#111', 0, 0.62, 0.45, g); add(new THREE.BoxGeometry(1.05, 0.02, 0.18), '#f4f1ea', 0, 0.67, 0.52, g); for (const dx of [-0.45, 0.45]) add(new THREE.CylinderGeometry(0.03, 0.03, 0.6, 5), '#333', dx, 0.3, 0.45, g); }
     g.rotation.y = 0; band.push({ g, ph: R() * 6, inst: pl.inst });
   }
@@ -5935,8 +5942,8 @@ let stageK = 0;
 function updateStage(dt) {
   stageK = clamp(stageK + (party ? dt : -dt) * 1.5, 0, 1);
   stage.visible = stageK > 0; if (!stage.visible) return;
-  const e = stageK * stageK * (3 - 2 * stageK); stage.scale.set(1, e, 1);
-  for (const b of band) { const beat = simT * 7.5 + b.ph; b.g.position.y = 0.58 + Math.abs(Math.sin(beat)) * (b.inst === 'drums' ? 0.05 : 0.12); b.g.rotation.y = Math.sin(simT * 1.7 + b.ph) * 0.35; }
+  const e = stageK * stageK * (3 - 2 * stageK); stage.scale.set(1, e, 1); stage.position.y = 0.22 + 0.24 * e;
+  for (const b of band) { const beat = simT * 7.5 + b.ph; b.g.position.y = 0.58 + Math.abs(Math.sin(beat)) * (b.inst === 'mic' ? 0 : 0.03); b.g.rotation.y = Math.sin(simT * 1.7 + b.ph) * (b.inst === 'drums' || b.inst === 'keys' ? 0.08 : 0.3); }
   for (const n of notes) {
     n.t += dt; if (n.t > 3) { n.t = 0; n.x = (R() - 0.5) * 8; }
     n.sp.position.set(n.x + Math.sin(n.t * 2 + n.x) * 0.5, 1.4 + n.t * 1.3, 0.8); n.sp.material.opacity = Math.sin(Math.min(1, n.t / 3) * Math.PI) * e;
@@ -11764,11 +11771,14 @@ function noteAlarm() {
   const away = Math.abs(zoneShift()) > 60000 ? ` It goes by your own time, not ${placeName}'s.` : '', closed = !nativeAlarm ? ' Keep this page open for it to ring.' : alarmBlocked ? ' Notifications are off for City Clock, so it can only ring while the app is open. You can turn them on in your device\'s settings.' : ' It rings even if the app is closed.';
   $('alarmNote').textContent = party ? 'Ringing now.' : !prefs.alarm ? 'Choose a time and press Set.' : (snoozeUntil > Date.now() ? `Snoozed until ${new Date(snoozeUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : `Rings ${alarmIn()}, and every day until you turn it off.`) + away + closed;
 }
+// two menus, not a time box: the one in a Mac window has no picker, and shows a time even when it is empty
+{ const h12 = new Intl.DateTimeFormat([], { hour: 'numeric' }).resolvedOptions().hour12, opt = (v, t) => `<option value="${pad(v)}">${t}</option>`; $('alarmH').innerHTML = Array.from({ length: 24 }, (_, h) => opt(h, h12 ? `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}` : pad(h))).join(''); $('alarmM').innerHTML = Array.from({ length: 60 }, (_, m) => opt(m, pad(m))).join(''); $('alarmH').value = '07'; }
+const alarmPick = () => `${$('alarmH').value}:${$('alarmM').value}`;
 function renderAlarm() {
-  const on = !!prefs.alarm, box = $('alarmIn');
+  const on = !!prefs.alarm;
   $('alarmState').textContent = on ? `✓ Set for ${prefs.alarm}` : 'Off'; $('alarmState').classList.toggle('on', on);
   $('alarmBtn').textContent = on ? 'Turn off' : 'Set'; $('alarmBtn').classList.toggle('on', !on);
-  if (on) box.value = prefs.alarm; else if (!box.value) box.value = '07:00';   // Safari shows a time in an empty box, as if one had been chosen
+  if (on) [$('alarmH').value, $('alarmM').value] = prefs.alarm.split(':');
   noteAlarm(); syncNativeAlarm();
 }
 let nativeMet = false;
@@ -11784,9 +11794,8 @@ function setAlarm(time) {
   audioInit(); savePrefs(); renderAlarm();
 }
 let alarmEdit = 0;
-$('alarmBtn').onclick = () => { clearTimeout(alarmEdit); setAlarm(prefs.alarm ? null : $('alarmIn').value || '07:00'); };
-$('alarmIn').oninput = () => { clearTimeout(alarmEdit); if (prefs.alarm) alarmEdit = setTimeout(() => { const v = $('alarmIn').value; if (prefs.alarm && v && v !== prefs.alarm) setAlarm(v); }, 1200); };   // changing the time of an alarm that is set moves it
-$('alarmIn').onkeydown = e => { if (e.key === 'Enter' && $('alarmIn').value) { clearTimeout(alarmEdit); setAlarm($('alarmIn').value); } };
+$('alarmBtn').onclick = () => { clearTimeout(alarmEdit); setAlarm(prefs.alarm ? null : alarmPick()); };
+$('alarmH').onchange = $('alarmM').onchange = () => { clearTimeout(alarmEdit); if (prefs.alarm) alarmEdit = setTimeout(() => { if (prefs.alarm && alarmPick() !== prefs.alarm) setAlarm(alarmPick()); }, 1200); };   // changing the time of an alarm that is set moves it
 function startParty(why) {
   if (party) return; party = true; clockHold = false;
   updateHoldBtn();
