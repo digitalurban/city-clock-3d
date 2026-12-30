@@ -2049,12 +2049,42 @@ function genBuildings(b, F, canalEdges) {
 // random numbers, and with them the rest of the town, come out exactly as before
 const schoolBlock = blocks.filter(b => b.type === 'residential' && b.area > 420 && b.area < 1500).sort((p, q) => (Math.hypot(p.cx - PCX, p.cz - PCZ) + (p.cx > PCX ? 25 : 0)) - (Math.hypot(q.cx - PCX, q.cz - PCZ) + (q.cx > PCX ? 25 : 0)))[0];
 const fireBlock = blocks.filter(b => b !== schoolBlock && b.type === 'residential' && b.area > 170 && b.area < 760).sort((p, q) => (Math.abs(p.area - 330) * 0.12 + Math.hypot(p.cx - PCX, p.cz - PCZ)) - (Math.abs(q.area - 330) * 0.12 + Math.hypot(q.cx - PCX, q.cz - PCZ))).find(b => fireSite(b));
+const libraryBlock = blocks.filter(b => b !== schoolBlock && b !== fireBlock && b.type === 'residential' && b.area > 280 && b.area < 1100).sort((p, q) => Math.hypot(p.cx - PCX, p.cz - PCZ) - Math.hypot(q.cx - PCX, q.cz - PCZ)).find(b => librarySite(b));
 for (const b of blocks) {
-  if (b !== schoolBlock && b !== fireBlock) { genBlock(b); continue; }
+  if (b !== schoolBlock && b !== fireBlock && b !== libraryBlock) { genBlock(b); continue; }
   const keep = [...walls, shopfronts, facades, roofs, details, greens, trees, homes, workplaces, houseChimneys, roostSpots, townFronts, terraceLights, washingLines].map(a => [a, a.length]);
   genBlock(b);
   for (const [a, n] of keep) { if (a === washingLines) a.slice(n).forEach(w => w.items.forEach(it => scene.remove(it.m))); a.length = n; }
-  (b === schoolBlock ? buildSchool : buildFireStation)(b);
+  (b === schoolBlock ? buildSchool : b === fireBlock ? buildFireStation : buildLibraryPlot)(b);
+}
+// where the Edwardian Carnegie Public Library fits on a city block: a civic street frontage near Market Square
+function librarySite(b) {
+  const F = b.foot, n = F.length; let best = null;
+  for (let i = 0; i < n; i++) {
+    const a = F[i], c = F[(i + 1) % n], len = Math.hypot(c.x - a.x, c.z - a.z); if (len < 15.5) continue;
+    const ux = (c.x - a.x) / len, uz = (c.z - a.z) / len, nx = -uz, nz = ux, mx = (a.x + c.x) / 2, mz = (a.z + c.z) / 2, at = (u, d) => ({ x: mx + ux * u + nx * d, z: mz + uz * u + nz * d });
+    if (![-6.4, 0, 6.4].every(u => [2.0, 12.0].every(d => { const p = at(u, d); return pip(F, p.x, p.z); }))) continue;
+    const st = nearStop(mx - nx, mz - nz); if (!st || st.D > 4.2) continue;
+    const score = -nz * 0.75 - nx * 0.25 + len * 0.04; if (!best || score > best.score) best = { score, i, at, ux, uz, nx, nz, ry: Math.atan2(-uz, ux), st };
+  }
+  return best;
+}
+function buildLibraryPlot(b) {
+  b.court = b.yard = null; const S = librarySite(b), { at, ry, nx, nz } = S;
+  greens.push(flatPoly(inset(b.foot, 1.15), 0.18, 0.03, '#7ea862'));
+  const c = at(0, 7.6), door = at(0, 0.9), walk = at(0, -0.3);
+  // Dress the side Reading Garden lawn on the rest of the civic block with park trees, flowerbeds & benches
+  for (const [u, d] of [[9.2, 4.2], [11.5, 9.5], [8.5, 13.5], [14.0, 5.5], [-9.2, 6.0], [-9.0, 12.0]]) {
+    const p = at(u, d);
+    if (pip(inset(b.foot, 2.2), p.x, p.z)) trees.push({ x: p.x, z: p.z, y: 0.21, s: 0.85 + ((Math.abs(u) * 7) % 3) * 0.12, ry: u });
+  }
+  const gc = at(10.5, 7.8);
+  if (pip(inset(b.foot, 3.2), gc.x, gc.z)) {
+    details.push(cyl(2.1, 2.25, 0.16, 18, gc.x, 0.26, gc.z, '#d6cec0'), cyl(1.7, 1.8, 0.22, 18, gc.x, 0.31, gc.z, '#4f7f42'));
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; details.push(colorize(new THREE.IcosahedronGeometry(0.32, 0).translate(gc.x + Math.cos(a) * 1.15, 0.50, gc.z + Math.sin(a) * 1.15), ['#d95264', '#f0c442', '#9e6cc4', '#e87842'][i % 4])); }
+    for (const o of [-3.0, 3.0]) { const bp = at(10.5, 7.8 + o); if (pip(inset(b.foot, 1.8), bp.x, bp.z)) details.push(box(1.5, 0.44, 0.5, bp.x, 0.42, bp.z, '#7a5a3a', ry)); }
+  }
+  SHOPS.librarySite = { b, S, x: c.x, z: c.z, ry, nx, nz, door, walk, yaw: Math.atan2(-nx, -nz), street: b.streets[S.i] || 'High Street', road: S.st.road };
 }
 // a place to stop on the nearest street, for a vehicle calling at (x, z)
 function nearStop(x, z) {
@@ -10196,8 +10226,8 @@ PIT.waters = [];
     // the lock-keeper's cottage
     { const n0 = P.length, n1 = GA.length; P.push(...shed(6.2, 2.5, 4, 1.9, 0, 0, 0, '#ece4d2', 'stucco', '#9c5a45'), bx(6.3, 0.3, 4.1, 0, 0.15, 0, '#8d867a', 'ashlar'), bx(0.9, 1.8, 0.1, 0, 0.9, 2.04, '#34507a'), bx(1.3, 0.1, 0.7, 0, 2.0, 2.3, '#5d646b'), bx(0.62, 1.7, 0.62, 2.2, 4.2, 0, '#a86a53', 'brick')); win(0.85, 0.95, -1.9, 1.4, 2, 'z', 1); win(0.85, 0.95, 1.9, 1.4, 2, 'z', 1); win(0.85, 0.95, -1.4, 1.4, -2, 'z', -1); for (let i = 0; i < 12; i++) P.push(colorize(new THREE.IcosahedronGeometry(0.16 + pr() * 0.12, 1).translate((i % 2 ? 1 : -1) * (0.9 + pr() * 2), 0.14, 2.45), ['#c9607f', '#e2bd52', '#7f68b4', '#5d9150', '#e9e4d6'][i % 5])); for (let i = n0; i < P.length; i++) P[i].rotateY(N / 2).translate(-187.6, -0.27, -37); for (let i = n1; i < GA.length; i++) GA[i].rotateY(N / 2).translate(-187.6, -0.27, -37); }
     // ---- Canal Wharf Basin: integrated directly into the east side of the main canal (z = 239..269), linked by road to the farm/allotments lane!
-    // Expanded North Mooring Basin (16.4m wide x 22.6m long, z = -33..-56) with stone quays, mooring bollards & 4 moored narrowboats
-    P.push(strip(NE, WAY.NM, [NW, -2.2], [NW, -0.12], W, 'ashlar'), strip(NE, WAY.NM, [NB, -0.12], [NB, -2.2], W, 'ashlar'), strip(NE, WAY.NM, [plus(NB, 1.5), -0.1], [NB, -0.1], '#b5ab98', 'ashlar'), strip(NE, WAY.NM, [NW, -0.1], [plus(NW, -1.5), -0.1], '#b5ab98', 'ashlar'), strip(NE, WAY.NM + 0.1, [NB, -1.62], [NW, -1.62], '#3d4640'), bx(19.4, 2.1, 0.5, CANAL_CX, -1.15, NE - 0.25, W, 'ashlar'), bx(19.4, 0.06, 1.6, CANAL_CX, -0.13, NE - 0.8, '#b5ab98', 'ashlar'));
+    // Expanded North Mooring Basin (16.4m wide x 22.6m long, z = -33..-56) with raised non-overlapping stone quays, bollards & 4 moored narrowboats
+    P.push(strip(NE, WAY.NM, [NW, -2.2], [NW, -0.08], W, 'ashlar'), strip(NE, WAY.NM, [NB, -0.08], [NB, -2.2], W, 'ashlar'), strip(NE + 0.02, WAY.NM, [plus(NB, 1.5), -0.06], [NB, -0.06], '#b5ab98', 'ashlar'), strip(NE + 0.02, WAY.NM, [NW, -0.06], [plus(NW, -1.5), -0.06], '#b5ab98', 'ashlar'), strip(NE, WAY.NM + 0.1, [NB, -1.62], [NW, -1.62], '#3d4640'), bx(16.4, 2.02, 0.5, CANAL_CX, -1.15, NE - 0.25, W, 'ashlar'), bx(19.4, 0.08, 1.5, CANAL_CX, -0.10, NE - 0.75, '#b5ab98', 'ashlar'));
     for (const bx0 of [CANAL_CX - 8.8, CANAL_CX + 8.8]) for (let bz = -36; bz >= -54; bz -= 4.5) P.push(cy(0.09, 0.11, 0.36, 8, bx0, 0.06, bz, '#3b3b3b'));
     // integrated Wharf Basin apron, road link from LANE.s (z=216), timber stores shed, swinging jib crane, stacked sawn timber & 4 NBOAT moored boats!
     { const wx = 213.4, wz = WAY.WB;
@@ -12076,8 +12106,8 @@ const PORT_WORLD = (() => {
     L.push(bx(62, 0.08, 35, 155, gy0, -47, '#6a964d'));
     L.push(bx(64, 0.1, 2.6, 155, gy0 + 0.03, -47, '#cfc6b0', 'gravel')); // main east-west park walk
     L.push(bx(2.6, 0.1, 36, 152, gy0 + 0.03, -47, '#cfc6b0', 'gravel')); // north-south link to Promenade & town
-    // Low clipped privet hedges framing the seafront gardens
-    for (const hz of [-64, -30]) L.push(bx(24, 0.65, 0.7, 137, gy0 + 0.34, hz, '#4f7642', 'hedge'), bx(28, 0.65, 0.7, 170, gy0 + 0.34, hz, '#4f7642', 'hedge'));
+    // Low clipped privet hedges framing the seafront gardens (vertex-colored M.vc, no unmapped surface tag)
+    for (const hz of [-64, -30]) L.push(bx(24, 0.65, 0.7, 137, gy0 + 0.34, hz, '#3c6234'), bx(28, 0.65, 0.7, 170, gy0 + 0.34, hz, '#3c6234'));
 
     // --- West Side: Crown Green Bowling Lawn, Bowls Pavilion & Ornamental Flowerbeds (x = 126..149) ---
     const bx1 = 137.5, bz1 = -55.5;
@@ -12136,85 +12166,118 @@ const PORT_WORLD = (() => {
         L.push(mkH(0.22, 0.95, 1.6, 0, 0.62, 0, '#2c7eb8'), mkH(1.4, 0.22, 1.6, 0, 1.1, 0, '#f2c94c'));
       }
     });
-    // Park benches & warm Victorian garden lamp posts along the seafront gardens
-    for (const [lx0, lz0] of [[132, -47], [152, -59], [152, -35], [170, -47], [184, -47]]) {
-      L.push(cy(0.06, 0.09, 3.2, 8, lx0, gy0 + 1.6, lz0, '#24282d'), cy(0.22, 0.14, 0.38, 8, lx0, gy0 + 3.28, lz0, '#ffe8a8'));
-      HALO.add({ g: null, p: [lx0, gy0 + 3.3, lz0], c: HC.warm, s: 4.0, k: () => lampF * 0.9 });
+    // Standard Victorian garden lamp posts along the promenade path edges (cast-iron post, collar, cap, frontLamp globe & warm frontPool)
+    const addGardenLamp = (lx0, lz0) => {
+      L.push(cy(0.11, 0.15, 0.45, 8, lx0, gy0 + 0.24, lz0, '#22262b'), cy(0.055, 0.075, 2.75, 8, lx0, gy0 + 1.8, lz0, '#24282d'), cy(0.14, 0.14, 0.06, 8, lx0, gy0 + 3.12, lz0, '#22262b'), colorize(new THREE.ConeGeometry(0.24, 0.18, 8).translate(lx0, gy0 + 3.55, lz0), '#22262b'));
+      const gl = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 8), frontLamp); gl.position.set(lx0, gy0 + 3.3, lz0); scene.add(gl);
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 7.2).rotateX(-N / 2), frontPool); pl.position.set(lx0, gy0 + 0.09, lz0); pl.renderOrder = 2; scene.add(pl);
+      HALO.add({ g: null, p: [lx0, gy0 + 3.3, lz0], c: HC.warm, s: 2.8, k: () => lampF * 0.85 });
+    };
+    for (const [lx0, lz0] of [[129, -45.2], [146, -48.8], [150.2, -59], [150.2, -35]]) addGardenLamp(lx0, lz0);
+    // Warm seaside catenary festoon string lights draped cleanly across the 9-hole Crazy Golf course (matching the Pier & Lido)
+    const fPosts = [[157, -61], [171, -61], [184, -61], [157, -33], [171, -33], [184, -33]];
+    for (const [px0, pz0] of fPosts) L.push(cy(0.045, 0.06, 3.25, 8, px0, gy0 + 1.62, pz0, '#252a30'));
+    const fPairs = [[0, 1], [1, 2], [3, 4], [4, 5], [0, 3], [1, 4], [2, 5], [0, 4], [1, 5]];
+    const fWire = [], fBulbs = [];
+    for (const [ia, ib] of fPairs) {
+      const [ax, az] = fPosts[ia], [bx0, bz0] = fPosts[ib], dist = Math.hypot(bx0 - ax, bz0 - az), segs = 12;
+      const at = t => [lerp(ax, bx0, t), gy0 + 3.22 - Math.sin(N * t) * Math.min(0.72, dist * 0.032), lerp(az, bz0, t)];
+      for (let k = 0; k < segs; k++) { const p = at(k / segs), q = at((k + 1) / segs); fWire.push(new THREE.Vector3(...p), new THREE.Vector3(...q)); }
+      const nB = Math.max(4, Math.floor(dist / 2.2));
+      for (let k = 1; k < nB; k++) fBulbs.push(at(k / nB));
     }
+    scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(fWire), new THREE.LineBasicMaterial({ color: '#2b3036' })));
+    const fMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.10, 6, 5), pierBulbMat, fBulbs.length);
+    fBulbs.forEach(([x, y, z], i) => fMesh.setMatrixAt(i, _m4.makeTranslation(x, y, z))); fMesh.frustumCulled = false; scene.add(fMesh);
+    for (let i = 0; i < fBulbs.length; i += 4) HALO.add({ g: null, p: fBulbs[i], c: HC.warm, s: 1.7, k: () => lampF * 0.65 });
+    // West Promenade Gardens (x = 90..116, z = -64..-30): continuous coastal parkland west of Pier Walk with flowerbeds, gravel walks, benches & lamps
+    L.push(bx(26, 0.08, 35, 102, gy0, -47, '#6a964d'), bx(28, 0.1, 2.4, 103, gy0 + 0.03, -47, '#cfc6b0', 'gravel'), bx(2.4, 0.1, 34, 102, gy0 + 0.03, -47, '#cfc6b0', 'gravel'));
+    for (const hz of [-64, -30]) L.push(bx(24, 0.65, 0.7, 102, gy0 + 0.34, hz, '#3c6234'));
+    L.push(bx(0.7, 0.65, 33, 89.5, gy0 + 0.34, -47, '#3c6234'));
+    L.push(cy(2.6, 2.8, 0.18, 20, 102, gy0 + 0.08, -47, '#d6cec0', 'ashlar'), cy(2.1, 2.2, 0.24, 20, 102, gy0 + 0.14, -47, '#5a8a44'));
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * N; L.push(colorize(new THREE.IcosahedronGeometry(0.38, 0).translate(102 + Math.cos(a) * 1.45, gy0 + 0.36, -47 + Math.sin(a) * 1.45), ['#d95264', '#f0c442', '#9e6cc4', '#e87842'][i % 4])); }
+    for (const [bx0, bz0] of [[96, -54], [108, -54], [96, -40], [108, -40]]) L.push(bx(1.7, 0.44, 0.55, bx0, gy0 + 0.32, bz0, '#7a5a3a', 'board'));
+    for (const [lx0, lz0] of [[94, -45.2], [111, -48.8]]) addGardenLamp(lx0, lz0);
     scene.add(mkG(L));
     if (cgMillSails) updaters.push(dt => { cgMillSails.rotation.z += dt * (0.9 + Math.min(2, (weather.wind || 8) * 0.08)); });
     addPlace('crazygolf', {
       name: 'Seafront Gardens & Crazy Golf', x: 164, y: gy0, z: -47, r: 22, h: 4, dist: 64,
-      card: () => ({ ic: '⛳', sub: '9-hole seaside crazy golf, Crown Green bowls & ornamental promenade gardens', status: nowHour >= 9 && nowHour < 20.5 && WB !== 'rain' && WB !== 'snow' ? 'Open · Putters & bowls at the kiosk' : 'Gardens lit · Course opens 09:00', rows: { 'Crazy Golf': '9 holes (windmill, lighthouse, loop & castle)', 'Bowls': 'Promenade Bowls Club green & pavilion', 'Location': 'Directly behind the Promenade & Seaside Lido' } })
+      card: () => ({ ic: '⛳', sub: '9-hole seaside crazy golf, Crown Green bowls & ornamental promenade gardens', status: nowHour >= 9 && nowHour < 20.5 && WB !== 'rain' && WB !== 'snow' ? 'Open · Putters & bowls at the kiosk' : 'Gardens & festoons lit · Opens 09:00', rows: { 'Crazy Golf': '9 holes under festoon lights (windmill, lighthouse, loop & castle)', 'Bowls & Gardens': 'Promenade Bowls Club & West Promenade Gardens', 'Location': 'Directly behind the Promenade & Seaside Lido' } })
     }, [56, 4, 30]);
     const gl = textSprite('Crazy Golf & Gardens', { h: 1.05, accent: '#2e994b' }); gl.position.set(164, 4.2, -47); scene.add(gl);
   }
 
   // =========================================================================
-  // 7. CARNEGIE PUBLIC LIBRARY & READING GARDENS (x = 102, z = -46, facing Pier Walk)
+  // 7. CARNEGIE PUBLIC LIBRARY (in the City, on its own civic block near Market Square)
   // =========================================================================
-  {
-    const lx = 101.5, lz = -46, ly = -0.14, L = [];
-    // Lush green Library Gardens lawn + paved Portland stone civic forecourt connecting directly east to Pier Walk (x = 120)
-    L.push(bx(26, 0.08, 35, 102, ly, -46.5, '#6a964d'));
-    L.push(bx(11.5, 0.12, 12.0, 113.5, ly + 0.04, lz, '#d8d0c0', 'ashlar'));
-    L.push(bx(7.2, 0.10, 4.4, 117.5, ly + 0.03, lz, '#cfc6b0', 'gravel'));
-    // Clipped boxwood hedges framing the Library Gardens
-    for (const hz of [-63, -30]) L.push(bx(24, 0.65, 0.7, 102, ly + 0.34, hz, '#4f7642', 'hedge'));
-    L.push(bx(0.7, 0.65, 33, 89.5, ly + 0.34, -46.5, '#4f7642', 'hedge'));
-    // Grand Edwardian red-brick & Portland ashlar Public Library (10.2 x 6.2 x 14.0m, facing +x onto Pier Walk)
-    L.push(bx(10.8, 0.75, 14.6, lx, ly + 0.38, lz, '#cfc6b4', 'ashlar')); // rusticated plinth
-    L.push(bx(10.2, 5.4, 14.0, lx, ly + 3.45, lz, '#9e5442', 'brick'));
-    L.push(bx(10.6, 0.22, 14.4, lx, ly + 3.55, lz, '#dcd4c2', 'ashlar')); // stone belt course
-    L.push(bx(10.8, 0.34, 14.6, lx, ly + 6.25, lz, '#dcd4c2', 'ashlar')); // carved dentil cornice
+  if (SHOPS.librarySite) {
+    const LS = SHOPS.librarySite, ly = 0.0, L = [], libGrp = new THREE.Group();
+    libGrp.position.set(LS.x, 0.18, LS.z); libGrp.rotation.y = LS.ry;
+    // Paved Portland stone civic forecourt connecting portico (-z) out to the city pavement
+    L.push(bx(12.2, 0.08, 4.6, 0, ly + 0.04, -5.2, '#d8d0c0', 'ashlar'));
+    // Grand Edwardian red-brick & Portland ashlar Public Library (12.0 wide x 6.0 tall x 7.8 deep, portico facing -z onto the street)
+    L.push(bx(12.4, 0.72, 8.2, 0, ly + 0.36, 0, '#cfc6b4', 'ashlar')); // rusticated plinth
+    L.push(bx(12.0, 5.2, 7.8, 0, ly + 3.32, 0, '#9e5442', 'brick'));
+    L.push(bx(12.3, 0.22, 8.1, 0, ly + 3.42, 0, '#dcd4c2', 'ashlar')); // stone belt course
+    L.push(bx(12.5, 0.32, 8.3, 0, ly + 6.05, 0, '#dcd4c2', 'ashlar')); // carved dentil cornice
     // Rusticated stone corner quoins
-    for (const ex of [-5.1, 5.1]) for (const ez of [-7.0, 7.0]) for (let q = 0; q < 7; q++) L.push(bx(0.38, 0.48, 0.38, lx + ex, ly + 1.05 + q * 0.74, lz + ez, '#d6cebc', 'ashlar'));
+    for (const ex of [-6.0, 6.0]) for (const ez of [-3.9, 3.9]) for (let q = 0; q < 7; q++) L.push(bx(0.36, 0.46, 0.36, ex, ly + 1.0 + q * 0.72, ez, '#d6cebc', 'ashlar'));
     // Hipped dark-slate roof crowned by an octagonal copper-patina glazed skylight cupola
-    L.push(tag('roof', colorize(new THREE.ConeGeometry(8.8, 2.5, 4).rotateY(N / 4).scale(0.84, 1, 1.15).translate(lx, ly + 7.65, lz), '#4a525c')));
-    L.push(cy(1.75, 1.9, 0.55, 8, lx, ly + 8.75, lz, '#d6cebc', 'ashlar'));
-    L.push(cy(1.55, 1.55, 1.35, 8, lx, ly + 9.65, lz, '#4f7f6e')); // copper-green cupola drum
-    L.push(tag('roof', colorize(new THREE.ConeGeometry(1.85, 1.45, 8).translate(lx, ly + 11.0, lz), '#568a78')));
-    L.push(cy(0.05, 0.09, 0.9, 8, lx, ly + 12.1, lz, '#d8b658')); // gilded finial
-    for (const a of [0, N / 2, N, 1.5 * N]) winPane(0.75, 0.85, 0.14, lx + Math.cos(a) * 1.52, ly + 9.65, lz + Math.sin(a) * 1.52, -a + N / 2);
-    // 4-Column Classical Portland Stone Portico & Triangular Pediment facing Pier Walk (+x)
-    const px = lx + 5.1;
-    for (let s = 0; s < 4; s++) L.push(bx(0.55, 0.18, 6.2 - s * 0.2, px + 2.4 - s * 0.45, ly + 0.12 + s * 0.18, lz, '#ded6c5', 'ashlar'));
-    L.push(bx(2.4, 0.72, 6.4, px + 1.1, ly + 0.36, lz, '#d8d0c0', 'ashlar'));
-    for (const cz of [-2.4, -0.95, 0.95, 2.4]) {
-      L.push(cy(0.22, 0.26, 4.6, 12, px + 1.9, ly + 3.02, lz + cz, '#e6dfd0', 'ashlar'));
-      L.push(bx(0.62, 0.22, 0.62, px + 1.9, ly + 0.82, lz + cz, '#dcd4c2', 'ashlar'), bx(0.62, 0.22, 0.62, px + 1.9, ly + 5.38, lz + cz, '#dcd4c2', 'ashlar'));
+    L.push(tag('roof', colorize(new THREE.ConeGeometry(7.8, 2.35, 4).rotateY(N / 4).scale(1.16, 1, 0.78).translate(0, ly + 7.38, 0), '#4a525c')));
+    L.push(cy(1.55, 1.7, 0.5, 8, 0, ly + 8.45, 0, '#d6cebc', 'ashlar'));
+    L.push(cy(1.38, 1.38, 1.25, 8, 0, ly + 9.3, 0, '#4f7f6e')); // copper-green cupola drum
+    L.push(tag('roof', colorize(new THREE.ConeGeometry(1.65, 1.35, 8).translate(0, ly + 10.55, 0), '#568a78')));
+    L.push(cy(0.05, 0.08, 0.85, 8, 0, ly + 11.55, 0, '#d8b658')); // gilded finial
+    // 4-Column Classical Portland Stone Portico & Triangular Pediment facing the city street (-z)
+    const pz = -3.9;
+    for (let s = 0; s < 4; s++) L.push(bx(5.8 - s * 0.18, 0.17, 0.52, 0, ly + 0.10 + s * 0.17, pz - 2.25 + s * 0.42, '#ded6c5', 'ashlar'));
+    L.push(bx(6.0, 0.68, 2.2, 0, ly + 0.34, pz - 1.05, '#d8d0c0', 'ashlar'));
+    for (const cx0 of [-2.2, -0.88, 0.88, 2.2]) {
+      L.push(cy(0.20, 0.24, 4.45, 12, cx0, ly + 2.9, pz - 1.75, '#e6dfd0', 'ashlar'));
+      L.push(bx(0.58, 0.20, 0.58, cx0, ly + 0.78, pz - 1.75, '#dcd4c2', 'ashlar'), bx(0.58, 0.20, 0.58, cx0, ly + 5.2, pz - 1.75, '#dcd4c2', 'ashlar'));
     }
-    L.push(bx(2.6, 0.68, 6.8, px + 1.2, ly + 5.82, lz, '#e2dac9', 'ashlar')); // entablature
-    const ped = new THREE.Shape([new THREE.Vector2(-3.5, 0), new THREE.Vector2(3.5, 0), new THREE.Vector2(0, 1.55)]);
-    L.push(tag('ashlar', colorize(new THREE.ExtrudeGeometry(ped, { depth: 2.5, bevelEnabled: false }).rotateY(N / 2).translate(px - 0.05, ly + 6.16, lz).toNonIndexed(), '#e6dfd0')));
-    // Double oak library doors + tall framed Reading Room windows along all facades
-    L.push(bx(0.18, 2.65, 1.85, px + 0.02, ly + 2.05, lz, '#4a3220', 'board'), bx(0.24, 0.18, 2.15, px + 0.04, ly + 3.45, lz, '#dcd4c2', 'ashlar'));
-    for (const wz of [-4.6, 4.6]) {
-      mullWin(L, px + 0.02, ly + 2.25, lz + wz, 1.45, 2.1, 'x', 1, 3, 3);
-      mullWin(L, px + 0.02, ly + 4.85, lz + wz, 1.45, 1.55, 'x', 1, 3, 2);
+    L.push(bx(6.4, 0.64, 2.4, 0, ly + 5.62, pz - 1.1, '#e2dac9', 'ashlar')); // entablature
+    const ped = new THREE.Shape([new THREE.Vector2(-3.3, 0), new THREE.Vector2(3.3, 0), new THREE.Vector2(0, 1.45)]);
+    L.push(tag('ashlar', colorize(new THREE.ExtrudeGeometry(ped, { depth: 2.35, bevelEnabled: false }).translate(0, ly + 5.94, pz - 2.32).toNonIndexed(), '#e6dfd0')));
+    // Double oak library doors + tall framed Reading Room windows along all facades (all in libGrp local coordinates!)
+    L.push(bx(1.75, 2.55, 0.16, 0, ly + 1.98, pz - 0.02, '#4a3220', 'board'), bx(2.05, 0.18, 0.22, 0, ly + 3.35, pz - 0.04, '#dcd4c2', 'ashlar'));
+    const libWinMat = new THREE.MeshStandardMaterial({ color: '#2b3946', emissive: '#ffcf7a', emissiveIntensity: 0, roughness: 0.2, metalness: 0.25 });
+    updaters.push(() => { libWinMat.emissiveIntensity = lampF * (nowHour >= 9 && nowHour < 20.5 ? 0.95 : 0.25); });
+    const localMullWin = (x, y, z, w, h, axis, s, cols = 3, rows = 3) => {
+      const zf = axis === 'z', dX = zf ? w : 0.08, dZ = zf ? 0.08 : w, frame = '#f2ece0';
+      L.push(bx(zf ? w + 0.22 : 0.18, 0.09, zf ? 0.18 : w + 0.22, x + (zf ? 0 : s * 0.05), y - h / 2 - 0.05, z + (zf ? s * 0.05 : 0), '#d6cec0', 'ashlar'));
+      L.push(bx(zf ? w + 0.18 : 0.14, 0.10, zf ? 0.14 : w + 0.18, x + (zf ? 0 : s * 0.04), y + h / 2 + 0.05, z + (zf ? s * 0.04 : 0), '#cfc6b5', 'ashlar'));
+      for (const e of [-1, 1]) {
+        L.push(bx(zf ? 0.06 : 0.1, h + 0.04, zf ? 0.1 : 0.06, x + (zf ? e * w / 2 : s * 0.03), y, z + (zf ? s * 0.03 : e * w / 2), frame));
+        L.push(bx(zf ? w + 0.06 : 0.1, 0.06, zf ? 0.1 : w + 0.06, x + (zf ? 0 : s * 0.03), y + e * h / 2, z + (zf ? s * 0.03 : 0), frame));
+      }
+      for (let c = 1; c < cols; c++) { const o = -w / 2 + w * c / cols; L.push(bx(zf ? 0.035 : 0.09, h, zf ? 0.09 : 0.035, x + (zf ? o : s * 0.04), y, z + (zf ? s * 0.04 : o), frame)); }
+      for (let r = 1; r < rows; r++) { const o = -h / 2 + h * r / rows; L.push(bx(zf ? w : 0.09, 0.035, zf ? 0.09 : w, x + (zf ? 0 : s * 0.04), y + o, z + (zf ? s * 0.04 : 0), frame)); }
+      const q = new THREE.Mesh(new THREE.BoxGeometry(dX, h - 0.04, dZ), libWinMat); q.position.set(x + (zf ? 0 : s * 0.01), y, z + (zf ? s * 0.01 : 0)); libGrp.add(q);
+    };
+    for (const wx of [-4.2, 4.2]) { localMullWin(wx, ly + 2.15, pz - 0.02, 1.35, 1.95, 'z', -1, 3, 3); localMullWin(wx, ly + 4.7, pz - 0.02, 1.35, 1.45, 'z', -1, 3, 2); }
+    for (const wx of [-3.6, 0, 3.6]) { localMullWin(wx, ly + 2.15, 3.92, 1.35, 1.95, 'z', 1, 3, 3); localMullWin(wx, ly + 4.7, 3.92, 1.35, 1.45, 'z', 1, 3, 2); }
+    for (const ez of [-1.8, 1.8]) { localMullWin(-6.02, ly + 2.15, ez, 1.35, 1.95, 'x', -1, 3, 3); localMullWin(6.02, ly + 2.15, ez, 1.35, 1.95, 'x', 1, 3, 3); }
+    for (const a of [0, N / 2, N, 1.5 * N]) { const q = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.78, 0.12), libWinMat); q.position.set(Math.cos(a) * 1.36, ly + 9.3, Math.sin(a) * 1.36); q.rotation.y = -a + N / 2; libGrp.add(q); }
+    // Inscribed frieze sign facing the street
+    { const cv = canvasTex(512, 68, q => { q.fillStyle = '#2a333c'; q.fillRect(0, 0, 512, 68); q.strokeStyle = '#f4e6c0'; q.lineWidth = 3; q.strokeRect(4, 4, 504, 60); q.fillStyle = '#f4e6c0'; q.font = '700 26px Georgia,serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('CARNEGIE PUBLIC LIBRARY · 1904', 256, 36, 488); });
+      const sm = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 0.50), new THREE.MeshStandardMaterial({ map: cv, roughness: 0.72 })); sm.position.set(0, ly + 5.62, pz - 2.34); sm.rotation.y = N; libGrp.add(sm); }
+    // Standard bronze entrance lamp standards (using frontLamp + frontPool), book-return box, bike rack & reading benches
+    for (const sx of [-3.2, 3.2]) {
+      L.push(cy(0.08, 0.13, 2.75, 8, sx, ly + 1.4, pz - 2.8, '#252c28'), colorize(new THREE.ConeGeometry(0.22, 0.16, 8).translate(sx, ly + 3.05, pz - 2.8), '#252c28'));
+      const g = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 8), frontLamp); g.position.set(sx, ly + 2.86, pz - 2.8); libGrp.add(g);
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 6.4).rotateX(-N / 2), frontPool); p.position.set(sx, ly + 0.10, pz - 2.8); p.renderOrder = 2; libGrp.add(p);
+      HALO.add({ g: libGrp, p: [sx, ly + 2.86, pz - 2.8], c: HC.warm, s: 2.8, k: () => lampF * 0.9 });
+      L.push(bx(1.6, 0.44, 0.52, sx * 1.45, ly + 0.30, pz - 2.2, '#7a5a3a', 'board'));
     }
-    for (const wx of [-3.0, 0, 3.0]) {
-      mullWin(L, lx + wx, ly + 2.25, lz - 7.02, 1.45, 2.1, 'z', -1, 3, 3);
-      mullWin(L, lx + wx, ly + 4.85, lz - 7.02, 1.45, 1.55, 'z', -1, 3, 2);
-      mullWin(L, lx + wx, ly + 2.25, lz + 7.02, 1.45, 2.1, 'z', 1, 3, 3);
-      mullWin(L, lx + wx, ly + 4.85, lz + 7.02, 1.45, 1.55, 'z', 1, 3, 2);
-    }
-    signBoard('CARNEGIE PUBLIC LIBRARY · 1904', 5.8, 0.52, px + 2.54, ly + 5.82, lz, N / 2, '#2a333c', '#f4e6c0');
-    // Bronze entrance standards with warm globes, book-return box, bike rack & reading benches
-    for (const sz of [-3.4, 3.4]) {
-      L.push(cy(0.08, 0.13, 2.8, 8, px + 3.2, ly + 1.45, lz + sz, '#2d3530'));
-      const g = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffefc4' })); g.position.set(px + 3.2, ly + 3.0, lz + sz); scene.add(g);
-      HALO.add({ g: null, p: [px + 3.2, ly + 3.0, lz + sz], c: HC.warm, s: 4.2, k: () => lampF * 0.95 });
-      L.push(bx(0.55, 0.45, 1.8, px + 5.4, ly + 0.35, lz + sz * 1.45, '#7a5a3a', 'board'));
-    }
-    L.push(bx(0.55, 1.15, 0.55, px + 3.4, ly + 0.65, lz - 5.2, '#b82a2a')); // book return box
-    for (let i = 0; i < 4; i++) L.push(colorize(new THREE.TorusGeometry(0.32, 0.03, 6, 12, N).translate(px + 4.6, ly + 0.15, lz + 4.4 + i * 0.55), '#343a40'));
-    scene.add(mkG(L));
+    L.push(bx(0.52, 1.1, 0.52, -4.6, ly + 0.62, pz - 2.8, '#b82a2a')); // book return box
+    for (let i = 0; i < 4; i++) L.push(colorize(new THREE.TorusGeometry(0.28, 0.028, 6, 12, N).rotateY(N / 2).translate(4.2 + i * 0.5, ly + 0.14, pz - 2.8), '#343a40'));
+    libGrp.add(mkG(L)); scene.add(libGrp);
     addPlace('library', {
-      name: 'Carnegie Public Library', x: lx + 2, y: ly, z: lz, r: 10, h: 11, dist: 54,
-      card: () => ({ ic: '📚', sub: '1904 Edwardian Carnegie Free Library & Reading Gardens on Pier Walk', status: nowHour >= 9 && nowHour < 20 ? 'Open · Reading Room quiet & warm' : 'Closed · Book return box open 24h', rows: { 'Collection': '18,400 volumes & local town archives', 'Architecture': 'Portland ashlar portico, red brick & copper cupola', 'Walk-in': 'Step inside the Reading Room & read a book' } })
-    }, [14, 10, 15]);
-    const libL = textSprite('Public Library', { h: 1.1, accent: '#9e5442' }); libL.position.set(lx + 1, ly + 13.4, lz); scene.add(libL);
+      name: 'Carnegie Public Library', x: LS.x, y: 0.18, z: LS.z, r: 9, h: 12, dist: 50,
+      card: () => ({ ic: '📚', sub: `1904 Edwardian Carnegie Free Library on ${LS.street}`, status: nowHour >= 9 && nowHour < 20 ? 'Open · Reading Room quiet & warm' : 'Closed · Book return box open 24h', rows: { 'Collection': '18,400 volumes & local town archives', 'Architecture': 'Portland ashlar portico, red brick & copper cupola', 'Walk-in': 'Step inside the Reading Room & read a book' } })
+    }, [13, 10, 10]);
+    const libL = textSprite('Public Library', { h: 1.05, accent: '#9e5442' }); libL.position.set(LS.x, 12.8, LS.z); scene.add(libL);
   }
 
   function update(dt) { for (const fn of updaters) fn(dt); }
@@ -12723,7 +12786,7 @@ const AREAS = {
   lido: { label: 'Seaside Lido', x: 192, z: shoreZ(192) + 13, d: 48, az: 2.75, po: 1.00 },
   crazygolf: { label: 'Crazy Golf', x: 164, z: -47, d: 58, az: 0.38, po: 0.96 },
   nbasin: { label: 'North Basin', x: 199, z: -45, d: 44, az: 0.55, po: 0.98 },
-  library: { label: 'Public Library', x: 105, z: -46, d: 48, az: 1.25, po: 1.00 },
+  library: { label: 'Public Library', x: SHOPS.librarySite ? SHOPS.librarySite.x : PCX, z: SHOPS.librarySite ? SHOPS.librarySite.z : PCZ, d: 44, az: SHOPS.librarySite ? Math.atan2(-SHOPS.librarySite.nx, -SHOPS.librarySite.nz) + 0.45 : 0.6, po: 0.96 },
   river: { label: 'River', x: 5, z: -54, d: 92, az: -0.75, po: 1.16 },
   mill: { label: 'Windmill', x: MILL.x + 1, z: MILL.z + 5, d: 80, az: -0.4, po: 1.29 },
   city: { label: 'Overview', x: PCX, z: PCZ - 30, d: 300, az: 0.38, po: 1.33 },
@@ -13208,7 +13271,7 @@ const WALK_SPOTS = [
   { id: 'port', label: 'Eastgate Deep-Water Port', x: 452.0, z: -106.5, yaw: Math.PI },
   { id: 'lido', label: 'Seaside Art Deco Lido', x: 192.0, z: shoreZ(192) + 14.5, yaw: Math.PI },
   { id: 'crazygolf', label: 'Seafront Crazy Golf & Gardens', x: 152.0, z: -47.0, yaw: -Math.PI / 2 },
-  { id: 'library', label: 'Carnegie Public Library', x: 114.0, z: -46.0, yaw: Math.PI / 2 },
+  { id: 'library', label: 'Carnegie Public Library', x: SHOPS.librarySite ? SHOPS.librarySite.walk.x : PCX, z: SHOPS.librarySite ? SHOPS.librarySite.walk.z : PCZ, yaw: SHOPS.librarySite ? SHOPS.librarySite.yaw : 0 },
   { id: 'chandlery', label: 'Harbour Boatyard Slipway', x: 44.0, z: shoreZ(46) + 14.0, yaw: Math.PI },
   { id: 'watertower', label: 'Victorian Water Tower', x: 106.5, z: 229.0, yaw: 0 },
   { id: 'shed', label: 'Westgate Steam Shed', x: -38.5, z: 87.5, yaw: Math.PI },
@@ -13233,7 +13296,7 @@ function walkSpotFor(r) {
   if (r === SHOPS.port) return { x: 452.0, z: -106.5, yaw: Math.PI };
   if (r === SHOPS.lido) return { x: 192.0, z: shoreZ(192) + 14.5, yaw: Math.PI };
   if (r === SHOPS.crazygolf) return { x: 152.0, z: -47.0, yaw: -Math.PI / 2 };
-  if (r === SHOPS.library) return { x: 114.0, z: -46.0, yaw: Math.PI / 2 };
+  if (r === SHOPS.library && SHOPS.librarySite) return { x: SHOPS.librarySite.walk.x, z: SHOPS.librarySite.walk.z, yaw: SHOPS.librarySite.yaw };
   if (r === SHOPS.chandlery) return { x: 44.0, z: shoreZ(46) + 14.0, yaw: Math.PI };
   if (r === SHOPS.watertower) return { x: 106.5, z: 229.0, yaw: 0 };
   if (r === SHOPS.martello) return { x: -76.0, z: -90.5, yaw: Math.PI };
@@ -14874,7 +14937,7 @@ lazyRoom('hide', { name: 'Withy Saltmarsh Bird Hide', out: { x: EXPANSION.MARSH.
   K.lamp(0, 1.95, 0.2, 0.35); K.b(0.9, 1.95, 0.06, 0, 0.98, 1.85, '#4a3624');
   return K.done({ birding: [0, -0.8, 1.8], name: 'Withy Saltmarsh Bird Hide', out: { x: EXPANSION.MARSH.x, z: EXPANSION.MARSH.z + 2.8, r: 3.0 }, open: [5.5, 21.5], start: [0, 1.2, 0], w: 2.35, d: 1.7, door: [0, 1.65], solid: [[0, -1.65, 4.6, 0.55]] });
 });
-lazyRoom('library', { name: 'Carnegie Public Library', out: { x: 111.0, z: -46.0, r: 4.0 }, open: [9, 20] }, () => { // Carnegie Public Library Reading Room: tall oak bookcases, colourful volumes, oak reading tables with green-shaded brass banker's lamps, terrestrial globe & issue desk
+lazyRoom('library', { name: 'Carnegie Public Library', out: { x: SHOPS.librarySite ? SHOPS.librarySite.door.x : PCX, z: SHOPS.librarySite ? SHOPS.librarySite.door.z : PCZ, r: 4.5 }, open: [9, 20] }, () => { // Carnegie Public Library Reading Room: tall oak bookcases, colourful volumes, oak reading tables with green-shaded brass banker's lamps, terrestrial globe & issue desk
   const K = roomKit(460, [[-1.6, 2.6, -1.0, 1.15, ...WARM], [1.6, 2.6, -1.0, 1.15, ...WARM], [0, 2.6, 1.2, 1.0, ...WARM], [0, 1.9, -2.5, 1.1, ...DAY]], 0.42);
   K.shell(7.4, 5.8, 3.25, '#8c6946', '#e6decb', '#f2ece0', '#6e4e32');
   // Coffered oak ceiling beams & dado panelling
@@ -14909,7 +14972,7 @@ lazyRoom('library', { name: 'Carnegie Public Library', out: { x: 111.0, z: -46.0
   for (const wx of [-1.8, 0, 1.8]) K.pane(1.25, 1.85, wx, 1.75, -2.86, 0);
   K.lamp(-1.45, 2.55, -0.35, 0.42); K.lamp(1.45, 2.55, -0.35, 0.42);
   K.b(1.5, 2.2, 0.08, 0, 1.1, 2.86, '#4a3220');
-  return K.done({ book: [-2.8, 0, 2.2], name: 'Carnegie Public Library', out: { x: 111.0, z: -46.0, r: 4.0 }, open: [9, 20], start: [0, 2.1, 0], w: 3.3, d: 2.6, door: [0, 2.65], solid: [[-1.45, -0.35, 1.5, 2.6], [1.45, -0.35, 1.5, 2.6], [0, -2.15, 2.4, 0.85]] });
+  return K.done({ book: [-2.8, 0, 2.2], name: 'Carnegie Public Library', out: { x: SHOPS.librarySite ? SHOPS.librarySite.door.x : PCX, z: SHOPS.librarySite ? SHOPS.librarySite.door.z : PCZ, r: 4.5 }, open: [9, 20], start: [0, 2.1, 0], w: 3.3, d: 2.6, door: [0, 2.65], solid: [[-1.45, -0.35, 1.5, 2.6], [1.45, -0.35, 1.5, 2.6], [0, -2.15, 2.4, 0.85]] });
 });
 // ---- one button does everything: it says what can be done here
 const actB = document.createElement('button'); actB.id = 'actBtn'; actB.className = 'glass hidden'; document.body.append(actB); const tripB = $('tripBtn'); let act = null, trip = null, fadeT = 0; const KB = matchMedia('(hover: hover) and (pointer: fine)').matches;
