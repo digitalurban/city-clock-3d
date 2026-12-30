@@ -624,7 +624,7 @@ if (HQ) {
 }
 const SAVER = new URLSearchParams(location.search).get('saver') === '1', SAVER_DIM = new URLSearchParams(location.search).get('dim') === '1';
 let cityPaused = false; window.cityPause = on => { cityPaused = !!on; if (on) hushCity(); };   // the app stops the city in its window while the screen saver is up
-renderer.setPixelRatio(HQ && HIQ && !SAVER ? clamp(window.devicePixelRatio, 1.5, 2) : Math.min(window.devicePixelRatio, SAVER ? 1.5 : 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, SAVER ? 1.25 : 1.5));
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1733,26 +1733,35 @@ function rotBldBox(w, h, d, x, y0, z, color, roofColor, ry, rows = 0) {
 let houseNo = 1;
 const townFronts = [], STOPS = {}, SHOPS = {};   // shop fronts, delivery stops ({ a, b, s } along a street) and the named shops
 const styleAt = (x, z, opts) => opts[Math.abs(Math.floor(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453)) % opts.length];
-// keep every building inside its block: on wedge-shaped blocks and sharp corners a rectangle laid
-// along one street can poke its back corners out over the next street. Trim it until it fits.
+// keep every building inside its block AND clear of buildings on adjacent edges (eliminates acute-corner interpenetration)
 function building(b, i, style, ta, tb, fr) {
   const P = b.genF; if (!P) return buildingRaw(b, i, style, ta, tb, fr);
-  const { a, ux, uz, nx, nz } = fr, D = style.D;
+  const { a, ux, uz, nx, nz } = fr, D = style.D, placed = b._placed || (b._placed = []);
+  const clearPt = (x, z) => {
+    if (!pip(P, x, z)) return false;
+    for (let j = 0; j < placed.length; j++) {
+      const q = placed[j]; if (q.edge === i) continue;
+      const dx = x - q.x, dz = z - q.z;
+      if (Math.abs(dx * q.ux + dz * q.uz) < q.hw + 0.08 && Math.abs(dx * q.nx + dz * q.nz) < q.hd + 0.08) return false;
+    }
+    return true;
+  };
   const fits = (t0, t1) => {
-    for (const t of [t0, (t0 + t1) / 2, t1]) for (const d of [0.05, D * 0.5, D]) {
-      const x = a.x + ux * t + nx * d, z = a.z + uz * t + nz * d; if (!pip(P, x, z)) return false;
+    for (const t of [t0, t0 + (t1 - t0) * 0.25, (t0 + t1) / 2, t0 + (t1 - t0) * 0.75, t1]) for (const d of [0.05, D * 0.5, D]) {
+      if (!clearPt(a.x + ux * t + nx * d, a.z + uz * t + nz * d)) return false;
     }
     return true;
   };
   let t0 = ta, t1 = tb;
-  for (let k = 0; k < 40 && !fits(t0, t1); k++) {
-    // trim whichever end is outside; if both, trim both
-    const okA = pip(P, a.x + ux * t0 + nx * D, a.z + uz * t0 + nz * D) && pip(P, a.x + ux * t0, a.z + uz * t0);
-    const okB = pip(P, a.x + ux * t1 + nx * D, a.z + uz * t1 + nz * D) && pip(P, a.x + ux * t1, a.z + uz * t1);
-    if (!okA || okA === okB) t0 += 0.35; if (!okB || okA === okB) t1 -= 0.35;
+  for (let k = 0; k < 44 && !fits(t0, t1); k++) {
+    const okA = clearPt(a.x + ux * t0 + nx * D, a.z + uz * t0 + nz * D) && clearPt(a.x + ux * t0, a.z + uz * t0);
+    const okB = clearPt(a.x + ux * t1 + nx * D, a.z + uz * t1 + nz * D) && clearPt(a.x + ux * t1, a.z + uz * t1);
+    if (!okA || okA === okB) t0 += 0.32; if (!okB || okA === okB) t1 -= 0.32;
     if (t1 - t0 < 2.2) return;
   }
   if (!fits(t0, t1)) return;
+  const tm = (t0 + t1) / 2, w = t1 - t0 - 0.06;
+  placed.push({ edge: i, x: a.x + ux * tm + nx * D / 2, z: a.z + uz * tm + nz * D / 2, ux, uz, nx, nz, hw: w / 2, hd: D / 2 });
   return buildingRaw(b, i, style, t0, t1, fr);
 }
 function buildingRaw(b, i, style, ta, tb, fr) {
@@ -15497,7 +15506,7 @@ const fx = {
   classic: new URLSearchParams(location.search).has('classic') || !!prefs.classic,
   heat: HEAT_Q !== null ? HEAT_Q !== '0' && HEAT_Q !== 'false' : !!prefs.heat,
 };
-const fxTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });   // 8x measured at two-thirds the frame rate with ambient occlusion on a Retina Mac
+const fxTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 });   // 2x MSAA halves Retina memory bandwidth on MacBook Air GPUs
 const composer = new EffectComposer(renderer, fxTarget);
 const renderPass = new RenderPass(scene, camera);
 { const done = new Set(); scene.traverse(o => { for (const m of [].concat(o.material || [])) { if (!(m.alphaTest > 0) || m.transparent || !m.depthWrite || done.has(m) || !m.isMeshLambertMaterial && !m.isMeshStandardMaterial) continue; done.add(m); const f = m.onBeforeCompile, k = m.customProgramCacheKey, k0 = k.call(m);
@@ -15969,6 +15978,7 @@ function viewWindow(p) {   // the camera stands in the street, a little above th
   flyTo(new THREE.Vector3(W.x + (W.x - cx) * W.y / up, 0, W.z + (W.z - cz) * W.y / up), new THREE.Vector3(cx, W.y + up, cz), 1.6); return true;
 }
 let last = performance.now(), uiT = 0, slowT = 0, lastMin = -1;
+let shTick = 0;
 function frame() {
   requestAnimationFrame(frame);
   if (cityPaused) { last = performance.now(); return; }
@@ -15992,6 +16002,10 @@ function frame() {
   updateReflections(dt);
   if (REFL.on && (camera.position.z < 55 || camera.position.x > 155 || camera.position.x < 15 || controls.target.z < 30 || controls.target.x > 160)) mirrorScene(dt); focusLens(dt);
   if (EXP.STAND.on) { EXP.drawWindows(); EXP.standOutside(false); const sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; if (fx.on) { updateFx(dt); composer.render(dt); } else renderer.render(scene, camera); renderer.shadowMap.autoUpdate = sh; EXP.standOutside(true); EXP.STAND.on = false; return; }   // the last step leaves the eye outside, so that next time round the town moves about where the building is
+  // Update shadow map every frame while moving, or every 2nd frame when resting (halves shadow-pass draw calls on MacBook Air)
+  shTick = (shTick + 1) & 1;
+  renderer.shadowMap.autoUpdate = false;
+  if (shTick === 0 || fly || walking || driving || autoTour) renderer.shadowMap.needsUpdate = true;
   if (fx.on) { updateFx(dt); composer.render(dt); } else renderer.render(scene, camera);
 }
 // the drawing size follows the window. In the Mac app the window can still be 0×0 when the page starts and
