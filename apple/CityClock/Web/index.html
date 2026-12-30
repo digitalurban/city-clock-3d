@@ -519,7 +519,7 @@ const VALE = (() => {
   return { name: 'Withy Vale Viaduct', x: 500, z: 160, HV, X0, X1, A, B, Z, yL, at, xS, lane, laneL, C, clear, halt: { x: 436 } };
 })();
 // Westfield Brickworks, out on the west side of the canal
-const BRICK = { name: 'Westfield Brickworks', x: -224, z: 252, r: 12, h: 8, dist: 80, px: -244, pz: 284, s0: WAY.sZ(262), boat: null, ph: '', k: 0, t: 0, rest: 12, n: 0, fire: 0, rim: q => Array.from({ length: 48 }, (_, i) => { const a = i / 48 * Math.PI * 2, r = 12 * (1 - q) * (1 + 0.06 * Math.sin(a * 3 + 1) + 0.04 * Math.sin(a * 5)); return [-244 + Math.cos(a) * r, 284 + Math.sin(a) * r]; }) };
+const BRICK = { name: 'Westfield Brickworks', x: -224, z: 252, r: 12, h: 8, dist: 80, px: -244, pz: 284, s0: WAY.sZ(258), boat: null, ph: '', k: 0, t: 0, rest: 12, n: 0, fire: 0, rim: q => Array.from({ length: 48 }, (_, i) => { const a = i / 48 * Math.PI * 2, r = 12 * (1 - q) * (1 + 0.06 * Math.sin(a * 3 + 1) + 0.04 * Math.sin(a * 5)); return [-244 + Math.cos(a) * r, 284 + Math.sin(a) * r]; }) };
 // stations sit between the city edge and the inner track. u runs along the platform, w inward from the track edge
 function mkStation(key, name, axis, edge, sgn, uc, half) {
   const st = { key, name, axis, edge, sgn, uc, half };
@@ -628,7 +628,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, SAVER ? 1.25 : 1.5));
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.1;
 renderer.localClippingEnabled = true;
 
@@ -1454,7 +1454,7 @@ const sandY = s => s < -66 ? -0.5854 + (s + 66) * 0.08 : s < -2 ? -0.0734 + (s +
   window.__ctGeo = mergeGeometries(ctParts); window.__ctMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
 
   // real hedges along the edges of the painted fields, as far out as anyone flies, with gaps at the corners for gates and a tree here and there
-  { const W = (p) => [cx + (p[0] / px - 0.5) * SZ, cz + (p[1] / px - 0.5) * SZ], H = [], hr = mulberry32(314), far = HIQ ? 420 : 300, ok = (x, z) => outside(x, z) && !inFarm(x, z, 3) && !MAINL.near(x, z, x > 326 ? 9 : 5) && !VALE.clear(x, z) && z > shoreZ(x) + 30 && !(x > 214 && z < -60) && !(x < 34 && x > -440 && z > -92 && z < -26) && !(x > -30 && x < 96 && z > -82 && z < -14) && !(x < -72 && x > -166 && z > -50 && z < 56) && Math.hypot(x - 6, z - 236) > 13 && !(z > 215 && z < 256 && x > 28 && x < 260) && !(Math.abs(z - 24) < 5 && x < -20 && x > -80);
+  { const W = (p) => [cx + (p[0] / px - 0.5) * SZ, cz + (p[1] / px - 0.5) * SZ], H = [], hr = mulberry32(314), far = HIQ ? 420 : 300, ok = (x, z) => outside(x, z) && !inFarm(x, z, 3) && !MAINL.near(x, z, x > 326 ? 9 : 5) && !VALE.clear(x, z) && z > shoreZ(x) + 30 && !(x > 214 && z < -60) && !(x < 34 && x > -440 && z > -92 && z < -26) && !(x > -30 && x < 96 && z > -82 && z < -14) && !(x < -72 && x > -166 && z > -50 && z < 56) && !(x > -58 && x < -12 && z > 78 && z < 124) && Math.hypot(x - 6, z - 236) > 13 && !(z > 215 && z < 256 && x > 28 && x < 260) && !(Math.abs(z - 24) < 5 && x < -20 && x > -80);
     const run = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.floor(L / 2.6), ry = -Math.atan2(b[1] - a[1], b[0] - a[0]), gate = hr() < 0.5 ? Math.floor(hr() * n) : -9; for (let i = 0; i < n; i++) { if (i === gate || i === gate + 1) continue; const t = (i + 0.5) / n, x = lerp(a[0], b[0], t), z = lerp(a[1], b[1], t); if (Math.hypot(x - cx, z - cz) > far || !ok(x, z)) continue; const k = 0.8 + hr() * 0.5; H.push({ x: x + (hr() - 0.5) * 0.25, z: z + (hr() - 0.5) * 0.25, y: -0.3 + VALE.at(x, z), sx: 2.15, sy: k, sz: 0.85 + hr() * 0.35, ry, color: ['#6d9455', '#648b4d', '#76995a', '#5b8248', '#7f9e60'][Math.floor(hr() * 5)] }); if (hr() < 0.028) ctrees.push({ x, z, y: -0.3 + VALE.at(x, z), sx: 1.4 + hr() * 1.2, ry: hr() * 6, color: TG[Math.floor(hr() * TG.length)] }); } };
     for (let j = -1; j < n; j++) for (let i = -1; i < n; i++) { const a = W(jit(i, j)); if (Math.hypot(a[0] - cx, a[1] - cz) > far + 60) continue; run(a, W(jit(i + 1, j))); run(a, W(jit(i, j + 1))); }
     const hg = new THREE.IcosahedronGeometry(1, 1), hp2 = hg.attributes.position, NN = [], CC = []; for (let i = 0; i < hp2.count; i++) { const x = hp2.getX(i), y = hp2.getY(i), z = hp2.getZ(i), q = 1 + 0.12 * Math.sin(x * 7 + z * 5) * Math.sin(y * 6 + 1); hp2.setXYZ(i, x * 1.02 * q, Math.max(0, y * 0.62 + 0.55) * q, z * 0.62 * q); const l = Math.hypot(x * 0.4, y, z); NN.push(x * 0.4 / l, y / l, z / l); const k = 0.62 + 0.4 * smooth01(-0.6, 0.6, y); CC.push(k, k, k); } hg.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(CC, 3)); hg.deleteAttribute('uv'); instanced(hg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), H, false, true); window.__hedges = H.length; }
@@ -6650,8 +6650,8 @@ function smokeWx() {
   _swx._t = simT;
   const baseW = weather.live ? (weather.wind != null ? weather.wind : 14) : (typeof WXWIND !== 'undefined' && WXWIND[weather.mode] != null ? WXWIND[weather.mode] : 14);
   const gust = 1 + (Math.sin(simT * 0.43) * 0.14 + Math.sin(simT * 1.17 + 1.3) * 0.08) * clamp(baseW / 24, 0.2, 1.3);
-  const spd = Math.max(0.5, baseW * gust);
-  const wScale = clamp(spd / 15, 0.18, 2.8);
+  const spd = Math.max(0, baseW * gust);
+  const wScale = clamp(spd / 15, 0, 2.8);   // no wind, no drift: it goes straight up
   const dx = weather.windX || 0.7, dz = weather.windZ || 0.3, dl = Math.hypot(dx, dz) || 1;
   _swx.spd = spd; _swx.wx = (dx / dl) * wScale; _swx.wz = (dz / dl) * wScale;
   _swx.riseK = lerp(1.32, 0.48, clamp(spd / 45, 0, 1));
@@ -7153,7 +7153,7 @@ function updateEnvironment(dt) {
     c.m.visible = c.rank < nClouds; c.m.castShadow = false;  c.m.position.set(c.gx, c.y, c.gz);
     if (!c.m.visible) continue;
     // seen from above they're solid; a cloud right in front of the lens thins out so it never blanks the view
-    const above = clamp((camY - c.y + 6) / 14, 0, 1), near = clamp((Math.hypot(c.gx - cp.x, c.y - cp.y, c.gz - cp.z) - 14) / 26, 0, 1);
+    const above = clamp((camY - c.y + 6) / 14, 0, 1), near = clamp((Math.hypot(c.gx - cp.x, c.y - cp.y, c.gz - cp.z) - c.rad * 1.15) / (c.rad * 1.5), 0, 1);
     const mt = c.m.material; mt.color.copy(cloudMat.color); mt.emissive.copy(cloudMat.color); mt.emissiveIntensity = cEm;
     // while the people are showing the time, any cloud between the camera and the digits thins away
     let want = WB === 'clear' && n > 0.6 && c.rank > 0 ? 0 : 1;
@@ -9634,7 +9634,7 @@ function updateRescue(dt, first) {
   let sm = false; if (c && c.kind !== 'drill') { const G = Q.cas[c.kind]; if (Q.st === 'home' || Q.st === 'turn' || Q.st === 'haul') { if (Q.tow) { const D = Math.hypot(c.x - b.x, c.z - b.z), len = 7; if (Q.st === 'home' && D > len) { c.x += (b.x - c.x) / D * (D - len); c.z += (b.z - c.z) / D * (D - len); c.hd = Math.atan2(-(b.z - c.z), b.x - c.x); } else if (Q.st !== 'home') { c.z = Math.min(c.z + dt * 0.7, Q.S0 - 5); c.x += (Q.x - 9 - c.x) * Math.min(1, dt * 0.08); } } } else if (Q.st !== 'out' || Math.hypot(b.x - c.x, b.z - c.z) > 6) { c.x += (SEA.wx || 0) * dt * 0.012; c.z -= dt * 0.02; }
     const gy = Math.max(COAST.y + seaWave(c.x, c.z, simT) * COAST.amp, sandY(c.z - shoreZ(c.x)) + 0.02); G.position.set(c.x, gy, c.z); G.rotation.set(Math.sin(simT * 1.2) * 0.07, c.hd + Math.sin(simT * 0.3) * 0.2, Math.sin(simT * 0.9 + 1) * 0.06, 'YXZ'); G.hands.forEach((a, i) => { a.rotation.x = Math.sin(simT * 6 + i * 2) * 0.7; }); if (G.sail) G.sail.scale.z = 1 + Math.sin(simT * 8) * 0.25; sm = !c.safe; }
   Q.rope.visible = !!(Q.tow && Q.st === 'home'); if (Q.rope.visible) { const a = _v.set(b.x - C * 3.0, y + 0.7, b.z - S * 3.0), d = new THREE.Vector3(c.x + Math.cos(c.hd) * 1.1, COAST.y + 0.25, c.z - Math.sin(c.hd) * 1.1); Q.rope.position.copy(a).add(d).multiplyScalar(0.5); Q.rope.scale.z = a.distanceTo(d); Q.rope.lookAt(d); }
-  Q.smoke.visible = sm; if (sm) { const sw = smokeWx(), fw = clamp((SEA.wind || sw.spd) / 15, 0.25, 3.0), fwx = (SEA.wx || sw.wx) * fw, fwz = (SEA.wz || sw.wz) * fw; for (let i = 0; i < 22; i++) { const a = (simT * 0.13 + i / 22) % 1, k = (0.5 + a * 2.7) * Math.min(1, (1 - a) * 3); _m4.compose(_v.set(c.x + fwx * a * a * 3.8 + Math.sin(i * 5 + a * 4 * sw.turb) * a * 0.55 * sw.turb, COAST.y + 0.5 + a * 4.2 * sw.riseK, c.z + fwz * a * a * 3.8 + Math.cos(i * 7 + a * 3.5 * sw.turb) * a * 0.55 * sw.turb), _q.setFromAxisAngle(_v2z, i * 2.4 + a).premultiply(camera.quaternion), _s.setScalar(Math.max(0.01, k))); Q.smoke.setMatrixAt(i, _m4); } Q.smoke.instanceMatrix.needsUpdate = true; Q.smoke.material.color.set('#ff8a3a').multiplyScalar(1 - nightF * 0.6); Q.smoke.material.opacity = 0.78 * sw.opK; }
+  Q.smoke.visible = sm; if (sm) { const sw = smokeWx(), fw = clamp((SEA.wind ?? sw.spd) / 15, 0, 3.0), fwx = (SEA.wx || sw.wx) * fw, fwz = (SEA.wz || sw.wz) * fw; for (let i = 0; i < 22; i++) { const a = (simT * 0.13 + i / 22) % 1, k = (0.5 + a * 2.7) * Math.min(1, (1 - a) * 3); _m4.compose(_v.set(c.x + fwx * a * a * 3.8 + Math.sin(i * 5 + a * 4 * sw.turb) * a * 0.55 * sw.turb, COAST.y + 0.5 + a * 4.2 * sw.riseK, c.z + fwz * a * a * 3.8 + Math.cos(i * 7 + a * 3.5 * sw.turb) * a * 0.55 * sw.turb), _q.setFromAxisAngle(_v2z, i * 2.4 + a).premultiply(camera.quaternion), _s.setScalar(Math.max(0.01, k))); Q.smoke.setMatrixAt(i, _m4); } Q.smoke.instanceMatrix.needsUpdate = true; Q.smoke.material.color.set('#ff8a3a').multiplyScalar(1 - nightF * 0.6); Q.smoke.material.opacity = 0.78 * sw.opK; }
   let any = false; Q.sd.forEach((p, i) => { p.t += dt; if (p.t < p.l) { any = true; p.vy -= 9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < COAST.y) { p.t = 9; if (i % 2) { const r = Q.rd[Q.rn = (Q.rn + 1) % 48]; r.t = 0; r.x = p.x; r.z = p.z; r.s = 0.5 + p.s * 0.5; } } _m4.compose(_v.set(p.x, p.y, p.z), camera.quaternion, _s.setScalar(p.s * (0.6 + Math.min(1, p.t / p.l) * 1.1) * clamp((1 - p.t / p.l) * 3, 0.001, 1))); } else _m4.copy(HIDE); Q.spr.setMatrixAt(i, _m4); }); if (any || Q.spr.visible) Q.spr.instanceMatrix.needsUpdate = true; Q.spr.visible = any; { let on = false; Q.rd.forEach((r, i) => { r.t += dt; const u = r.t / 1.5; if (u < 1) { on = true; const k = r.s * (0.25 + u * 1.5); _m4.compose(_v.set(r.x, COAST.y + seaWave(r.x, r.z, simT) * COAST.amp + 0.04, r.z), _q.identity(), _s.set(k, 1, k)); } else _m4.copy(HIDE); Q.rings.setMatrixAt(i, _m4); }); if (on || Q.rings.visible) Q.rings.instanceMatrix.needsUpdate = true; Q.rings.visible = on; Q.rings.material.opacity = 0.42 * (1 - nightF * 0.8); } Q.spr.material.color.set('#f1f8fb').multiplyScalar(1 - nightF * 0.72);
   updateHeli(dt, first);
 }
@@ -10561,6 +10561,7 @@ PIT.waters = [];
     for (const [w, d, x, z] of [[54, 25, -231, 246.5], [54, 13, -231, 265], [25.5, 8, -191.4, 246.5], [25.5, 7, -191.4, 263.1]]) V.push(tag('gravel', bx(w, 0.1, d, x, -0.18, z, DST)));
     // brick-earth cart track linking Westfield Brickworks south along the canal to Drove Boatyard & Long Reach
     { const C = new THREE.CatmullRomCurve3([[-194, 266], [-182, 294], [-178, 332], [-164, 364], [-138, 376], [-115, 378]].map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal').getSpacedPoints(54), pos = [], ix = []; C.forEach((p, i) => { const a = C[Math.max(0, i - 1)], b = C[Math.min(C.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / l * 1.15, nz = (b.x - a.x) / l * 1.15; pos.push(p.x + nx, -0.19, p.z + nz, p.x - nx, -0.19, p.z - nz); if (i) { const k = i * 2; ix.push(k - 2, k - 1, k, k - 1, k + 1, k); } }); let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); if (g.attributes.normal.getY(0) < 0) { for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]]; g.setIndex(ix); g.computeVertexNormals(); } V.push(tag('gravel', colorize(g.toNonIndexed(), '#ab9782'))); }
+    for (const e of [-1, 1]) V.push(bx(26.0, 2.3, 0.3, -191.1, -1.27, 255 + e * 4.52, '#8d8576', 'ashlar'), bx(26.4, 0.14, 1.15, -191.2, -0.1, 255 + e * 4.95, '#b5ab98', 'ashlar'), bx(0.7, 2.3, 1.2, -178.3, -1.27, 255 + e * 4.95, '#8d8576', 'ashlar')); V.push(bx(0.5, 0.14, 10.8, -204.25, -0.1, 255, '#b5ab98', 'ashlar'));
     // the pit, in steps, clay red at the top and blue at the bottom
     { const lv = [[0, -0.24, '#9c7a56'], [0.05, -1.3, '#b0734c'], [0.2, -1.45, '#a86c48'], [0.26, -2.7, '#9a6248'], [0.42, -2.85, '#8f6450'], [0.48, -4.1, '#7c6a62'], [0.98, -4.3, '#77736f']], R = lv.map(l => B.rim(l[0])); for (let k = 1; k < lv.length; k++) { const P = [], a = R[k - 1], b = R[k]; for (let i = 0; i < 48; i++) { const j = (i + 1) % 48; P.push(a[i][0], lv[k - 1][1], a[i][1], b[j][0], lv[k][1], b[j][1], a[j][0], lv[k - 1][1], a[j][1], a[i][0], lv[k - 1][1], a[i][1], b[i][0], lv[k][1], b[i][1], b[j][0], lv[k][1], b[j][1]); } let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); if (g.attributes.normal.getY(0) < -0.001) { for (let i = 0; i < P.length; i += 9) for (let q = 0; q < 3; q++) [P[i + 3 + q], P[i + 6 + q]] = [P[i + 6 + q], P[i + 3 + q]]; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); } V.push(tag('gravel', colorize(g, lv[k][2]))); }
       const w = new THREE.Mesh(new THREE.CircleGeometry(1, 28).rotateX(-N / 2).scale(3.2, 1, 2.2), M.water); w.position.set(-239.6, -4.12, 287.4); VG.add(w); for (let i = 0; i < 26; i++) { const a = pr() * 6.28, r = 12.8 + pr() * 1.4; if (Math.sin(a) < -0.5 && Math.abs(Math.cos(a)) < 0.45) continue; V.push(colorize(new THREE.IcosahedronGeometry(0.4 + pr() * 0.5, 0).scale(1.3, 0.55, 1).translate(-244 + Math.cos(a) * r, -0.1, 284 + Math.sin(a) * r), i % 3 ? '#a3764f' : '#8fa864')); } }
@@ -10887,7 +10888,7 @@ function brickBoat(b, dt) {   // off the canal into the basin, coal out, bricks 
   else if (Q.ph === 'load') { if (Q.on || Q.t > 0) Q.t += dt; const u = b.cargo === 1 && Q.t < 24; b.status = u ? 'Unloading coal for the kiln' : 'Loading bricks'; if (Q.t >= 24) b.cargo = Q.t > 30 ? 2 : 0.5; if (Q.t > 70) { b.status = 'Waiting for the canal to clear'; if (!boats.some(o => o !== b && o.state !== 'yard' && (o.dir > 0 ? o.s > Q.s0 - 18 && o.s < Q.s0 + 10 : o.s > Q.s0 - 7 && o.s < Q.s0 + 13))) { Q.ph = 'out'; Q.n++; if (window.BUILD) window.BUILD.onBricks(b.name); } } }
   else { b.status = 'Backing out of the basin'; Q.k = Math.max(0, Q.k - dt / 28); if (Q.k <= 0) { b.state = 'cruise'; b.s = Q.s0; b.v = 0.1; Q.boat = null; Q.ph = ''; Q.rest = 45; } }
 }
-function brickPose(b) { const e = smooth(BRICK.k), P = [[-176.95, 262], [-176.95, 255.4], [-183.5, 256.8], [-193.6, 256.8]], u = 1 - e, w = [u * u * u, 3 * u * u * e, 3 * u * e * e, e * e * e], d = [-3 * u * u, 3 * u * u - 6 * u * e, 6 * u * e - 3 * e * e, 3 * e * e]; let x = 0, z = 0, tx = 0, tz = 0; for (let i = 0; i < 4; i++) { x += w[i] * P[i][0]; z += w[i] * P[i][1]; tx += d[i] * P[i][0]; tz += d[i] * P[i][1]; } b.x = x; b.z = z; b.rot = Math.atan2(-tz, tx); }
+function brickPose(b) { const e = smooth(BRICK.k), P = [[-176.95, 258], [-176.95, 248.5], [-188, 256.7], [-193.6, 256.7]], u = 1 - e, w = [u * u * u, 3 * u * u * e, 3 * u * e * e, e * e * e], d = [-3 * u * u, 3 * u * u - 6 * u * e, 6 * u * e - 3 * e * e, 3 * e * e]; let x = 0, z = 0, tx = 0, tz = 0; for (let i = 0; i < 4; i++) { x += w[i] * P[i][0]; z += w[i] * P[i][1]; tx += d[i] * P[i][0]; tz += d[i] * P[i][1]; } b.x = x; b.z = z; b.rot = Math.atan2(-tz, tx); }
 BRICK.people = () => {
   const F = FOLK, A = F.ARMS, Pp = F.PROPS, L = [], S = Math.PI / 2, wk = { fSkirt: 0, thigh: '#5b4a3f', shin: '#5b4a3f', fBoots: 1, shoe: '#17191c', brolly: false, stick: false, bagless: true, handbag: null, case: null, fCoat: 0, fScarf: 0 }, mk = (x, z, ry, i, o, y = -0.13) => { const g = F.obj('day', { s: 0.93, seed: 6700 + i * 19, top: o.top || ['#b5553a', '#6b7f8c', '#8a7a4a', '#4f5b52', '#c98a3a'][i % 5], skin: SKIN[(i * 2 + 1) % SKIN.length], hair: HAIR3[i % 3], old: o.old, plain: true, fix: { ...wk, fHat: i % 2 ? F.HATS.flat : F.HATS.cap, hat: ['#5b4a3c', '#3a3f45', '#7a4a3b'][i % 3], ...o.fix } }); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g); L.push({ g, ry, x, z, y, i, ...o }); return g; };
   const way = W => { let l = 0; const C = [0]; for (let i = 1; i < W.length; i++) C.push(l += Math.hypot(W[i][0] - W[i - 1][0], W[i][1] - W[i - 1][1])); return { W, C, l }; }, bar1 = (g, c) => { const b = new THREE.Group(), K = TK(); K.b(0.6, 0.06, 0.42, 0.62, 0.36, 0, '#8a6446'); K.b(0.05, 0.3, 0.42, 0.93, 0.5, 0, '#8a6446'); for (const z of [-0.2, 0.2]) { K.bar([0.05, 0.5, z], [1.0, 0.24, z * 0.6], 0.022, '#6b5340'); K.bar([0.42, 0.36, z], [0.4, 0.02, z], 0.02, '#6b5340'); } K.z(0.15, 0.06, 1.05, 0.15, 0, '#3b3d42', 14); farmMesh(K.G, b); const K2 = TK(); for (let k = 0; k < 6; k++) K2.b(0.17, 0.1, 0.34, 0.46 + (k % 3) * 0.18, 0.44 + (k > 2 ? 0.11 : 0), 0, c[k % 2]); b.load = K2.mesh(b); g.add(b); return b; };
@@ -12991,7 +12992,7 @@ const AREAS = {
   basin: { label: 'Canal basin', x: 208, z: WAY.WB, d: 48, az: -0.65, po: 1.02 },
   lock2: { label: 'Drove Lock', x: -175, z: -38, d: 46, az: 0.75, po: 1.02 },
   reach: { label: 'Houseboats', x: -10, z: 368.5, d: 40, az: 2.72, po: 1.12 },
-  byard: { label: 'Boatyard', x: -101, z: 376, d: 44, az: 2.75, po: 1.02 },
+  byard: { label: 'Canal boatyard', x: -101, z: 376, d: 44, az: 2.75, po: 1.02 },
   drove: { label: 'Pit village', x: 121, z: 393, d: 64, az: 0.45, po: 1.0 },
   lofts: { label: 'Pigeon lofts', x: 112, z: 412, d: 19, az: 2.85, po: 0.98 },
   viaduct: { label: 'Viaduct', x: 496, z: 168, d: 78, az: 0.5, po: 1.24 },
@@ -13010,12 +13011,12 @@ const AREAS = {
   village: { label: 'Village', x: -110, z: 0, d: 92, az: -2.55, po: 1.16 },
   saltmarsh: { label: 'Saltmarsh', x: 392, z: -112, d: 56, az: 0.45, po: 1.05 },
   shed: { label: 'Steam Shed', x: -32.0, z: 98, d: 46, az: -0.65, po: 1.04 },
-  observatory: { label: 'Observatory', x: 602, z: 162, d: 88, az: -0.78, po: 0.74 },
+  observatory: { label: 'Observatory', x: 633, z: 129, d: 98, az: -0.78, po: 0.95 },
   fairground: { label: 'Fairground', x: 166, z: shoreZ(166) + 26.5, d: 50, az: 0.35, po: 1.05 },
   port: { label: 'Eastgate Port', x: 454, z: -112, d: 78, az: -0.52, po: 0.96 },
   martello: { label: 'Martello Tower', x: -76, z: -98, d: 44, az: 0.48, po: 1.02 },
   watertower: { label: 'Water Tower', x: 178, z: 198, d: 54, az: 0.52, po: 0.96 },
-  chandlery: { label: 'Boatyard', x: 46, z: shoreZ(46) + 10, d: 42, az: 2.65, po: 1.02 },
+  chandlery: { label: 'Harbour boatyard', x: 46, z: shoreZ(46) + 10, d: 42, az: 2.65, po: 1.02 },
   lido: { label: 'Seaside Lido', x: 192, z: shoreZ(192) + 13, d: 48, az: 2.75, po: 1.00 },
   crazygolf: { label: 'Crazy Golf', x: 164, z: -47, d: 58, az: 0.38, po: 0.96 },
   nbasin: { label: 'North Basin', x: 199, z: -45, d: 44, az: 0.55, po: 0.98 },
@@ -14151,7 +14152,7 @@ const ALMANAC = (() => {
     { area: 'bricks', title: 'Westfield Brickworks', prompt: 'Frame the Hoffmann kiln and tall stack at Westfield Brickworks.' },
     { area: 'village', title: 'Little Drove by the River', prompt: 'Visit Little Drove and snap The Heron, the village green or the river landing.' },
     { area: 'drove', title: 'Long Drove Green & Bandstand', prompt: 'Photograph the Long Drove Bandstand build on the village green.' },
-    { area: 'basin', title: 'North Basin Dockyard', prompt: 'Frame the moored narrowboats and crane at North Basin by the dunes.' },
+    { area: 'nbasin', title: 'North Basin Dockyard', prompt: 'Frame the moored narrowboats and crane at North Basin by the dunes.' },
   ];
   // Daily Lost & Found mystery (1 distinct glowing clickable item hidden in the world each day)
   const LOST_ITEMS = [
@@ -15786,7 +15787,7 @@ const tiltPasses = [HorizontalTiltShiftShader, VerticalTiltShiftShader, Horizont
   return p;
 });
 const [tiltH, tiltV] = tiltPasses;
-// cinema-grade AgX highlight roll-off, golden-hour crepuscular sun shafts, subtle night anamorphic glint & radial vignette
+// golden-hour crepuscular sun shafts, subtle night anamorphic glint & radial vignette
 const gradePass = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, uNight: { value: 0 }, uVig: { value: 0.2 }, uGloom: { value: 0 }, uGold: { value: 0 }, uShaft: { value: 0 }, uHiq: { value: HIQ ? 1 : 0 }, uHQ: { value: HQ ? 1 : 0 }, uSunUV: { value: new THREE.Vector2(0.5, 0.5) }, uTexel: { value: new THREE.Vector2(1 / 1280, 1 / 800) } },
   vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -15834,7 +15835,7 @@ const gradePass = new ShaderPass({
       vec3 sc = c * c * (3.0 - 2.0 * c);
       c = mix(c, sc, mix(0.28 + 0.10 * uGloom, 0.04, uNight));
       float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      // 4. subtle warmth polish on top of Three.js AgXToneMapping
+      // 4. subtle warmth polish on top of the tone mapping
       float hiDesat = smoothstep(0.84, 1.0, max(c.r, max(c.g, c.b)));
       c = mix(c, vec3(luma * 1.015, luma * 1.005, luma * 0.98), hiDesat * 0.18);
       c += vec3(0.014, 0.019, 0.032) * uNight * (1.0 - luma);

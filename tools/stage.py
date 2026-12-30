@@ -13,7 +13,7 @@ GL = (['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] if os.envi
       else ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
 SHIM = """(()=>{let s=7;Math.random=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 let clk=0,cb=null;const RD=Date,B0=new RD(%s).getTime();class FD extends RD{constructor(...a){a.length?super(...a):super(B0+clk)}static now(){return B0+clk}}window.Date=FD;
-performance.now=()=>clk;window.requestAnimationFrame=f=>{cb=f;window.__f=f;return 1};
+performance.now=()=>clk;window.requestAnimationFrame=f=>{if(f.name==='frame'){cb=f;window.__f=f}else setTimeout(()=>f(clk),0);return 1};
 window.__step=(n,draw,ms=50)=>{for(let i=0;i<n;i++){clk+=ms;window.__skip=!(draw&&i===n-1);cb(clk)}}})()"""
 HELPERS = """
   // look(x, z, distance, azimuth, polar, height of the point looked at): the same angles as AREAS in index.html
