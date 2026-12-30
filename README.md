@@ -31,6 +31,17 @@ The city now has a coast, a countryside, a main line, and places you can go insi
 | ![A storm breaking on the island](media/v2-storm.jpg) | ![Starlings over the pier at dusk](media/v2-starlings.jpg) |
 | **Seas** that follow the forecast | **Starlings** over the pier on winter afternoons |
 
+### New Coastal & Civic Landmarks
+
+![Eastgate Deep-Water Port with sculpted cargo ship, escort tugboat, open-lattice gantry crane, Customs House, Gatehouse and freight lorry](media/v2-eastgate-port.jpg)
+
+| | |
+|---|---|
+| ![Seaside Art Deco Lido at night with festoon lights and Crittall windows](media/v2-seaside-lido.jpg) | ![Victorian Water Tower and Steam Pump House beside Farm Lane](media/v2-water-tower.jpg) |
+| **Seaside Art Deco Lido**: 1936 saltwater pool, diving tower, Crittall windows and night festoons | **Victorian Water Tower & Pump House**: octagonal brick tower, riveted iron tank and live steam plume |
+| ![Westgate Martello Tower on its stone coastal glacis](media/v2-martello-tower.jpg) | ![Harbour Boatyard and Chandlery with wooden hull on the slipway](media/v2-boatyard.jpg) |
+| **Westgate Martello Tower**: 1808 Napoleonic brick gun tower with roof pivot cannon | **Harbour Boatyard & Chandlery**: timber boatbuilder's shed, hull on chocks and slipway |
+
 These were taken with **High quality** on (the Mac only): City Options, High quality mode, or `?hq=1` in the address. It adds shafts of light, shadows that soften with distance, leaves that glow against the sun and layered cloud. It is off to begin with because it asks more of the device.
 
 ### Showcase film
