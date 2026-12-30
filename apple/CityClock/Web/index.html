@@ -459,8 +459,8 @@ const WAY = (() => {
   line(X, 0, 0, 1, 332, 0); G[0].s0 = -1e4; const L1 = S; S = arc(X - 32, 332, 32, 0, Math.PI / 2, S); const L2 = S, cx = X - 32, zW = 364, XW = -176; S = line(cx, zW, -1, 0, cx - (XW + 32), S); const L3 = S; S = arc(XW + 32, 332, 32, Math.PI / 2, Math.PI / 2, S); const L4 = S, ZA = -44.36; S = line(XW, 332, 0, -1, 332 - ZA, S); const L5 = S, B = 1.8066; S = arc(XW + 10, ZA, 10, Math.PI, B, S); const L6 = S, fx = XW + 10 + 10 * Math.cos(Math.PI + B), fz = ZA + 10 * Math.sin(Math.PI + B); S = line(fx, fz, 0.9724, 0.2334, 33, S);
   const at = (s, off = 0, o = {}) => { let g = G[G.length - 1]; for (const q of G) if (s < q.s1) { g = q; break; } if (g.R) { const f = g.a + (s - g.s0) / g.R; o.x = g.cx + (g.R + off) * Math.cos(f); o.z = g.cz + (g.R + off) * Math.sin(f); o.dx = -Math.sin(f); o.dz = Math.cos(f); } else { const t = s - (g === G[0] ? 0 : g.s0); o.x = g.x + g.dx * t + g.dz * off; o.z = g.z + g.dz * t - g.dx * off; o.dx = g.dx; o.dz = g.dz; } return o; };
   const find = (x, z) => { let bo = 1e3, bs = 0; for (const g of G) { let so, oo; if (g.R) { const d = Math.hypot(x - g.cx, z - g.cz); let f = Math.atan2(z - g.cz, x - g.cx) - g.a; f -= Math.round((f - g.b / 2) / 6.283185) * 6.283185; if (f < -0.02 || f > g.b + 0.02) continue; so = g.s0 + f * g.R; oo = d - g.R; } else { const t = (x - g.x) * g.dx + (z - g.z) * g.dz; oo = (x - g.x) * g.dz - (z - g.z) * g.dx; so = g === G[0] ? t : g.s0 + t; if (so > g.s1 + 0.1 || so < Math.max(g.s0, -58) - 0.1) continue; } if (Math.abs(oo) < Math.abs(bo)) { bo = oo; bs = so; } } return [bs, bo]; };
-  const sZ = z => L4 + 332 - z, WIND = L2 + cx - 66, YX = -100, YS = L2 + cx - YX, RA = L2 + cx - 30, RB = L2 + cx + 66, SB = L4 + 332 - 255, WB = 254, bump = s => { const d = Math.abs(s - WIND), y = Math.abs(s - YS), a = Math.abs(s - SB), w = Math.abs(s - WB); return a < 5.2 ? 2 + 26 * smooth01(5.2, 4.4, a) : w < 16 ? 2 + 9.2 * smooth01(16, 12.5, w) : d < 10 ? 2 + 5.8 * smooth01(10, 4.2, d) : y < 7 ? 2 + 9.4 * smooth01(7, 4.4, y) : s > RA - 5 && s < RB + 5 ? 2 + 2.35 * smooth01(RA - 5, RA, s) * smooth01(RB + 5, RB, s) : 2; }, basin = s => s < -33.4 ? 4.4 : s < -30.4 ? lerp(4.4, 2, (s + 33.4) / 3) : 2;
-  return { L1, L2, L3, L4, L5, L6, cx, zW, XW, GT, GB, MOUTH, NM, NE: -46, S0: -40, S1: S, WIND, YX, YS, RA, RB, SB, WB, DB: sZ(-32), DT: sZ(-41.5), RIV: L5 + 11.6, OUT: L5 + 13, bump, basin, sZ, at, find, far: (x, z) => Math.abs(find(x, z)[1]), side: (x, z) => find(x, z)[1], sOf: (x, z) => find(x, z)[0], near: (x, z, m) => (z > 180 || x < 100 || z < -24) && Math.abs(find(x, z)[1]) < m };
+  const sZ = z => L4 + 332 - z, WIND = L2 + cx - 66, YX = -100, YS = L2 + cx - YX, RA = L2 + cx - 30, RB = L2 + cx + 66, SB = L4 + 332 - 255, WB = 254, bump = s => { const d = Math.abs(s - WIND), y = Math.abs(s - YS), a = Math.abs(s - SB), w = Math.abs(s - WB); return a < 5.2 ? 2 + 26 * smooth01(5.2, 4.4, a) : w < 16 ? 2 + 9.2 * smooth01(16, 12.5, w) : d < 10 ? 2 + 5.8 * smooth01(10, 4.2, d) : y < 7 ? 2 + 9.4 * smooth01(7, 4.4, y) : s > RA - 5 && s < RB + 5 ? 2 + 2.35 * smooth01(RA - 5, RA, s) * smooth01(RB + 5, RB, s) : 2; }, basin = s => s < -33.4 ? 8.2 : s < -29.4 ? lerp(8.2, 2, (s + 33.4) / 4) : 2;
+  return { L1, L2, L3, L4, L5, L6, cx, zW, XW, GT, GB, MOUTH, NM, NE: -56, S0: -48, S1: S, WIND, YX, YS, RA, RB, SB, WB, DB: sZ(-32), DT: sZ(-41.5), RIV: L5 + 11.6, OUT: L5 + 13, bump, basin, sZ, at, find, far: (x, z) => Math.abs(find(x, z)[1]), side: (x, z) => find(x, z)[1], sOf: (x, z) => find(x, z)[0], near: (x, z, m) => (z > 180 || x < 100 || z < -24) && Math.abs(find(x, z)[1]) < m };
 })();
 // the colliery branch: a single track// the colliery branch: a single track from the pit sidings, round behind the fields, over the main line on the level, and in beside the loop to the coal yard
 const BRANCH = (() => {
@@ -1377,7 +1377,7 @@ sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky); scene.backgrou
 /* ---- the farm: which crop grows where, in a ring round the town (x0, x1, z0, z1). Fields nearest the usual views come first */
 const FARM = { name: 'Station Farm', x: 116, z: 199, fields: [
   ['beet', 134, 188, 184, 214], ['wheat', 205, 222, 184, 214], ['potato', 60, 98, 184, 214], ['pasture', 16, 56, 184, 214], ['barley', -16, 12, 184, 214],
-  ['wheat', 57, 86, -64, -30], ['beet', 90, 115, -62, -29], ['potato', 125, 148, -62, -29], ['lavender', 152, 188, -62, -29], ['barley', 212, 232, -62, -29], ['pasture', 236, 272, -62, -29],
+  ['wheat', 57, 86, -64, -30], ['beet', 90, 115, -62, -29], ['barley', 212, 232, -62, -29], ['pasture', 236, 272, -62, -29],
   ['rape', -70, -28, -20, 22], ['potato', -70, -28, 26, 66], ['pasture', -70, -45, 70, 106.5], ['wheat', -70, -34.6, 114, 156],
   ['lavender', 279, 319, -20, 22], ['wheat', 279, 319, 26, 66], ['pasture', 279, 319, 70, 110], ['meadow', 279, 319, 114, 156],
   ['meadow', 34, 98, 218, 252], ['wheat', 136, 188, 218, 252], ['potato', 224, 250, 218, 252], ['rape', 323, 365, 20, 66], ['barley', 323, 365, 70, 116], ['beet', -116, -74, 40, 86],
@@ -1391,7 +1391,7 @@ ALLOT.gx = ALLOT.x0 + (ALLOT.x1 - ALLOT.x0) * 0.4;   // the gate, and the path d
 // the village green with its duck pond, and the cricket ground beyond the allotments
 const POND = { name: 'Duck Pond', x: 227, z: 273, rx: 9.4, rz: 6.4, r: 11, h: 3, dist: 34 }, CRICKET = { name: 'Cricket Ground', x: 303, z: 193, rx: 24, rz: 20.5, r: 20, h: 6, dist: 62 }, WXS = { name: 'Weather Station', x: 128, z: 224.5, r: 3, h: 5, dist: 19 };
 const GREENS = [[209, 255, 255, 290], [99, 134, 217, 254], [276, 332, 164, 218]];
-const inFarm = (x, z, m = 2.5) => inPit(x, z, m) || (x > 274 - m && x < 344 + m && z > -84 && z < -43 + m) || (x > 118 && x < 278 && z > -28.6 && z < -24.6) || (x > 273 && x < 279.4 && z > -46 && z < -24) || (Math.abs(x - 120) < 5.2 + m && z < 2 && z > -86) || GREENS.some(q => x > q[0] - m && x < q[1] + m && z > q[2] - m && z < q[3] + m) || inLane(x, z, m) || inWLane(x, z, Math.min(m, 0.5)) || (x > ALLOT.x0 - m && x < ALLOT.x1 + m && z > ALLOT.z0 - m && z < ALLOT.z1 + m) || FARM.fields.some(F => x > F.x0 - m && x < F.x1 + m && z > F.z0 - m && z < F.z1 + m) || (Math.abs(x - FARM.x) < 17 && z > 182 && z < 216);
+const inFarm = (x, z, m = 2.5) => inPit(x, z, m) || (x > 122 - m && x < 190 + m && z > -66 - m && z < -27 + m) || (x > 274 - m && x < 344 + m && z > -84 && z < -43 + m) || (x > 118 && x < 278 && z > -28.6 && z < -24.6) || (x > 273 && x < 279.4 && z > -46 && z < -24) || (Math.abs(x - 120) < 5.2 + m && z < 2 && z > -86) || GREENS.some(q => x > q[0] - m && x < q[1] + m && z > q[2] - m && z < q[3] + m) || inLane(x, z, m) || inWLane(x, z, Math.min(m, 0.5)) || (x > ALLOT.x0 - m && x < ALLOT.x1 + m && z > ALLOT.z0 - m && z < ALLOT.z1 + m) || FARM.fields.some(F => x > F.x0 - m && x < F.x1 + m && z > F.z0 - m && z < F.z1 + m) || (Math.abs(x - FARM.x) < 17 && z > 182 && z < 216);
 
 // the coast, to the north of the town: shoreZ is the mean waterline, and the headland with the lighthouse stands out from it in the east
 let riverY = null;   // ground height beside the river, once it has been dug
@@ -8500,7 +8500,7 @@ const HUTC = ['#e8645a', '#f2c94c', '#4f9fc4', '#6bb58a', '#f29c5a', '#b58ad0', 
   }
   for (let i = 0; i < 9; i++) { const x = 52 + i * 19; if (Math.abs(x - 120) < 4) continue; const z = shoreZ(x) + 19.2; put(box(1.7, 0.07, 0.5, x, 0.3, z, '#8a6a46'), box(1.7, 0.5, 0.07, x, 0.58, z + 0.24, '#8a6a46'), box(0.08, 0.5, 0.45, x - 0.7, 0.05, z, '#2b2824'), box(0.08, 0.5, 0.45, x + 0.7, 0.05, z, '#2b2824')); }
   for (const h of HUTS) put(tag('board', box(1.9, 1.9, 2.2, h.x, 1.25, h.z, h.c, h.a)), tag('roof', roofG(2.3, 2.3, 0.8, h.x, 2.18, h.z, HUTS.indexOf(h) % 2 ? '#d8d2c4' : '#5a636b', h.a + Math.PI / 2)));
-  for (const x of [58, 142, 176, 206]) for (let k = 0; k < 28; k++) { const d = 7 - k * 1.25; put(box(0.24, 1.5, 0.95, x, sandY(d) + 0.05, shoreZ(x) + d, k % 3 ? '#6b5238' : '#5d4630')); }
+  for (const x of [58, 142, 168, 212]) for (let k = 0; k < 28; k++) { const d = 7 - k * 1.25; put(box(0.24, 1.5, 0.95, x, sandY(d) + 0.05, shoreZ(x) + d, k % 3 ? '#6b5238' : '#5d4630')); }
   { const x = 120, z0 = shoreZ(x) + 20, L = 52, y = 1.75, e = z0 - L - 4.5; put(tag('deck', box(4.6, 0.25, L, x, y, z0 - L / 2, '#a98a63')), box(4.6, 0.2, 4, x, 0.95, z0 + 1.6, '#a98a63')); for (let k = 0; k < 4; k++) put(box(4.6, 0.22, 0.6, x, 1.55 - k * 0.42, z0 + 0.4 + k * 0.6, '#b99a72')); for (let k = 0; k < L / 3.4; k++) for (const o of [-1.9, 1.9]) put(cyl(0.13, 0.13, 3.6, 6, x + o, 0, z0 - 1 - k * 3.4, '#5a4632')); for (const o of [-2.2, 2.2]) { if (o < 0) { const G = 44, a = G - 0.75, b = L - G - 0.75; put(box(0.07, 0.07, a, x + o, 2.75, z0 - a / 2, '#f4f1ea'), box(0.07, 0.07, b, x + o, 2.75, z0 - L + b / 2, '#f4f1ea'), box(0.08, 1.25, 0.08, x + o, 2.42, z0 - a, '#f4f1ea'), box(0.08, 1.25, 0.08, x + o, 2.42, z0 - L + b, '#f4f1ea')); } else put(box(0.07, 0.07, 30, x + o, 2.75, z0 - 15, '#f4f1ea'), box(0.07, 0.07, L - 36, x + o, 2.75, z0 - 36 - (L - 36) / 2, '#f4f1ea')); for (let k = 0; k <= L / 2; k++) if (!(o < 0 && k === 22) && !(o > 0 && (k === 16 || k === 17))) put(box(0.06, 0.95, 0.06, x + o, 2.3, z0 - k * 2, '#f4f1ea')); }
     put(tag('deck', box(12, 0.3, 11, x, y, e, '#a98a63')), tag('board', box(7.4, 2.6, 6, x, 3.2, e - 0.5, '#f7f3ea')), box(7.7, 0.4, 6.3, x, 4.4, e - 0.5, '#c5342b'), colorize(new THREE.ConeGeometry(5.1, 2.2, 8).rotateY(0.39).translate(x, 5.7, e - 0.5), '#4f8f9a')); for (const a of [-5, 0, 5]) for (const b of [-4.5, 0, 4.5]) put(cyl(0.17, 0.17, 3.8, 6, x + a, -0.1, e + b, '#5a4632'));  for (const [a, b, w, d] of [[0, -5.4, 12, 0.07], [-5.9, 0, 0.07, 11], [5.9, 0, 0.07, 11]]) put(box(w, 0.07, d, x + a, 2.75, e + b, '#f4f1ea')); }
   // the harbour: a stone quay, two wooden jetties and a curved breakwater
@@ -8549,7 +8549,7 @@ const pilingPos = [];
 }
 const pilingFoamMat = new THREE.MeshBasicMaterial({ map: rainRipTex, color: '#eef7f8', transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 });
 for (const [x, z] of [[-14.5, -108], [-0.9, -110], [-14.8, -118], [-0.6, -119], [-14.2, -98]]) pilingPos.push([x, z, 0.62]);
-{ const X = 212, S0 = shoreZ(212), Z = S0 - 6; for (const x of [-3.4, 0, 3.4]) for (const z of [-6, -3, 0, 3, 6]) pilingPos.push([X + x, Z + z, 0.8]); const AN = Math.asin((2.75 - 0.12 + 0.42) / 34); for (let i = 0; i <= 11; i += 2) for (const s of [1, -1]) { const d = 0.3 + i * 32.8 / 11; pilingPos.push([X + s * 1.25, Z - 6.2 - Math.cos(AN) * d, 0.72]); } }
+{ const X = 220, S0 = shoreZ(220), Z = S0 - 6; for (const x of [-3.4, 0, 3.4]) for (const z of [-6, -3, 0, 3, 6]) pilingPos.push([X + x, Z + z, 0.8]); const AN = Math.asin((2.75 - 0.12 + 0.42) / 34); for (let i = 0; i <= 11; i += 2) for (const s of [1, -1]) { const d = 0.3 + i * 32.8 / 11; pilingPos.push([X + s * 1.25, Z - 6.2 - Math.cos(AN) * d, 0.72]); } }
 const lineM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -8, uniforms: { d: { value: 1 } }, vertexShader: 'varying vec2 p; void main() { p = position.xz; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 p; uniform float d; void main() { float r = length(p) * 2.0, dark = smoothstep(0.30, 0.40, r) * (1.0 - smoothstep(0.42, 0.72, r)), rim = exp(-pow((r - 0.60) / 0.085, 2.0)) * (0.55 + 0.45 * sin(atan(p.y, p.x) * 2.0 + 0.7)); float a = max(dark * 0.42, rim * (0.12 + 0.24 * d)); gl_FragColor = vec4(mix(vec3(0.02, 0.09, 0.12), vec3(0.85, 0.95, 0.97) * (0.12 + 0.88 * d), rim), a); }' });
 const waterLine = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), lineM, pilingPos.length); waterLine.frustumCulled = false; waterLine.renderOrder = 2; scene.add(waterLine);
 const pilingFoam = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15, 1.15).rotateX(-Math.PI / 2), pilingFoamMat, pilingPos.length);
@@ -9476,7 +9476,7 @@ FERRY.info = () => { const T = ferryTimes(); return { ic: '⛴️', sub: 'Ferry:
 // ---- sea rescue: a lifeboat in a station on legs, with a slipway down to the sea, and a coastguard helicopter up by the light.
 // She launches for calls, for practice on Sunday mornings and Wednesday evenings, or when you ask. With the tide right out the helicopter goes alone
 const RESCUE = (() => {
-  const X = 212, S0 = shoreZ(X), FY = 2.75, Z = S0 - 6, FRONT = Z - 6.2, SLIP = 34, END = -0.42, AN = Math.asin((FY - 0.12 - END) / SLIP), g = new THREE.Group(), K = TK(), W = '#f4f1e8', RF = '#8f4438', TM2 = '#6f5b45', NAVY = '#1f3f77', RED = '#c8262f';
+  const X = 220, S0 = shoreZ(X), FY = 2.75, Z = S0 - 6, FRONT = Z - 6.2, SLIP = 34, END = -0.42, AN = Math.asin((FY - 0.12 - END) / SLIP), g = new THREE.Group(), K = TK(), W = '#f4f1e8', RF = '#8f4438', TM2 = '#6f5b45', NAVY = '#1f3f77', RED = '#c8262f';
   g.position.set(X, FY, Z); scene.add(g);
   // the deck and its legs; z runs out to sea as it gets smaller
   K.b(7.6, 0.24, 13.2, 0, -0.12, 0, '#8d7455'); for (let i = -12; i <= 12; i++) K.b(7.5, 0.012, 0.03, 0, 0.004, i * 0.53, '#5f4d39'); for (const x of [-3.4, 0, 3.4]) for (const z of [-6, -3, 0, 3, 6]) K.y(0.15, FY + 1.4, x, -0.2 - (FY + 1.4) / 2, z, '#54463a', 10, 0.13); for (const x of [-3.4, 3.4]) for (const z of [-6, -3, 0, 3]) { K.bar([x, -0.3, z], [x, -2.6, z + 3], 0.05, '#54463a'); K.bar([x, -2.6, z], [x, -0.3, z + 3], 0.05, '#54463a'); } for (const z of [-6, 0, 6]) K.bar([-3.4, -0.4, z], [3.4, -2.4, z], 0.05, '#54463a');
@@ -10196,8 +10196,9 @@ PIT.waters = [];
     // the lock-keeper's cottage
     { const n0 = P.length, n1 = GA.length; P.push(...shed(6.2, 2.5, 4, 1.9, 0, 0, 0, '#ece4d2', 'stucco', '#9c5a45'), bx(6.3, 0.3, 4.1, 0, 0.15, 0, '#8d867a', 'ashlar'), bx(0.9, 1.8, 0.1, 0, 0.9, 2.04, '#34507a'), bx(1.3, 0.1, 0.7, 0, 2.0, 2.3, '#5d646b'), bx(0.62, 1.7, 0.62, 2.2, 4.2, 0, '#a86a53', 'brick')); win(0.85, 0.95, -1.9, 1.4, 2, 'z', 1); win(0.85, 0.95, 1.9, 1.4, 2, 'z', 1); win(0.85, 0.95, -1.4, 1.4, -2, 'z', -1); for (let i = 0; i < 12; i++) P.push(colorize(new THREE.IcosahedronGeometry(0.16 + pr() * 0.12, 1).translate((i % 2 ? 1 : -1) * (0.9 + pr() * 2), 0.14, 2.45), ['#c9607f', '#e2bd52', '#7f68b4', '#5d9150', '#e9e4d6'][i % 5])); for (let i = n0; i < P.length; i++) P[i].rotateY(N / 2).translate(-187.6, -0.27, -37); for (let i = n1; i < GA.length; i++) GA[i].rotateY(N / 2).translate(-187.6, -0.27, -37); }
     // ---- Canal Wharf Basin: integrated directly into the east side of the main canal (z = 239..269), linked by road to the farm/allotments lane!
-    // (North turning head at z = -30..-46 kept clean as a simple narrowboat winding basin)
-    P.push(strip(NE, WAY.NM, [NW, -2.2], [NW, -0.12], W, 'ashlar'), strip(NE, WAY.NM, [NB, -0.12], [NB, -2.2], W, 'ashlar'), strip(NE, WAY.NM, [plus(NB, 1.4), -0.1], [NB, -0.1], '#b5ab98', 'ashlar'), strip(NE, WAY.NM, [NW, -0.1], [plus(NW, -1.4), -0.1], '#b5ab98', 'ashlar'), strip(NE, WAY.NM + 0.1, [NB, -1.62], [NW, -1.62], '#3d4640'), bx(11.5, 2.1, 0.5, CANAL_CX, -1.15, NE - 0.25, W, 'ashlar'), bx(11.5, 0.06, 1.6, CANAL_CX, -0.13, NE - 0.8, '#b5ab98', 'ashlar'));
+    // Expanded North Mooring Basin (16.4m wide x 22.6m long, z = -33..-56) with stone quays, mooring bollards & 4 moored narrowboats
+    P.push(strip(NE, WAY.NM, [NW, -2.2], [NW, -0.12], W, 'ashlar'), strip(NE, WAY.NM, [NB, -0.12], [NB, -2.2], W, 'ashlar'), strip(NE, WAY.NM, [plus(NB, 1.5), -0.1], [NB, -0.1], '#b5ab98', 'ashlar'), strip(NE, WAY.NM, [NW, -0.1], [plus(NW, -1.5), -0.1], '#b5ab98', 'ashlar'), strip(NE, WAY.NM + 0.1, [NB, -1.62], [NW, -1.62], '#3d4640'), bx(19.4, 2.1, 0.5, CANAL_CX, -1.15, NE - 0.25, W, 'ashlar'), bx(19.4, 0.06, 1.6, CANAL_CX, -0.13, NE - 0.8, '#b5ab98', 'ashlar'));
+    for (const bx0 of [CANAL_CX - 8.8, CANAL_CX + 8.8]) for (let bz = -36; bz >= -54; bz -= 4.5) P.push(cy(0.09, 0.11, 0.36, 8, bx0, 0.06, bz, '#3b3b3b'));
     // integrated Wharf Basin apron, road link from LANE.s (z=216), timber stores shed, swinging jib crane, stacked sawn timber & 4 NBOAT moored boats!
     { const wx = 213.4, wz = WAY.WB;
       P.push(tag('gravel', bx(11.5, 0.1, 34, wx + 2.2, -0.19, wz, '#b3a68c')), tag('gravel', bx(4.2, 0.1, 24, wx + 2.2, -0.19, 226, '#b3a68c')));
@@ -10210,7 +10211,11 @@ PIT.waters = [];
       const cr = PIT.basinCrane = new THREE.Group(), K = TK(); K.bar([0, 0.2, 0], [0, 3.4, 0], 0.12, IRN); K.bar([0, 2.9, 0], [-3.2, 4.1, 0], 0.09, IRN); K.bar([0, 1.4, 0], [-1.9, 3.6, 0], 0.06, IRN); K.bar([-3.2, 4.1, 0], [-3.2, 1.6, 0], 0.02, '#22252a'); K.b(0.8, 0.6, 0.8, -3.2, 1.3, 0, '#a0784e'); farmMesh(K.G, cr); cr.position.set(cx0, 0, cz0); G.add(cr);
       for (let i = 0; i < 6; i++) P.push(cy(0.09, 0.11, 0.35, 8, wx - 2.3, 0.06, wz - 11 + i * 4.4, '#3b3b3b')); }
     const Q = [], hullM = (x, z, L, ry, hull, cabin, stripe, i) => { const xa = -L * 0.35, xb = L * 0.25, T0 = 0.7, F = NBOAT.fit({ L, xa, xb, t: T0, stripe, cabin, i, cratch: i % 2 === 0, port: i % 3 === 1, fend: 1 }); const L2 = [colorize(NBOAT.hull(L), hull), colorize(NBOAT.strake(L), stripe), colorize(NBOAT.cabin(xa, xb, T0), cabin), colorize(NBOAT.roof(xa, xb, T0), ['#a8503f', '#8f9a94', '#c4b48c', '#5b7f72', '#6f7f95'][i % 5]), ...F.D, ...NBOAT.flue(L * 0.17, T0 + 0.05, 0.27, 0.32), bar([-L * 0.47, 0.28, 0], [-L * 0.47, 0.6, 0], 0.024, '#c8362c'), bar([-L * 0.47, 0.6, 0], [-L * 0.43, 0.68, 0], 0.022, BRASS)]; for (const q of L2) { const g = ni(q); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); Q.push(g.rotateY(ry).translate(x, 0, z)); } };
-    hullM(208.8, WAY.WB - 8.2, 5.8, N / 2, '#3a2a4a', '#8a6ab0', '#f0d998', 0); hullM(208.8, WAY.WB - 0.6, 6.2, N / 2, '#1f3f2f', '#c94c4c', '#f4f1ea', 1); hullM(208.8, WAY.WB + 7.4, 6.0, -N / 2, '#2f2f3f', '#3f7fa0', '#e8a33d', 2); hullM(205.4, WAY.WB - 4.4, 5.4, -N / 2, '#4a2a1f', '#d9b75a', '#2f5d50', 3); const mm = PIT.moor = new THREE.Mesh(mergeGeometries(Q), M.vc); mm.castShadow = mm.receiveShadow = true; scene.add(mm);
+    hullM(208.8, WAY.WB - 8.2, 5.8, N / 2, '#3a2a4a', '#8a6ab0', '#f0d998', 0); hullM(208.8, WAY.WB - 0.6, 6.2, N / 2, '#1f3f2f', '#c94c4c', '#f4f1ea', 1); hullM(208.8, WAY.WB + 7.4, 6.0, -N / 2, '#2f2f3f', '#3f7fa0', '#e8a33d', 2); hullM(205.4, WAY.WB - 4.4, 5.4, -N / 2, '#4a2a1f', '#d9b75a', '#2f5d50', 3);
+    // 4 moored narrowboats nestled along the expanded North Basin quays (leaving a wide 11.5m central turning channel)
+    hullM(CANAL_CX - 6.8, -40.5, 6.2, N / 2, '#1f384d', '#b84234', '#f2d98d', 4); hullM(CANAL_CX - 6.8, -49.5, 5.8, -N / 2, '#2b4736', '#d8a638', '#f4efe2', 5);
+    hullM(CANAL_CX + 6.8, -41.5, 6.0, -N / 2, '#422832', '#3f7fa0', '#e8c458', 6); hullM(CANAL_CX + 6.8, -50.2, 5.6, N / 2, '#2a333d', '#5c8252', '#f0e6cc', 7);
+    const mm = PIT.moor = new THREE.Mesh(mergeGeometries(Q), M.vc); mm.castShadow = mm.receiveShadow = true; scene.add(mm);
     { const l = textSprite('Canal Basin Wharf', { h: 0.9, accent: '#4f8299' }); l.position.set(211, 4.4, WAY.WB); scene.add(l); const m = textSprite('Drove Lock', { h: 0.9, accent: '#4f8299' }); m.position.set(WAY.XW, 4.6, -37); scene.add(m); }
     // the water itself, in lengths that rise and fall separately (North Basin now runs openly right into the town canal under the railway bridges)
     const wat = (s0, s1, a = OW, b = -2) => { const g = strip(s0, s1, [a, 0], [b, 0]), m = new THREE.Mesh(g, M.water); m.receiveShadow = true; scene.add(m); PIT.waters.push(m); return m; }; PIT.low = wat(WAY.GB, WAY.DB); PIT.cham = wat(WAY.GT, WAY.GB); PIT.cham2 = wat(WAY.DB, WAY.DT); PIT.upper = wat(WAY.DT, WAY.RIV, 2, -2); { const w = new THREE.MeshStandardMaterial({ color: '#5a8db3', roughness: 0.14, metalness: 0.12, transparent: true, opacity: 0.82 }); PIT.upper.material = PIT.cham2.material = w; } PIT.north = wat(NE, -1.8, NB, NW); RIVER_UP = () => RIVER.level(99);
@@ -11972,61 +11977,83 @@ const PORT_WORLD = (() => {
   }
 
   // =========================================================================
-  // 5. ART DECO SEASIDE LIDO & SUN PAVILION (elevated seafront terrace in front of PROM)
+  // 5. ART DECO SEASIDE LIDO & SUN PAVILION (1936 Saltdean-style curved seafront landmark at x = 192)
   // =========================================================================
   {
-    const lx = 188, lz = shoreZ(188) + 12.2, ly = 0.72, L = [];
-    // Proper raised Art Deco sea-wall retaining terrace (y = -0.35..0.72, well above 0.44m beach crest so ZERO sand ever clips!)
-    // Rear pavilion sits at z = lz + 4.6 (2.4m clear of Promenade at shoreZ+21.5); pool terrace sits cleanly seaward at z = lz - 1.4
-    L.push(bx(20.6, 1.15, 14.8, lx, ly - 0.58, lz + 0.6, '#d8d2c4', 'ashlar'));
-    // Cream terrazzo sun-deck surround framing a recessed 3D saltwater pool basin
-    L.push(bx(20.2, 0.14, 2.2, lx, ly + 0.05, lz - 5.6, '#ece5d6', 'ashlar')); // seaward coping deck
-    L.push(bx(20.2, 0.14, 4.6, lx, ly + 0.05, lz + 5.4, '#ece5d6', 'ashlar')); // rear pavilion deck
-    L.push(bx(3.2, 0.14, 8.2, lx - 8.5, ly + 0.05, lz - 0.8, '#ece5d6', 'ashlar')); // west deck
-    L.push(bx(3.2, 0.14, 8.2, lx + 8.5, ly + 0.05, lz - 0.8, '#ece5d6', 'ashlar')); // east deck
-    // Crisp white ceramic pool coping lip + recessed turquoise pool walls
-    for (const sz of [-4.55, 2.55]) L.push(bx(14.2, 0.16, 0.34, lx, ly + 0.11, lz + sz, '#f7f4ec'));
-    for (const sx of [-7.0, 7.0]) L.push(bx(0.34, 0.16, 7.4, lx + sx, ly + 0.11, lz - 1.0, '#f7f4ec'));
-    // Entrance steps connecting the Promenade (z = lz + 9.3) cleanly onto the Lido terrace
-    for (let s = 0; s < 3; s++) L.push(bx(5.4, 0.18, 0.5, lx, 0.25 + s * 0.16, lz + 8.9 - s * 0.45, '#e2dac9', 'ashlar'));
+    const lx = 192, lz = shoreZ(192) + 12.6, ly = 0.72, L = [];
+    // Sculpted curved sea-wall terrace with outward-facing semi-circular Art Deco ends & turquoise mosaic frieze (zero pool overlap!)
+    L.push(bx(21.4, 1.15, 14.4, lx, ly - 0.58, lz + 0.6, '#dcd5c6', 'ashlar'));
+    for (const s of [-1, 1]) L.push(tag('ashlar', colorize(new THREE.CylinderGeometry(7.2, 7.6, 1.15, 16, 1, false, s > 0 ? 0 : N, N).translate(lx + s * 10.7, ly - 0.58, lz + 0.6).toNonIndexed(), '#dcd5c6')));
+    L.push(bx(21.8, 0.18, 0.22, lx, ly - 0.08, lz - 6.58, '#1f9aa8')); // seaward turquoise mosaic band
+    // Cream terrazzo sun-deck surround framing the recessed saltwater pool basin cleanly
+    L.push(bx(21.0, 0.14, 2.2, lx, ly + 0.05, lz - 5.5, '#efe8da', 'ashlar'));
+    L.push(bx(21.0, 0.14, 4.6, lx, ly + 0.05, lz + 5.2, '#efe8da', 'ashlar'));
+    for (const s of [-1, 1]) {
+      L.push(bx(3.6, 0.14, 8.2, lx + s * 8.7, ly + 0.05, lz - 0.8, '#efe8da', 'ashlar'));
+      L.push(tag('ashlar', colorize(new THREE.CylinderGeometry(6.9, 6.9, 0.14, 16, 1, false, s > 0 ? 0 : N, N).translate(lx + s * 10.5, ly + 0.05, lz + 0.6).toNonIndexed(), '#efe8da')));
+    }
+    // Crisp white ceramic pool coping lip
+    for (const sz of [-4.45, 2.45]) L.push(bx(14.4, 0.16, 0.34, lx, ly + 0.11, lz + sz, '#f8f5ee'));
+    for (const sx of [-7.1, 7.1]) L.push(bx(0.34, 0.16, 7.2, lx + sx, ly + 0.11, lz - 1.0, '#f8f5ee'));
+    // Entrance forecourt plaza seamlessly joining the Promenade with sweeping curved Art Deco wing walls, coastal planting beds & globe piers
+    L.push(bx(28.0, 0.36, 4.6, lx, 0.08, lz + 8.6, '#d8d0c0', 'ashlar'));
+    for (let s = 0; s < 3; s++) L.push(bx(6.8, 0.18, 0.55, lx, 0.25 + s * 0.16, lz + 8.8 - s * 0.48, '#e8e1d2', 'ashlar'));
+    for (const s of [-1, 1]) {
+      L.push(bx(7.6, 1.05, 0.55, lx + s * 15.6, 0.38, lz + 6.4, '#f4f0e6', 'stucco'), bx(7.8, 0.12, 0.68, lx + s * 15.6, 0.94, lz + 6.4, '#1f9aa8'));
+      L.push(bx(5.8, 0.85, 4.0, lx + s * 15.0, 0.25, lz + 4.0, '#dcd6c6', 'ashlar'));
+      for (let k = 0; k < 5; k++) L.push(colorize(new THREE.IcosahedronGeometry(0.55 + (k % 3) * 0.18, 1).scale(1.2, 0.72, 1.1).translate(lx + s * (13.2 + k * 1.15), 0.82, lz + 4.2 + (k % 2 ? 0.65 : -0.5)), k % 2 ? '#5a7d4a' : '#6c8f56'));
+      // Wide flanking beach-access stone steps descending gracefully onto the sand
+      for (let st = 0; st < 4; st++) L.push(bx(3.0, 0.22, 0.55, lx + s * 13.4, ly - 0.1 - st * 0.18, lz - 3.6 - st * 0.52, '#e4dccb', 'ashlar'));
+      // Art Deco Promenade entrance piers topped by warm frosted glass globe lanterns
+      L.push(bx(0.74, 1.85, 0.74, lx + s * 4.0, 0.95, lz + 8.8, '#f5f1e6', 'stucco'), bx(0.86, 0.14, 0.86, lx + s * 4.0, 1.88, lz + 8.8, '#1f9aa8'));
+      const gl = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), new THREE.MeshBasicMaterial({ color: '#fff0c8' })); gl.position.set(lx + s * 4.0, 2.18, lz + 8.8); scene.add(gl);
+      HALO.add({ g: null, p: [lx + s * 4.0, 2.18, lz + 8.8], c: HC.warm, s: 3.4, k: () => lampF * 0.88 });
+      // Curved changing cabana alcoves on east & west terrace ends
+      L.push(bx(2.6, 2.35, 4.4, lx + s * 12.6, ly + 1.25, lz + 0.6, '#f4f0e6', 'stucco'), bx(2.8, 0.14, 4.6, lx + s * 12.6, ly + 2.48, lz + 0.6, '#1f9aa8'));
+      for (const cz of [-1.2, 0, 1.2]) L.push(bx(0.12, 1.85, 0.85, lx + s * 11.28, ly + 1.0, lz + 0.6 + cz, cz === 0 ? '#e87842' : '#1f9aa8', 'board'));
+    }
     // Seaward white balustrade railing along the terrace edge
-    L.push(bx(20.4, 0.08, 0.08, lx, ly + 0.92, lz - 6.65, '#f6f3eb'));
-    for (let u = -9.6; u <= 9.6; u += 2.4) L.push(bx(0.14, 0.88, 0.14, lx + u, ly + 0.48, lz - 6.65, '#f6f3eb'));
-    // Recessed turquoise-tiled saltwater swimming pool + crisp lane lines + chrome ladders
-    const poolM = new THREE.Mesh(new THREE.PlaneGeometry(13.6, 6.8).rotateX(-N / 2), new THREE.MeshStandardMaterial({ color: '#27b6c6', roughness: 0.10, metalness: 0.18, emissive: '#0c4e5c', emissiveIntensity: 0.22 }));
+    L.push(bx(21.2, 0.08, 0.08, lx, ly + 0.92, lz - 6.55, '#f6f3eb'));
+    for (let u = -9.6; u <= 9.6; u += 2.4) L.push(bx(0.14, 0.88, 0.14, lx + u, ly + 0.48, lz - 6.55, '#f6f3eb'));
+    // Recessed turquoise-tiled saltwater swimming pool + crisp lane lines
+    const poolM = new THREE.Mesh(new THREE.PlaneGeometry(13.8, 6.6).rotateX(-N / 2), new THREE.MeshStandardMaterial({ color: '#27b6c6', roughness: 0.10, metalness: 0.18, emissive: '#0c4e5c', emissiveIntensity: 0.22 }));
     poolM.position.set(lx, ly + 0.06, lz - 1.0); scene.add(poolM);
     for (let i = -2; i <= 2; i++) L.push(bx(12.8, 0.018, 0.07, lx, ly + 0.072, lz - 1.0 + i * 1.15, '#e8f8fb'));
     // 3-tier white Art Deco streamline diving tower at the east end of the pool
-    L.push(bx(0.62, 2.5, 1.45, lx + 7.4, ly + 1.32, lz - 1.0, '#f6f3eb', 'stucco'), bx(0.7, 0.12, 1.52, lx + 7.4, ly + 2.58, lz - 1.0, '#1f9aa8'));
-    L.push(bx(2.4, 0.14, 0.72, lx + 6.3, ly + 2.48, lz - 1.0, '#f6f3eb'), bx(1.75, 0.12, 0.65, lx + 6.6, ly + 1.48, lz - 1.0, '#f6f3eb'));
-    // Curved white-stucco 1930s Art Deco Pavilion (z = lz + 4.8)
+    L.push(bx(0.62, 2.55, 1.45, lx + 7.5, ly + 1.35, lz - 1.0, '#f6f3eb', 'stucco'), bx(0.7, 0.12, 1.52, lx + 7.5, ly + 2.62, lz - 1.0, '#1f9aa8'));
+    L.push(bx(2.4, 0.14, 0.72, lx + 6.4, ly + 2.52, lz - 1.0, '#f6f3eb'), bx(1.75, 0.12, 0.65, lx + 6.7, ly + 1.50, lz - 1.0, '#f6f3eb'));
+    // Streamline-Moderne 2-tier Curved Art Deco Pavilion with shaded columned loggia & stepped central clock fin
     const pz = lz + 4.8;
-    L.push(bx(14.8, 3.8, 4.2, lx, ly + 2.0, pz, '#f5f1e6', 'stucco'));
-    for (const ex of [-7.4, 7.4]) L.push(cy(2.1, 2.1, 3.8, 20, lx + ex, ly + 2.0, pz, '#f5f1e6', 'stucco'));
-    // Twin horizontal Art Deco teal racing stripes & cantilevered white entrance canopy
-    for (const sy of [3.55, 3.84]) L.push(bx(15.0, 0.13, 4.38, lx, ly + sy, pz, '#1f9aa8'));
-    L.push(bx(15.2, 0.22, 4.6, lx, ly + 4.02, pz, '#eae4d4'));
-    // Rooftop sun terrace railings cleanly split around the central rotunda
-    L.push(bx(14.8, 0.06, 0.06, lx, ly + 4.92, pz + 2.1, '#f6f3eb'));
-    for (const sx of [-4.9, 4.9]) L.push(bx(4.8, 0.06, 0.06, lx + sx, ly + 4.92, pz - 2.1, '#f6f3eb'));
-    for (let u = -7.0; u <= 7.0; u += 1.75) if (Math.abs(u) > 2.4) L.push(cy(0.03, 0.03, 0.85, 6, lx + u, ly + 4.52, pz - 2.1, '#f6f3eb'));
-    // Central curved Art Deco rotunda + protruding canopy carrying the sign cleanly
-    L.push(cy(2.45, 2.45, 4.75, 22, lx, ly + 2.45, pz - 0.6, '#f5f1e6', 'stucco'), cy(2.6, 2.6, 0.22, 22, lx, ly + 4.9, pz - 0.6, '#1f9aa8'));
-    L.push(bx(5.6, 0.24, 1.35, lx, ly + 3.25, pz - 2.85, '#f6f3eb'), bx(5.7, 0.08, 1.42, lx, ly + 3.38, pz - 2.85, '#1f9aa8'));
-    // Proper framed Art Deco Crittall windows (white steel mullions & horizontal transoms—no raw glow blocks!)
-    for (const u of [-5.2, -3.3, 3.3, 5.2]) {
-      mullWin(L, lx + u, ly + 2.05, pz - 2.12, 1.35, 1.85, 'z', -1, 3, 3, '#f7f4ec');
-      mullWin(L, lx + u, ly + 2.05, pz + 2.12, 1.35, 1.85, 'z', 1, 3, 3, '#f7f4ec');
+    L.push(bx(15.2, 3.6, 4.2, lx, ly + 1.9, pz, '#f6f2e8', 'stucco'));
+    for (const ex of [-7.6, 7.6]) L.push(cy(2.1, 2.1, 3.6, 22, lx + ex, ly + 1.9, pz, '#f6f2e8', 'stucco'));
+    // Cantilevered poolside loggia eyebrow canopy + 6 fluted white Art Deco columns
+    L.push(bx(15.6, 0.22, 1.75, lx, ly + 3.42, pz - 2.65, '#f8f5ee'), bx(15.8, 0.10, 1.84, lx, ly + 3.56, pz - 2.65, '#1f9aa8'));
+    for (const cx0 of [-6.8, -4.6, -2.5, 2.5, 4.6, 6.8]) L.push(cy(0.14, 0.16, 3.3, 12, lx + cx0, ly + 1.72, pz - 3.25, '#f8f5ee', 'stucco'));
+    // Upper recessed sun-terrace solarium drum + stepped Art Deco architectural fin & brass flagpole
+    L.push(bx(15.6, 0.22, 4.6, lx, ly + 3.82, pz, '#eae4d4'));
+    L.push(bx(15.2, 0.06, 0.06, lx, ly + 4.72, pz + 2.1, '#f6f3eb'));
+    for (const sx of [-5.1, 5.1]) L.push(bx(4.8, 0.06, 0.06, lx + sx, ly + 4.72, pz - 2.1, '#f6f3eb'));
+    for (let u = -7.0; u <= 7.0; u += 1.75) if (Math.abs(u) > 2.6) L.push(cy(0.03, 0.03, 0.85, 6, lx + u, ly + 4.32, pz - 2.1, '#f6f3eb'));
+    L.push(cy(2.65, 2.65, 5.2, 24, lx, ly + 2.65, pz - 0.5, '#f6f2e8', 'stucco'), cy(2.85, 2.85, 0.22, 24, lx, ly + 5.32, pz - 0.5, '#1f9aa8'));
+    L.push(bx(0.45, 1.45, 2.4, lx, ly + 6.05, pz - 0.5, '#f6f2e8', 'stucco'), cy(0.04, 0.06, 2.8, 8, lx, ly + 7.6, pz - 0.5, '#d8c48c'));
+    // Proper framed Art Deco Crittall windows (white steel mullions & transoms)
+    for (const u of [-5.4, -3.4, 3.4, 5.4]) {
+      mullWin(L, lx + u, ly + 1.95, pz - 2.12, 1.35, 1.85, 'z', -1, 3, 3, '#f7f4ec');
+      mullWin(L, lx + u, ly + 1.95, pz + 2.12, 1.35, 1.85, 'z', 1, 3, 3, '#f7f4ec');
     }
-    mullWin(L, lx, ly + 1.85, pz - 3.06, 2.2, 2.2, 'z', -1, 4, 3, '#1f9aa8');
-    signBoard('SEASIDE LIDO · 1936', 4.6, 0.54, lx, ly + 3.72, pz - 3.55, N, '#167682', '#ffffff', '#f4e6c0');
-    signBoard('SEASIDE LIDO · 1936', 4.6, 0.54, lx, ly + 3.72, pz + 2.18, 0, '#167682', '#ffffff', '#f4e6c0');
-    // Striped sun loungers along the pool deck + 4 poolside festoon poles & glowing warm night bulb strands
-    for (let i = 0; i < 6; i++) L.push(bx(0.65, 0.16, 1.55, lx - 5.5 + i * 2.2, ly + 0.22, lz + 2.95, i % 2 ? '#1f9aa8' : '#e87842'));
-    for (const [px0, pz0] of [[lx - 9.2, lz - 5.8], [lx + 9.2, lz - 5.8], [lx - 9.2, lz + 2.6], [lx + 9.2, lz + 2.6]]) L.push(cy(0.05, 0.06, 3.3, 8, px0, ly + 1.65, pz0, '#f4f0e6'));
+    mullWin(L, lx, ly + 1.85, pz - 3.16, 2.3, 2.2, 'z', -1, 4, 3, '#1f9aa8');
+    signBoard('SEASIDE LIDO · 1936', 4.8, 0.54, lx, ly + 3.92, pz - 3.58, N, '#167682', '#ffffff', '#f4e6c0');
+    signBoard('SEASIDE LIDO · 1936', 4.8, 0.54, lx, ly + 3.55, pz + 2.18, 0, '#167682', '#ffffff', '#f4e6c0');
+    // Striped sun loungers & parasols on the open seaward sun-deck (clear of the colonnade!) + 4 poolside festoon poles
+    for (let i = 0; i < 6; i++) L.push(bx(0.65, 0.16, 1.45, lx - 5.5 + i * 2.2, ly + 0.22, lz - 5.35, i % 2 ? '#1f9aa8' : '#e87842'));
+    for (const [ux, uz] of [[-9.2, -2.6], [-9.2, 0.6], [9.2, -1.8]]) {
+      L.push(cy(0.035, 0.04, 2.15, 6, lx + ux, ly + 1.1, lz + uz, '#e8e2d2'));
+      L.push(colorize(new THREE.ConeGeometry(1.15, 0.45, 10).translate(lx + ux, ly + 2.18, lz + uz), ux < 0 ? '#1f9aa8' : '#e87842'));
+    }
+    for (const [px0, pz0] of [[lx - 9.4, lz - 5.7], [lx + 9.4, lz - 5.7], [lx - 9.4, lz + 2.5], [lx + 9.4, lz + 2.5]]) L.push(cy(0.05, 0.06, 3.3, 8, px0, ly + 1.65, pz0, '#f4f0e6'));
     for (let i = 0; i < 8; i++) {
       const fx = lx - 8.4 + i * 2.4;
-      for (const fz of [lz - 5.8, lz + 2.6]) {
+      for (const fz of [lz - 5.7, lz + 2.5]) {
         const b = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 5), new THREE.MeshBasicMaterial({ color: '#ffe5a8' }));
         b.position.set(fx, ly + 3.15, fz); scene.add(b);
         HALO.add({ g: null, p: [fx, ly + 3.15, fz], c: HC.warm, s: 2.4, k: () => lampF * 0.8 });
@@ -12034,10 +12061,93 @@ const PORT_WORLD = (() => {
     }
     scene.add(mkG(L));
     addPlace('lido', {
-      name: 'Seaside Art Deco Lido', x: lx, y: ly, z: lz, r: 11, h: 6, dist: 50,
-      card: () => ({ ic: '🏊', sub: '1936 streamline-moderne saltwater lido & rooftop sun pavilion', status: nowHour >= 7 && nowHour < 20 ? (seasonMonth(cityNow()) >= 4 && seasonMonth(cityNow()) <= 9 ? 'Open for saltwater swimming & café' : 'Winter cold-water swimmers & pavilion café open') : 'Pool floodlit · Opens 07:00', rows: { 'Pool': 'Outdoor filtered saltwater · 3-tier diving board', 'Architecture': '1936 Art Deco white stucco & teal trim', 'Location': 'Elevated seafront terrace off the Promenade' } })
-    }, [18, 6, 14]);
-    const ll = textSprite('Seaside Lido', { h: 1.05, accent: '#1f9aa8' }); ll.position.set(lx, ly + 6.5, lz + 4.8); scene.add(ll);
+      name: 'Seaside Art Deco Lido', x: lx, y: ly, z: lz, r: 13, h: 7, dist: 52,
+      card: () => ({ ic: '🏊', sub: '1936 streamline-moderne saltwater lido, colonnade & sun pavilion', status: nowHour >= 7 && nowHour < 20 ? (seasonMonth(cityNow()) >= 4 && seasonMonth(cityNow()) <= 9 ? 'Open for saltwater swimming & café' : 'Winter cold-water swimmers & pavilion café open') : 'Pool floodlit · Opens 07:00', rows: { 'Pool': 'Outdoor filtered saltwater · 3-tier diving board', 'Architecture': '1936 Art Deco curved pavilion, loggia & changing cabanas', 'Location': 'Seafront Promenade between The Beach and Lifeboat Station' } })
+    }, [22, 7, 15]);
+    const ll = textSprite('Seaside Lido', { h: 1.05, accent: '#1f9aa8' }); ll.position.set(lx, ly + 7.2, lz + 4.8); scene.add(ll);
+  }
+
+  // =========================================================================
+  // 6. SEAFRONT PROMENADE GARDENS, BOWLING GREEN & CRAZY GOLF (x = 124..186, z = -64..-30)
+  // =========================================================================
+  {
+    const gy0 = -0.14, L = [];
+    // Lush seafront park lawn base + winding gravel promenade footpaths linking Pier Walk (x=120) -> Bowling Green -> Crazy Golf -> Seaside Lido (x=192)
+    L.push(bx(62, 0.08, 35, 155, gy0, -47, '#6a964d'));
+    L.push(bx(64, 0.1, 2.6, 155, gy0 + 0.03, -47, '#cfc6b0', 'gravel')); // main east-west park walk
+    L.push(bx(2.6, 0.1, 36, 152, gy0 + 0.03, -47, '#cfc6b0', 'gravel')); // north-south link to Promenade & town
+    // Low clipped privet hedges framing the seafront gardens
+    for (const hz of [-64, -30]) L.push(bx(24, 0.65, 0.7, 137, gy0 + 0.34, hz, '#4f7642', 'hedge'), bx(28, 0.65, 0.7, 170, gy0 + 0.34, hz, '#4f7642', 'hedge'));
+
+    // --- West Side: Crown Green Bowling Lawn, Bowls Pavilion & Ornamental Flowerbeds (x = 126..149) ---
+    const bx1 = 137.5, bz1 = -55.5;
+    L.push(bx(18.6, 0.14, 13.6, bx1, gy0 + 0.06, bz1, '#6a523c', 'board')); // timber ditch rim
+    L.push(bx(17.6, 0.16, 12.6, bx1, gy0 + 0.08, bz1, '#4c9446')); // manicured bowling green turf
+    // White timber Bowls Pavilion with verandah overlooking the green
+    L.push(bx(6.4, 2.4, 3.2, bx1, gy0 + 1.25, bz1 + 8.4, '#f2ece0', 'board'), bx(6.8, 0.14, 4.6, bx1, gy0 + 2.52, bz1 + 7.9, '#3a6452', 'roof'));
+    for (const px0 of [-2.8, -1.0, 1.0, 2.8]) L.push(cy(0.06, 0.07, 2.35, 8, bx1 + px0, gy0 + 1.22, bz1 + 6.0, '#f4f0e6'));
+    mullWin(L, bx1 - 1.5, gy0 + 1.35, bz1 + 6.78, 1.2, 1.05, 'z', -1, 2, 2);
+    mullWin(L, bx1 + 1.5, gy0 + 1.35, bz1 + 6.78, 1.2, 1.05, 'z', -1, 2, 2);
+    signBoard('PROMENADE BOWLS CLUB', 3.6, 0.42, bx1, gy0 + 2.25, bz1 + 5.9, N, '#234a3c', '#f4e6c0');
+    // Ornamental rose & seafront flowerbeds + circular stone sundial plinth south of main path
+    const fx1 = 137.5, fz1 = -38.5;
+    L.push(cy(3.2, 3.4, 0.18, 24, fx1, gy0 + 0.08, fz1, '#d6cec0', 'ashlar'), cy(0.55, 0.72, 1.1, 12, fx1, gy0 + 0.65, fz1, '#cfc5b2', 'ashlar'), cy(0.45, 0.45, 0.08, 12, fx1, gy0 + 1.22, fz1, '#c9a24a'));
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * 2 * N, rx = fx1 + Math.cos(a) * 5.2, rz = fz1 + Math.sin(a) * 4.0;
+      L.push(colorize(new THREE.IcosahedronGeometry(0.42 + (i % 3) * 0.12, 0).translate(rx, gy0 + 0.35, rz), ['#d95264', '#f0c442', '#9e6cc4', '#e87842', '#f4efe2'][i % 5]));
+    }
+
+    // --- East Side: 9-Hole British Seaside Crazy Golf Course & Kiosk (x = 156..185, z = -62..-32) ---
+    const gx0 = 170, gz0 = -47;
+    // Striped timber Crazy Golf Kiosk right beside the central path
+    L.push(bx(4.2, 2.5, 2.8, 157.5, gy0 + 1.28, -44.2, '#f2ece0', 'board'), bx(4.6, 0.16, 3.3, 157.5, gy0 + 2.62, -44.2, '#c83a32', 'roof'));
+    mullWin(L, 157.5, gy0 + 1.38, -45.62, 1.8, 0.95, 'z', -1, 3, 1);
+    signBoard('CRAZY GOLF · 9 HOLES', 3.4, 0.42, 157.5, gy0 + 2.25, -45.66, N, '#1c6d7a', '#ffffff', '#f2c94c');
+    // 9 individual crazy-golf fairways with brick borders, bright emerald astro-turf, numbered yellow flags & playful obstacles!
+    const holes = [
+      [163, -57, 7.2, 2.2, 0, 'mill'], [173, -58, 6.8, 2.2, 0.15, 'loop'], [181, -55, 2.2, 6.8, 0, 'light'],
+      [179, -44, 6.4, 2.2, -0.2, 'bridge'], [169, -41, 6.8, 2.2, 0.1, 'ramp'], [161, -38, 6.4, 2.2, -0.15, 'arch'],
+      [166, -33, 7.2, 2.2, 0.05, 'castle'], [177, -34, 6.8, 2.2, -0.1, 'ramp'], [172, -51, 6.4, 2.2, 0.08, 'bridge']
+    ];
+    let cgMillSails = null;
+    holes.forEach(([hx, hz, hw, hd, ry, obs], idx) => {
+      const mkH = (w, h, d, lx, ly, lz, col) => colorize(new THREE.BoxGeometry(w, h, d).translate(lx, ly, lz).rotateY(ry).translate(hx, gy0, hz), col);
+      L.push(mkH(hw + 0.32, 0.22, hd + 0.32, 0, 0.11, 0, '#9e4e3c')); // red-brick border kerb
+      L.push(mkH(hw, 0.25, hd, 0, 0.125, 0, idx % 2 ? '#34a853' : '#2e994b')); // emerald putting green
+      // Cup & yellow numbered flagstick at far end of hole
+      const fx = hw > hd ? hw * 0.38 : 0, fz = hd > hw ? hd * 0.38 : 0;
+      const fxW = hx + fx * Math.cos(ry) + fz * Math.sin(ry), fzW = hz - fx * Math.sin(ry) + fz * Math.cos(ry);
+      L.push(cy(0.02, 0.02, 1.35, 5, fxW, gy0 + 0.85, fzW, '#f4f0e6'), bx(0.36, 0.22, 0.03, fxW + 0.18, gy0 + 1.4, fzW, '#f2c94c'));
+      // Playful seaside obstacle at mid-fairway
+      if (obs === 'mill') {
+        L.push(cy(0.45, 0.65, 1.8, 8, hx, gy0 + 1.1, hz, '#f4f0e6', 'stucco'), colorize(new THREE.ConeGeometry(0.55, 0.65, 8).translate(hx, gy0 + 2.3, hz), '#c83a32'));
+        cgMillSails = new THREE.Group(); cgMillSails.position.set(hx, gy0 + 1.75, hz - 0.56);
+        cgMillSails.add(mkG([bx(1.85, 0.12, 0.04, 0, 0, 0, '#e8a33d'), bx(0.12, 1.85, 0.04, 0, 0, 0, '#e8a33d')]));
+        scene.add(cgMillSails);
+      } else if (obs === 'light') {
+        L.push(cy(0.32, 0.45, 2.2, 10, hx, gy0 + 1.3, hz, '#f4f0e6'), cy(0.36, 0.38, 0.45, 10, hx, gy0 + 1.3, hz, '#c8262f'), cy(0.28, 0.28, 0.3, 10, hx, gy0 + 2.5, hz, '#ffe082'));
+      } else if (obs === 'loop') {
+        L.push(colorize(new THREE.TorusGeometry(0.72, 0.12, 8, 18, N).rotateY(ry).translate(hx, gy0 + 0.35, hz), '#e87842'));
+      } else if (obs === 'bridge') {
+        L.push(mkH(1.6, 0.36, 1.6, 0, 0.35, 0, '#8a6446'), mkH(1.6, 0.12, 0.08, 0, 0.68, 0.72, '#f4f0e6'), mkH(1.6, 0.12, 0.08, 0, 0.68, -0.72, '#f4f0e6'));
+      } else if (obs === 'castle') {
+        L.push(mkH(1.2, 1.25, 1.2, 0, 0.8, 0, '#cfc5b2'), mkH(0.32, 0.35, 0.32, -0.45, 1.55, -0.45, '#cfc5b2'), mkH(0.32, 0.35, 0.32, 0.45, 1.55, 0.45, '#cfc5b2'));
+      } else {
+        L.push(mkH(0.22, 0.95, 1.6, 0, 0.62, 0, '#2c7eb8'), mkH(1.4, 0.22, 1.6, 0, 1.1, 0, '#f2c94c'));
+      }
+    });
+    // Park benches & warm Victorian garden lamp posts along the seafront gardens
+    for (const [lx0, lz0] of [[132, -47], [152, -59], [152, -35], [170, -47], [184, -47]]) {
+      L.push(cy(0.06, 0.09, 3.2, 8, lx0, gy0 + 1.6, lz0, '#24282d'), cy(0.22, 0.14, 0.38, 8, lx0, gy0 + 3.28, lz0, '#ffe8a8'));
+      HALO.add({ g: null, p: [lx0, gy0 + 3.3, lz0], c: HC.warm, s: 4.0, k: () => lampF * 0.9 });
+    }
+    scene.add(mkG(L));
+    if (cgMillSails) updaters.push(dt => { cgMillSails.rotation.z += dt * (0.9 + Math.min(2, (weather.wind || 8) * 0.08)); });
+    addPlace('crazygolf', {
+      name: 'Seafront Gardens & Crazy Golf', x: 164, y: gy0, z: -47, r: 22, h: 4, dist: 64,
+      card: () => ({ ic: '⛳', sub: '9-hole seaside crazy golf, Crown Green bowls & ornamental promenade gardens', status: nowHour >= 9 && nowHour < 20.5 && WB !== 'rain' && WB !== 'snow' ? 'Open · Putters & bowls at the kiosk' : 'Gardens lit · Course opens 09:00', rows: { 'Crazy Golf': '9 holes (windmill, lighthouse, loop & castle)', 'Bowls': 'Promenade Bowls Club green & pavilion', 'Location': 'Directly behind the Promenade & Seaside Lido' } })
+    }, [56, 4, 30]);
+    const gl = textSprite('Crazy Golf & Gardens', { h: 1.05, accent: '#2e994b' }); gl.position.set(164, 4.2, -47); scene.add(gl);
   }
 
   function update(dt) { for (const fn of updaters) fn(dt); }
@@ -12543,7 +12653,9 @@ const AREAS = {
   martello: { label: 'Martello Tower', x: -76, z: -98, d: 44, az: 0.48, po: 1.02 },
   watertower: { label: 'Water Tower', x: 106, z: 238, d: 52, az: 0.52, po: 0.98 },
   chandlery: { label: 'Boatyard', x: 46, z: shoreZ(46) + 10, d: 42, az: 2.65, po: 1.02 },
-  lido: { label: 'Seaside Lido', x: 188, z: shoreZ(188) + 13, d: 44, az: 2.75, po: 1.00 },
+  lido: { label: 'Seaside Lido', x: 192, z: shoreZ(192) + 13, d: 48, az: 2.75, po: 1.00 },
+  crazygolf: { label: 'Crazy Golf', x: 164, z: -47, d: 58, az: 0.38, po: 0.96 },
+  nbasin: { label: 'North Basin', x: 199, z: -45, d: 44, az: 0.55, po: 0.98 },
   river: { label: 'River', x: 5, z: -54, d: 92, az: -0.75, po: 1.16 },
   mill: { label: 'Windmill', x: MILL.x + 1, z: MILL.z + 5, d: 80, az: -0.4, po: 1.29 },
   city: { label: 'Overview', x: PCX, z: PCZ - 30, d: 300, az: 0.38, po: 1.33 },
@@ -13026,7 +13138,8 @@ const WALK_SPOTS = [
   { id: 'pier', label: 'The Pier & Coast', x: 120.0, z: shoreZ(120) + 18.0, yaw: 0 },
   { id: 'saltmarsh', label: 'Withy Saltmarsh & Hide', x: 392.0, z: -108.0, yaw: Math.PI },
   { id: 'port', label: 'Eastgate Deep-Water Port', x: 452.0, z: -106.5, yaw: Math.PI },
-  { id: 'lido', label: 'Seaside Art Deco Lido', x: 188.0, z: shoreZ(188) + 14.5, yaw: Math.PI },
+  { id: 'lido', label: 'Seaside Art Deco Lido', x: 192.0, z: shoreZ(192) + 14.5, yaw: Math.PI },
+  { id: 'crazygolf', label: 'Seafront Crazy Golf & Gardens', x: 152.0, z: -47.0, yaw: -Math.PI / 2 },
   { id: 'chandlery', label: 'Harbour Boatyard Slipway', x: 44.0, z: shoreZ(46) + 14.0, yaw: Math.PI },
   { id: 'watertower', label: 'Victorian Water Tower', x: 106.5, z: 229.0, yaw: 0 },
   { id: 'shed', label: 'Westgate Steam Shed', x: -38.5, z: 87.5, yaw: Math.PI },
@@ -13049,7 +13162,8 @@ function walkSpotFor(r) {
   if (r === PIT || r === PIT.yard || r === EXPANSION.SHED) return { x: -38.5, z: 87.5, yaw: Math.PI };
   if (r === EXPANSION.MARSH) return { x: 392.0, z: -108.0, yaw: Math.PI };
   if (r === SHOPS.port) return { x: 452.0, z: -106.5, yaw: Math.PI };
-  if (r === SHOPS.lido) return { x: 188.0, z: shoreZ(188) + 14.5, yaw: Math.PI };
+  if (r === SHOPS.lido) return { x: 192.0, z: shoreZ(192) + 14.5, yaw: Math.PI };
+  if (r === SHOPS.crazygolf) return { x: 152.0, z: -47.0, yaw: -Math.PI / 2 };
   if (r === SHOPS.chandlery) return { x: 44.0, z: shoreZ(46) + 14.0, yaw: Math.PI };
   if (r === SHOPS.watertower) return { x: 106.5, z: 229.0, yaw: 0 };
   if (r === SHOPS.martello) return { x: -76.0, z: -90.5, yaw: Math.PI };
@@ -13146,7 +13260,7 @@ function getTourStops() {
   add('rocks', day && ROCKS.open() > 6, area('rocks')); add('harbour', true, area('harbour')); add('cinema', eve && S.cinema, area('cinema')); add('station', true, spot(PCX, RAIL_Z0 + 5, 48, 30, 0.25)); add('allot', day, spot(ALLOT.x, ALLOT.z, 32, 22, -0.1));
   add('pier', true, spot(118, -112, 58, 22, 0.3)); add('lifeboat', true, spot(RESCUE.x, RESCUE.Z - 9, 40, 13, -2.7, null, 2)); add('fire', S.fire, S.fire && spot(S.fire.x + S.fire.out.x * 2, S.fire.z + S.fire.out.z * 2, 26, 15, Math.atan2(S.fire.out.x, S.fire.out.z) - 0.5)); add('heliport', day, spot(AIRF.x, AIRF.z + 3, 46, 21, 0.5)); add('meadow', day && !balloonWhy(), spot(MEADOW.x, MEADOW.z, 26, 11, 0.5, null, 4)); add('pond', day, spot(POND.x, POND.z - 1, 34, 18, 0.3));
   add('quay', true, spot(6, -58, 33, 17, -1.2)); add('brewery', S.brewery, S.brewery && spot(S.brewery.x, S.brewery.z, 27, 19, Math.atan2(S.brewery.ox, S.brewery.oz) - 0.5)); add('cricket', day, spot(CRICKET.x, CRICKET.z - 3, 50, 24, -0.05));
-  add('mine', true, spot(126, 347, 58, 24, 0.55, null, 3)); add('reach', true, spot(-12, 369, 27, 11, 2.7)); add('byard', day, spot(-101, 376, 32, 17, 2.7)); add('drove', true, spot(122, 392, 48, 24, 0.5)); add('bandstand', true, spot(156, 385, 34, 15, 0.45)); add('viaduct', true, spot(498, 170, 62, 21, 0.55)); add('wmill', true, spot(VALE.mill.x, 192, 38, 15, 0.55)); add('bricks', true, spot(-222, 257, 52, 25, 0.55)); add('halt', true, spot(431, 176, 38, 26, 2.75)); add('sigbox', true, spot(449.5, 161.2, 30, 14, 0.55)); add('lofts', day, spot(112, 409, 24, 10, 2.6)); add('basin', true, spot(210.5, WAY.WB, 38, 18, 2.6)); add('toll', true, spot(191, -22.5, 28, 13, 0.6)); add('shed', true, spot(-34, 99, 44, 22, 0.65)); add('observatory', true, spot(604, 158, 64, 42, -0.78, null, 24)); add('saltmarsh', true, spot(392, -112, 46, 18, -0.5)); add('estuary', true, spot(496, -96, 44, 17, 2.7)); add('fairground', window.EXPANSION && window.EXPANSION.fairOn(), spot(166, shoreZ(166) + 26.5, 44, 18, 0.4)); add('port', true, spot(454, -112, 72, 26, -0.52)); add('lido', true, spot(188, shoreZ(188) + 13, 42, 16, 2.75)); add('martello', true, spot(-76, -98, 40, 16, 0.48)); add('watertower', true, spot(106, 238, 46, 20, 0.52)); add('chandlery', true, spot(46, shoreZ(46) + 10, 38, 15, 2.65)); add('isle', true, spot(ISLE.x, ISLE.z, 54, 22, -0.65)); add('watch', !!window.EXPANSION, window.EXPANSION && spot(EXPANSION.WATCH.x, EXPANSION.WATCH.z, 32, 14, -0.6)); add('smithy', !!window.EXPANSION, window.EXPANSION && spot(EXPANSION.SMITHY.x, EXPANSION.SMITHY.z, 30, 13, 0.45)); add('smokeh', !!window.EXPANSION, window.EXPANSION && spot(EXPANSION.SMOKEH.x, EXPANSION.SMOKEH.z, 30, 13, -0.7)); add('wx', true, spot(WXS.x, WXS.z, 26, 12, 0.4)); add('lock2', day, spot(-175, -39, 36, 16, 0.6)); add('lock', true, spot(CANAL_CX, 148, 22, 15, 0.9)); add('starlings', WILD.flock, spot(112, -140, 74, 13, 0.25, null, 17)); add('bay', true, spot(150, -92, 128, 62, -0.6)); add('park', day && pk, pk && spot(pk.cx, pk.cz, 38, 26, 0.5));
+  add('mine', true, spot(126, 347, 58, 24, 0.55, null, 3)); add('reach', true, spot(-12, 369, 27, 11, 2.7)); add('byard', day, spot(-101, 376, 32, 17, 2.7)); add('drove', true, spot(122, 392, 48, 24, 0.5)); add('bandstand', true, spot(156, 385, 34, 15, 0.45)); add('viaduct', true, spot(498, 170, 62, 21, 0.55)); add('wmill', true, spot(VALE.mill.x, 192, 38, 15, 0.55)); add('bricks', true, spot(-222, 257, 52, 25, 0.55)); add('halt', true, spot(431, 176, 38, 26, 2.75)); add('sigbox', true, spot(449.5, 161.2, 30, 14, 0.55)); add('lofts', day, spot(112, 409, 24, 10, 2.6)); add('basin', true, spot(210.5, WAY.WB, 38, 18, 2.6)); add('toll', true, spot(191, -22.5, 28, 13, 0.6)); add('shed', true, spot(-34, 99, 44, 22, 0.65)); add('observatory', true, spot(604, 158, 64, 42, -0.78, null, 24)); add('saltmarsh', true, spot(392, -112, 46, 18, -0.5)); add('estuary', true, spot(496, -96, 44, 17, 2.7)); add('fairground', window.EXPANSION && window.EXPANSION.fairOn(), spot(166, shoreZ(166) + 26.5, 44, 18, 0.4)); add('port', true, spot(454, -112, 72, 26, -0.52)); add('lido', true, spot(192, shoreZ(192) + 13, 46, 17, 2.75)); add('crazygolf', true, spot(164, -47, 54, 22, 0.38)); add('nbasin', true, spot(199, -45, 42, 18, 0.55)); add('martello', true, spot(-76, -98, 40, 16, 0.48)); add('watertower', true, spot(106, 238, 46, 20, 0.52)); add('chandlery', true, spot(46, shoreZ(46) + 10, 38, 15, 2.65)); add('isle', true, spot(ISLE.x, ISLE.z, 54, 22, -0.65)); add('watch', !!window.EXPANSION, window.EXPANSION && spot(EXPANSION.WATCH.x, EXPANSION.WATCH.z, 32, 14, -0.6)); add('smithy', !!window.EXPANSION, window.EXPANSION && spot(EXPANSION.SMITHY.x, EXPANSION.SMITHY.z, 30, 13, 0.45)); add('smokeh', !!window.EXPANSION, window.EXPANSION && spot(EXPANSION.SMOKEH.x, EXPANSION.SMOKEH.z, 30, 13, -0.7)); add('wx', true, spot(WXS.x, WXS.z, 26, 12, 0.4)); add('lock2', day, spot(-175, -39, 36, 16, 0.6)); add('lock', true, spot(CANAL_CX, 148, 22, 15, 0.9)); add('starlings', WILD.flock, spot(112, -140, 74, 13, 0.25, null, 17)); add('bay', true, spot(150, -92, 128, 62, -0.6)); add('park', day && pk, pk && spot(pk.cx, pk.cz, 38, 26, 0.5));
   allViews().forEach((v, i) => { if (!v.mine && !v.tour) return; const dx = v.p[0] - v.t[0], dz = v.p[2] - v.t[2], s = { id: viewKey(i), slow: 0.0016, ...spot(v.t[0], v.t[2], Math.hypot(dx, dz), v.p[1], Math.atan2(dx, dz)) }; out.splice(Math.min(out.length, 2 + i * 3), 0, s); });
   return out;
 }
