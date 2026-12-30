@@ -12021,14 +12021,14 @@ const PORT_WORLD = (() => {
           const K0 = [hx, by0 + 0.18 + k0, hz - z0], K1 = [hx, by0 + 0.18 + k1, hz - z1];
           const M0 = [hx + s * w0 * 0.88, by0 + 0.18 + m0, hz - z0], M1 = [hx + s * w1 * 0.88, by0 + 0.18 + m1, hz - z1];
           const D0 = [hx + s * w0, by0 + 0.18 + d0, hz - z0], D1 = [hx + s * w1, by0 + 0.18 + d1, hz - z1];
-          if (s > 0) { tri(K0, M0, M1, cBoot); tri(K0, M1, K1, cBoot); tri(M0, D0, D1, cHull); tri(M0, D1, M1, cHull); }
+          if (s < 0) { tri(K0, M0, M1, cBoot); tri(K0, M1, K1, cBoot); tri(M0, D0, D1, cHull); tri(M0, D1, M1, cHull); }
           else { tri(K0, M1, M0, cBoot); tri(K0, K1, M1, cBoot); tri(M0, D1, D0, cHull); tri(M0, M1, D1, cHull); }
         }
         const L0 = [hx - w0, by0 + 0.18 + d0, hz - z0], R0 = [hx + w0, by0 + 0.18 + d0, hz - z0];
         const L1 = [hx - w1, by0 + 0.18 + d1, hz - z1], R1 = [hx + w1, by0 + 0.18 + d1, hz - z1];
         tri(L0, R0, R1, cDeck); tri(L0, R1, L1, cDeck);
       }
-      // Transom stern closure
+      // Transom stern closure (outward +Z normal)
       const [zt, wt, kt, dt] = st[0];
       tri([hx - wt, by0 + 0.18 + dt, hz - zt], [hx, by0 + 0.18 + kt, hz - zt], [hx + wt, by0 + 0.18 + dt, hz - zt], cHull);
       const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); hg.computeVertexNormals(); L.push(hg);
