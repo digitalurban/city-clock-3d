@@ -35,11 +35,11 @@ SCENES = [
   "__step(500,false);window.__m=cityClock.farmMachines.filter(m=>m.F).sort((a,b)=>/wheat|barley|corn/.test(b.F.crop)-/wheat|barley|corn/.test(a.F.crop))[0];", "{const m=window.__m;look(m.x+2,m.z-4,34*k,0.45,1.14,1)}", ''),
  # new in 2.2
  ('viaduct', 'Country beyond the city', 'Steam trains cross the viaduct at Withy Vale', 0, '2027,5,16,11,20,0', 'clear', (18, 9, 240),
-  "window.__cine=()=>{};look(500,165,60,.75,1.42,9);for(let i=0;i<9000;i++){if(cityClock.mainTurn.some(T=>!T.hid&&T.cars.length>3&&Math.abs(T.cars[0].x-500)<6))break;__step(1,false,100)}", "look(k<.95?497:k>1.1?495:498,165,(k>1.1?56:60)*k,.75,1.42,9)", ''),
+  "window.__cine=()=>{};look(500,165,60,.75,1.42,9);for(let i=0;i<9000;i++){if(cityClock.mainTurn.some(T=>!T.hid&&T.cars.length>3&&Math.abs(T.cars[0].x-500)<6))break;__step(1,false,100)}", "look(k<.95?497:k>1.1?491:498,165,(k>1.1?56:60)*k,.75,1.42,9)", ''),
  ('port', 'Ships in from the sea', 'A deep-water port, with a crane to work the cargo', 0, '2027,6,17,10,20,0', 'clear', (20, 10, 240),
   "window.__cine=()=>{};look(454,-112,74,-.52,1.15,3);__step(900,false);", "look(k<.95?448:452,-114,(k>1.1?66:70)*k,-.52,1.17,3)", ''),
  ('colliery', 'A pit village up the line', 'Coal leaves by rail and by canal', 0, '2027,8,14,17,20,0', 'clear', (17, 8, 240),
-  "window.__cine=()=>{};look(126,346,80,.42,1.2,5);__step(1500,false);", "look(k<.95?120:124,350,(k>1.1?72:76)*k,.42,1.22,5)", ''),
+  "window.__cine=()=>{};look(126,346,80,.42,1.2,5);__step(1500,false);", "look(k<.95?123:124,k<.95?345:350,(k>1.1?72:76)*k,.42,1.22,5)", ''),
  ('reach', 'Life on the water', 'Houseboats, woodsmoke and a fire on the bank', 1, '2027,8,14,19,5,0', 'clear', (13, 3, 240),
   "window.__cine=()=>{};look(-10,368,40,2.72,1.2,1);__step(900,false);", "look(k<.95?-3:-2,368,(k>1.1?20:22)*k,2.3,1.25,1)", ''),
  ('lido', 'A day at the lido', 'Swimming, bowls and crazy golf along the front', 0, '2027,6,17,11,30,0', 'clear', (23, 7, 240),

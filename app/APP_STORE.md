@@ -136,6 +136,23 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 > • Every building rebuilt, with real brick, stone and tiles, and proper windows and roofs
 > • Richer light, with haze, drifting cloud and lamps that come on early on a gloomy afternoon
 
+## Screenshots for 2.2 (in `app/screens/store-2.2/`)
+
+Rendered from Build 144 by `python3 tools/store-shots.py`, same sizes and names as the 2.0 set below. Five scenes are new.
+
+1. **The city tells the time**
+2. **Country beyond the city** (new): the express on Withy Vale viaduct
+3. **Your coast's own tides**
+4. **Ships in from the sea** (new): Eastgate Port at high water
+5. **Whatever your sky is doing**
+6. **A pit village up the line** (new): Long Drove Colliery
+7. **Life on the water** (new): the houseboats at dusk
+8. **A day at the lido** (new)
+9. **Your own weather station**
+10. **Night falls when yours does**
+
+The tide times, weather and station readings in them are examples.
+
 ## Screenshots (in `app/screens/store-2.0/`)
 
 Rendered from Build 98 by `python3 tools/store-shots.py` at each device's exact App Store Connect resolution, framed with a headline. Ten per device, which is Apple's maximum. The 1.x set is still in `app/screens/store/`.
