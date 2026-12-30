@@ -1,6 +1,6 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 146. There was no 2.1 in the App Store.
+Everything added since 2.0 (Build 103). Builds 104 to 147. There was no 2.1 in the App Store.
 
 ## For the App Store ("What's New in This Version")
 
@@ -12,6 +12,8 @@ The city has grown out into the country.
 • Westfield Brickworks, with its kiln, clay pit and boats to load
 • A deep-water port: cargo ships come in over the horizon, and a tug swings them on to the quay
 • By the sea: an Art Deco lido, gardens, bowls and crazy golf
+• Post boxes and a mail van to empty them. Bin day, with a crew. Milk on the doorstep, and a fox after dark
+• The clockmaker’s shop, rebuilt: more than 60 clocks, all telling your real time
 • A public library with a reading room you can walk into
 • Smoke and steam follow your weather. On a still day they go straight up
 • The Spotter’s Almanac: 18 stamps to collect, a daily lost item to find, and your own photo on the front page of the Chronicle
@@ -39,7 +41,7 @@ The city has grown out into the country.
 - Westfield Brickworks: clay pit, drying sheds, kiln and a basin where boats load bricks
 
 ### The coast
-- Eastgate deep-water port: two freighters take turns to come in from the horizon, are swung by the tug, unload under the crane and go back out to sea
+- Eastgate deep-water port: a cargo ship and a coastal tanker take turns to come in from the horizon, are swung by the tug, unload and go back out to sea
 - An Art Deco lido, promenade gardens, bowls and nine holes of crazy golf
 - The Promenade Bowls Club: four players and a marker, two woods each, playing proper ends
 - The old sea mine, painted red and white as a collecting box for the lifeboat, in a garden of flowers
@@ -101,3 +103,10 @@ The city has grown out into the country.
 - Ships leave a wake, and their smoke trails behind them. The crane rests along the quay until there is a ship to unload
 - The turntable works: No. 47 backs out of the shed, is turned, runs down to the coal yard for coal and comes home by the other door
 - The tracks at the shed point at the middle of the table and join the coal yard's siding. The coal train and the lorries wait for No. 47, and she waits for them
+
+## Build 147
+- Twelve post boxes. The mail van makes a round of three at a time, then meets the train. People come out to post letters. Tap a box to see how many are inside
+- Bin day: four rounds, Monday to Thursday, and the shops on Friday. Bins go out the evening before or first thing. From 07:00 a lorry comes every half hour with two loaders, and people take their bins in later. Rubbish one week (green lids), recycling the next (blue lids)
+- Milk on the doorstep in the morning and empties out at night, street nameplates, drains and covers in the road, litter bins, a road sweeper on the square, a fox after dark, and snowmen in the parks when the snow settles
+- The two ships and the tug rebuilt in detail, with names, windows, rails, boats and crew. The second ship is now a coastal tanker, MT Fenland Star. Mooring lines, a gangway and dockers when a ship is in
+- Tempus & Daughter, the clockmaker's shop, rebuilt: longcase, cuckoo and wall clocks with swinging pendulums, a workbench, a counter of watches, and the cathedral clock's movement in for cleaning
