@@ -1,6 +1,6 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 148. There was no 2.1 in the App Store.
+Everything added since 2.0 (Build 103). Builds 104 to 149. There was no 2.1 in the App Store.
 
 ## For the App Store ("What's New in This Version")
 
@@ -121,3 +121,6 @@ The city has grown out into the country.
 - The engine shed is hollow, with a workshop inside. The water tower has arched windows, a stone doorway and a riveted tank, and in the pump house a beam engine turns behind tall windows
 - The Miners' Institute, customs house, chandlery, toll house, lock cottage, watch house, smokehouse, smithy and signal box have more windows with rooms behind them, better doors, and things standing about outside
 - On a phone, the bar shown while you ride no longer sits under the notebook and settings buttons
+
+## Build 149
+- Coal smoke from the pump house chimney beside the water tower. A slip in the sum had been hiding it. The beam engine lets off a puff of steam at each stroke
