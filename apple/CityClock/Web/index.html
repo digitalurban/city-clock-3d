@@ -1402,6 +1402,7 @@ const moundY = (x, z) => { const d = Math.hypot(x - 36, z + 42); return d < 18 ?
 // the beach: a slope down from the huts, then wide flats that run out past the end of the pier before the bottom falls away. edgeD is the way back: how far down it the water stands
 const edgeD = y => y > -0.0734 ? y / 0.0367 : -2 + (y + 0.0734) / 0.008;
 const sandY = s => s < -66 ? -0.5854 + (s + 66) * 0.08 : s < -2 ? -0.0734 + (s + 2) * 0.008 : s < 12 ? s * 0.0367 : s < 15 ? 0.44 : s < 19 ? 0.44 - (s - 15) * 0.17 : -0.24, coastY = (x, z) => x > 240 && x < 336 && z > HEAD.cliff(x) ? headY(x, z) - 0.23 : Math.max(sandY(z - shoreZ(x)), headY(x, z) - 0.23);
+const CHEDGE = { L: [], mat: null };   // the country hedges: see updateCountryHedges
 /* ---- countryside: a patchwork of fields and hedgerows, copses, and low hills fading into the haze */
 {
   const SZ = 2600, cx = PCX, cz = PCZ, px = 2048, cv = document.createElement('canvas'); cv.width = cv.height = px;
@@ -1455,9 +1456,10 @@ const sandY = s => s < -66 ? -0.5854 + (s + 66) * 0.08 : s < -2 ? -0.0734 + (s +
 
   // real hedges along the edges of the painted fields, as far out as anyone flies, with gaps at the corners for gates and a tree here and there
   { const W = (p) => [cx + (p[0] / px - 0.5) * SZ, cz + (p[1] / px - 0.5) * SZ], H = [], hr = mulberry32(314), far = HIQ ? 420 : 300, ok = (x, z) => outside(x, z) && !inFarm(x, z, 3) && !MAINL.near(x, z, x > 326 ? 9 : 5) && !VALE.clear(x, z) && z > shoreZ(x) + 30 && !(x > 214 && z < -60) && !(x < 34 && x > -440 && z > -92 && z < -26) && !(x > -30 && x < 96 && z > -82 && z < -14) && !(x < -72 && x > -166 && z > -50 && z < 56) && !(x > -58 && x < -12 && z > 78 && z < 124) && Math.hypot(x - 6, z - 236) > 13 && !(z > 215 && z < 256 && x > 28 && x < 260) && !(Math.abs(z - 24) < 5 && x < -20 && x > -80);
-    const run = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.floor(L / 2.6), ry = -Math.atan2(b[1] - a[1], b[0] - a[0]), gate = hr() < 0.5 ? Math.floor(hr() * n) : -9; for (let i = 0; i < n; i++) { if (i === gate || i === gate + 1) continue; const t = (i + 0.5) / n, x = lerp(a[0], b[0], t), z = lerp(a[1], b[1], t); if (Math.hypot(x - cx, z - cz) > far || !ok(x, z)) continue; const k = 0.8 + hr() * 0.5; H.push({ x: x + (hr() - 0.5) * 0.25, z: z + (hr() - 0.5) * 0.25, y: -0.3 + VALE.at(x, z), sx: 2.15, sy: k, sz: 0.85 + hr() * 0.35, ry, color: ['#6d9455', '#648b4d', '#76995a', '#5b8248', '#7f9e60'][Math.floor(hr() * 5)] }); if (hr() < 0.028) ctrees.push({ x, z, y: -0.3 + VALE.at(x, z), sx: 1.4 + hr() * 1.2, ry: hr() * 6, color: TG[Math.floor(hr() * TG.length)] }); } };
+    const run = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.floor(L / 2.6), ry = -Math.atan2(b[1] - a[1], b[0] - a[0]), gate = hr() < 0.5 ? Math.floor(hr() * n) : -9; for (let i = 0; i < n; i++) { if (i === gate || i === gate + 1) continue; const t = (i + 0.5) / n, x = lerp(a[0], b[0], t), z = lerp(a[1], b[1], t); if (Math.hypot(x - cx, z - cz) > far || !ok(x, z)) continue; hr(); hr(); hr(); const k = 1.12 + 0.16 * Math.sin(x * 0.21 + z * 0.17) + 0.1 * Math.sin(x * 0.57 - z * 0.49); H.push({ x, z, y: -0.32 + VALE.at(x, z), sx: L / n * 1.03, sy: k, sz: 0.82 + hr() * 0.16, ry, color: ['#ffffff', '#eef2e6', '#f6f0e0', '#e6ecdc', '#fbf8ea'][Math.floor(hr() * 5)] }); if (hr() < 0.028) ctrees.push({ x, z, y: -0.3 + VALE.at(x, z), sx: 1.4 + hr() * 1.2, ry: hr() * 6, color: TG[Math.floor(hr() * TG.length)] }); } };
     for (let j = -1; j < n; j++) for (let i = -1; i < n; i++) { const a = W(jit(i, j)); if (Math.hypot(a[0] - cx, a[1] - cz) > far + 60) continue; run(a, W(jit(i + 1, j))); run(a, W(jit(i, j + 1))); }
-    const hg = new THREE.IcosahedronGeometry(1, 1), hp2 = hg.attributes.position, NN = [], CC = []; for (let i = 0; i < hp2.count; i++) { const x = hp2.getX(i), y = hp2.getY(i), z = hp2.getZ(i), q = 1 + 0.12 * Math.sin(x * 7 + z * 5) * Math.sin(y * 6 + 1); hp2.setXYZ(i, x * 1.02 * q, Math.max(0, y * 0.62 + 0.55) * q, z * 0.62 * q); const l = Math.hypot(x * 0.4, y, z); NN.push(x * 0.4 / l, y / l, z / l); const k = 0.62 + 0.4 * smooth01(-0.6, 0.6, y); CC.push(k, k, k); } hg.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(CC, 3)); hg.deleteAttribute('uv'); instanced(hg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), H, false, true); window.__hedges = H.length; }
+    // one stretch: lumpy along the top and sides, narrower at the top, and matching its neighbours at each end so that they run on as one hedge
+    const hg = (() => { const b = new THREE.BoxGeometry(1, 1, 1, 5, 2, 2), G = b.groups[3], ix = [...b.index.array]; ix.splice(G.start, G.count); b.setIndex(ix); b.clearGroups(); return b.toNonIndexed().translate(0, 0.5, 0); })(), hP = hg.attributes.position, CC = [], hn = (a, b) => { const v = Math.sin(a * 91.7 + b * 47.3) * 4375.5; return v - Math.floor(v); }; for (let i = 0; i < hP.count; i++) { const x = hP.getX(i), y = hP.getY(i), z = hP.getZ(i), k = Math.round((x + 0.5) * 5) % 5, e = Math.round(z * 2); hP.setXYZ(i, x, y * (0.86 + hn(k, 1 + (y > 0.9 ? e : 0)) * 0.24) + (y > 0.9 && !e ? 0.07 : 0), z * (1.2 - y * 0.42) * (0.84 + hn(k, Math.round(y * 2) + (z > 0 ? 5 : 9)) * 0.34)); const c = 0.62 + 0.4 * y; CC.push(c, c, c); } hg.computeVertexNormals(); hg.setAttribute('color', new THREE.Float32BufferAttribute(CC, 3)); CHEDGE.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, color: '#5d8245' }); CHEDGE.mat.userData.surface = 'hedge'; instanced(hg, CHEDGE.mat, H, false, true); CHEDGE.L = H; window.__hedges = H.length; }
   const ctPolish = instanced(window.__ctGeo, window.__ctMat, ctrees, true, true); POLISH_SHOW.push(ctPolish); window.__ctSets = [ctPolish];
   const hills = new THREE.RingGeometry(380, 1300, 180, 16), hp = hills.attributes.position;
   for (let i = 0; i < hp.count; i++) {
@@ -1583,7 +1585,7 @@ function nearestStreet(x, z) { let best = 'Street', bd = Infinity; for (const s 
 /* ---- faces of the road graph -> blocks */
 const polyArea = P => { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p.x * q.z - q.x * p.z; } return a / 2; };
 const centroid = P => { let x = 0, z = 0; for (const p of P) { x += p.x; z += p.z; } return { x: x / P.length, z: z / P.length }; };
-const PARKHEDGE = [];   // [x, y, z, length, height, thickness, colour, turn]
+const PARKHEDGE = [[137, -0.14, -64, 24], [170, -0.14, -64, 28], [137, -0.14, -30, 24], [170, -0.14, -30, 28], [102, -0.14, -64, 24], [102, -0.14, -30, 24], [89.5, -0.14, -47, 33, Math.PI / 2]].map(([x, y, z, L, ry = 0]) => [x, y, z, L, 0.78, 0.82, '#4f7a3c', ry]);   // [x, y, z, length, height, thickness, colour, turn]
 function pip(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; }
 function inset(P, d) {   // P has positive area (interior on the left of each edge)
   const n = P.length, out = [];
@@ -7398,6 +7400,15 @@ function leafHedges(runs) {
   for (const [x, y, z, L, h, w, c, ry] of runs) { const k = Math.max(1, Math.round(L / HSEC)), l = L / k, ux = Math.cos(ry), uz = -Math.sin(ry); for (let i = 0; i < k && n < top; i++) { const o = -L / 2 + (i + 0.5) * l, r = farmR(n, 17), r2 = farmR(n, 29); putBox(hedgeLeaf, n, x + ux * o, y, z + uz * o, l * (r < 0.5 ? 1 : -1) * 1.06, h * (0.92 + r2 * 0.22), w * (r2 < 0.5 ? -1 : 1), c, ry); _col.offsetHSL((r - 0.5) * 0.03, 0.02, 0.1 + (r2 - 0.5) * 0.08); hedgeLeaf.setColorAt(n, _col); n++; } }
   hedgeLeaf.count = n; hedgeLeaf.instanceMatrix.needsUpdate = true; if (hedgeLeaf.instanceColor) hedgeLeaf.instanceColor.needsUpdate = true;
 }
+// the country hedges wear the same leaves, but only the ones near enough to see: the nearest stretches to the camera, laid again as it moves
+const chLeaf = new THREE.InstancedMesh(hedgeLeaf.geometry, hedgeLeaf.material, HIQ ? 1300 : 600); chLeaf.count = 0; chLeaf.frustumCulled = false; chLeaf.receiveShadow = true; chLeaf.setColorAt(0, _col.set('#ffffff')); scene.add(chLeaf);
+function updateCountryHedges() {
+  const c = camera.position, S = CHEDGE; if (S.at && Math.hypot(c.x - S.at.x, c.y - S.at.y, c.z - S.at.z) < 9 && S.col === S.was) return; S.at = c.clone(); S.was = S.col; if (S.mat && S.col) S.mat.color.set(S.col);
+  const R = HIQ ? 125 : 85, near = []; if (c.y < R) for (let i = 0; i < S.L.length; i++) { const h = S.L[i], d = (h.x - c.x) ** 2 + (h.z - c.z) ** 2 + (h.y - c.y) ** 2; if (d < R * R) near.push([d, i]); }
+  const cap = chLeaf.instanceMatrix.count >> 1; if (near.length > cap) { near.sort((a, b) => a[0] - b[0]); near.length = cap; }
+  let n = 0; for (const [, i] of near) { const h = S.L[i], ux = Math.cos(h.ry), uz = -Math.sin(h.ry), l = h.sx / 2; for (const e of [-0.5, 0.5]) { const r = farmR(i, e < 0 ? 17 : 23), r2 = farmR(i, e < 0 ? 29 : 31); putBox(chLeaf, n, h.x + ux * l * e * 1.0, h.y, h.z + uz * l * e, l * (r < 0.5 ? 1 : -1) * 1.06, h.sy * (0.94 + r2 * 0.16), h.sz * (r2 < 0.5 ? -1 : 1) * 1.02, S.col || '#5d8245', h.ry); _col.offsetHSL((r - 0.5) * 0.03, 0.02, 0.08 + (r2 - 0.5) * 0.08); chLeaf.setColorAt(n, _col); n++; } }
+  chLeaf.count = n; chLeaf.instanceMatrix.needsUpdate = true; chLeaf.instanceColor.needsUpdate = true;
+}
 function setCell(F, row, seg, st) {
   const S = STAGE[st], k = F.base + row * F.segs + seg, along = (seg + 0.5) * F.cell, across = (row + 0.5) * ROW, h = Math.max(0.02, S[2] * (0.88 + farmR(k, F.i) * 0.24)), w = S[2] > 0.5 ? 0.78 : 0.56;
   const x = F.long ? F.x0 + 1 + along : F.x0 + 1 + across, z = F.long ? F.z0 + 1 + across : F.z0 + 1 + along;
@@ -7408,7 +7419,7 @@ let eventField = null;   // [field, stage] while a fête or ploughing match has 
 const farmMachines = [], bales = [], farmhands = [], livestock = [];
 function refreshFarm() {
   farmMonth = seasonMonth(nowD); cropN = 0; bales.length = 0; let hg = 0; const runs = PARKHEDGE.map(h => h.slice()), hb = (...a) => { putBox(hedgeIM, hg++, ...a); runs.push([...a, 0].slice(0, 8)); };
-  const hedge = farmMonth >= 10 || farmMonth <= 1 ? '#6b7349' : farmMonth >= 8 ? '#7d8147' : '#5d8245', busy = [];
+  const hedge = farmMonth >= 10 || farmMonth <= 1 ? '#6b7349' : farmMonth >= 8 ? '#7d8147' : '#5d8245', busy = []; CHEDGE.col = hedge;
   for (const F of FARM.fields) {
     const [from, rest] = CROPS[F.crop][1].split(' ')[farmMonth].split('>'), [to, job] = rest ? rest.split(':') : [from, null];
     if (eventField && eventField[0] === F) { F.from = F.to = eventField[1]; F.job = null; } else { F.from = from; F.to = to; F.job = job; }
@@ -7534,7 +7545,7 @@ const machineStatus = m => !m.F ? 'Parked in the yard' : m.rest > 0 ? 'Field fin
 refreshFarm();
 let chaffT = 0, farmDayN = nowD.toDateString();
 function updateFarm(dt) {
-  const fd = nowD.toDateString(); if (farmMonth !== seasonMonth(nowD) || (farmDayN !== fd && nowHour > 3 && nowHour < 5)) { farmDayN = fd; refreshFarm(); }   // a new day's work, laid out before it is light
+  updateCountryHedges(); const fd = nowD.toDateString(); if (farmMonth !== seasonMonth(nowD) || (farmDayN !== fd && nowHour > 3 && nowHour < 5)) { farmDayN = fd; refreshFarm(); }   // a new day's work, laid out before it is light
   const on = farmWorking(), tx = controls.target.x, tz = controls.target.z;
   for (const m of farmMachines) {
     m.body.driver.visible = on && !!m.F; if (!m.F) continue;
@@ -12155,8 +12166,16 @@ const PORT_WORLD = (() => {
   // =========================================================================
   // 6. SEAFRONT PROMENADE GARDENS, BOWLING GREEN & CRAZY GOLF (x = 124..186, z = -64..-30)
   // =========================================================================
+  let golfHoles = [];
   {
     const gy0 = -0.14, L = [];
+    // a round bed of real flowers: soil, leaves and three rows of blooms, open towards the path
+    const flowerRing = (cx, cz, r0, r1, gap = 0.34) => {
+      L.push(colorize(new THREE.LatheGeometry([[r0, 0.02], [r0 + 0.04, 0.13], [r1 - 0.04, 0.13], [r1, 0.02]].map(([a, b]) => new THREE.Vector2(a, b)), 48, N + gap, 2 * N - gap * 2).translate(cx, gy0 + 0.02, cz), '#5b4030'));
+      const q = mulberry32(Math.floor(cx * 31 - cz * 17)), leaf = [], bloom = [], BL = ['#d9384f', '#f2c230', '#f7f2e6', '#8d5cc0', '#ee7d32', '#e86f9c'], rows = 3;
+      for (let k = 0; k < rows; k++) { const rr = lerp(r0 + 0.2, r1 - 0.2, k / (rows - 1)), n = Math.floor(rr * (2 * N - gap * 2) / 0.27), h = [0.16, 0.3, 0.16][k]; for (let i = 0; i < n; i++) { const a = -N / 2 + gap + 0.05 + (i + q() * 0.4) / n * (2 * N - gap * 2 - 0.1), j = rr + (q() - 0.5) * 0.14, x = cx + Math.cos(a) * j, z = cz + Math.sin(a) * j, y = gy0 + 0.14; leaf.push([x, y + h * 0.35, z, 0.13, 0.08 + h * 0.4, ['#4a7d3c', '#5b9148', '#416f36'][i % 3], q() * 6]); const c = k === 1 ? BL[Math.floor(i / 7) % 2 ? 0 : 5] : k ? BL[i % 2 ? 1 : 3] : BL[i % 2 ? 2 : 4]; for (let m = 0; m < 2; m++) bloom.push([x + (q() - 0.5) * 0.16, y + h + q() * 0.06, z + (q() - 0.5) * 0.16, 0.062 + q() * 0.022, 0.045, c, q() * 6]); } }
+      for (const [A, det] of [[leaf, 0], [bloom, 0]]) { const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, det), clay({ color: '#ffffff' }), A.length), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), C = new THREE.Color(); A.forEach(([x, y, z, w, h, c, ry], i) => { m.setMatrixAt(i, M4.compose(V.set(x, y, z), Q.setFromAxisAngle(Y, ry), S.set(w, h, w))); m.setColorAt(i, C.set(c)); }); m.castShadow = A === leaf; m.receiveShadow = true; m.computeBoundingSphere(); scene.add(m); }
+    };
     // Lush seafront park lawn base + winding gravel promenade footpaths linking Pier Walk (x=120) -> Bowling Green -> Crazy Golf -> Seaside Lido (x=192)
     L.push(bx(62, 0.08, 35, 155, gy0, -47, '#6a964d'));
     L.push(bx(64, 0.1, 2.6, 155, gy0 + 0.03, -47, '#cfc6b0', 'gravel')); // main east-west park walk
@@ -12167,19 +12186,35 @@ const PORT_WORLD = (() => {
     // --- West Side: Crown Green Bowling Lawn, Bowls Pavilion & Ornamental Flowerbeds (x = 126..149) ---
     const bx1 = 137.5, bz1 = -55.5;
     L.push(bx(18.6, 0.14, 13.6, bx1, gy0 + 0.06, bz1, '#6a523c', 'board')); // timber ditch rim
-    L.push(bx(17.6, 0.16, 12.6, bx1, gy0 + 0.08, bz1, '#4c9446')); // manicured bowling green turf
-    // White timber Bowls Pavilion with verandah overlooking the green
-    L.push(bx(6.4, 2.4, 3.2, bx1, gy0 + 1.25, bz1 + 8.4, '#f2ece0', 'board'), bx(6.8, 0.14, 4.6, bx1, gy0 + 2.52, bz1 + 7.9, '#3a6452', 'roof'));
-    for (const px0 of [-2.8, -1.0, 1.0, 2.8]) L.push(cy(0.06, 0.07, 2.35, 8, bx1 + px0, gy0 + 1.22, bz1 + 6.0, '#f4f0e6'));
-    mullWin(L, bx1 - 1.5, gy0 + 1.35, bz1 + 6.78, 1.2, 1.05, 'z', -1, 2, 2);
-    mullWin(L, bx1 + 1.5, gy0 + 1.35, bz1 + 6.78, 1.2, 1.05, 'z', -1, 2, 2);
-    signBoard('PROMENADE BOWLS CLUB', 3.6, 0.42, bx1, gy0 + 2.25, bz1 + 5.9, N, '#234a3c', '#f4e6c0');
-    // Ornamental rose & seafront flowerbeds + circular stone sundial plinth south of main path
-    const fx1 = 137.5, fz1 = -38.5;
-    L.push(cy(3.2, 3.4, 0.18, 24, fx1, gy0 + 0.08, fz1, '#d6cec0', 'ashlar'), cy(0.55, 0.72, 1.1, 12, fx1, gy0 + 0.65, fz1, '#cfc5b2', 'ashlar'), cy(0.45, 0.45, 0.08, 12, fx1, gy0 + 1.22, fz1, '#c9a24a'));
-    for (let i = 0; i < 16; i++) {
-      const a = i / 16 * 2 * N, rx = fx1 + Math.cos(a) * 5.2, rz = fz1 + Math.sin(a) * 4.0;
-      L.push(colorize(new THREE.IcosahedronGeometry(0.42 + (i % 3) * 0.12, 0).translate(rx, gy0 + 0.35, rz), ['#d95264', '#f0c442', '#9e6cc4', '#e87842', '#f4efe2'][i % 5]));
+    for (let i = 0; i < 11; i++) L.push(bx(1.6, 0.16, 12.6, bx1 - 8 + i * 1.6, gy0 + 0.08, bz1, i % 2 ? '#4a9144' : '#5aa352')); // manicured bowling green turf, mown in stripes
+    // White timber Bowls Pavilion, across the walk from the green and looking over it (it used to stand on the path)
+    const pvx = 142.6, pvz = -45.5;
+    L.push(bx(6.4, 2.4, 3.2, pvx, gy0 + 1.25, pvz + 2.4, '#f2ece0', 'board'), bx(6.8, 0.14, 4.6, pvx, gy0 + 2.52, pvz + 1.9, '#3a6452', 'roof'), bx(6.6, 0.1, 1.2, pvx, gy0 + 0.06, pvz + 0.35, '#b9a27e', 'board'));
+    for (const px0 of [-2.8, -1.0, 1.0, 2.8]) L.push(cy(0.06, 0.07, 2.35, 8, pvx + px0, gy0 + 1.22, pvz, '#f4f0e6'));
+    mullWin(L, pvx - 2.05, gy0 + 1.35, pvz + 0.78, 1.2, 1.05, 'z', -1, 2, 2); mullWin(L, pvx + 2.05, gy0 + 1.35, pvz + 0.78, 1.2, 1.05, 'z', -1, 2, 2);
+    L.push(bx(0.95, 1.7, 0.06, pvx, gy0 + 0.92, pvz + 0.78, '#2f5a48'), bx(1.13, 1.84, 0.04, pvx, gy0 + 0.96, pvz + 0.795, '#f4f0e6'), cy(0.03, 0.03, 0.05, 8, pvx + 0.33, gy0 + 0.92, pvz + 0.735, '#c9a24a'));
+    signBoard('PROMENADE BOWLS CLUB', 3.6, 0.42, pvx, gy0 + 2.25, pvz - 0.1, N, '#234a3c', '#f4e6c0');
+    // The Mine Garden: an old sea mine, made safe and painted red and white as a collecting box, on a block in a ring of flowers
+    const mnx = 131, mnz = -38.4;
+    L.push(cy(2.9, 3.0, 0.14, 40, mnx, gy0 + 0.05, mnz, '#d6cec0', 'ashlar'), bx(1.9, 0.1, 5.0, mnx, gy0 + 0.05, mnz - 4.6, '#cfc6b0', 'gravel'), bx(1.12, 0.26, 1.12, mnx, gy0 + 0.25, mnz, '#4a4c4e', 'ashlar'), bx(1.16, 0.05, 1.16, mnx, gy0 + 0.39, mnz, '#8b8a84', 'ashlar'));
+    flowerRing(mnx, mnz, 3.15, 4.35);
+    for (const e of [-1, 1]) L.push(bx(0.5, 0.07, 1.6, mnx + e * 2.3, gy0 + 0.48, mnz, '#8a6446', 'board'), bx(0.06, 0.5, 1.6, mnx + e * 2.54, gy0 + 0.76, mnz, '#8a6446', 'board'), bx(0.44, 0.36, 0.08, mnx + e * 2.3, gy0 + 0.28, mnz - 0.62, '#2b3036'), bx(0.44, 0.36, 0.08, mnx + e * 2.3, gy0 + 0.28, mnz + 0.62, '#2b3036'));
+    {
+      const G = new THREE.Group(); G.position.set(mnx, gy0 + 0.4, mnz); scene.add(G);
+      const paint = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.5, metalness: 0.05 }), iron = new THREE.MeshStandardMaterial({ color: '#7d3a26', roughness: 0.75, metalness: 0.3 }), red = new THREE.MeshStandardMaterial({ color: '#c23a28', roughness: 0.5 });
+      const P = []; for (let k = 0; k <= 60; k++) { const a = k / 60 * 2.52; P.push(new THREE.Vector2(0.53 * Math.pow(Math.sin(a), 0.8) + 0.0001, 0.5 - 0.5 * Math.cos(a))); }
+      const e = P[P.length - 1]; for (const [a, b] of [[e.x + 0.012, e.y + 0.004], [e.x + 0.028, e.y + 0.012], [e.x + 0.028, e.y + 0.075], [e.x + 0.018, e.y + 0.088], [e.x - 0.03, e.y + 0.09]]) P.push(new THREE.Vector2(a, b)); for (let k = 1; k <= 10; k++) { const u = k / 10; P.push(new THREE.Vector2((e.x - 0.03) * Math.cos(u * N / 2) + 0.0001, e.y + 0.09 + 0.075 * Math.sin(u * N / 2))); }
+      const g = new THREE.LatheGeometry(P, 96), pa = g.attributes.position, C = new Float32Array(pa.count * 3), c = new THREE.Color(), rust = new THREE.Color('#9a5a34'), q = mulberry32(1916), streak = Array.from({ length: 13 }, (_, i) => [i < 4 ? N / 4 + i * N / 2 : q() * 6.283, 0.03 + q() * 0.05, 0.08 + q() * 0.26]);
+      for (let i = 0; i < pa.count; i++) { const y = pa.getY(i), a = (Math.atan2(pa.getX(i), pa.getZ(i)) + 2 * N) % (2 * N); c.set(y > 0.315 && y < 0.625 ? '#f3efe6' : '#c23a28'); let k = 0; if (y < 0.72) for (const [sa, w, len] of streak) { const d = Math.abs(((a - sa + 3 * N) % (2 * N)) - N); if (d < w && y > 0.625 - len) k = Math.max(k, (1 - d / w) * (y > 0.625 ? 0.45 : 0.7 * (1 - (0.625 - y) / len))); } c.lerp(rust, k); C[i * 3] = c.r; C[i * 3 + 1] = c.g; C[i * 3 + 2] = c.b; }
+      g.setAttribute('color', new THREE.BufferAttribute(C, 3)); const add = (geo, m) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; G.add(o); return o; }; add(g, paint);
+      // the horns: four round the shoulder, three leaning out of the lid
+      const horn = (x, y, z, dir, len, r) => { const Qn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()); for (const [geo, m] of [[new THREE.CylinderGeometry(r * 1.7, r * 2.0, 0.035, 16).translate(0, 0.012, 0), red], [new THREE.CylinderGeometry(r, r * 1.1, len, 14).translate(0, len / 2, 0), iron], [new THREE.SphereGeometry(r, 14, 8, 0, 2 * N, 0, N / 2).translate(0, len, 0), iron]]) add(geo.applyQuaternion(Qn).translate(x, y, z), m); };
+      for (let i = 0; i < 4; i++) { const a = N / 4 + i * N / 2; horn(Math.sin(a) * 0.485, 0.71, Math.cos(a) * 0.485, new THREE.Vector3(Math.sin(a), 0.35, Math.cos(a)), 0.085, 0.026); }
+      for (let i = 0; i < 3; i++) { const a = 0.5 + i * 2 * N / 3; horn(Math.sin(a) * 0.25, e.y + 0.12, Math.cos(a) * 0.25, new THREE.Vector3(Math.sin(a) * 0.45, 1, Math.cos(a) * 0.45), 0.13, 0.021); }
+      add(new THREE.TorusGeometry(0.045, 0.013, 8, 18).translate(0, e.y + 0.195, 0), iron);
+      // the blue plate with the slot for coins, facing the path
+      const plate = add(new THREE.CylinderGeometry(0.125, 0.125, 0.02, 32).scale(1, 1, 0.72).rotateX(-N / 2), new THREE.MeshStandardMaterial({ color: '#1f3a5c', roughness: 0.35, metalness: 0.3 })); plate.scale.setScalar(1.12); { const T = new THREE.Group(); T.rotation.y = -0.38; G.add(T); T.add(plate); plate.position.set(0, 0.745, -0.478); plate.rotation.x = 0.455; } const slot = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.013, 0.03), new THREE.MeshBasicMaterial({ color: '#0a0c10' })); slot.position.set(0, 0.03, 0); plate.add(slot);
+      signBoard('PLEASE HELP THE LIFEBOAT', 0.96, 0.15, mnx, gy0 + 0.25, mnz - 0.585, N, '#1f3a5c', '#ffffff', '#c9a24a');
     }
 
     // --- East Side: 9-Hole British Seaside Crazy Golf Course & Kiosk (x = 156..185, z = -62..-32) ---
@@ -12194,7 +12229,7 @@ const PORT_WORLD = (() => {
       [179, -44, 6.4, 2.2, -0.2, 'bridge'], [169, -41, 6.8, 2.2, 0.1, 'boat'], [161, -38, 6.4, 2.2, -0.15, 'pavilion'],
       [166, -33, 7.2, 2.2, 0.05, 'castle'], [177, -34, 6.8, 2.2, -0.1, 'huts'], [172, -51, 6.4, 2.2, 0.08, 'clock']
     ];
-    let cgMillSails = null;
+    let cgMillSails = null; golfHoles = holes;
     holes.forEach(([hx, hz, hw, hd, ry, obs], idx) => {
       const mkH = (w, h, d, lx, ly, lz, col) => colorize(new THREE.BoxGeometry(w, h, d).translate(lx, ly, lz).rotateY(ry).translate(hx, gy0, hz), col);
       L.push(mkH(hw + 0.34, 0.24, hd + 0.34, 0, 0.12, 0, '#9e4e3c')); // red-brick border kerb
@@ -12205,7 +12240,7 @@ const PORT_WORLD = (() => {
       const fxW = hx + fx * Math.cos(ry) + fz * Math.sin(ry), fzW = hz - fx * Math.sin(ry) + fz * Math.cos(ry);
       L.push(cy(0.11, 0.11, 0.02, 10, fxW, gy0 + 0.265, fzW, '#1b1f24'));
       L.push(cy(0.022, 0.022, 1.38, 5, fxW, gy0 + 0.88, fzW, '#f4f0e6'), bx(0.38, 0.22, 0.03, fxW + 0.19, gy0 + 1.44, fzW, '#f2c94c'));
-      L.push(colorize(new THREE.SphereGeometry(0.06, 6, 5).translate(hx - fx * 0.72 * Math.cos(ry), gy0 + 0.32, hz + fx * 0.72 * Math.sin(ry)), '#ffffff'));
+      if (![0, 1, 3, 6].includes(idx)) L.push(colorize(new THREE.SphereGeometry(0.06, 6, 5).translate(hx - fx * 0.72 * Math.cos(ry), gy0 + 0.32, hz + fx * 0.72 * Math.sin(ry)), '#ffffff'));
       // Unique handcrafted British seaside obstacle at mid-fairway
       if (obs === 'mill') {
         L.push(cy(0.46, 0.68, 1.85, 8, hx, gy0 + 1.12, hz, '#f4f0e6', 'stucco'), colorize(new THREE.ConeGeometry(0.58, 0.68, 8).translate(hx, gy0 + 2.34, hz), '#c83a32'), mkH(0.36, 0.55, 0.12, 0, 0.50, -0.58, '#3d2a1c'));
@@ -12272,16 +12307,18 @@ const PORT_WORLD = (() => {
     L.push(bx(26, 0.08, 35, 102, gy0, -47, '#6a964d'), bx(28, 0.1, 2.4, 103, gy0 + 0.03, -47, '#cfc6b0', 'gravel'), bx(2.4, 0.1, 34, 102, gy0 + 0.03, -47, '#cfc6b0', 'gravel'));
     for (const hz of [-64, -30]) L.push(bx(24, 0.65, 0.7, 102, gy0 + 0.34, hz, '#3c6234'));
     L.push(bx(0.7, 0.65, 33, 89.5, gy0 + 0.34, -47, '#3c6234'));
-    L.push(cy(2.6, 2.8, 0.18, 20, 102, gy0 + 0.08, -47, '#d6cec0', 'ashlar'), cy(2.1, 2.2, 0.24, 20, 102, gy0 + 0.14, -47, '#5a8a44'));
-    for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * N; L.push(colorize(new THREE.IcosahedronGeometry(0.38, 0).translate(102 + Math.cos(a) * 1.45, gy0 + 0.36, -47 + Math.sin(a) * 1.45), ['#d95264', '#f0c442', '#9e6cc4', '#e87842'][i % 4])); }
+    L.push(cy(2.6, 2.8, 0.18, 20, 102, gy0 + 0.08, -47, '#d6cec0', 'ashlar'), cy(1.0, 1.05, 0.24, 24, 102, gy0 + 0.14, -47, '#5a8a44'));
+    flowerRing(102, -47, 1.15, 2.25, 0);
     for (const [bx0, bz0] of [[96, -54], [108, -54], [96, -40], [108, -40]]) L.push(bx(1.7, 0.44, 0.55, bx0, gy0 + 0.32, bz0, '#7a5a3a', 'board'));
     for (const [lx0, lz0] of [[94, -45.2], [111, -48.8]]) addGardenLamp(lx0, lz0);
     scene.add(mkG(L));
     if (cgMillSails) updaters.push(dt => { cgMillSails.rotation.z += dt * (0.9 + Math.min(2, (weather.wind || 8) * 0.08)); });
     addPlace('crazygolf', {
-      name: 'Seafront Gardens & Crazy Golf', x: 164, y: gy0, z: -47, r: 22, h: 4, dist: 64,
+      name: 'Seafront Gardens & Crazy Golf', x: 170.5, y: gy0, z: -47, r: 22, h: 4, dist: 64,
       card: () => ({ ic: '⛳', sub: '9-hole seaside crazy golf, Crown Green bowls & ornamental promenade gardens', status: nowHour >= 9 && nowHour < 20.5 && WB !== 'rain' && WB !== 'snow' ? 'Open · Putters & bowls at the kiosk' : 'Gardens & festoons lit · Opens 09:00', rows: { 'Crazy Golf': '9 holes under festoon lights (windmill, lighthouse, loop & castle)', 'Bowls & Gardens': 'Promenade Bowls Club & West Promenade Gardens', 'Location': 'Directly behind the Promenade & Seaside Lido' } })
-    }, [56, 4, 30]);
+    }, [31, 4, 32]);
+    addPlace('bowlsgreen', { name: 'Promenade Bowls Club', x: 137.5, y: gy0, z: -55.5, r: 9, h: 3, dist: 30, card: () => { const on = nowHour >= 9 && nowHour < 20.5 && WB !== 'rain' && WB !== 'snow', B = window.BOWLS; return { ic: '🎳', sub: 'Crown green bowls by the sea, two woods each', status: !on ? (WB === 'rain' || WB === 'snow' ? 'Play stopped for the weather' : 'Opens at 09:00') : B.t > 72 ? 'Measuring up at the head' : `Playing end ${B.end % 21 + 1} of 21`, rows: { 'Whites': 'Compulsory', 'Jack': 'The small cream one', 'Tea': 'In the pavilion, across the walk' } }; } }, [18.6, 1.6, 13.6]);
+    addPlace('seamine', { name: 'The Old Sea Mine', x: 131, y: gy0, z: -38.4, r: 3, h: 2, dist: 12, card: () => ({ ic: '🔴', sub: 'A sea mine, long since made safe, painted red and white', status: 'Collecting for the lifeboat', rows: { 'Found': 'In the nets of a trawler', 'Horns': 'All seven, and none of them do anything now', 'Slot': 'Takes coins of any size' } }) }, [1.6, 1.8, 1.6]);
     const gl = textSprite('Crazy Golf & Gardens', { h: 1.05, accent: '#2e994b' }); gl.position.set(164, 4.2, -47); scene.add(gl);
   }
 
@@ -12470,46 +12507,71 @@ const PORT_WORLD = (() => {
           const a = simT * 0.28 + p.ph, pos = LS.S.at(p.gu + Math.cos(a) * p.rad, p.gd + Math.sin(a) * p.rad);
           const nxt = LS.S.at(p.gu + Math.cos(a + 0.1) * p.rad, p.gd + Math.sin(a + 0.1) * p.rad);
           p.g.position.set(pos.x, 0.22, pos.z);
-          p.g.rotation.y = Math.atan2(nxt.x - pos.x, nxt.z - pos.z);
+          p.g.rotation.y = Math.atan2(-(nxt.z - pos.z), nxt.x - pos.x);
         }
       });
     }
     // 4 Crazy Golfers putting on the 9-hole course + 3 Crown Green Bowls players (native FOLK attire & animations!)
-    const golfSpots = [[161.5, -56.2], [171.5, -57.2], [179.5, -43.2], [167.5, -32.2]];
-    const golfers = golfSpots.map(([gx, gz], i) => {
-      const c = mkFolk('day', ['#d94c3d', '#2b78a8', '#e6a82e', '#3a8c58'][i], { si: (i + 2) % SKIN.length, prop: FOLK.PROPS.bat });
-      return { ...c, gx, gz, ph: i * 1.9 };
+    // someone on foot: walks its list of points one after another, then turns to face the way it is told
+    const go = (p, dt, sp, face) => { let aim = face; if (p.q.length) { const [tx, tz] = p.q[0], dx = tx - p.x, dz = tz - p.z, D = Math.hypot(dx, dz), m = Math.min(D, sp * dt); if (D > 0.02) { p.x += dx / D * m; p.z += dz / D * m; aim = Math.atan2(-dz, dx); } if (D - m < 0.02) p.q.shift(); } let dh = aim - p.hd; dh -= Math.round(dh / 6.2832) * 6.2832; p.hd += dh * Math.min(1, dt * 7); p.g.rotation.y = p.hd; };
+    const ballM = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4 });
+    const golfers = [0, 1, 3, 6].map((k, i) => {
+      const [hx, hz, hw, hd, ry] = golfHoles[k], c = mkFolk('day', ['#d94c3d', '#2b78a8', '#e6a82e', '#3a8c58'][i], { si: (i + 2) % SKIN.length, prop: FOLK.PROPS.stick, fix: { bagless: true, handbag: null, case: null } }), at = (u, v) => [hx + u * Math.cos(ry) + v * Math.sin(ry), hz - u * Math.sin(ry) + v * Math.cos(ry)], ball = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 8), ballM); ball.castShadow = true; scene.add(ball);
+      const [x, z] = at(-hw * 0.38, 0.34); return { ...c, at, F: hw * 0.38, lane: hd / 2 + 0.5, hd2: hd / 2 + 0.17, ry, ball, x, z, hd: ry + Math.PI / 2, q: [], t: i * 7.3, ph: -1, y: 0.12 };
     });
-    const bowlers = [0, 1, 2].map(i => {
-      const c = mkFolk('cricket', '#f4f1ea', { si: (i + 4) % SKIN.length, arm: FOLK.ARMS.bowl });
-      return { ...c, x0: 132.5 + i * 5.0, z0: -55.5, ph: i * 2.1 };
-    });
+    // Crown green bowls: four players and a marker. Two woods each, delivered low from the mat, curling in to rest by the jack; then everyone walks to the head and they play back the other way
+    const GX = 137.5, GZ = -55.5, GYB = 0.02, hsh = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const BWL = { t: 0, end: 0, d: 1, seg: -1, jack: [5.4, 0.2], fin: [], w: Array.from({ length: 8 }, (_, i) => ({ x: GX - 7.7, z: GZ + 0.95 + i * 0.17, y: 0 })) };
+    const WAIT = [[-8.3, -1.2], [-7.9, 2.7], [-8.1, -2.2], [-8.3, 3.6]], toG = (u, v) => [GX + BWL.d * u, GZ + BWL.d * v];
+    const bowlers = [0, 1, 2, 3, 4].map(i => { const wh = '#f4f1ea', c = mkFolk('cricket', wh, { si: (i + 4) % SKIN.length, old: i !== 2, fix: { fHat: [FOLK.HATS.flat, FOLK.HATS.sun, FOLK.HATS.brim, FOLK.HATS.flat, FOLK.HATS.boater][i], hat: i === 4 ? '#e6cf98' : wh, hat2: ['#7a2230', '#27407a', '#7a2230', '#27407a', '#234a3c'][i] } }), [x, z] = i < 4 ? toG(...WAIT[i]) : toG(6.9, 1.5); return { ...c, i, x, z, hd: i < 4 ? 0 : Math.PI, q: [] }; });
+    const woodIM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 18, 12), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.32 }), 9), matM = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.02, 0.4), clay({ color: '#24272b' })); woodIM.castShadow = woodIM.receiveShadow = true; woodIM.frustumCulled = false; for (let i = 0; i < 9; i++) woodIM.setColorAt(i, new THREE.Color(i === 8 ? '#fbf6e2' : i % 2 ? '#1b1d22' : '#6d2318')); matM.receiveShadow = true; scene.add(woodIM, matM);
+    const newEnd = () => { const E = BWL.end; BWL.jack = [4.9 + hsh(E, 1) * 1.3, (hsh(E, 2) - 0.5) * 1.4]; BWL.fin = []; for (let k = 0; k < 8; k++) { let p; for (let n = 0; n < 14; n++) { p = [BWL.jack[0] + (hsh(E * 9 + k, 3 + n) - 0.55) * 2.0, BWL.jack[1] + (hsh(E * 9 + k, 40 + n) - 0.5) * 1.9]; if (Math.hypot(p[0] - BWL.jack[0], p[1] - BWL.jack[1]) > 0.16 && BWL.fin.every(f => Math.hypot(f[0] - p[0], f[1] - p[1]) > 0.2)) break; } BWL.fin.push(p); } };
+    newEnd(); window.BOWLS = BWL; BWL.folk = bowlers;
+    const updateBowls = (dt, on) => {
+      woodIM.visible = matM.visible = on; for (const b of bowlers) b.g.visible = on; if (!on) return;
+      BWL.t += dt; const SL = 9, END = 8 * SL; if (BWL.t > END + 21) { BWL.t = 0; BWL.end++; BWL.d = -BWL.d; BWL.seg = -1; newEnd(); }
+      const t = BWL.t, k = Math.floor(t / SL), tt = t - k * SL, play = k < 8, who = play ? k % 4 : -1, up = BWL.d > 0 ? 0 : Math.PI, seg = play ? k * 3 + (tt > 6.9 ? 2 : tt > 5.0 ? 1 : 0) : 99, next = k < 7 ? (k + 1) % 4 : -1;
+      if (seg !== BWL.seg) { BWL.seg = seg;
+        for (const b of bowlers) { if (b.i === 4) { if (seg === 99) b.q = [toG(6.6, 5.2), toG(-5.4, 5.2), toG(-6.9, -1.5)]; else if (seg === 0 && !b.q.length) b.q = [toG(6.9, 1.5)]; }
+          else if (seg === 99) { const a = b.i * 1.5 + 0.6; b.q = [toG(-5, WAIT[b.i][1]), toG(BWL.jack[0] + Math.cos(a) * 1.75, BWL.jack[1] + Math.sin(a) * 1.75)]; }
+          else if (b.i === who && seg % 3 === 0) b.q = [toG(-7.05, -0.22)]; else if (b.i === next && seg % 3 === 2) b.q = [toG(-7.6, b.i % 2 ? 0.45 : -0.75)]; else b.q = [toG(...WAIT[b.i])]; } }
+      for (const a of bowlers) for (const b of bowlers) if (a.i < b.i) { const dx = b.x - a.x, dz = b.z - a.z, D = Math.hypot(dx, dz) || 1, m = (0.5 - D) * Math.min(0.5, dt * 5); if (m > 0) { if (!(a.i === who && tt < 5)) { a.x -= dx / D * m; a.z -= dz / D * m; } if (!(b.i === who && tt < 5)) { b.x += dx / D * m; b.z += dz / D * m; } } }   // nobody walks through anybody
+      const arrive = bowlers[Math.max(0, who)];
+      for (const b of bowlers) {
+        const jx = toG(...BWL.jack), look = seg === 99 || b.i === 4 ? Math.atan2(-(jx[1] - b.z), jx[0] - b.x) : up; go(b, dt, seg === 99 ? 1.25 : 0.85, b.i === 4 && seg !== 99 ? up + Math.PI : look); b.g.position.set(b.x, GYB, b.z);
+        const low = b.i === who && tt > 2.8 && tt < 4.5, close = play && tt > 8.2 && Math.hypot(BWL.fin[k][0] - BWL.jack[0], BWL.fin[k][1] - BWL.jack[1]) < 0.55; b.f.bend = low ? 1.12 : seg === 99 && !b.q.length && b.i === 1 ? 0.7 : 0; b.f.arm = low ? FOLK.ARMS.point : b.i === who && tt > 0.9 && tt <= 2.8 ? FOLK.ARMS.hold : close && b.i !== who ? FOLK.ARMS.clap : 0;
+      }
+      const M4 = _m4, rack = j => toG(-7.75, 0.75 + j * 0.17), W = 0.075;
+      BWL.w.forEach((w, j) => { let gx, gz, y = 0, snap = false;
+        if (play && j === k && tt > 0.9) { const c = Math.cos(up), hx = (f, l) => [arrive.x + c * f, arrive.z + c * l]; if (tt < 2.8) { [gx, gz] = hx(0.25, 0.02); y = 0.5; } else if (tt < 3.6) { const u = smooth01(2.8, 3.5, tt); [gx, gz] = hx(lerp(0.25, 0.44, u), lerp(0.02, 0.17, u)); y = lerp(0.5, 0.0, u); snap = true; } else { const p = Math.min(1, (tt - 3.6) / 5.0), s1 = 1 - (1 - p) * (1 - p), F = BWL.fin[j], sd = j % 2 ? 1 : -1; [gx, gz] = toG(lerp(-6.6, F[0], s1), lerp(0, F[1], s1) + sd * 1.15 * s1 * s1 * (1 - s1) * 4 * 0.6); snap = true; } }
+        else if (j < k || !play) [gx, gz] = toG(...BWL.fin[j]); else [gx, gz] = rack(j);
+        const e = snap ? 1 : Math.min(1, dt * 4); w.x += (gx - w.x) * e; w.z += (gz - w.z) * e; w.y += (y - w.y) * e; woodIM.setMatrixAt(j, M4.makeScale(W, W * 0.94, W).setPosition(w.x, GYB + W * 0.94 + w.y, w.z)); });
+      { const [x, z] = toG(...BWL.jack), J = BWL.J = BWL.J || { x, z }; J.x += (x - J.x) * Math.min(1, dt * 1.5); J.z += (z - J.z) * Math.min(1, dt * 1.5); woodIM.setMatrixAt(8, M4.makeScale(0.05, 0.05, 0.05).setPosition(J.x, GYB + 0.05, J.z)); } woodIM.instanceMatrix.needsUpdate = true; { const [x, z] = toG(-7.05, 0); matM.position.set(x, GYB + 0.01, z); }
+    };
     // 4 Seaside Art Deco Lido swimmers swimming laps in the turquoise saltwater pool (07:00–20:00)
     const lidoZ = shoreZ(192) + 12.2, lidoY = 0.72;
     const swimmers = [0, 1, 2, 3].map(i => {
       const c = mkFolk('beach', ['#e84a3c', '#f2c94c', '#2c96c4', '#2f8c68'][i], { si: i % SKIN.length, arm: FOLK.ARMS.swim });
       return { ...c, laneZ: lidoZ - 3.6 + (i - 1.5) * 0.95, ph: i * 1.55, spd: 0.24 + (i % 2) * 0.06 };
     });
-    updaters.push(() => {
+    updaters.push(dt => {
       const dryDay = nowHour >= 9 && nowHour < 20.5 && WB !== 'rain' && WB !== 'snow';
       for (const p of golfers) {
-        p.g.visible = dryDay; if (!dryDay) continue;
-        const t = simT * 0.42 + p.ph;
-        p.g.position.set(p.gx + Math.sin(t * 0.4) * 1.4, -0.02, p.gz);
-        p.g.rotation.y = Math.cos(t * 0.4) > 0 ? Math.PI / 2 : -Math.PI / 2;
+        p.g.visible = p.ball.visible = dryDay; if (!dryDay) continue;
+        // address the ball, putt, walk round the obstacle to the cup, pick the ball out, and back to the tee for another go
+        p.t = (p.t + dt) % 32; const ph = p.t < 7 ? 0 : p.t < 17 ? 1 : 2, F = p.F, tee = p.at(-F, 0.34), cup = p.at(F, 0.34);
+        if (ph !== p.ph) { p.ph = ph; p.q = ph === 0 ? [tee] : ph === 1 ? [p.at(-F * 0.6, p.lane), p.at(F * 0.6, p.lane), cup] : [p.at(F * 0.6, p.lane), p.at(-F * 0.6, p.lane), tee]; }
+        go(p, dt, 0.85, p.ry + Math.PI / 2); const v = Math.abs((p.x - p.at(0, 0)[0]) * Math.sin(p.ry) + (p.z - p.at(0, 0)[1]) * Math.cos(p.ry)), gy = v < p.hd2 ? 0.12 : -0.1; p.y += (gy - p.y) * Math.min(1, dt * 9); p.g.position.set(p.x, p.y, p.z);
+        p.f.bend = p.t > 2.5 && p.t < 6.2 && !p.q.length ? 0.34 + (p.t > 5.2 ? -0.1 : 0) : (p.t > 15.2 && p.t < 17) || p.t > 30.4 ? 0.95 : 0;
+        const s1 = p.t < 5.4 ? 0 : 1 - (1 - Math.min(1, (p.t - 5.4) / 3.2)) ** 2, held = p.t > 16.2 && p.t < 31.2, [bx0, bz0] = p.at(lerp(-F, F, s1), 0); p.ball.visible = !held; if (p.t >= 31.2) { const [a, b] = p.at(-F, 0); p.ball.position.set(a, 0.175, b); } else p.ball.position.set(bx0, s1 > 0.995 ? 0.13 : 0.175, bz0);
       }
-      for (const b of bowlers) {
-        b.g.visible = dryDay; if (!dryDay) continue;
-        const t = simT * 0.26 + b.ph, z = b.z0 + Math.sin(t) * 4.2;
-        b.g.position.set(b.x0, 0.02, z);
-        b.g.rotation.y = Math.cos(t) >= 0 ? 0 : Math.PI;
-      }
+      updateBowls(dt, dryDay);
       const swimOn = nowHour >= 7 && nowHour < 20;
       for (const s of swimmers) {
         s.g.visible = swimOn; if (!swimOn) continue;
         const t = simT * s.spd + s.ph, sx = 192 + Math.sin(t) * 6.0;
         s.g.position.set(sx, lidoY - 0.56 + Math.sin(simT * 4.2 + s.ph) * 0.03, s.laneZ);
-        s.g.rotation.y = Math.cos(t) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+        s.g.rotation.y = Math.cos(t) >= 0 ? 0 : Math.PI;
       }
     });
   }

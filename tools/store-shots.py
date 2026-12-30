@@ -1,6 +1,6 @@
 """App Store screenshots: ten scenes, framed with a headline, at the exact sizes App Store Connect asks for.
 
-    python3 tools/store-shots.py                      -> app/screens/store-2.0/{iphone,ipad,mac}-1..10.jpg
+    python3 tools/store-shots.py                      -> app/screens/store-2.2/{iphone,ipad,mac}-1..10.jpg
     python3 tools/store-shots.py --draft ipad 3 5     -> quick half-size drafts of just those, in /tmp/store-draft
 """
 import base64, html, os, sys
@@ -33,7 +33,20 @@ SCENES = [
   "cityFx.holdClock(true);__step(900,false);snapClock();__step(2,false);", "look(126,76,82*k,0.26,0.9)", ''),
  ('farm', 'Farms that follow the seasons', 'Ploughing, sowing, lambs and harvest, month by month', 0, '2027,7,17,16,20,0', 'clear', (23, 11, 240),
   "__step(500,false);window.__m=cityClock.farmMachines.filter(m=>m.F).sort((a,b)=>/wheat|barley|corn/.test(b.F.crop)-/wheat|barley|corn/.test(a.F.crop))[0];", "{const m=window.__m;look(m.x+2,m.z-4,34*k,0.45,1.14,1)}", ''),
+ # new in 2.2
+ ('viaduct', 'Country beyond the city', 'Steam trains cross the viaduct at Withy Vale', 0, '2027,5,16,11,20,0', 'clear', (18, 9, 240),
+  "window.__cine=()=>{};look(500,165,60,.75,1.42,9);for(let i=0;i<9000;i++){if(cityClock.mainTurn.some(T=>!T.hid&&T.cars.length>3&&Math.abs(T.cars[0].x-500)<6))break;__step(1,false,100)}", "look(k<.95?497:k>1.1?495:498,165,(k>1.1?56:60)*k,.75,1.42,9)", ''),
+ ('port', 'Ships in from the sea', 'A deep-water port, with a crane to work the cargo', 0, '2027,6,17,10,20,0', 'clear', (20, 10, 240),
+  "window.__cine=()=>{};look(454,-112,74,-.52,1.15,3);__step(900,false);", "look(k<.95?448:452,-114,(k>1.1?66:70)*k,-.52,1.17,3)", ''),
+ ('colliery', 'A pit village up the line', 'Coal leaves by rail and by canal', 0, '2027,8,14,17,20,0', 'clear', (17, 8, 240),
+  "window.__cine=()=>{};look(126,346,80,.42,1.2,5);__step(1500,false);", "look(k<.95?120:124,350,(k>1.1?72:76)*k,.42,1.22,5)", ''),
+ ('reach', 'Life on the water', 'Houseboats, woodsmoke and a fire on the bank', 1, '2027,8,14,19,5,0', 'clear', (13, 3, 240),
+  "window.__cine=()=>{};look(-10,368,40,2.72,1.2,1);__step(900,false);", "look(k<.95?-3:-2,368,(k>1.1?20:22)*k,2.3,1.25,1)", ''),
+ ('lido', 'A day at the lido', 'Swimming, bowls and crazy golf along the front', 0, '2027,6,17,11,30,0', 'clear', (23, 7, 240),
+  "window.__cine=()=>{};look(192,-88,40,2.75,1.1);__step(900,false);", "look(k<.95?189:191,-88,(k>1.1?33:35)*k,2.75,1.12,1)", ''),
 ]
+# the set for 2.2, in the order they appear in the App Store (the first three show in search results)
+ORDER = ['clock', 'viaduct', 'tide', 'port', 'snow', 'colliery', 'reach', 'lido', 'station', 'night']
 # the readings on show are examples: high water 10:24, low water 16:36, a 6.4 m range, and each scene's own temperature and wind
 TIDE = "window.__range=6.4;window.__tide=cityClock.SEA.tide=cityClock.SEA.goalT=(()=>{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return Math.cos(Math.PI*(h-10.4)/6.2)})();"
 READINGS = """([t,w,d,open])=>{const C=cityClock,X=__x,D=new Date(),day=new Date(D.getFullYear(),D.getMonth(),D.getDate()).getTime(),H=3600e3;
@@ -55,11 +68,11 @@ def card(shot, title, sub, night, size, radius):
 
 if __name__ == '__main__':
     args = sys.argv[1:]; draft = '--draft' in args
-    devs = [a for a in args if a in DEVICES] or list(DEVICES); nums = [int(a) for a in args if a.isdigit()] or range(1, len(SCENES) + 1)
-    out = '/tmp/store-draft' if draft else os.path.join(ROOT, 'app/screens/store-2.0'); os.makedirs(out, exist_ok=True)
+    devs = [a for a in args if a in DEVICES] or list(DEVICES); nums = [int(a) for a in args if a.isdigit()] or range(1, len(ORDER) + 1)
+    out = '/tmp/store-draft' if draft else os.path.join(ROOT, 'app/screens/store-2.2'); os.makedirs(out, exist_ok=True)
     st = Stage()
     for i in nums:
-        name, title, sub, night, date, wx, (temp, wind, wdir), do, cam, panel = SCENES[i - 1]
+        name, title, sub, night, date, wx, (temp, wind, wdir), do, cam, panel = next(q for q in SCENES if q[0] == ORDER[i - 1])
         g = st.open(date, DEVICES[devs[0]][1], 1 if draft else 2, '', wx)
         g.add_style_tag(content='#mini,#mini *,#wxp,#wxp *{transition:none!important}.pclose{display:none!important}')
         g.evaluate(TIDE + f'Object.assign(cityClock.weather,{{temp:{temp},wind:{wind},gust:{wind}*1.6,windDeg:{wdir},windX:-Math.sin({wdir}*Math.PI/180),windZ:Math.cos({wdir}*Math.PI/180)}});' + do + TIDE)

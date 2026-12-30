@@ -1,6 +1,6 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 143. There was no 2.1 in the App Store.
+Everything added since 2.0 (Build 103). Builds 104 to 144. There was no 2.1 in the App Store.
 
 ## For the App Store ("What's New in This Version")
 
@@ -41,6 +41,8 @@ The city has grown out into the country.
 ### The coast
 - Eastgate deep-water port: freighters, a tug, a crane and lorries on the port road
 - An Art Deco lido, promenade gardens, bowls and nine holes of crazy golf
+- The Promenade Bowls Club: four players and a marker, two woods each, playing proper ends
+- The old sea mine, painted red and white as a collecting box for the lifeboat, in a garden of flowers
 - A Martello tower, a harbour boatyard with a trawler on the slip, and a bird hide on the saltmarsh
 
 ### The town
@@ -63,6 +65,9 @@ The city has grown out into the country.
 - Three things that get built as you go: the bandstand at Long Drove, a new narrowboat at the boatyard, and a boathouse on the estuary
 - Places to walk into: The Heron, the Lamp & Lark, Withy Mill, Withy Halt signal box, the harbourmaster's watch house, the bird hide and the library
 
+### The countryside
+- Leafy hedges round every field, which turn with the seasons and carry snow
+
 ### Getting about
 - The new places are in Explore and on the City Tour
 - The tour comes back to the clock every two minutes
@@ -82,3 +87,10 @@ The city has grown out into the country.
 - A hedge no longer grows through the turntable yard at the steam shed
 - Brickworks boats keep clear of the corner of the quay
 - The North Basin photograph job in the Almanac takes you to the North Basin, not the canal basin
+
+## Build 144
+- The bowlers play bowls: they walk to the mat, deliver low, and the wood curls in towards the jack. Before, they slid sideways with an arm in the air
+- The crazy golfers putt, walk round to the cup and fetch the ball. Library visitors and lido swimmers face the way they are going
+- The bowls pavilion no longer stands across the path
+- A sea mine collecting box and real flower beds in the seafront gardens
+- All the country and garden hedges have leaves
