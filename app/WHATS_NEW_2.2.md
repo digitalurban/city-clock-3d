@@ -1,6 +1,6 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 147. There was no 2.1 in the App Store.
+Everything added since 2.0 (Build 103). Builds 104 to 148. There was no 2.1 in the App Store.
 
 ## For the App Store ("What's New in This Version")
 
@@ -110,3 +110,14 @@ The city has grown out into the country.
 - Milk on the doorstep in the morning and empties out at night, street nameplates, drains and covers in the road, litter bins, a road sweeper on the square, a fox after dark, and snowmen in the parks when the snow settles
 - The two ships and the tug rebuilt in detail, with names, windows, rails, boats and crew. The second ship is now a coastal tanker, MT Fenland Star. Mooring lines, a gangway and dockers when a ship is in
 - Tempus & Daughter, the clockmaker's shop, rebuilt: longcase, cuckoo and wall clocks with swinging pendulums, a workbench, a counter of watches, and the cathedral clock's movement in for cleaning
+
+## Build 148
+- The canal trip is now smooth from end to end. All six street bridges lift for the boats, with warning lights, a bell and barriers. Cars, buses and people wait, and the bridge goes up only when everybody is off it. A boat asks in good time, so it seldom has to stop
+- The fixed bridges have thinner decks, so nothing cuts through a boat. The steerer ducks, the chimney folds down and the camera drops under every low bridge and through the tunnels. Boats speed up and slow down gently
+- The cutting north of the town had been grassed over, with the boats running underneath it. It is open water again, as far as the North Basin
+- Swans cross to the other side when a boat is coming. Crane loads are hoisted clear
+- New sound for the boat engines and for the water, in place of the old bubbling
+- No. 47 at the turntable rebuilt to the standard of the main-line engines: a tank engine with spoked wheels, working rods, brass, lining and a crew
+- The engine shed is hollow, with a workshop inside. The water tower has arched windows, a stone doorway and a riveted tank, and in the pump house a beam engine turns behind tall windows
+- The Miners' Institute, customs house, chandlery, toll house, lock cottage, watch house, smokehouse, smithy and signal box have more windows with rooms behind them, better doors, and things standing about outside
+- On a phone, the bar shown while you ride no longer sits under the notebook and settings buttons
