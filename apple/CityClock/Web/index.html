@@ -15882,10 +15882,10 @@ addEventListener('keydown', e => {
 }
 // phones and tablets start with the full lighting. If one can't hold a smooth frame rate (an older model, or one that
 // has got warm) it steps down for this session: first a little sharpness goes, then the soft contact shading, then the sharpest shadows
-const pace = { level: 0, n: 0, sum: 0, wait: 6, ready: false };
+const pace = { level: 0, n: 0, sum: 0, wait: 2, ready: false };
 function watchPace(ms) {
-  if (!pace.ready || ms > 100 || document.hidden || SAVER) return;
-  if (HQ) { if (pace.wait > 0) { pace.wait -= ms / 1000; return; } pace.n++; pace.sum += ms; if (pace.n < 240) return; const av = pace.sum / pace.n; pace.n = pace.sum = 0; if (av > 24 && pace.hq !== 3) { pace.hq = (pace.hq || 0) + 1; pace.wait = 4; if (pace.hq === 1) REFL.sc = 0.6; else if (pace.hq === 2) { renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() * 0.8)); rw = 0; } else { sun.shadow.mapSize.set(4096, 4096); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } REFL.on = false; REFL.K.value = REFL.C.value = 0; } } return; }
+  if (!pace.ready || ms > 450 || document.hidden || SAVER) return;
+  if (HQ) { if (pace.wait > 0) { pace.wait -= ms / 1000; return; } pace.n++; pace.sum += ms; if (pace.n < 90) return; const av = pace.sum / pace.n; pace.n = pace.sum = 0; if (av > 22 && pace.hq !== 3) { pace.hq = (pace.hq || 0) + 1; pace.wait = 2; if (pace.hq === 1) REFL.sc = 0.6; else if (pace.hq === 2) { renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() * 0.8)); rw = 0; } else { sun.shadow.mapSize.set(4096, 4096); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } REFL.on = false; REFL.K.value = REFL.C.value = 0; } } return; }
   if (HIQ || pace.level > 3) return;
   if (pace.wait > 0) { pace.wait -= ms / 1000; return; }
   pace.n++; pace.sum += ms;
@@ -16025,11 +16025,11 @@ addEventListener('resize', resize); resize();
   const texs = new Set();
   scene.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) { for (const k in m) { const t = m[k]; if (t && t.isTexture && !t.isRenderTargetTexture && !t.isDataTexture) texs.add(t); } } });
   const q = [...texs];
-  const uploadBatch = () => { for (let i = 0; i < 10 && q.length; i++) { const t = q.shift(); if (t && t.image && (t.image.width || t.image.length)) try { renderer.initTexture(t); } catch (e) {} } if (q.length) requestAnimationFrame(uploadBatch); };
+  const uploadBatch = () => { for (let i = 0; i < 2 && q.length; i++) { const t = q.shift(); if (t && t.image && (t.image.width || t.image.length)) try { renderer.initTexture(t); } catch (e) {} } if (q.length) requestAnimationFrame(uploadBatch); };
   uploadBatch();
   last = performance.now();
   frame();
-  pace.wait = 6; pace.n = pace.sum = 0; pace.ready = true;
+  pace.wait = 2; pace.n = pace.sum = 0; pace.ready = true;
   requestAnimationFrame(() => {
     const ld = $('loading'); if (!ld) return;
     ld.classList.add('done');
