@@ -219,7 +219,17 @@ City Clock 3D is built as a single joined-up clockwork world rather than separat
 
 ## Performance
 
-Static geometry is merged into a handful of meshes (one for all building walls, with a tiled window texture and a lit-window emissive map). People, cars, trees, lamps, signals and sleepers are instanced. All movement is time-based (units per second), so the simulation runs at the same speed on 60 Hz and 120 Hz displays. Mobile gets fewer people and cars and a smaller shadow map.
+Static geometry is merged into a handful of meshes (one for all building walls, with a tiled window texture and a lit-window emissive map). People, cars, trees, lamps, signals and sleepers are instanced. All 12 walk-in interiors (`ROOMS`) are **lazy-built on first entry** behind the 230 ms fade-to-black so their 3D voxel-cone-tracing textures (`Data3DTexture`) use zero CPU or VRAM on startup. All movement is time-based (units per second), so the simulation runs at the same speed on 60 Hz and 120 Hz displays. Mobile gets fewer people and cars and a smaller shadow map.
+
+### Rendering, PBR Texture Mapping & Lighting Pipeline
+
+- **Filmic `THREE.AgXToneMapping`** with automatic hour/weather exposure adaptation and multi-radius night optical halation + subtle anamorphic glint in `gradePass`.
+- **Procedural PBR Roughness, Wetness & Metalness (`SURFACE` + `RELIEF`)**: Brick, painted brick, dressed ashlar stone, slate/terracotta roofs, weatherboard, timber decking, gravel, track ballast, stucco, and corrugated iron dynamically vary roughness between mortar/joints and faces, darken and drop to glossy specular sheen in rain (`uRainWet`) with reflective gravel puddles, and give corrugated iron bare galvanized metalness vs. matte rust patches.
+- **Short-Range Parallax Occlusion Mapping (POM) & Macro Anti-Tiling**: Close-range views (such as Walk Mode) step a 3-sample tangent-space height offset on brick, ashlar, and roof tiles for genuine physical depth, while world-space multi-frequency weathering breaks up tarmac and flagstone tiling from overview heights.
+- **Grazing Specular-Only Sky IBL**: Building walls keep diffuse IBL off so shadowed facades stay deep and sculptural, while Fresnel grazing reflections (`uSkySheen`) add realistic wet sky sheen on rain-soaked brickwork and sills.
+- **Dual-Octave Counter-Drifting Water Normals**: The canal and duck pond blend two rotated cross-drifting normal-map octaves (`uWaterT`), paired with oblique-frustum planar mirror reflections (`REFL`) in High quality mode.
+- **Adaptive Shadow Frustum, SSCS & Henyey-Greenstein Haze**: The directional sun/moon shadow frustum tightens automatically to `32 m` forward of the camera in Walk Mode (~3.5× shadow-texel density) and expands smoothly for wide valley overviews, complemented by half-res `GTAOPass`, short-range **Screen-Space Contact Shadows (SSCS)** for street-level props/pedestrians, and a **Henyey-Greenstein Mie phase function** (`g = 0.72`) for sunrise/sunset forward scattering.
+- **Voxel-Cone-Traced Walk-In Interiors (`roomMat`)**: All 12 walk-in interiors use per-room 3D voxel occlusion (`Data3DTexture`) combined with **energy-conserving GGX microfacet specular** (for polished oak, brass beer pumps, and glass) and **warm timber-floor hemisphere bounce GI**.
 
 ## Making the film
 

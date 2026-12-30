@@ -629,8 +629,8 @@ renderer.setPixelRatio(HQ && HIQ && !SAVER ? clamp(window.devicePixelRatio, 1.5,
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.NeutralToneMapping;
-renderer.toneMappingExposure = 1.06;
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = 1.1;
 renderer.localClippingEnabled = true;
 
 const scene = new THREE.Scene();
@@ -662,7 +662,7 @@ plazaNightGlow.position.set(PCX, 10, PCZ);
 scene.add(plazaNightGlow);
 const lampLights = Array.from({ length: 6 }, () => { const l = new THREE.PointLight('#ffbe6b', 0, 22, 1.7); scene.add(l); return l; });
 let lampLightsPlaced = false;
-const uLampGlow = { value: 0 }, uLampMap = { value: null };
+const uLampGlow = { value: 0 }, uLampMap = { value: null }, uSkySheen = { value: new THREE.Color('#b8cde0') };
 const POLISH_SHOW = [], POLISH_HIDE = [];   // meshes toggled when switching Visual polish on/off
 
 // ---------------------------------------------------------------- textures
@@ -1151,7 +1151,31 @@ const M = {
   tailL: new THREE.MeshBasicMaterial({ color: '#7a2a2a' }),
 };
 M.water.depthWrite = true;
-if (HQ) { M.water.onBeforeCompile = s => { Object.assign(s.uniforms, { uRfT: REFL.T, uRfM: REFL.M, uRfK: REFL.K, uRfC: REFL.C, uRfY: REFL.Y }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWm = (modelMatrix * vec4(transformed, 1.0)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWm;' + rflGLSL).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (uRfC > 0.01) { vec3 v = normalize(cameraPosition - vWm), wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float fr = 0.07 + 0.93 * pow(1.0 - clamp(v.y, 0.0, 1.0), 2.4), rk = clamp(fr * 1.3, 0.0, 0.92) * uRfC; diffuseColor.rgb *= 1.0 - rk * 0.8; totalEmissiveRadiance = mix(totalEmissiveRadiance, min(rfl(vWm, wn.xz * 0.8), vec3(3.0)), rk); }'); }; M.water.customProgramCacheKey = () => 'canal-mirror'; }
+const uWaterT = { value: 0 };
+{ const dualWater = (m, isCanal) => {
+    m.onBeforeCompile = s => {
+      s.uniforms.uWaterT = uWaterT;
+      if (isCanal && HQ) { Object.assign(s.uniforms, { uRfT: REFL.T, uRfM: REFL.M, uRfK: REFL.K, uRfC: REFL.C, uRfY: REFL.Y }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWm = (modelMatrix * vec4(transformed, 1.0)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWm;' + rflGLSL).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (uRfC > 0.01) { vec3 v = normalize(cameraPosition - vWm), wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float fr = 0.07 + 0.93 * pow(1.0 - clamp(v.y, 0.0, 1.0), 2.4), rk = clamp(fr * 1.3, 0.0, 0.92) * uRfC; diffuseColor.rgb *= 1.0 - rk * 0.8; totalEmissiveRadiance = mix(totalEmissiveRadiance, min(rfl(vWm, wn.xz * 0.8), vec3(3.0)), rk); }'); }
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWaterT;').replace('#include <normal_fragment_maps>', `#ifdef USE_NORMALMAP_OBJECTSPACE
+  normal = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;
+  #ifdef FLIP_SIDED
+    normal = - normal;
+  #endif
+  #ifdef DOUBLE_SIDED
+    normal = normal * faceDirection;
+  #endif
+  normal = normalize( normalMatrix * normal );
+#elif defined( USE_NORMALMAP_TANGENTSPACE )
+  vec2 wUv1 = vNormalMapUv + vec2(0.022, 0.048) * uWaterT;
+  vec2 wUv2 = mat2(0.8, -0.6, 0.6, 0.8) * vNormalMapUv * 1.42 + vec2(-0.029, 0.021) * uWaterT;
+  vec3 mapN = normalize((texture2D( normalMap, wUv1 ).xyz * 2.0 - 1.0) + (texture2D( normalMap, wUv2 ).xyz * 2.0 - 1.0) * 0.72);
+  mapN.xy *= normalScale;
+  normal = normalize( tbn * mapN );
+#endif`);
+    };
+    m.customProgramCacheKey = () => (isCanal && HQ ? 'canal-mirror-dual' : 'water-dual');
+  };
+  dualWater(M.water, true); window._dualWater = dualWater; }
 
 // ---------------------------------------------------------------- geometry helpers
 function colorize(g, color) {
@@ -6764,12 +6788,14 @@ function addSnow(mat, k = 1) {
   mat.userData.snow = true; const kU = { value: k };
   const prev = mat.onBeforeCompile;   // the building walls already have a shader patch (it keeps window frames and glass their own colour), so run it too
   const kind = mat === M.roof ? 'roof' : mat === M.ground ? 'ground' : mat.userData.surface || '';
-  if (kind) mat.customProgramCacheKey = () => 'surface-' + kind + (mat.userData.wet ? '-wet' : '') + (mat.userData.key || '');
+  const pom = kind === 'brick' || kind === 'pbrick' || kind === 'ashlar' || kind === 'roof';
+  const antiTile = mat === M.asphalt || mat === M.paving;
+  if (kind || antiTile) mat.customProgramCacheKey = () => 'surface-' + (kind || (mat === M.asphalt ? 'asph' : 'pave')) + (mat.userData.wet ? '-wet' : '') + (mat.userData.key || '');
   const grassy = kind === 'ground' || kind === 'field' || kind === 'down' || kind === 'blade', frosty = { ground: 'grn', blade: 'grn', field: 'grn', down: 'grn', wall: '', roof: '0.6', crop: '0.8', hedge: '0.8', soil: '0.55' }[kind];
   mat.onBeforeCompile = (sh, rr) => {
     prev.call(mat, sh, rr);
     sh.uniforms.uSnow = snowU; sh.uniforms.uSnowK = kU; sh.uniforms.uDry = dryU; sh.uniforms.uFrost = frostU;
-    sh.uniforms.uLampGlow = uLampGlow; sh.uniforms.uLampMap = uLampMap; sh.uniforms.uSeasonFx = uSeasonFx; sh.uniforms.uRainWet = uRainWet; if (kind === 'ground') sh.uniforms.uGrassMap = grassMapU; if (kind === 'ground') sh.uniforms.uParks = { value: [0, 1, 2, 3].map(i => { const p = parkList[i]; return p ? new THREE.Vector4(p.cx, p.cz, 15, 0.5 + i) : new THREE.Vector4(0, 0, 0, 0); }) };
+    sh.uniforms.uLampGlow = uLampGlow; sh.uniforms.uLampMap = uLampMap; sh.uniforms.uSeasonFx = uSeasonFx; sh.uniforms.uRainWet = uRainWet; sh.uniforms.uSkySheen = uSkySheen; if (kind === 'ground') sh.uniforms.uGrassMap = grassMapU; if (kind === 'ground') sh.uniforms.uParks = { value: [0, 1, 2, 3].map(i => { const p = parkList[i]; return p ? new THREE.Vector4(p.cx, p.cz, 15, 0.5 + i) : new THREE.Vector4(0, 0, 0, 0); }) };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSnowN;\nvarying vec3 vSnowP;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
@@ -6780,14 +6806,19 @@ function addSnow(mat, k = 1) {
         vSnowP = (modelMatrix * vec4(transformed, 1.0)).xyz;
       #endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vSnowN; varying vec3 vSnowP; uniform float uSnow; uniform float uSnowK; uniform float uDry; uniform float uFrost; uniform float uLampGlow; uniform sampler2D uLampMap; uniform vec2 uSeasonFx; uniform float uRainWet; ${kind === 'ground' ? 'uniform vec4 uParks[4]; uniform sampler2D uGrassMap;' : ''}
+      varying vec3 vSnowN; varying vec3 vSnowP; uniform float uSnow; uniform float uSnowK; uniform float uDry; uniform float uFrost; uniform float uLampGlow; uniform sampler2D uLampMap; uniform vec2 uSeasonFx; uniform float uRainWet; uniform vec3 uSkySheen; ${kind === 'ground' ? 'uniform vec4 uParks[4]; uniform sampler2D uGrassMap;' : ''}
       float snwH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float snwN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(snwH(i), snwH(i + vec2(1.0, 0.0)), f.x), mix(snwH(i + vec2(0.0, 1.0)), snwH(i + 1.0), f.x), f.y); }
       ${RELIEF[kind] ? RELIEF_GLSL + ` float rfH(vec2 q) { ${RELIEF[kind][0]} }` : ''}`)
       .replace('#include <normal_fragment_maps>', (T => RELIEF[kind] ? T + `
-      if (rfK > 0.01) { float e = max(0.008, rfAA * 0.5), h0 = rfH(rfQ); vec3 wn = (vec4(normal, 0.0) * viewMatrix).xyz, g = ((rfH(rfQ + vec2(e, 0.0)) - h0) * rfT + (rfH(rfQ + vec2(0.0, e)) - h0) * rfB) / e * ${RELIEF[kind][1].toFixed(4)} * rfK * (1.0 - 0.75 * uSnow); normal = normalize((viewMatrix * vec4(wn - g, 0.0)).xyz); }` : T)('#include <normal_fragment_maps>'))
+      if (rfK > 0.01) {
+        vec2 pq = rfQ;
+        ${pom ? `if (rfK > 0.18) { vec3 vW = normalize(cameraPosition - vSnowP); float vn = max(0.28, abs(dot(vW, normalize(vSnowN)))); vec2 pDir = vec2(dot(vW, rfT), dot(vW, rfB)) / vn * (${RELIEF[kind][1].toFixed(4)} * 1.65 * rfK * (1.0 - 0.75 * uSnow)); for (int pi = 0; pi < 3; pi++) pq -= pDir * (1.0 - clamp(rfH(pq), 0.0, 1.0)) * 0.33; }` : ''}
+        float e = max(0.008, rfAA * 0.5), h0 = rfH(pq); vec3 wn = (vec4(normal, 0.0) * viewMatrix).xyz, g = ((rfH(pq + vec2(e, 0.0)) - h0) * rfT + (rfH(pq + vec2(0.0, e)) - h0) * rfB) / e * ${RELIEF[kind][1].toFixed(4)} * rfK * (1.0 - 0.75 * uSnow); normal = normalize((viewMatrix * vec4(wn - g, 0.0)).xyz);
+      }` : T)('#include <normal_fragment_maps>'))
       .replace('#include <alphamap_fragment>', `${SURFACE[kind] || ''}
+      ${antiTile ? `{ float m1 = snwN(vSnowP.xz * 0.075 + 2.3), m2 = snwN(vSnowP.xz * 0.34 + 9.1); diffuseColor.rgb *= (0.91 + 0.16 * m1 + 0.06 * (m2 - 0.5)) * (1.0 - 0.22 * uRainWet * (1.0 - uSnow)); }` : ''}
       #include <alphamap_fragment>
       ${frosty ? `{ vec3 q = diffuseColor.rgb; float grn = smoothstep(1.03, 1.16, q.g / max(q.r, q.b)), nn = snwN(vSnowP.xz * 0.16) * 0.6 + snwN(vSnowP.xz * 1.3) * 0.4;
       ${grassy ? 'if (uDry > 0.001) { float l = dot(q, vec3(0.3, 0.6, 0.1)); q = mix(q, l * vec3(1.42, 1.13, 0.62), grn * smoothstep(nn * 0.7 - 0.1, nn * 0.7 + 0.35, uDry) * 0.9); }' : ''}
@@ -6805,8 +6836,19 @@ function addSnow(mat, k = 1) {
         diffuseColor.rgb *= mix(0.78 - 0.08 * uRainWet, 1.0, baseG);
       }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-      ${kind === 'roof' ? `{ float rTile = snwH(floor(vSnowP.xz * 3.0)); roughnessFactor = clamp(mix(roughnessFactor + (rTile - 0.5) * 0.12, 0.20 + rTile * 0.10, uRainWet * (1.0 - uSnow)), 0.14, 1.0); }` : ''}`)
+      ${kind === 'roof' ? `{ float rTile = snwH(floor(vSnowP.xz * 3.0)); roughnessFactor = clamp(mix(roughnessFactor + (rTile - 0.5) * 0.12, 0.18 + rTile * 0.10, uRainWet * (1.0 - uSnow)), 0.12, 1.0); }`
+        : kind === 'brick' || kind === 'pbrick' ? `{ float mJ = rfK > 0.01 ? smoothstep(0.02, 0.09, rfJoint(rfCell(rfQ, vec2(4.0, 11.0)), vec2(1.0, 0.42))) : 0.7; float rDry = mix(0.96, 0.74, mJ); roughnessFactor = clamp(mix(rDry, mix(0.72, 0.28, mJ), uRainWet * (1.0 - uSnow)), 0.20, 1.0); }`
+        : kind === 'ashlar' ? `{ float aJ = rfK > 0.01 ? smoothstep(0.008, 0.04, rfJoint(rfCell(rfQ, vec2(1.15, 2.3)), vec2(1.0, 0.5))) : 0.75; float rDry = mix(0.95, 0.66, aJ); roughnessFactor = clamp(mix(rDry, mix(0.68, 0.22, aJ), uRainWet * (1.0 - uSnow)), 0.18, 1.0); }`
+        : kind === 'board' || kind === 'plank' || kind === 'deck' ? `{ float wN = snwN(rfQ * 3.5); roughnessFactor = clamp(mix(0.68 + wN * 0.18, 0.22 + wN * 0.12, uRainWet * (1.0 - uSnow)), 0.16, 1.0); }`
+        : kind === 'corrug' ? `{ float ru = smoothstep(0.66, 0.9, snwN(rfQ * vec2(2.6, 0.55) + 7.0)); roughnessFactor = clamp(mix(mix(0.36, 0.94, ru), 0.18, uRainWet * (1.0 - uSnow) * (1.0 - ru * 0.6)), 0.14, 1.0); }`
+        : kind === 'gravel' ? `{ float pud = smoothstep(0.60, 0.74, snwN(rfQ * 0.55 + 9.0)) * smoothstep(0.35, 0.8, uRainWet) * (1.0 - uSnow); roughnessFactor = clamp(mix(mix(0.92, 0.42, uRainWet * (1.0 - uSnow)), 0.06, pud), 0.05, 1.0); }`
+        : kind === 'ballast' ? `{ roughnessFactor = clamp(mix(0.94, 0.36, uRainWet * (1.0 - uSnow)), 0.25, 1.0); }`
+        : kind === 'stucco' ? `{ float sN = snwN(rfQ * 6.0); roughnessFactor = clamp(mix(0.80 + sN * 0.14, 0.42 + sN * 0.10, uRainWet * (1.0 - uSnow)), 0.32, 1.0); }`
+        : ''}`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+      ${kind === 'corrug' ? `{ float ru = smoothstep(0.66, 0.9, snwN(rfQ * vec2(2.6, 0.55) + 7.0)); metalnessFactor = mix(0.48, 0.04, ru) * (1.0 - uSnow); }` : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      ${kind === 'wall' ? `{ vec3 _vW = normalize(cameraPosition - vSnowP); float _fr = pow(1.0 - max(0.0, dot(normalize(vSnowN), _vW)), 4.2); totalEmissiveRadiance += uSkySheen * _fr * (0.04 + 0.22 * uRainWet * (1.0 - uSnow)) * (1.0 - paneK); }` : ''}
       if (uLampGlow > 0.001) {
         vec2 luv = (vSnowP.xz - vec2(-100.0, -140.0)) / vec2(460.0, 400.0);
         if (luv.x > 0.0 && luv.x < 1.0 && luv.y > 0.0 && luv.y < 1.0) {
@@ -6938,12 +6980,13 @@ function updateEnvironment(dt) {
   const ld = new THREE.Vector3(Math.sin(ldAz) * Math.cos(ldEl), Math.sin(ldEl), -Math.cos(ldAz) * Math.cos(ldEl)).normalize();
   const skyLd = new THREE.Vector3(Math.sin(ldAz) * Math.cos(skyEl), Math.sin(skyEl), -Math.cos(ldAz) * Math.cos(skyEl)).normalize();
   if (n > 0.5) { ld.copy(NS.L); if (NS.up > 0.4) skyLd.set(...NS.s.moon); }   // the real moon
-  const camD = camera.position.distanceTo(controls.target), half = autoTour ? clamp(camD * 0.8 + 8, 60, 180) : clamp(Math.ceil(camD * 0.8 / 20) * 20, 60, 180);   // on the tour it grows and shrinks with the flight, with no steps
+  const camD = camera.position.distanceTo(controls.target), half = walking ? 32 : autoTour ? clamp(camD * 0.78 + 8, 36, 180) : clamp(Math.ceil(camD * 0.78 / 16) * 16, 36, 180);   // tighter frustum in walk/street mode (~3.5x shadow texel density) expanding smoothly for valley overviews
   if (Math.abs(half - sun.shadow.camera.right) > 0.01) { Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half, far: 300 + half }); sun.shadow.camera.updateProjectionMatrix(); }
   // snap the shadow frustum to whole shadow-map texels so shadow edges don't shimmer as the camera moves
   const tx = 2 * half / sun.shadow.mapSize.x; if (HQ) sun.shadow.radius = 1000 * lerp(0.036, 0.1, overF) * (sun.shadow.camera.far - 1) / (2 * half);   // how fast shadows soften: the sun's own width, and wider when cloud spreads its light
   _sa.set(0, 1, 0).cross(ld); if (_sa.lengthSq() < 1e-6) _sa.set(1, 0, 0); _sa.normalize(); _sb.copy(ld).cross(_sa).normalize();
-  _st.set(controls.target.x, 0, controls.target.z);
+  if (walking) _st.set(walking.x - Math.sin(walking.yaw) * 12, 0, walking.z - Math.cos(walking.yaw) * 12);
+  else _st.set(controls.target.x, 0, controls.target.z);
   const pa = _st.dot(_sa), pb = _st.dot(_sb);
   _st.addScaledVector(_sa, Math.round(pa / tx) * tx - pa).addScaledVector(_sb, Math.round(pb / tx) * tx - pb);
   sun.target.position.copy(_st); sun.position.copy(_st).addScaledVector(ld, 260);
@@ -6977,7 +7020,7 @@ function updateEnvironment(dt) {
   // the eye adapts: open up as the sun sinks and under cloud, close down a little for snow and high summer sun
   if (fx.polish) {
     const lowSun = 1 - clamp((elDeg - 2) / 38, 0, 1);
-    renderer.toneMappingExposure = lerp(lerp(1.14, 1.42, lowSun * lowSun) * lerp(1.12, 1, wxDim) * (1 - 0.13 * snowU.value) * (1 - 0.13 * gloomF), 1.14, n);
+    renderer.toneMappingExposure = lerp(lerp(1.18, 1.46, lowSun * lowSun) * lerp(1.12, 1, wxDim) * (1 - 0.12 * snowU.value) * (1 - 0.12 * gloomF), 1.18, n);
   }
   // under cloud the shadows go soft and pale; in sun they're crisp
   // shadows stay at full strength: weakening them lit shaded slopes more than slopes facing away from the sun,
@@ -7008,6 +7051,7 @@ function updateEnvironment(dt) {
     window.__treeBackU.wind.value.set((weather.windX || 0.7) * wSpd, (weather.windZ || 0.4) * wSpd, simT * (0.8 + 0.55 * wSpd));
   }
   if (wk) _c2.lerp(_c1.set('#7f90ab'), gloomF * 0.55 * (1 - n)); scene.fog.color.copy(_c2);
+  uSkySheen.value.copy(U.horizon.value).lerp(U.top.value, 0.45).multiplyScalar(lerp(0.65, 0.25, n));
   AIR.sun.copy(ld); AIR.hor.copy(_c2); AIR.day = 1 - n; AIR.gold = gold;
   const dist = camera.position.distanceTo(controls.target);
   if (WB === 'fog') { scene.fog.near = dist * 0.35; scene.fog.far = dist * 1.45; } else if (WB === 'rain') { scene.fog.near = dist * 0.9; scene.fog.far = Math.min(dist * 3, 1400); } else { scene.fog.near = Math.min(dist * 1.25, 420); scene.fog.far = clamp(dist * 3, 650, 1150); }
@@ -7090,7 +7134,7 @@ function updateEnvironment(dt) {
 
   if (vane) vane.rotation.y = Math.atan2(weather.windZ, -weather.windX) + Math.sin(simT * 1.3) * 0.08 + Math.sin(simT * 0.37) * 0.05;
   updateFountains(dt);
-  if (fx.polish) { waterNormalTex.offset.x = (simT * 0.025) % 1; waterNormalTex.offset.y = (simT * 0.055) % 1; }
+  if (fx.polish) { uWaterT.value = simT; }
   updateParks(dt);
 }
 
@@ -7834,6 +7878,7 @@ const keeper = figure('#2f5a3f', null, '#4a4640', 1, 'vendor', { apron: '#4a6b45
 FSHOP.card = () => ({ ic: '🥚', sub: 'On Farm Lane, at the edge of the yard', status: FSHOP.open() ? 'Open' : 'Closed · opens 09:00', rows: { 'Picked this week': SHOPSTOCK[farmMonth].map(q => q[0]).join(', '), 'Customers': trekkers.filter(h => h.route === toShop && h.at === 'there').length, 'On the way': trekkers.filter(h => h.route === toShop && h.way && h.to === 'there').length, 'Grown': 'In the fields next door' } });
 // ---- the duck pond (reflective water with shallow-to-deep radial gradient & duck wake ripples)
 const pondMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.08, metalness: 0.22, normalMap: waterNormalTex, normalScale: new THREE.Vector2(0.35, 0.35) });
+if (window._dualWater) window._dualWater(pondMat, false);
 const uPondIce = { value: 0 };
 pondMat.onBeforeCompile = sh => {
   sh.uniforms.uPondIce = uPondIce;
@@ -13673,10 +13718,18 @@ const roomMat = (geo, lights, amb, fire) => { const V = roomGrid(geo), NL = ligh
         float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); vec3 o = p + g * uRx * 1.8, t1 = normalize(abs(g.y) < 0.9 ? cross(g, vec3(0, 1, 0)) : cross(g, vec3(1, 0, 0))), t2 = cross(g, t1); float ao = 0.0;
         for (int i = 0; i < ${AC}; i++) { float a = 6.2832 * (float(i) + ign) / ${AC}.0; vec3 d = normalize(g * 0.7 + (t1 * cos(a) + t2 * sin(a)) * 0.75); float tr = 1.0, t = uRx * 1.2; for (int k = 0; k < 5; k++) { tr *= 1.0 - clamp(occ(o + d * t, log2(max(1.0, t * 0.7 / uRx))) * 0.9, 0.0, 1.0); t *= 1.8; } ao += tr; } ao /= ${AC}.0; ao = mix(0.12, 1.0, smoothstep(0.0, 0.95, ao));
         vec3 L0 = alb * uAmb * ao * mix(vec3(1.05, 0.96, 0.86), vec3(0.95, 1.0, 1.06), 0.35 + 0.3 * uDay * n.y) * (0.62 + 0.4 * uDay) * 0.86, sp = vec3(0.0);
+        // warm timber-floor hemisphere colour bounce GI so under-counters, beams & corners glow naturally
+        vec3 bounceGI = mix(vec3(0.15, 0.095, 0.055), vec3(0.045, 0.055, 0.075), clamp(n.y * 0.5 + 0.5, 0.0, 1.0)) * alb * ao * (0.55 + 0.45 * uDay);
+        L0 += bounceGI;
         for (int i = 0; i < ${NL}; i++) { vec3 D = uRL[i].xyz - p; float d = length(D); if (d > 9.0) continue; vec3 l = D / d; float w = uRC[i].w, k = uRL[i].w * (w == 1.0 ? 0.08 + 1.35 * uDay : w == 2.0 ? 0.86 + 0.09 * sin(uRT * 9.0) + 0.07 * sin(uRT * 23.0) : 1.12), nl = dot(n, l), f = k * max(0.0, nl * 0.88 + 0.12) / (0.55 + d * d * 0.24); if (f < 0.004) continue;
           float sh = 1.0, end = d - 0.42, st = max(end, 0.0) / ${ST}.0; for (int q = 0; q < ${ST}; q++) { float t = st * (float(q) + 0.2 + 0.8 * ign); if (t > end) break; sh *= 1.0 - smoothstep(0.2, 0.75, occ(o + l * t, clamp(log2(st * 0.55 / uRx), 0.0, 2.2))); if (sh < 0.02) break; } sh = mix(0.04, 1.0, sh);
-          vec3 c = uRC[i].rgb; L0 += alb * c * f * sh * (m == 2.0 ? 0.45 : 1.0); vec3 h = normalize(l + V); float e = 2.0 / max(0.002, rough * rough * rough * rough); sp += c * (m == 2.0 ? alb : vec3(1.0)) * spec * k * sh * step(0.0, nl) * pow(max(0.0, dot(n, h)), min(e, 900.0)) * min(8.0, 0.35 * e * 0.12 + 0.5) / (1.0 + d * d * 0.2); }
-        float fr = pow(1.0 - max(0.0, dot(n, V)), 5.0); if (m == 2.0) L0 += alb * (0.18 + 0.5 * smoothstep(-0.3, 0.9, reflect(-V, n).y + 0.25 * sin(reflect(-V, n).x * 7.0))) * ao; else L0 += vec3(0.9, 0.82, 0.7) * fr * (1.0 - rough) * 0.16 * ao; outgoingLight = L0 + sp; }
+          vec3 c = uRC[i].rgb; L0 += alb * c * f * sh * (m == 2.0 ? 0.45 : 1.0);
+          // energy-conserving GGX microfacet specular for polished wood, brass pumps, glass & ceramics
+          vec3 h = normalize(l + V); float nh = max(0.0, dot(n, h)), vh = max(0.0, dot(V, h)), a2 = max(0.0025, rough * rough * rough * rough);
+          float dn = nh * nh * (a2 - 1.0) + 1.0, Dggx = a2 / (3.14159 * dn * dn + 1e-4);
+          vec3 F0 = m == 2.0 ? alb : vec3(spec); vec3 Fsch = F0 + (1.0 - F0) * pow(1.0 - vh, 5.0);
+          sp += c * Fsch * min(Dggx, 28.0) * k * sh * max(0.0, nl) * 0.26 / (0.85 + d * d * 0.2); }
+        float fr = pow(1.0 - max(0.0, dot(n, V)), 5.0); if (m == 2.0) L0 += alb * (0.20 + 0.55 * smoothstep(-0.3, 0.9, reflect(-V, n).y + 0.25 * sin(reflect(-V, n).x * 7.0))) * ao; else L0 += vec3(0.95, 0.86, 0.72) * fr * (1.0 - rough) * 0.20 * ao; outgoingLight = L0 + sp; }
       #include <opaque_fragment>`.replace('ROX', '@@')); s.fragmentShader = s.fragmentShader.replace('@@', m.userData.ox.toFixed(1)); };
   m.customProgramCacheKey = () => 'room' + NL + '-' + ST + '-' + m.userData.ox; return m; };
 const roomKit = (ox, lights, amb = 0.34) => {   // everything is measured from the middle of the floor
@@ -13726,7 +13779,12 @@ const roomKit = (ox, lights, amb = 0.34) => {   // everything is measured from t
 };
 const WARM = [1, 0.82, 0.58], DAY = [0.86, 0.95, 1.08], PC = i => PED_COLORS[i % PED_COLORS.length], SK = i => SKIN[i % SKIN.length], HC = ['#3a2618', '#6b4426', '#c99a4a', '#2b2320', '#b8b2a8'], hitsAny = (x, z, L) => L.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 + 0.2 && Math.abs(z - b) < d / 2 + 0.2);
 const venueAt = n => { const v = VENUES.find(q => q.name === n); return v && { x: v.x, z: v.z, r: 3.6 }; }, shopAt = S => S && S.door && { x: S.door.x + (S.ox || 0) * 0.8, z: S.door.z + (S.oz || 0) * 0.8, r: 1.7 };
-{ // The Local: a proper pub
+// lazy-build each walk-in room & its 3D voxel texture on first entry (behind the 230ms blink fade) so startup stays fast & light on VRAM
+const lazyRoom = (key, stub, build) => {
+  const r = ROOMS[key] = Object.assign({ _build: () => { const built = build(); Object.assign(r, built); r._build = null; } }, stub);
+  return r;
+};
+lazyRoom('local', { name: 'The Local', out: venueAt('The Local'), open: [11, 23] }, () => { // The Local: a proper pub
   const K = roomKit(0, [[-1.6, 2.2, 0.4, 1.2, ...WARM], [1.8, 2.2, 0.6, 1.2, ...WARM], [0, 2.0, -2.3, 1.1, ...WARM], [3.9, 0.5, 0.2, 1.5, 1, 0.5, 0.2]], 0.3); K.shell(9, 7, 2.9, '#7a5636', '#d9c39a', '#5b3626', '#e6d6b4');
   for (let x = -3.6; x < 4.4; x += 1.45) K.b(0.18, 0.2, 7, x, 2.82, 0, '#3d2819');
   K.b(5.6, 1.02, 0.62, -0.9, 0.51, -1.95, '#5b3626'); K.b(5.8, 0.07, 0.8, -0.9, 1.05, -1.95, '#8a5a36'); for (let i = 0; i < 9; i++) K.b(0.5, 0.66, 0.04, -3.4 + i * 0.625, 0.5, -1.63, '#6d4430'); K.add(new THREE.CylinderGeometry(0.025, 0.025, 5.5, 8).rotateZ(Math.PI / 2).translate(-0.9, 0.2, -1.5), '#d8b060');
@@ -13738,52 +13796,53 @@ const venueAt = n => { const v = VENUES.find(q => q.name === n); return v && { x
   K.pane(1.3, 1.15, -4.46, 1.65, 1.6, Math.PI / 2); K.pane(1.5, 1.15, -2.5, 1.65, 3.46, Math.PI); K.pane(1.5, 1.15, 2.5, 1.65, 3.46, Math.PI); K.pic(3.2, 1.8, -3.44, 0, 0.8, 0.55, ['#a9c8dc', '#6f8f4e', '#c5342b']); K.pic(4.44, 1.75, -1.9, -Math.PI / 2, 0.6, 0.45, ['#e6d6b4', '#7a5636', '#2b2d30']);
   for (const [x, z] of [[-1.6, 0.6], [1.8, 0.8], [-0.9, -2.0]]) K.lamp(x, 2.15, z); K.b(1.1, 2.1, 0.06, 0, 1.05, 3.45, '#5a1f2a');
   K.drink('pint', [-0.3, 1.09, -1.72]);
-  ROOMS.local = K.done({ darts: [-4.1, -0.4], order: ['Order a pint', 'Take a sip', 'Another pint?', [-0.3, -1.1, 1.5]], name: 'The Local', out: venueAt('The Local'), open: [11, 23], start: [0, 2.7, 0], w: 4.35, d: 3.3, door: [0, 3.2], solid: [[-0.9, -2.6, 5.7, 1.9], [-3.2, 0.9, 1.5, 0.6], [-1.5, 2.3, 1.5, 0.5], [2.0, 1.5, 1.5, 0.6], [2.7, -1.9, 1.5, 0.6], [4.3, 0.2, 0.7, 1.7]] });
-}
-{ // Books & Co
+  return K.done({ darts: [-4.1, -0.4], order: ['Order a pint', 'Take a sip', 'Another pint?', [-0.3, -1.1, 1.5]], name: 'The Local', out: venueAt('The Local'), open: [11, 23], start: [0, 2.7, 0], w: 4.35, d: 3.3, door: [0, 3.2], solid: [[-0.9, -2.6, 5.7, 1.9], [-3.2, 0.9, 1.5, 0.6], [-1.5, 2.3, 1.5, 0.5], [2.0, 1.5, 1.5, 0.6], [2.7, -1.9, 1.5, 0.6], [4.3, 0.2, 0.7, 1.7]] });
+});
+lazyRoom('books', { name: 'Books & Co', out: venueAt('Books & Co'), open: [9, 18] }, () => { // Books & Co
   const K = roomKit(40, [[-1.8, 2.3, 0, 1.2, ...WARM], [1.8, 2.3, 0.6, 1.2, ...WARM], [0, 1.6, 3, 0.9, ...DAY]], 0.36); K.shell(8, 7, 3, '#8a6440', '#d7dccb', '#35624a', '#efe8d6'); const q = mulberry32(11), BK = ['#7a2f35', '#27406b', '#2f6b4f', '#c98a3c', '#5b4a7a', '#e6d9bb', '#3a3f44', '#b5563c', '#4e7c8a'];
   const shelf = (x, z, ry, w, h = 2.3) => { const s = Math.sin(ry), c = Math.cos(ry), P = (u, v) => [x + c * u + s * v, z - s * u + c * v], bb = (bw, bh, bd, u, y, v, col) => { const [a, b] = P(u, v); K.b(bw, bh, bd, a, y, b, col, ry); }; bb(w, h, 0.04, 0, h / 2, -0.14, '#4a3222'); for (const o of [-w / 2, w / 2]) bb(0.05, h, 0.32, o, h / 2, 0, '#5b3d28'); for (let y = 0.12; y < h; y += 0.42) { bb(w, 0.04, 0.32, 0, y, 0, '#6b4a30'); if (y + 0.4 > h) continue; let u = -w / 2 + 0.06; while (u < w / 2 - 0.1) { const t = 0.035 + q() * 0.045, bh = 0.24 + q() * 0.11; if (q() < 0.93) bb(t - 0.004, bh, 0.2, u + t / 2, y + 0.02 + bh / 2, 0.02, BK[Math.floor(q() * 9)]); u += t; } } };
   shelf(-3.8, -1.2, Math.PI / 2, 4); shelf(-3.8, 2.2, Math.PI / 2, 1.8); shelf(3.8, -1.6, -Math.PI / 2, 3.4); shelf(-1.6, -3.3, 0, 3.6); shelf(2.2, -3.3, 0, 2.4); shelf(-1.2, -0.7, 0, 1.9, 1.35); shelf(-1.2, -1.05, Math.PI, 1.9, 1.35);
   K.b(1.7, 0.9, 0.6, 2.4, 0.45, 1.6, '#35624a'); K.b(1.8, 0.05, 0.7, 2.4, 0.92, 1.6, '#8a5a36'); K.b(0.3, 0.2, 0.24, 2.8, 1.04, 1.6, '#3a3f44'); for (let i = 0; i < 4; i++) K.b(0.24, 0.05, 0.17, 2.0, 0.97 + i * 0.052, 1.55, BK[i + 2], i * 0.2); K.man(2.4, 2.25, 1.57, '#35624a', SK(4), HC[3], 0, 0.36); K.man(-2.9, -0.2, 3.6, PC(4), SK(2), HC[2]); K.man(0.7, -2.6, 1.57, PC(9), SK(0), HC[1]);
   K.add(new THREE.CylinderGeometry(1.3, 1.3, 0.02, 30).translate(-1.2, 0.012, 1.7), '#7a2f35'); K.add(new THREE.CylinderGeometry(1.05, 1.05, 0.025, 30).translate(-1.2, 0.012, 1.7), '#c98a3c'); for (const [x, r] of [[-1.9, 0.9], [-0.5, -0.9]]) { K.b(0.66, 0.24, 0.6, x, 0.3, 1.8, '#8f3a3c', r); K.b(0.66, 0.6, 0.16, x - Math.sin(r) * -0.02, 0.62, 2.1, '#9c4446', r); K.b(0.6, 0.14, 0.5, x, 0.14, 1.8, '#3a2c22', r); } K.table(-1.2, 1.75, '#7a5636', 0.26); K.c(0.03, 0.025, 0.05, -1.2, 0.65, 1.75, '#f4f1ea', 10); K.man(-1.9, 1.78, 1.2, PC(12), SK(1), HC[4], 1);
   K.b(0.05, 2.3, 0.05, -3.35, 1.1, -2.2, '#8a6440'); K.b(0.05, 2.3, 0.05, -3.35, 1.1, -1.8, '#8a6440'); for (let y = 0.3; y < 2.2; y += 0.3) K.b(0.04, 0.03, 0.4, -3.35, y, -2.0, '#8a6440'); K.pane(1.8, 1.4, -2, 1.6, 3.46, Math.PI); K.pane(1.8, 1.4, 2.1, 1.6, 3.46, Math.PI); for (const [x, z] of [[-1.8, 0], [1.8, 0.4]]) K.lamp(x, 2.25, z); K.b(1.0, 2.1, 0.06, 0, 1.05, 3.45, '#35624a'); K.s(0.17, 3.3, 1.3, 2.9, '#4e8fb5'); K.c(0.02, 0.1, 0.2, 3.3, 1.06, 2.9, '#8a5a36', 10); K.c(0.24, 0.26, 0.96, 3.3, 0.48, 2.9, '#6b4a30');
-  ROOMS.books = K.done({ read: true, name: 'Books & Co', out: venueAt('Books & Co'), open: [9, 18], start: [0, 2.7, 0], w: 3.4, d: 3.3, door: [0, 3.2], solid: [[-0.5, -3.3, 7.6, 0.5], [-1.2, -0.88, 2, 0.6], [2.4, 1.8, 1.8, 1.2], [-1.2, 1.85, 2, 0.6]] });
-}
-{ // Tempus & Daughter: every clock on the wall is right
+  return K.done({ read: true, name: 'Books & Co', out: venueAt('Books & Co'), open: [9, 18], start: [0, 2.7, 0], w: 3.4, d: 3.3, door: [0, 3.2], solid: [[-0.5, -3.3, 7.6, 0.5], [-1.2, -0.88, 2, 0.6], [2.4, 1.8, 1.8, 1.2], [-1.2, 1.85, 2, 0.6]] });
+});
+lazyRoom('clocks', { name: 'Tempus & Daughter', out: shopAt(SHOPS.clocks), open: [9, 17.5] }, () => { // Tempus & Daughter: every clock on the wall is right
   const K = roomKit(80, [[0, 2.2, 0.3, 1.5, ...WARM], [0, 1.6, 2.4, 0.9, ...DAY]], 0.36); K.shell(6.4, 6, 2.8, '#6b4a30', '#cfd3d6', '#27324a', '#efe8d6'); K.clocks = []; const face = (x, y, z, ry, r, rim) => { const s = Math.sin(ry), c = Math.cos(ry), D = (R, d, col, n = 32) => K.add(new THREE.CylinderGeometry(R, R, d, n).rotateX(Math.PI / 2).rotateY(ry).translate(x + s * d / 2, y, z + c * d / 2), col); D(r + 0.05, 0.06, rim); D(r, 0.075, '#fbf6e8'); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832, R = r * 0.84; K.b(r * (i % 3 ? 0.03 : 0.07), r * (i % 3 ? 0.03 : 0.07), 0.012, x + s * 0.078 + c * Math.sin(a) * R, y + Math.cos(a) * R, z + c * 0.078 - s * Math.sin(a) * R, '#23262a', ry); } K.clocks.push([x + s * 0.09, y, z + c * 0.09, ry, r]); };
   const q = mulberry32(5), RIM = ['#7a4a2c', '#d8b060', '#27324a', '#8f3a3c', '#3a3f44', '#2f6b4f']; for (let i = 0; i < 5; i++) face(-2.4 + i * 1.2, 1.95 + (i % 2) * 0.24, -2.98, 0, 0.2 + q() * 0.16, RIM[i]); for (let i = 0; i < 4; i++) { face(-3.18, 1.75 + (i % 2) * 0.42, -1.9 + i * 0.95, Math.PI / 2, 0.17 + q() * 0.14, RIM[(i + 3) % 6]); face(3.18, 1.75 + ((i + 1) % 2) * 0.42, -1.9 + i * 0.95, -Math.PI / 2, 0.17 + q() * 0.14, RIM[(i + 1) % 6]); }
   for (const [x, c] of [[-1.9, '#5b3d28'], [1.9, '#6b3424']]) { K.b(0.56, 2.0, 0.34, x, 1.0, -2.74, c); K.b(0.68, 0.62, 0.42, x, 2.02, -2.72, shade(c, 0.05)); K.b(0.28, 0.95, 0.36, x, 0.95, -2.73, '#1c1512'); K.c(0.09, 0.09, 0.03, x, 0.7, -2.53, '#e0b04a', 18); K.b(0.015, 0.6, 0.015, x, 1.05, -2.53, '#e0b04a'); face(x, 2.02, -2.5, 0, 0.21, '#d8b060'); }
   K.b(3, 0.92, 0.6, 0, 0.46, -0.8, '#27324a'); K.b(3.1, 0.05, 0.7, 0, 0.94, -0.8, '#8a5a36'); for (let i = 0; i < 6; i++) { K.c(0.05, 0.05, 0.02, -1.2 + i * 0.34, 0.98, -0.72, i % 2 ? '#e0b04a' : '#dfe5e8', 16); } K.c(0.07, 0.09, 0.03, 1.1, 0.98, -0.85, '#3a3f44'); K.b(0.02, 0.36, 0.02, 1.1, 1.15, -0.85, '#d8b060'); K.lit(new THREE.SphereGeometry(0.05, 8, 6).translate(1.0, 1.33, -0.8), '#fff0c8'); K.man(-0.5, -1.5, -1.57, '#27324a', SK(3), HC[4], 0, 0.36); K.man(0.5, -1.5, -1.3, '#8f3a3c', SK(3), HC[0], 0, 0.3); K.man(1.3, 0.35, 1.7, PC(5), SK(1), HC[2]);
   K.pane(1.5, 1.3, -1.8, 1.55, 2.96, Math.PI); K.pane(1.5, 1.3, 1.8, 1.55, 2.96, Math.PI); K.lamp(0, 2.1, 0.3); K.b(1.0, 2.1, 0.06, 0, 1.05, 2.95, '#27324a');
-  const R = ROOMS.clocks = K.done({ chime: [0, 0.1, 1.7], name: 'Tempus & Daughter', out: shopAt(SHOPS.clocks), open: [9, 17.5], start: [0, 2.2, 0], w: 3.0, d: 2.8, door: [0, 2.7], solid: [[0, -1.2, 3.1, 1.3], [0, -2.75, 6, 0.6]] });
+  const R = K.done({ chime: [0, 0.1, 1.7], name: 'Tempus & Daughter', out: shopAt(SHOPS.clocks), open: [9, 17.5], start: [0, 2.2, 0], w: 3.0, d: 2.8, door: [0, 2.7], solid: [[0, -1.2, 3.1, 1.3], [0, -2.75, 6, 0.6]] });
   const n = K.clocks.length, hg = new THREE.BoxGeometry(1, 1, 0.008).translate(0, 0.42, 0), hm = new THREE.InstancedMesh(hg, new THREE.MeshBasicMaterial({ color: '#23262a', fog: false }), n * 3); hm.frustumCulled = false; R.g.add(hm); const E = new THREE.Euler();
   R.tick = () => { const h = nowHour % 12, m = nowD.getMinutes() + nowD.getSeconds() / 60, s = nowD.getSeconds(); K.clocks.forEach(([x, y, z, ry, r], i) => [[h / 12, 0.55, 0.055], [m / 60, 0.82, 0.04], [s / 60, 0.8, 0.014]].forEach(([f, l, w], j) => { E.set(0, ry, -f * 6.28319, 'YXZ'); _q.setFromEuler(E); _v.set(x + Math.sin(ry) * j * 0.003, y, z + Math.cos(ry) * j * 0.003); _s.set(r * w * 2, r * l, 1); hm.setMatrixAt(i * 3 + j, _m4.compose(_v, _q, _s)); })); hm.instanceMatrix.needsUpdate = true; };
-}
-{ // the tea room at the end of the pier
+  return R;
+});
+lazyRoom('pier', { name: 'the Pier Tea Room', out: { x: 120, z: shoreZ(120) + 20 - 57 + 4.4, r: 1.9 }, open: [9, 21] }, () => { // the tea room at the end of the pier
   const K = roomKit(120, [[-1.6, 2.2, 0, 1.0, ...WARM], [1.6, 2.2, 0, 1.0, ...WARM], [0, 1.7, -2.4, 1.0, ...DAY], [-3, 1.7, 0, 0.8, ...DAY], [3, 1.7, 0, 0.8, ...DAY]], 0.4); K.shell(7.4, 6, 2.9, '#b08a5e', '#f3ead2', '#2f6b7a', '#fbf6ea'); for (let i = 0; i < 9; i++) K.b(0.12, 0.05, 6, -3.2 + i * 0.8, 2.86, 0, '#e6d9bb');
   for (const x of [-2.3, 0, 2.3]) K.pane(1.5, 1.3, x, 1.6, -2.96, 0); for (const z of [-1.4, 1.4]) { K.pane(1.4, 1.3, -3.66, 1.6, z, Math.PI / 2); K.pane(1.4, 1.3, 3.66, 1.6, z, -Math.PI / 2); } K.pane(1.3, 1.3, -2.3, 1.6, 2.96, Math.PI); K.pane(1.3, 1.3, 2.3, 1.6, 2.96, Math.PI);
   for (const [x, z, n] of [[-2.5, -1.7, 3], [0, -1.9, 1], [2.5, -1.7, 3], [-2.6, 1.2, 2]]) { K.table(x, z, '#fbfaf5', 0.4); K.c(0.41, 0.36, 0.14, x, 0.56, z, '#f4f1ea', 20); for (const e of [-1, 1]) { K.b(0.34, 0.05, 0.34, x + e * 0.68, 0.38, z, '#2f6b7a'); K.b(0.04, 0.42, 0.34, x + e * 0.85, 0.6, z, '#2f6b7a'); for (const o of [-0.13, 0.13]) K.b(0.03, 0.38, 0.03, x + e * 0.68 + o, 0.19, z + o, '#3d3f42'); } if (n & 1) K.man(x - 0.68, z, 0, PC(n + 3 + x), SK(n), HC[2], 1); if (n & 2) K.man(x + 0.68, z, 3.14, PC(n + 8 - x), SK(n + 1), HC[4], 1); K.s(0.09, x, 0.71, z, '#dfe8ee'); K.c(0.035, 0.028, 0.05, x - 0.17, 0.65, z + 0.08, '#fff', 10); K.c(0.035, 0.028, 0.05, x + 0.17, 0.65, z - 0.08, '#fff', 10); K.c(0.02, 0.03, 0.12, x + 0.05, 0.69, z + 0.2, '#e8a5b8', 8); K.s(0.045, x + 0.05, 0.77, z + 0.2, '#f0c94f'); }
   K.b(2.5, 0.95, 0.6, 1.7, 0.475, 1.7, '#2f6b7a'); K.b(2.6, 0.05, 0.72, 1.7, 0.97, 1.7, '#fbfaf5'); for (let i = 0; i < 5; i++) { const x = 0.75 + i * 0.44; K.c(0.13, 0.13, 0.015, x, 1.07, 1.62, '#dfe5e8', 18); K.c(0.02, 0.03, 0.08, x, 1.03, 1.62, '#dfe5e8', 8); K.c(0.1, 0.1, 0.09, x, 1.12, 1.62, ['#f3d9a0', '#8a4a2a', '#e8a5b8', '#f6f1e4', '#c98a3c'][i], 18); K.s(0.025, x, 1.185, 1.62, '#c8362c'); } K.c(0.14, 0.16, 0.42, 2.75, 1.2, 1.75, '#c98a3c'); K.man(1.6, 2.4, 1.57, '#f4f1ea', SK(2), HC[1], 0, 0.36);
   K.b(1.3, 0.95, 0.5, -3.1 + 0.4, 0.475, 2.6, '#3d2819'); K.b(1.3, 0.06, 0.24, -2.7, 0.72, 2.26, '#fbfaf5'); for (let i = 0; i < 9; i++) K.b(0.05, 0.02, 0.13, -3.2 + i * 0.125, 0.76, 2.24, '#1c1d20'); K.stool(-2.7, 1.85); for (const [x, z] of [[-1.6, 0], [1.6, 0]]) K.lamp(x, 2.15, z); K.b(1.0, 2.1, 0.06, 0, 1.05, 2.95, '#2f6b7a');
   K.drink('cup', [0.95, 1.0, 1.42]);
-  ROOMS.pier = K.done({ order: ['Order a cup of tea', 'Drink your tea', 'Another cup?', [1.0, 1.0, 1.1]], piano: [-2.7, 1.9], name: 'the Pier Tea Room', out: { x: 120, z: shoreZ(120) + 20 - 57 + 4.4, r: 1.9 }, open: [9, 21], start: [0, 2.2, 0], w: 3.55, d: 2.8, door: [0, 2.7], solid: [[-2.5, -1.7, 1.9, 0.7], [0, -1.9, 1.9, 0.7], [2.5, -1.7, 1.9, 0.7], [-2.6, 1.2, 1.9, 0.6], [1.7, 1.95, 2.6, 1.3], [-2.7, 2.5, 1.4, 0.7]] });
-}
-{ // The Tern Inn, on the island
+  return K.done({ order: ['Order a cup of tea', 'Drink your tea', 'Another cup?', [1.0, 1.0, 1.1]], piano: [-2.7, 1.9], name: 'the Pier Tea Room', out: { x: 120, z: shoreZ(120) + 20 - 57 + 4.4, r: 1.9 }, open: [9, 21], start: [0, 2.2, 0], w: 3.55, d: 2.8, door: [0, 2.7], solid: [[-2.5, -1.7, 1.9, 0.7], [0, -1.9, 1.9, 0.7], [2.5, -1.7, 1.9, 0.7], [-2.6, 1.2, 1.9, 0.6], [1.7, 1.95, 2.6, 1.3], [-2.7, 2.5, 1.4, 0.7]] });
+});
+lazyRoom('inn', { name: 'The Tern Inn', out: { x: INN.x, z: INN.z + 2.6, r: 1.8 }, open: [10, 23] }, () => { // The Tern Inn, on the island
   const K = roomKit(160, [[-1.5, 2.0, 0.3, 1.1, ...WARM], [1.5, 2.0, 0.3, 1.1, ...WARM], [-3.6, 0.5, 0, 1.6, 1, 0.5, 0.2]], 0.28); K.shell(8, 6, 2.6, '#6b4a30', '#e9e2d0', '#3f5f6b', '#d9c9a4'); for (let x = -3.4; x < 4; x += 1.3) K.b(0.2, 0.22, 6, x, 2.52, 0, '#3a2a1e');
   K.fire(-3.88, 0, Math.PI / 2); K.b(3.4, 1, 0.6, 1.9, 0.5, -1.7, '#3f5f6b'); K.b(3.6, 0.07, 0.76, 1.9, 1.03, -1.7, '#8a6440'); for (const y of [1.3, 1.7]) { K.b(3.4, 0.04, 0.24, 1.9, y, -2.84, '#6b4a30'); for (let i = 0; i < 15; i++) K.c(0.036, 0.042, 0.2, 0.35 + i * 0.22, y + 0.12, -2.84, ['#3f7a4a', '#d8b060', '#8a4a2a', '#dfe5e8'][(i * 3 + y * 10 | 0) % 4], 8); } for (let i = 0; i < 3; i++) { K.c(0.24, 0.24, 0.5, 0.9 + i * 0.6, 0.27, -2.7, '#8a5a36', 16); } for (const x of [0.8, 1.7, 2.6]) K.stool(x, -0.95); K.man(1.9, -2.3, -1.57, '#3f5f6b', SK(1), HC[2], 0, 0.4); K.man(1.7, -0.95, 1.57, '#e8a33d', SK(4), HC[4], 1);
   for (const [x, z, n] of [[-1.9, 1.4, 3], [1.0, 1.7, 2], [-1.8, -1.7, 1], [2.9, 0.3, 3]]) { K.table(x, z, '#8a6440', 0.42); K.stool(x - 0.68, z); K.stool(x + 0.68, z); if (n & 1) K.man(x - 0.68, z, 0, PC(n + 2 + (x | 0)), SK(n + 1), HC[(n + 1) % 5], 1); if (n & 2) K.man(x + 0.68, z, 3.14, PC(n + 9), SK(n + 3), HC[(n + 3) % 5], 1); K.c(0.13, 0.11, 0.04, x - 0.12, 0.65, z, '#fbfaf5', 16); K.c(0.1, 0.1, 0.03, x - 0.12, 0.68, z, '#e6c98a', 12); K.c(0.045, 0.04, 0.14, x + 0.2, 0.7, z + 0.05, '#c98a3c', 10); K.c(0.03, 0.04, 0.05, x + 0.05, 0.65, z - 0.2, '#e8c25a', 8); K.lit(new THREE.ConeGeometry(0.015, 0.05, 6).translate(x + 0.05, 0.72, z - 0.2), '#ffd27a'); }
   K.pane(1.2, 1.0, -2, 1.45, 2.96, Math.PI); K.pane(1.2, 1.0, 2.2, 1.45, 2.96, Math.PI); K.pane(1.2, 1.0, 3.96, 1.45, 0.6, -Math.PI / 2); K.pane(1.2, 1.0, -1.8, 1.45, -2.96, 0); K.pic(3.94, 1.6, -1.2, -Math.PI / 2, 0.8, 0.6, ['#bcd6e2', '#3f7fb0', '#fbfaf5']); K.add(new THREE.TorusGeometry(0.3, 0.07, 8, 24).translate(0.0, 1.75, -2.92), '#e8623a'); for (let i = 0; i < 4; i++) K.add(new THREE.TorusGeometry(0.3, 0.074, 8, 6, 0.4).rotateZ(i * 1.5708).translate(0.0, 1.75, -2.92), '#fbfaf5'); for (const [x, z] of [[-1.5, 0.3], [1.5, 0.3]]) K.lamp(x, 1.95, z, 0.4); K.b(1.0, 2.05, 0.06, 0, 1.02, 2.95, '#2f5a4a');
   K.drink('pint', [1.2, 1.07, -1.5]);
-  ROOMS.inn = K.done({ order: ['Order a half of bitter', 'Take a sip', 'Another half?', [1.2, -0.95, 1.2]], name: 'The Tern Inn', out: { x: INN.x, z: INN.z + 2.6, r: 1.8 }, open: [10, 23], start: [0, 2.2, 0], w: 3.7, d: 2.8, door: [0, 2.7], solid: [[-3.8, 0, 0.9, 1.7], [1.9, -2.2, 3.5, 1.6], [-1.9, 1.4, 1.8, 0.7], [1.0, 1.75, 1.7, 0.5], [-1.8, -1.7, 1.8, 0.7], [2.9, 0.3, 1.8, 0.7]] });
-}
-{ // up the lighthouse: a stone stair that winds round the wall to a hatch in the gallery floor
+  return K.done({ order: ['Order a half of bitter', 'Take a sip', 'Another half?', [1.2, -0.95, 1.2]], name: 'The Tern Inn', out: { x: INN.x, z: INN.z + 2.6, r: 1.8 }, open: [10, 23], start: [0, 2.2, 0], w: 3.7, d: 2.8, door: [0, 2.7], solid: [[-3.8, 0, 0.9, 1.7], [1.9, -2.2, 3.5, 1.6], [-1.9, 1.4, 1.8, 0.7], [1.0, 1.75, 1.7, 0.5], [-1.8, -1.7, 1.8, 0.7], [2.9, 0.3, 1.8, 0.7]] });
+});
+{ const da0 = Math.atan2(-2.2, 3.2); lazyRoom('light', { name: 'the lighthouse', out: { x: LIGHT.x + Math.sin(da0) * 4.7, z: LIGHT.z + Math.cos(da0) * 4.7, r: 2.0 } }, () => { // up the lighthouse: a stone stair that winds round the wall to a hatch in the gallery floor
   const TURN = 2.5, N = 5.4, TOP = N * 6.28319, H = N * TURN, L = []; for (let i = 0; i <= 7; i++) L.push([0, 1.6 + i * 2, 0, 0.8, ...WARM]); const K = roomKit(200, L, 0.32), R1 = 2.0; K.c(2.1, 2.1, 0.1, 0, -0.05, 0, '#a89c86', 32);
   const wall = new THREE.CylinderGeometry(R1, R1, H + 4, 40, 30, true).translate(0, (H + 4) / 2 - 0.02, 0); { const ix = wall.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } const nn = wall.attributes.normal; for (let i = 0; i < nn.count; i++) nn.setXYZ(i, -nn.getX(i), 0, -nn.getZ(i)); } K.add(wall, '#ece4d3'); K.c(2.1, 2.1, 0.1, 0, H + 3.6, 0, '#8a7a62', 32); K.c(0.2, 0.2, H + 2, 0, H / 2 + 1, 0, '#cfc6b3', 20);
   const steps = Math.round(N * 15); for (let i = 0; i < steps; i++) { const a = i / 15 * 6.28319 + 0.2, y = (i + 1) / 15 * TURN; K.add(new THREE.BoxGeometry(R1 - 0.2, 0.17, 0.62, 3, 1, 1).translate((R1 + 0.2) / 2, y - 0.085, 0).rotateY(-a), i % 2 ? '#b9ae9a' : '#ada28d'); K.add(new THREE.CylinderGeometry(0.02, 0.02, 0.86, 5).translate(0.42, y + 0.42, 0).rotateY(-a), '#3a3f44'); const b = a + 6.28319 / 15, yb = y + TURN / 15, p = new THREE.Vector3(Math.cos(a) * 0.42, y + 0.86, Math.sin(a) * 0.42), v = new THREE.Vector3(Math.cos(b) * 0.42, yb + 0.86, Math.sin(b) * 0.42), g = new THREE.CylinderGeometry(0.026, 0.026, p.distanceTo(v) + 0.02, 6); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(_Y, v.clone().sub(p).normalize())); K.add(g.translate((p.x + v.x) / 2, (p.y + v.y) / 2, (p.z + v.z) / 2), '#c5342b'); }
   for (let i = 0; i < 6; i++) { const a = 1.0 + i * 2.2, y = a / 6.28319 * TURN + 1.5; K.pane(0.5, 0.8, Math.cos(a) * (R1 - 0.05), y, Math.sin(a) * (R1 - 0.05), -a - Math.PI / 2); } K.b(1.0, 1.9, 0.06, Math.cos(-0.9) * 1.9, 0.95, Math.sin(-0.9) * 1.9, '#1f4a66', 0.9 + Math.PI / 2);
-  const da = Math.atan2(-2.2, 3.2); ROOMS.light = K.done({ name: 'the lighthouse', stair: { TURN, TOP }, out: { x: LIGHT.x + Math.sin(da) * 4.7, z: LIGHT.z + Math.cos(da) * 4.7, r: 2.0 }, start: [Math.cos(-0.5) * 1.15, Math.sin(-0.5) * 1.15, Math.PI], solid: [] });
-}
-{ // The Lamp & Lark, Long Drove's pit-village pub: oak beams, green dado, coal fire, brass beer pumps, dartboard, brass-band corner & cosy booths
+  const da = Math.atan2(-2.2, 3.2); return K.done({ name: 'the lighthouse', stair: { TURN, TOP }, out: { x: LIGHT.x + Math.sin(da) * 4.7, z: LIGHT.z + Math.cos(da) * 4.7, r: 2.0 }, start: [Math.cos(-0.5) * 1.15, Math.sin(-0.5) * 1.15, Math.PI], solid: [] });
+}); }
+lazyRoom('lark', { name: 'The Lamp & Lark', out: { x: 149.6, z: 394.6, r: 2.6 }, open: [11.5, 23] }, () => { // The Lamp & Lark, Long Drove's pit-village pub: oak beams, green dado, coal fire, brass beer pumps, dartboard, brass-band corner & cosy booths
   const K = roomKit(240, [[-1.7, 2.2, 0.3, 1.25, ...WARM], [1.9, 2.2, 0.5, 1.25, ...WARM], [-0.4, 2.05, -2.2, 1.15, ...WARM], [4.1, 0.55, 0.1, 1.65, 1, 0.48, 0.18]], 0.29);
   K.curtain = '#244a3a'; K.shell(9.2, 6.8, 2.85, '#6a482d', '#e4d4b2', '#244a3a', '#e8dab8');
   for (let x = -3.8; x < 4.4; x += 1.45) K.b(0.2, 0.22, 6.8, x, 2.75, 0, '#3a2518');
@@ -13817,9 +13876,9 @@ const venueAt = n => { const v = VENUES.find(q => q.name === n); return v && { x
   for (const [x, z] of [[-1.7, 0.5], [1.9, 0.7], [-1.0, -1.85]]) K.lamp(x, 2.12, z);
   K.b(1.1, 2.1, 0.06, 0, 1.05, 3.35, '#1f3f35');
   K.drink('pint', [-0.3, 1.09, -1.62]);
-  ROOMS.lark = K.done({ darts: [-4.1, -0.3], horn: [-3.6, 2.45], order: ['Order a pint of pit bitter', 'Take a sip', 'Another pint?', [-0.3, -1.0, 1.5]], name: 'The Lamp & Lark', out: { x: 149.6, z: 394.6, r: 2.6 }, open: [11.5, 23], start: [0, 2.55, 0], w: 4.4, d: 3.2, door: [0, 3.1], solid: [[-1.0, -2.5, 5.6, 1.9], [-3.2, 0.95, 1.5, 0.6], [-1.5, 2.15, 1.5, 0.5], [2.1, 1.45, 1.5, 0.6], [2.8, -1.45, 1.5, 0.6], [4.4, 0.1, 0.7, 1.7]] });
-}
-{ // The Heron, Little Drove's riverside inn: low oak beams, nautical brass, model boat, roaring hearth & sleeping pub dog
+  return K.done({ darts: [-4.1, -0.3], horn: [-3.6, 2.45], order: ['Order a pint of pit bitter', 'Take a sip', 'Another pint?', [-0.3, -1.0, 1.5]], name: 'The Lamp & Lark', out: { x: 149.6, z: 394.6, r: 2.6 }, open: [11.5, 23], start: [0, 2.55, 0], w: 4.4, d: 3.2, door: [0, 3.1], solid: [[-1.0, -2.5, 5.6, 1.9], [-3.2, 0.95, 1.5, 0.6], [-1.5, 2.15, 1.5, 0.5], [2.1, 1.45, 1.5, 0.6], [2.8, -1.45, 1.5, 0.6], [4.4, 0.1, 0.7, 1.7]] });
+});
+lazyRoom('heron', { name: 'The Heron', out: { x: -124, z: 9.6, r: 2.8 }, open: [11, 23] }, () => { // The Heron, Little Drove's riverside inn: low oak beams, nautical brass, model boat, roaring hearth & sleeping pub dog
   const K = roomKit(280, [[-1.6, 2.05, 0.3, 1.2, ...WARM], [1.7, 2.05, 0.4, 1.2, ...WARM], [-0.4, 1.95, -2.0, 1.1, ...WARM], [3.8, 0.5, 0.0, 1.65, 1, 0.48, 0.18]], 0.28);
   K.curtain = '#1f3f35'; K.shell(8.4, 6.4, 2.65, '#68472e', '#ebe0c4', '#1f3f35', '#e4d5b2');
   for (let x = -3.4; x < 4.0; x += 1.35) K.b(0.2, 0.22, 6.4, x, 2.55, 0, '#3a2518');
@@ -13852,9 +13911,9 @@ const venueAt = n => { const v = VENUES.find(q => q.name === n); return v && { x
   for (const [x, z] of [[-1.6, 0.4], [1.7, 0.5], [-0.9, -1.75]]) K.lamp(x, 1.98, z, 0.4);
   K.b(1.05, 2.02, 0.06, 0, 1.01, 3.15, '#1f3f35');
   K.drink('pint', [-0.2, 1.07, -1.52]);
-  ROOMS.heron = K.done({ order: ['Order a pint of Fenland ale', 'Take a sip', 'Another pint?', [-0.2, -0.95, 1.4]], name: 'The Heron', out: { x: -124, z: 9.6, r: 2.8 }, open: [11, 23], start: [0, 2.45, 0], w: 4.0, d: 3.0, door: [0, 2.95], solid: [[-0.9, -2.35, 5.0, 1.8], [-2.8, 1.1, 1.5, 0.6], [1.7, 1.45, 1.5, 0.6], [2.4, -1.35, 1.5, 0.6], [4.0, 0.0, 0.8, 1.7]] });
-}
-{ // Withy Mill: timber-beamed watermill interior with turning millstones, grain hopper & stacked flour sacks
+  return K.done({ order: ['Order a pint of Fenland ale', 'Take a sip', 'Another pint?', [-0.2, -0.95, 1.4]], name: 'The Heron', out: { x: -124, z: 9.6, r: 2.8 }, open: [11, 23], start: [0, 2.45, 0], w: 4.0, d: 3.0, door: [0, 2.95], solid: [[-0.9, -2.35, 5.0, 1.8], [-2.8, 1.1, 1.5, 0.6], [1.7, 1.45, 1.5, 0.6], [2.4, -1.35, 1.5, 0.6], [4.0, 0.0, 0.8, 1.7]] });
+});
+lazyRoom('wmill', { name: 'Withy Mill', out: { x: VALE.mill.x, z: 193.5, r: 3.2 }, open: [7, 19] }, () => { // Withy Mill: timber-beamed watermill interior with turning millstones, grain hopper & stacked flour sacks
   const K = roomKit(320, [[-1.4, 2.4, 0.2, 1.15, ...WARM], [1.5, 2.4, -0.2, 1.15, ...WARM], [0, 1.8, 2.6, 0.9, ...DAY]], 0.36);
   K.shell(7.2, 6.4, 3.1, '#7a5a3a', '#dcd4c0', '#6b5340', '#cbb896');
   for (let x = -2.8; x <= 3.0; x += 1.4) K.b(0.22, 0.24, 6.4, x, 2.98, 0, '#4a3220');
@@ -13873,7 +13932,7 @@ const venueAt = n => { const v = VENUES.find(q => q.name === n); return v && { x
   K.pane(1.4, 1.25, -2.0, 1.65, 3.16, Math.PI); K.pane(1.4, 1.25, 2.0, 1.65, 3.16, Math.PI); K.pane(1.3, 1.2, -3.56, 1.65, 0.6, Math.PI / 2);
   for (const [x, z] of [[-1.4, 0.4], [1.5, -0.2]]) K.lamp(x, 2.35, z);
   K.b(1.05, 2.1, 0.06, 0, 1.05, 3.15, '#5b3d28');
-  const R = ROOMS.wmill = K.done({ name: 'Withy Mill', out: { x: VALE.mill.x, z: 193.5, r: 3.2 }, open: [7, 19], start: [0, 2.35, 0], w: 3.4, d: 3.0, door: [0, 2.9], solid: [[-0.8, -1.2, 2.1, 2.2], [-0.8, 0.25, 1.0, 0.8], [2.3, -1.2, 1.2, 2.8], [-2.55, -1.6, 1.1, 1.9]] });
+  const R = K.done({ name: 'Withy Mill', out: { x: VALE.mill.x, z: 193.5, r: 3.2 }, open: [7, 19], start: [0, 2.35, 0], w: 3.4, d: 3.0, door: [0, 2.9], solid: [[-0.8, -1.2, 2.1, 2.2], [-0.8, 0.25, 1.0, 0.8], [2.3, -1.2, 1.2, 2.8], [-2.55, -1.6, 1.1, 1.9]] });
   // rotating upper runner millstone synced to Withy Mill's tidal waterwheel (warmly shaded MeshBasicMaterial for indoor lighting at RY=-300)
   const runnerG = new THREE.Group(); runnerG.position.set(-0.8, 0.88, -1.2);
   runnerG.add(new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.84, 0.22, 24), new THREE.MeshBasicMaterial({ color: '#9c927e', fog: false })));
@@ -13881,8 +13940,9 @@ const venueAt = n => { const v = VENUES.find(q => q.name === n); return v && { x
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.6, 10), new THREE.MeshBasicMaterial({ color: '#4a3220', fog: false })); shaft.position.y = 0.85; runnerG.add(shaft);
   R.g.add(runnerG);
   R.tick = () => { runnerG.rotation.y = VALE.wheel.rotation.x * 1.6; };
-}
-{ // Withy Halt Signal Box: 10-lever mechanical frame, cast-iron stove, track-diagram board, brass block bells & panoramic track windows
+  return R;
+});
+lazyRoom('sigbox', { name: 'Withy Halt Signal Box', out: { x: 447.2, z: 162.8, r: 2.8 }, open: [5.5, 23] }, () => { // Withy Halt Signal Box: 10-lever mechanical frame, cast-iron stove, track-diagram board, brass block bells & panoramic track windows
   const K = roomKit(360, [[-1.0, 2.2, 0.2, 1.25, ...WARM], [1.2, 2.2, 0.2, 1.25, ...WARM], [0, 1.7, -1.8, 1.0, ...DAY]], 0.36);
   K.curtain = '#1f3f35'; K.shell(5.4, 4.2, 2.75, '#7a5a3a', '#f0eadb', '#1f3f35', '#e8e0cc');
   for (let x = -2.2; x <= 2.2; x += 1.1) K.b(0.16, 0.16, 4.2, x, 2.66, 0, '#4a3220');
@@ -13898,9 +13958,9 @@ const venueAt = n => { const v = VENUES.find(q => q.name === n); return v && { x
   K.man(-1.4, -0.35, 0.4, '#27406b', SK(1), HC[4], 0, 0.4);
   K.pane(3.6, 1.25, 0, 1.72, -2.06, 0); K.pane(2.6, 1.25, -2.66, 1.72, 0, Math.PI / 2); K.pane(2.6, 1.25, 2.66, 1.72, 0, -Math.PI / 2);
   K.lamp(-1.0, 2.15, 0.2); K.lamp(1.2, 2.15, 0.2); K.b(0.95, 2.0, 0.06, 0, 1.0, 2.05, '#1f3f35');
-  ROOMS.sigbox = K.done({ lever: [0, -0.65, 1.45], name: 'Withy Halt Signal Box', out: { x: 447.2, z: 162.8, r: 2.8 }, open: [5.5, 23], start: [0, 1.45, 0], w: 2.45, d: 1.9, door: [0, 1.85], solid: [[0, -1.45, 3.6, 0.7], [1.85, 1.05, 0.9, 0.9], [-2.15, 1.25, 0.65, 0.65]] });
-}
-{ // Harbourmaster's Watch House: oak beams, woven rug, chart table, brass telescope, ship's wheel, barometer & pilot log bookcase
+  return K.done({ lever: [0, -0.65, 1.45], name: 'Withy Halt Signal Box', out: { x: 447.2, z: 162.8, r: 2.8 }, open: [5.5, 23], start: [0, 1.45, 0], w: 2.45, d: 1.9, door: [0, 1.85], solid: [[0, -1.45, 3.6, 0.7], [1.85, 1.05, 0.9, 0.9], [-2.15, 1.25, 0.65, 0.65]] });
+});
+lazyRoom('watch', { name: 'Harbourmaster’s Watch House', out: { x: EXPANSION.WATCH.x, z: EXPANSION.WATCH.z + 2.6, r: 2.6 }, open: [7, 22] }, () => { // Harbourmaster's Watch House: oak beams, woven rug, chart table, brass telescope, ship's wheel, barometer & pilot log bookcase
   const K = roomKit(400, [[-1.0, 2.15, 0.2, 1.2, ...WARM], [1.1, 2.15, 0.2, 1.2, ...WARM], [0, 1.65, -1.9, 1.0, ...DAY]], 0.36);
   K.curtain = '#1f4a66'; K.shell(5.4, 4.6, 2.75, '#6b4a30', '#f3efe4', '#1f4a66', '#ebe5d6');
   for (let x = -2.2; x <= 2.2; x += 1.1) K.b(0.18, 0.18, 4.6, x, 2.66, 0, '#4a3220');
@@ -13912,9 +13972,9 @@ const venueAt = n => { const v = VENUES.find(q => q.name === n); return v && { x
   K.man(1.4, -0.6, 2.7, '#1f4a66', SK(3), HC[4], 0, 0.4);
   K.pane(3.2, 1.2, 0, 1.65, -2.26, 0); K.pane(2.0, 1.2, -2.66, 1.65, 0, Math.PI / 2);
   K.lamp(-1.0, 2.1, 0.2); K.lamp(1.1, 2.1, 0.2); K.b(0.95, 2.0, 0.06, 0, 1.0, 2.25, '#1f4a66');
-  ROOMS.watch = K.done({ name: 'Harbourmaster’s Watch House', out: { x: EXPANSION.WATCH.x, z: EXPANSION.WATCH.z + 2.6, r: 2.6 }, open: [7, 22], start: [0, 1.65, 0], w: 2.45, d: 2.1, door: [0, 2.0], solid: [[0, -0.4, 1.5, 1.5], [-1.7, -1.45, 0.6, 0.6]] });
-}
-{ // Withy Saltmarsh Bird Hide: timber rafters, viewing shelf with brass binoculars, bird-sighting board, thermos & hanging storm lantern
+  return K.done({ name: 'Harbourmaster’s Watch House', out: { x: EXPANSION.WATCH.x, z: EXPANSION.WATCH.z + 2.6, r: 2.6 }, open: [7, 22], start: [0, 1.65, 0], w: 2.45, d: 2.1, door: [0, 2.0], solid: [[0, -0.4, 1.5, 1.5], [-1.7, -1.45, 0.6, 0.6]] });
+});
+lazyRoom('hide', { name: 'Withy Saltmarsh Bird Hide', out: { x: EXPANSION.MARSH.x, z: EXPANSION.MARSH.z + 2.8, r: 3.0 }, open: [5.5, 21.5] }, () => { // Withy Saltmarsh Bird Hide: timber rafters, viewing shelf with brass binoculars, bird-sighting board, thermos & hanging storm lantern
   const K = roomKit(440, [[-0.9, 2.0, 0.2, 0.95, ...WARM], [0.9, 2.0, 0.2, 0.95, ...WARM], [0, 1.55, -1.6, 1.2, ...DAY]], 0.38);
   K.shell(5.2, 3.8, 2.45, '#6a4e34', '#7a5c3e', '#5a442e', '#684f36');
   for (let x = -2.0; x <= 2.0; x += 1.0) K.b(0.14, 0.14, 3.8, x, 2.36, 0, '#4a3220');
@@ -13924,8 +13984,8 @@ const venueAt = n => { const v = VENUES.find(q => q.name === n); return v && { x
   K.pic(-1.5, 1.55, 1.84, Math.PI, 0.78, 0.54, ['#bcd6e2', '#1298b8', '#e87424']); K.pic(1.5, 1.55, 1.84, Math.PI, 0.78, 0.54, ['#e8e2d0', '#23262a', '#eb6824']); K.pic(0, 1.55, 1.84, Math.PI, 0.85, 0.54, ['#1f3f35', '#f4f1ea', '#e8c25a']);
   K.pane(3.8, 0.72, 0, 1.48, -1.86, 0); K.pane(1.8, 0.72, 2.56, 1.48, -0.2, -Math.PI / 2);
   K.lamp(0, 1.95, 0.2, 0.35); K.b(0.9, 1.95, 0.06, 0, 0.98, 1.85, '#4a3624');
-  ROOMS.hide = K.done({ birding: [0, -0.8, 1.8], name: 'Withy Saltmarsh Bird Hide', out: { x: EXPANSION.MARSH.x, z: EXPANSION.MARSH.z + 2.8, r: 3.0 }, open: [5.5, 21.5], start: [0, 1.2, 0], w: 2.35, d: 1.7, door: [0, 1.65], solid: [[0, -1.65, 4.6, 0.55]] });
-}
+  return K.done({ birding: [0, -0.8, 1.8], name: 'Withy Saltmarsh Bird Hide', out: { x: EXPANSION.MARSH.x, z: EXPANSION.MARSH.z + 2.8, r: 3.0 }, open: [5.5, 21.5], start: [0, 1.2, 0], w: 2.35, d: 1.7, door: [0, 1.65], solid: [[0, -1.65, 4.6, 0.55]] });
+});
 // ---- one button does everything: it says what can be done here
 const actB = document.createElement('button'); actB.id = 'actBtn'; actB.className = 'glass hidden'; document.body.append(actB); const tripB = $('tripBtn'); let act = null, trip = null, fadeT = 0; const KB = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const fadeEl = document.createElement('div'); fadeEl.id = 'fadeEl'; document.body.append(fadeEl); const blink = fn => { fadeEl.classList.add('on'); setTimeout(() => { fn(); setTimeout(() => fadeEl.classList.remove('on'), 90); }, 230); };
@@ -13949,7 +14009,7 @@ function indoors(w, r, near) { const K = r.K, C = K.cup, close = (x, z, d) => ne
   if (w.sit) return ['Stand up', () => { w.sit = null; }]; const q = K.free.find(([x, z]) => close(x, z, 0.72)); if (q) return ['Sit down', () => { let best = null, bd = 9; for (const [a, b] of [...K.men, [r.order ? r.order[3][0] : 0, -2.6]]) { const d = Math.hypot(a - q[0], b - q[1]); if (d < bd && d > 0.4) { bd = d; best = [a, b]; } } w.sit = q; w.x = r.x + q[0]; w.z = q[1]; if (best) w.yaw = Math.atan2(-(best[0] - q[0]), -(best[1] - q[1])); w.pitch = -0.12; }];
   return near(r.x + r.door[0], r.door[1], 0.8) ? ['Go outside', goOut] : null; }
 const sip = C => { const k = Math.max(0.03, C.sips / 4); C.liq.scale.y = k; C.liq.visible = C.sips > 0; if (C.foam) { C.foam.position.y = 0.13 * k + 0.01; C.foam.scale.y = C.sips === 4 ? 1 : 0.3; C.foam.visible = C.sips > 0; } };
-function goIn(r) { const w = walking; blink(() => { if (!walking) return; w.back = { x: w.x, z: w.z, yaw: w.yaw }; w.room = r; r.g.visible = true; [w.x, w.z, w.yaw] = [r.x + r.start[0] + (r.read ? 0.12 : 0), r.start[1] - (r.stair ? 0 : 1.1), r.start[2]]; w.sit = null; w.pitch = -0.03; w.jy = w.vy = 0; w.th = 0; }); }
+function goIn(r) { const w = walking; blink(() => { if (!walking) return; if (r._build) r._build(); w.back = { x: w.x, z: w.z, yaw: w.yaw }; w.room = r; r.g.visible = true; [w.x, w.z, w.yaw] = [r.x + r.start[0] + (r.read ? 0.12 : 0), r.start[1] - (r.stair ? 0 : 1.1), r.start[2]]; w.sit = null; w.pitch = -0.03; w.jy = w.vy = 0; w.th = 0; }); }
 // straight in from a building's card, with no need to walk there: outside its door, then through it
 const roomOf = q => !q || !q.ref ? null : q.kind === 'venue' ? q.ref.name === 'The Local' ? ROOMS.local : q.ref.name === 'Books & Co' ? ROOMS.books : null : q.kind === 'place' ? q.ref === SHOPS.clocks ? ROOMS.clocks : q.ref === PIER ? ROOMS.pier : q.ref === LIGHT ? ROOMS.light : q.ref === ISLE || q.ref === INNP ? ROOMS.inn : q.ref === LARK ? ROOMS.lark : q.ref === HERON ? ROOMS.heron : q.ref === WMILL ? ROOMS.wmill : q.ref === EXPANSION.SIGBOX ? ROOMS.sigbox : q.ref === EXPANSION.WATCH ? ROOMS.watch : q.ref === EXPANSION.MARSH ? ROOMS.hide : null : null;
 function visit(q) {
@@ -14398,7 +14458,7 @@ aoPass.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.4, thickness: 2.5, 
 // (where the pass found no surface) as no occlusion, or those areas turn into pale blotches
 // The same pass lays on the air, since it knows how far away everything is: haze that gathers with distance and low in the streets,
 // warmer towards the sun, and broad patches of lighter and darker ground where the cloud overhead is thinner and thicker.
-aoPass.blendMaterial.fragmentShader = `${HQ ? '#include <packing>\nuniform sampler2D uShM; uniform mat4 uShP; uniform float uVol; uniform vec3 uVolC;' : ''} uniform float intensity, uAir, uStart, uLen, uDap, uSunK, uMist; uniform vec2 uFog, uDrift; uniform vec3 uHazeC, uSunC, uSunD, uCam; uniform mat4 uInv; uniform sampler2D tDiffuse, tScene; uniform highp sampler2D tDepth; varying vec2 vUv;
+aoPass.blendMaterial.fragmentShader = `${HQ ? '#include <packing>\nuniform sampler2D uShM; uniform mat4 uShP; uniform float uVol; uniform vec3 uVolC;' : ''} uniform float intensity, uAir, uStart, uLen, uDap, uSunK, uMist, uHiq; uniform vec2 uFog, uDrift; uniform vec3 uHazeC, uSunC, uSunD, uCam; uniform mat4 uInv, uVP; uniform sampler2D tDiffuse, tScene; uniform highp sampler2D tDepth; varying vec2 vUv;
 float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
 void main() {
@@ -14411,9 +14471,27 @@ void main() {
   if (z < 0.99999 || ld < 9e4) {
     vec4 q = uInv * vec4(vec3(vUv, z) * 2.0 - 1.0, 1.0); vec3 w = q.xyz / q.w, v = w - uCam; float d = length(v); if (ld < d) { v *= ld / d; w = uCam + v; d = ld; }
     float thick = smoothstep(uFog.x, uFog.y, d); a = mix(a, 1.0, thick);   // no contact shadows through thick fog
+    // short-range screen-space contact shadows (SSCS) anchoring pedestrians, benches, bollards & railings at street level
+    if (uHiq > 0.5 && uSunK > 0.06 && d < 46.0 && z < 0.9999 && thick < 0.5) {
+      float cs = 0.0, fadeC = (1.0 - smoothstep(26.0, 46.0, d)) * emMask * (1.0 - thick);
+      for (int i = 1; i <= 5; i++) {
+        vec3 sp = w + uSunD * (float(i) * 0.22);
+        vec4 cp = uVP * vec4(sp, 1.0);
+        vec3 ndc = cp.xyz / cp.w;
+        vec2 suv = ndc.xy * 0.5 + 0.5;
+        if (suv.x > 0.002 && suv.x < 0.998 && suv.y > 0.002 && suv.y < 0.998) {
+          float sz = texture2D(tDepth, suv).x, rz = ndc.z * 0.5 + 0.5;
+          float dz = rz - sz;
+          if (dz > 0.00018 && dz < 0.0065) { cs = 1.0; break; }
+        }
+      }
+      a *= mix(1.0, 0.78, cs * fadeC * clamp(uSunK * 1.6, 0.0, 1.0));
+    }
     vec2 g = (w.xz + w.y * 0.8 - uDrift) * 0.021; float c = smoothstep(0.3, 0.6, vn(g) * 0.68 + vn(g * 2.3 + 7.0) * 0.32); keep = 1.0 - uDap * emMask * (1.0 - c) * (1.0 - thick) * (1.0 - smoothstep(170.0, 380.0, d));   // far off, the patches would close up into streaks
     float k = uAir * (1.0 - exp(-max(0.0, d - uStart) / uLen)) * (0.55 + 0.45 * exp(-max(0.0, w.y) * 0.16)), s = pow(max(dot(v / d, uSunD), 0.0), 3.0) * uSunK;
-    float mie = pow(max(dot(v / d, uSunD), 0.0), 7.0) * uSunK * 0.38 * smoothstep(32.0, 145.0, d);
+    // Henyey-Greenstein Mie forward-scatter phase function (g=0.72) for photographic coastal & valley sun glow
+    float muH = dot(v / d, uSunD), gH = 0.72, hg = (1.0 - gH * gH) / (12.56637 * pow(max(0.05, 1.0 + gH * gH - 2.0 * gH * muH), 1.5));
+    float mie = clamp(hg * 0.40, 0.0, 1.35) * uSunK * smoothstep(28.0, 140.0, d);
     // subtle low-lying water mist hugging strictly y < 1.4m far over the estuary/harbour so wide views stay crisp and colourful
     float mistWisp = 0.68 + 0.32 * vn(w.xz * 0.028 - uDrift * 0.45);
     float waterBoost = 1.0 + 0.30 * smoothstep(-45.0, -95.0, w.z);
@@ -14430,7 +14508,7 @@ void main() {
       float mu = dot(dir, uSunD), ph = 0.35 + 0.65 * pow(max(0.0, 0.5 + 0.5 * mu), 3.0) + 1.5 * pow(max(0.0, mu), 14.0), k = 1.0 - exp(-max(0.0, lit - 0.22 * all) * st * uVol * 0.0105 * ph), o = 1.0 - exp(-all * st * uVol * 0.0028); haze = haze * (1.0 - o) + uVolC * k; keep *= 1.0 - o; solid = max(solid, step(0.001, k)); } }` : ''}
   gl_FragColor = vec4(haze * solid, mix(1.0, a, intensity * solid) * mix(1.0, keep, solid)); }`;
 if (HQ) Object.assign(aoPass.blendMaterial.uniforms, { uShM: { value: null }, uShP: { value: new THREE.Matrix4() }, uVol: { value: 0 }, uVolC: { value: new THREE.Color() } });
-Object.assign(aoPass.blendMaterial.uniforms, { tScene: { value: null }, tDepth: { value: aoPass.depthTexture }, uAir: { value: 0 }, uStart: { value: 60 }, uLen: { value: 200 }, uDap: { value: 0 }, uSunK: { value: 0 }, uMist: { value: 0 }, uFog: { value: new THREE.Vector2(1e5, 2e5) }, uDrift: { value: new THREE.Vector2() }, uHazeC: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uCam: { value: new THREE.Vector3() }, uInv: { value: new THREE.Matrix4() } });
+Object.assign(aoPass.blendMaterial.uniforms, { tScene: { value: null }, tDepth: { value: aoPass.depthTexture }, uAir: { value: 0 }, uStart: { value: 60 }, uLen: { value: 200 }, uDap: { value: 0 }, uSunK: { value: 0 }, uMist: { value: 0 }, uHiq: { value: HIQ ? 1 : 0 }, uFog: { value: new THREE.Vector2(1e5, 2e5) }, uDrift: { value: new THREE.Vector2() }, uHazeC: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uCam: { value: new THREE.Vector3() }, uInv: { value: new THREE.Matrix4() }, uVP: { value: new THREE.Matrix4() } });
 Object.assign(aoPass.blendMaterial, { blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });   // haze + picture x shade
 aoPass.blendMaterial.needsUpdate = true;
 aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: HIQ ? 7 : 6, rings: 2, samples: HQ ? 24 : HIQ ? 16 : 8 });
@@ -14501,9 +14579,9 @@ const gradePass = new ShaderPass({
         float sunDist = length((vUv - uSunUV) * vec2(1.4, 1.0));
         c += vec3(1.0, 0.72, 0.38) * acc * uShaft * 0.056 * exp(-sunDist * 1.45);
       }
-      // 2. subtle horizontal cinema anamorphic glint on brightest night lights (HIQ only)
+      // 2. cinema anamorphic glint + soft multi-radius optical halation on brightest night lights (HIQ only)
       if (uHiq > 0.5 && uNight > 0.12) {
-        vec3 glint = vec3(0.0);
+        vec3 glint = vec3(0.0), halo = vec3(0.0);
         float offs[3]; offs[0] = 4.0; offs[1] = 10.0; offs[2] = 18.0;
         float wts[3];  wts[0] = 0.42; wts[1] = 0.28; wts[2] = 0.14;
         for (int i = 0; i < 3; i++) {
@@ -14512,17 +14590,20 @@ const gradePass = new ShaderPass({
           float la = smoothstep(0.84, 1.0, max(a.r, max(a.g, a.b)));
           float lb = smoothstep(0.84, 1.0, max(b.r, max(b.g, b.b)));
           glint += (a * la + b * lb) * wts[i];
+          vec3 u0 = texture2D(tDiffuse, vec2(vUv.x, clamp(vUv.y - offs[i] * uTexel.y, 0.001, 0.999))).rgb;
+          vec3 d0 = texture2D(tDiffuse, vec2(vUv.x, clamp(vUv.y + offs[i] * uTexel.y, 0.001, 0.999))).rgb;
+          halo += (u0 * smoothstep(0.82, 1.0, max(u0.r, max(u0.g, u0.b))) + d0 * smoothstep(0.82, 1.0, max(d0.r, max(d0.g, d0.b)))) * wts[i];
         }
-        c += glint * vec3(1.05, 0.92, 0.78) * 0.13 * uNight;
+        c += (glint * 0.12 + halo * 0.07) * vec3(1.05, 0.92, 0.78) * uNight;
       }
       c = clamp(c, 0.0, 1.0);
       // 3. gentle filmic S-curve by day; ease off at night so roofs keep rich moonlit detail instead of crushing to black
       vec3 sc = c * c * (3.0 - 2.0 * c);
-      c = mix(c, sc, mix(0.34 + 0.12 * uGloom, 0.04, uNight));
+      c = mix(c, sc, mix(0.28 + 0.10 * uGloom, 0.04, uNight));
       float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      // 4. AgX-inspired highlight roll-off: hottest cores soften into creamy warm white while fringes stay saturated
-      float hiDesat = smoothstep(0.78, 1.0, max(c.r, max(c.g, c.b)));
-      c = mix(c, vec3(luma * 1.02, luma * 1.005, luma * 0.97), hiDesat * 0.36);
+      // 4. subtle warmth polish on top of Three.js AgXToneMapping
+      float hiDesat = smoothstep(0.84, 1.0, max(c.r, max(c.g, c.b)));
+      c = mix(c, vec3(luma * 1.015, luma * 1.005, luma * 0.98), hiDesat * 0.18);
       c += vec3(0.014, 0.019, 0.032) * uNight * (1.0 - luma);
       c = mix(vec3(luma), c, mix(1.09 + 0.06 * uGold, 1.07, uNight));
       vec3 warmHi = mix(vec3(1.02, 0.995, 0.95), vec3(1.05, 0.98, 0.90), uGold);
@@ -14560,7 +14641,7 @@ const envSkyMat = new THREE.ShaderMaterial({
 });
 envScene.add(new THREE.Mesh(sky.geometry, envSkyMat));
 const _hqW = new THREE.Color('#dfe8ff'); let envRT = null, envT = 0, envWas = null;
-const REFLECT = [[M.glass, 1.4], [M.shopGlass, 0.9], [M.water, 1.6], [M.river, 0.72], [pondMat, 1.35], [M.roof, 0.18]];
+const REFLECT = [[M.glass, 1.4], [M.shopGlass, 0.9], [M.water, 1.6], [M.river, 0.72], [pondMat, 1.35], [M.roof, 0.22], [SURF.corrug, 0.52], [SURF.ashlar, 0.22], [SURF.deck, 0.24], [SURF.gravel, 0.34], [SURF.brick, 0.16]];
 function applyEnvToPolish(first = false) {
   // intentionally keep BLD_MATS free of omnidirectional envMap IBL so shadowed walls stay deep & directional
 }
@@ -14571,7 +14652,7 @@ function updateReflections(dt) {
   envWas = now; su.uOv.value = overF;   // no disc of the sun behind a thick sky
   envSkyMat.uniforms.ground.value.copy(hemi.groundColor).multiplyScalar(0.35);
   const old = envRT; envRT = pmrem.fromScene(envScene, 0.02, 1, 5000);
-  for (const [m, k] of REFLECT) { m.envMap = envRT.texture; m.envMapIntensity = m === M.roof ? (fx.polish ? k : 0) : k; m.needsUpdate = !old; }
+  for (const [m, k] of REFLECT) { m.envMap = envRT.texture; m.envMapIntensity = (m === M.roof || m.userData?.surface) ? (fx.polish ? k : 0) : k; m.needsUpdate = !old; }
   M.asphalt.envMap = M.paving.envMap = envRT.texture; if (!old) M.asphalt.needsUpdate = M.paving.needsUpdate = true;
   if (COAST && COAST.sand) { COAST.sand.material.envMap = envRT.texture; COAST.sand.material.envMapIntensity = fx.polish ? 0.68 : 0; if (!old) COAST.sand.material.needsUpdate = true; }
   applyEnvToPolish(!old); if (HQ) scene.environment = fx.polish ? envRT.texture : null;
@@ -14644,7 +14725,7 @@ function updateFx(dt = 1 / 60) {
     gradePass.uniforms.uShaft.value = fx.polish && inFront ? HAND.k * AIR.gold * (1 - overF) * (1 - n) * Math.max(0, 1 - offEdge * 1.4) : 0;
     if (fx.tilt) { const fp = _v.copy(controls.target).project(camera); const fz = clamp(fp.z * 0.5 + 0.5, 0.5, 0.999); for (const tp of tiltPasses) tp.uniforms.uFocusZ.value = fz; } }
   { const U = aoPass.blendMaterial.uniforms, D = camera.position.distanceTo(controls.target), day = 1 - n, fog = WB === 'fog';
-    camera.updateMatrixWorld(); U.uInv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); U.uCam.value.copy(camera.position); U.uSunD.value.copy(AIR.sun);
+    camera.updateMatrixWorld(); U.uInv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); U.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); U.uCam.value.copy(camera.position); U.uSunD.value.copy(AIR.sun);
     if (HQ) { const W = WX[weather.mode] || {}, low = 1 - smooth01(0.12, 0.75, AIR.sun.y), damp = Math.max(WB === 'fog' ? 1.5 : 0, WB === 'rain' ? 0.5 : 0, WB === 'snow' ? 0.6 : 0, wetAmt * 0.8), morn = smooth01(4.5, 6, nowHour) * (1 - smooth01(8.5, 10.5, nowHour));   // thicker air at first light, near sundown, after rain and in fog
       const k = sun.shadow.map ? day * (W.dark || W.storm ? 0.4 : 1) * clamp(0.24 + low * 1.3 + damp * 0.7 + morn * 0.6, 0, 2.4) * (fx.polish ? 1 : 0) : 0; U.uVol.value = window.__vol ?? k * HAND.k; U.uShM.value = sun.shadow.map ? sun.shadow.map.texture : null; U.uShP.value.copy(sun.shadow.matrix); U.uVolC.value.copy(sun.color).lerp(_hqW, 0.75 * (1 - AIR.gold)).multiplyScalar(lerp(0.7, 1.35, AIR.gold)); }
     U.uHazeC.value.copy(AIR.hor); U.uSunC.value.copy(sun.color).multiplyScalar(1.15); U.uSunK.value = HAND.k * day * (1 - overF) * (0.35 + 0.5 * AIR.gold);
