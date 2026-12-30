@@ -9790,7 +9790,7 @@ const SKYSHOW = (() => {
   return { bows, bowK: 0, wetT: -999, aur, AU, auK: 0, met, metT: 20, metN: 0, kp: null, kpMax: null, kpT: 0, shower: null, dayN: -1, try: 'auto' };
 })();
 // how strong the lights are at this place for a planetary index Kp: it depends on the distance from the magnetic pole, not the map's
-const magLat = () => { const D = Math.PI / 180; return Math.asin(Math.sin(LAT * D) * Math.sin(80.7 * D) + Math.cos(LAT * D) * Math.cos(80.7 * D) * Math.cos((LON + 72.7) * D)) / D; }, auroraAt = kp => smooth01(66 - 2 * kp - 8.5, 66 - 2 * kp + 1, Math.abs(magLat()));
+const magLat = () => { const D = Math.PI / 180; return Math.asin(Math.sin(LAT * D) * Math.sin(80.7 * D) + Math.cos(LAT * D) * Math.cos(80.7 * D) * Math.cos((LON + 72.7) * D)) / D; }, auroraAt = kp => smooth01(63.5 - 2.0 * kp, 68.0 - 2.0 * kp, Math.abs(magLat()));
 async function fetchAurora() {   // NOAA's Space Weather Prediction Center: the index now, and as forecast, every three hours
   try { const L = await (await fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json')).json(), Q = L.map(r => Array.isArray(r) ? { t: Date.parse(String(r[0]).replace(' ', 'T') + 'Z'), k: +r[1] } : { t: Date.parse(String(r.time_tag).replace(' ', 'T').replace(/Z?$/, 'Z')), k: +(r.kp ?? r.Kp) }).filter(q => Number.isFinite(q.t) && q.k >= 0 && q.k <= 9), now = Date.now(); if (!Q.length) return; const cur = Q.filter(q => q.t <= now).pop(); SKYSHOW.kp = cur && now - cur.t < 4 * 36e5 ? cur.k : null; SKYSHOW.kpMax = Math.max(0, ...Q.filter(q => q.t > now - 108e5 && q.t < now + 864e5).map(q => q.k)); } catch (e) { SKYSHOW.kp = null; }
 }
