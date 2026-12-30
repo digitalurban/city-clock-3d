@@ -1375,7 +1375,7 @@ sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky); scene.backgrou
 
 /* ---- the farm: which crop grows where, in a ring round the town (x0, x1, z0, z1). Fields nearest the usual views come first */
 const FARM = { name: 'Station Farm', x: 116, z: 199, fields: [
-  ['beet', 134, 188, 184, 214], ['wheat', 205, 222, 184, 214], ['potato', 60, 98, 184, 214], ['pasture', 16, 56, 184, 214], ['barley', -16, 12, 184, 214],
+  ['beet', 134, 168, 184, 214], ['wheat', 205, 222, 184, 214], ['potato', 60, 98, 184, 214], ['pasture', 16, 56, 184, 214], ['barley', -16, 12, 184, 214],
   ['wheat', 57, 86, -64, -30], ['barley', 212, 232, -62, -29], ['pasture', 236, 272, -62, -29],
   ['rape', -70, -28, -20, 22], ['potato', -70, -28, 26, 66], ['pasture', -70, -45, 70, 106.5], ['wheat', -70, -34.6, 114, 156],
   ['lavender', 279, 319, -20, 22], ['wheat', 279, 319, 26, 66], ['pasture', 279, 319, 70, 110], ['meadow', 279, 319, 114, 156],
@@ -1390,7 +1390,7 @@ ALLOT.gx = ALLOT.x0 + (ALLOT.x1 - ALLOT.x0) * 0.4;   // the gate, and the path d
 // the village green with its duck pond, and the cricket ground beyond the allotments
 const POND = { name: 'Duck Pond', x: 227, z: 273, rx: 9.4, rz: 6.4, r: 11, h: 3, dist: 34 }, CRICKET = { name: 'Cricket Ground', x: 303, z: 193, rx: 24, rz: 20.5, r: 20, h: 6, dist: 62 }, WXS = { name: 'Weather Station', x: 128, z: 224.5, r: 3, h: 5, dist: 19 };
 const GREENS = [[209, 255, 255, 290], [99, 134, 217, 254], [276, 332, 164, 218]];
-const inFarm = (x, z, m = 2.5) => inPit(x, z, m) || (x > 88 - m && x < 190 + m && z > -66 - m && z < -27 + m) || (x > 274 - m && x < 344 + m && z > -84 && z < -43 + m) || (x > 118 && x < 278 && z > -28.6 && z < -24.6) || (x > 273 && x < 279.4 && z > -46 && z < -24) || (Math.abs(x - 120) < 5.2 + m && z < 2 && z > -86) || GREENS.some(q => x > q[0] - m && x < q[1] + m && z > q[2] - m && z < q[3] + m) || inLane(x, z, m) || inWLane(x, z, Math.min(m, 0.5)) || (x > ALLOT.x0 - m && x < ALLOT.x1 + m && z > ALLOT.z0 - m && z < ALLOT.z1 + m) || FARM.fields.some(F => x > F.x0 - m && x < F.x1 + m && z > F.z0 - m && z < F.z1 + m) || (Math.abs(x - FARM.x) < 17 && z > 182 && z < 216);
+const inFarm = (x, z, m = 2.5) => inPit(x, z, m) || (x > 168 - m && x < 190 + m && z > 183 - m && z < 215 + m) || (x > 88 - m && x < 190 + m && z > -66 - m && z < -27 + m) || (x > 274 - m && x < 344 + m && z > -84 && z < -43 + m) || (x > 118 && x < 278 && z > -28.6 && z < -24.6) || (x > 273 && x < 279.4 && z > -46 && z < -24) || (Math.abs(x - 120) < 5.2 + m && z < 2 && z > -86) || GREENS.some(q => x > q[0] - m && x < q[1] + m && z > q[2] - m && z < q[3] + m) || inLane(x, z, m) || inWLane(x, z, Math.min(m, 0.5)) || (x > ALLOT.x0 - m && x < ALLOT.x1 + m && z > ALLOT.z0 - m && z < ALLOT.z1 + m) || FARM.fields.some(F => x > F.x0 - m && x < F.x1 + m && z > F.z0 - m && z < F.z1 + m) || (Math.abs(x - FARM.x) < 17 && z > 182 && z < 216);
 
 // the coast, to the north of the town: shoreZ is the mean waterline, and the headland with the lighthouse stands out from it in the east
 let riverY = null;   // ground height beside the river, once it has been dug
@@ -2081,16 +2081,10 @@ function buildLibraryPlot(b) {
   b.court = b.yard = null; const S = librarySite(b), { at, ry, nx, nz } = S;
   greens.push(flatPoly(inset(b.foot, 1.15), 0.18, 0.03, '#7ea862'));
   const c = at(0, 7.6), door = at(0, 0.9), walk = at(0, -0.3);
-  // Dress the side Reading Garden lawn on the rest of the civic block with park trees, flowerbeds & benches
-  for (const [u, d] of [[9.2, 4.2], [11.5, 9.5], [8.5, 13.5], [14.0, 5.5], [-9.2, 6.0], [-9.0, 12.0]]) {
+  // Perimeter park trees framing the Library & Statue Reading Garden (keeping the central statue lawn clear!)
+  for (const [u, d] of [[-9.0, 3.6], [-20.0, 4.4], [-19.5, 14.5], [-8.8, 14.8], [9.2, 4.2], [9.0, 13.5]]) {
     const p = at(u, d);
     if (pip(inset(b.foot, 2.2), p.x, p.z)) trees.push({ x: p.x, z: p.z, y: 0.21, s: 0.85 + ((Math.abs(u) * 7) % 3) * 0.12, ry: u });
-  }
-  const gc = at(10.5, 7.8);
-  if (pip(inset(b.foot, 3.2), gc.x, gc.z)) {
-    details.push(cyl(2.1, 2.25, 0.16, 18, gc.x, 0.26, gc.z, '#d6cec0'), cyl(1.7, 1.8, 0.22, 18, gc.x, 0.31, gc.z, '#4f7f42'));
-    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; details.push(colorize(new THREE.IcosahedronGeometry(0.32, 0).translate(gc.x + Math.cos(a) * 1.15, 0.50, gc.z + Math.sin(a) * 1.15), ['#d95264', '#f0c442', '#9e6cc4', '#e87842'][i % 4])); }
-    for (const o of [-3.0, 3.0]) { const bp = at(10.5, 7.8 + o); if (pip(inset(b.foot, 1.8), bp.x, bp.z)) details.push(box(1.5, 0.44, 0.5, bp.x, 0.42, bp.z, '#7a5a3a', ry)); }
   }
   SHOPS.librarySite = { b, S, x: c.x, z: c.z, ry, nx, nz, door, walk, yaw: Math.atan2(-nx, -nz), street: b.streets[S.i] || 'High Street', road: S.st.road };
 }
@@ -2348,7 +2342,7 @@ function kioskRoom(kind, color, seed) {
    a row in a small texture: a colour for each part, and which of the clothes to show. The shader folds the rest away, and bends the joints from a few numbers per
    person. Close to, they are drawn in full; further off, simpler; and from across the city, simpler still. A person faces +x and stands 1.05 tall at scale 1 */
 const FOLK = (() => {
-  const MAX = 1700, NC = 21, V = (x, y) => new THREE.Vector2(x, y), HD = 0.93;
+  const MAX = 1900, NC = 21, V = (x, y) => new THREE.Vector2(x, y), HD = 0.93;
   // joints
   const TOR = 1, HEAD = 2, THL = 3, SHL = 4, THR = 5, SHR = 6, UAL = 7, FAL = 8, UAR = 9, FAR_ = 10, SKRT = 11, PROP = 12, BAG = 14, LID = 15, GAZE = 16, BROW = 17, TALK = 18;
   // colours that belong to the person
@@ -11929,34 +11923,60 @@ const PORT_WORLD = (() => {
   }
 
   // =========================================================================
-  // 3. VICTORIAN WATER TOWER & PUMP HOUSE (x = 104, z = 238, linked to Farm Lane)
+  // 3. VICTORIAN WATER TOWER & PUMP HOUSE (x = 176, z = 198, right by the city edge & Canal!)
   // =========================================================================
   {
-    const tx = 104, tz = 238, ty = -0.13, L = [];
-    // Gravel yard & drive directly linking north to Farm Lane (z = 216), trimmed cleanly inside the orchard
-    L.push(bx(12.6, 0.08, 8.6, tx + 3.0, ty + 0.02, tz, '#a69c88', 'gravel'), bx(3.2, 0.08, 22, tx + 3.2, ty + 0.02, tz - 11, '#a69c88', 'gravel'));
-    // Octagonal Victorian brick water tower (14m tall) with ashlar plinth, arched pilasters & riveted iron tank
-    L.push(cy(3.25, 3.55, 1.4, 8, tx, ty + 0.7, tz, '#9a9284', 'ashlar'));
-    L.push(cy(2.65, 3.05, 8.6, 8, tx, ty + 5.7, tz, '#a35844', 'brick'));
-    L.push(cy(3.25, 2.75, 0.75, 8, tx, ty + 10.2, tz, '#cfc5b2', 'ashlar')); // corbel gallery
-    L.push(cy(3.15, 3.15, 3.5, 16, tx, ty + 12.3, tz, '#383e46')); // riveted cast-iron tank
-    for (const ry of [11.2, 12.3, 13.4]) L.push(cy(3.22, 3.22, 0.14, 16, tx, ty + ry, tz, '#25292e'));
-    L.push(tag('roof', colorize(new THREE.ConeGeometry(3.45, 2.6, 16).translate(tx, ty + 15.35, tz), '#4c545d')));
-    L.push(cy(0.06, 0.12, 1.2, 8, tx, ty + 17.1, tz, '#4e7d6c')); // copper finial
+    const tx = 176, tz = 198, ty = -0.13, L = [];
+    // Gravel waterworks yard, stone-coped brick boundary wall, iron gate piers & driveway straight onto Farm Lane (z=182) & Canal lane (x=191)
+    L.push(bx(18.5, 0.08, 16.5, tx + 3.2, ty + 0.02, tz, '#a69c88', 'gravel'), bx(3.6, 0.08, 16, tx + 3.2, ty + 0.02, tz - 11, '#a69c88', 'gravel'));
+    for (const [wx, wz, ww, wd] of [[tx - 5.9, tz, 0.34, 16.2], [tx + 12.3, tz, 0.34, 16.2], [tx + 3.2, tz + 8.1, 18.5, 0.34], [tx - 2.3, tz - 8.1, 7.2, 0.34], [tx + 8.7, tz - 8.1, 7.2, 0.34]]) {
+      L.push(bx(ww, 1.05, wd, wx, ty + 0.54, wz, '#964e3d', 'brick'), bx(ww + 0.08, 0.12, wd + 0.08, wx, ty + 1.12, wz, '#d4cbb8', 'ashlar'));
+    }
+    for (const gx of [tx + 1.35, tx + 5.05]) L.push(bx(0.56, 1.55, 0.56, gx, ty + 0.80, tz - 8.1, '#964e3d', 'brick'), bx(0.68, 0.16, 0.68, gx, ty + 1.64, tz - 8.1, '#d8d0be', 'ashlar'));
+    // Octagonal Victorian brick water tower (14.5m tall) with ashlar plinth, corner brick pilasters, stone string courses & corbel gallery
+    L.push(cy(3.35, 3.65, 1.45, 8, tx, ty + 0.72, tz, '#9a9284', 'ashlar'));
+    L.push(cy(2.68, 3.08, 8.7, 8, tx, ty + 5.75, tz, '#a35844', 'brick'));
+    for (let i = 0; i < 8; i++) {
+      const a = i * N / 4 + N / 8;
+      L.push(colorize(new THREE.BoxGeometry(0.32, 8.5, 0.24).rotateY(-a).translate(tx + Math.cos(a) * 2.86, ty + 5.7, tz + Math.sin(a) * 2.86), '#8d4736'));
+    }
+    for (const sy of [4.8, 7.6]) L.push(cy(2.96 - (sy - 4.8) * 0.04, 3.0 - (sy - 4.8) * 0.04, 0.22, 8, tx, ty + sy, tz, '#d4cbb8', 'ashlar'));
+    L.push(cy(3.45, 2.75, 0.82, 8, tx, ty + 10.28, tz, '#cfc5b2', 'ashlar')); // corbelled stone gallery
+    // Wrought-iron safety railing circling the gallery walkway
+    for (let i = 0; i < 16; i++) {
+      const a = i * N / 8, rx = tx + Math.cos(a) * 3.38, rz = tz + Math.sin(a) * 3.38;
+      L.push(cy(0.03, 0.03, 0.92, 5, rx, ty + 11.12, rz, '#252a30'));
+    }
+    for (const ry of [11.1, 11.55]) L.push(colorize(new THREE.TorusGeometry(3.38, 0.032, 6, 24).rotateX(N / 2).translate(tx, ty + ry, tz), '#252a30'));
+    // Riveted cast-iron water tank with bolted flange rings + external water-level staff gauge
+    L.push(cy(3.05, 3.05, 3.6, 16, tx, ty + 12.4, tz, '#383e46'));
+    for (const ry of [11.3, 12.4, 13.5]) L.push(cy(3.14, 3.14, 0.14, 16, tx, ty + ry, tz, '#23282e'));
+    L.push(bx(0.28, 3.1, 0.08, tx, ty + 12.4, tz - 3.12, '#f2ece0'), bx(0.36, 0.22, 0.12, tx, ty + 13.1, tz - 3.16, '#c8262f')); // water level gauge + red indicator
+    // Conical slate roof with ventilated louvre lantern cupola & copper lightning rod
+    L.push(tag('roof', colorize(new THREE.ConeGeometry(3.45, 2.55, 16).translate(tx, ty + 15.42, tz), '#4c545d')));
+    L.push(cy(0.62, 0.68, 0.72, 8, tx, ty + 16.85, tz, '#d6cebc', 'ashlar'), tag('roof', colorize(new THREE.ConeGeometry(0.78, 0.65, 8).translate(tx, ty + 17.5, tz), '#4e7d6c')));
+    L.push(cy(0.04, 0.07, 1.35, 8, tx, ty + 18.3, tz, '#c9a64c')); // copper lightning finial
+    // External caged cast-iron access ladder + heavy flanged cast-iron standpipe into the Pump House
+    for (const ox of [-0.22, 0.22]) L.push(cy(0.028, 0.028, 9.6, 5, tx + ox, ty + 6.0, tz - 3.12, '#25292e'));
+    for (let r = 0; r < 24; r++) L.push(bx(0.46, 0.03, 0.03, tx, ty + 1.4 + r * 0.40, tz - 3.12, '#25292e'));
+    for (let c = 0; c < 6; c++) L.push(colorize(new THREE.TorusGeometry(0.38, 0.022, 5, 10, N).translate(tx, ty + 3.2 + c * 1.35, tz - 3.18), '#2c3138'));
+    L.push(cy(0.24, 0.24, 9.2, 10, tx + 2.95, ty + 5.9, tz, '#2d333b')); // main cast-iron standpipe
+    for (const fy of [2.5, 5.2, 7.9, 10.2]) L.push(cy(0.34, 0.34, 0.14, 10, tx + 2.95, ty + fy, tz, '#1f242a'));
+    L.push(bx(2.6, 0.34, 0.34, tx + 3.9, ty + 3.2, tz, '#2d333b')); // horizontal mains feed into Pump House
     for (const wy of [3.4, 6.4, 8.6]) {
-      mullWin(L, tx, ty + wy, tz - 2.78, 0.58, 1.1, 'z', -1, 2, 2);
       mullWin(L, tx, ty + wy, tz + 2.78, 0.58, 1.1, 'z', 1, 2, 2);
       mullWin(L, tx - 2.78, ty + wy, tz, 0.58, 1.1, 'x', -1, 2, 2);
     }
-    // Attached Victorian brick Steam Pump House + tall chimney
-    const px = tx + 6.4, pz = tz;
+    // Attached Victorian brick Steam Pump House, arched coal bunker & tall tapered boiler chimney
+    const px = tx + 6.6, pz = tz;
     L.push(bx(7.4, 0.45, 5.4, px, ty + 0.22, pz, '#9a9284', 'ashlar'), bx(7.2, 4.2, 5.2, px, ty + 2.5, pz, '#9c5240', 'brick'));
     const pg = new THREE.Shape([new THREE.Vector2(-2.7, 0), new THREE.Vector2(2.7, 0), new THREE.Vector2(0, 1.7)]);
     for (const ex of [-3.52, 3.52]) L.push(tag('brick', colorize(new THREE.ExtrudeGeometry(pg, { depth: 0.16, bevelEnabled: false }).rotateY(N / 2).translate(px + ex - 0.08, ty + 4.6, pz).toNonIndexed(), '#9c5240')));
     for (const s of [-1, 1]) L.push(tag('roof', colorize(new THREE.BoxGeometry(7.6, 0.14, 3.3).rotateX(s * 0.56).translate(px, ty + 5.42, pz + s * 1.38), '#4d555e')));
     for (const u of [-2.0, 0, 2.0]) { mullWin(L, px + u, ty + 2.5, pz - 2.60, 0.95, 1.8, 'z', -1, 2, 3); mullWin(L, px + u, ty + 2.5, pz + 2.60, 0.95, 1.8, 'z', 1, 2, 3); }
-    L.push(bx(1.15, 11.4, 1.15, px + 4.2, ty + 5.7, pz + 1.4, '#8c4c3c', 'brick'), bx(1.42, 0.26, 1.42, px + 4.2, ty + 11.45, pz + 1.4, '#cfc5b2', 'ashlar'));
-    signBoard('CITY WATERWORKS · 1889', 3.8, 0.48, px, ty + 4.18, pz - 2.66, N, '#2d2926', '#f2e8cf');
+    L.push(bx(2.4, 1.1, 2.2, px + 3.8, ty + 0.56, pz - 1.6, '#5c554c', 'ashlar'), colorize(new THREE.DodecahedronGeometry(0.85, 0).scale(1.1, 0.55, 1.0).translate(px + 3.8, ty + 1.05, pz - 1.6), '#222428'));
+    L.push(bx(1.18, 11.8, 1.18, px + 4.2, ty + 5.9, pz + 1.4, '#8c4c3c', 'brick'), bx(1.48, 0.28, 1.48, px + 4.2, ty + 11.85, pz + 1.4, '#cfc5b2', 'ashlar'));
+    signBoard('CITY WATERWORKS · EST. 1889', 4.2, 0.50, px, ty + 4.18, pz - 2.66, N, '#2d2926', '#f2e8cf');
     scene.add(mkG(L));
     // Pump house steam/smoke plume linked to smokeWx()
     const pSm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: SMOKE_TEX.wisp, color: '#ffffff', transparent: true, opacity: 0.34, depthWrite: false }), 10);
@@ -11966,16 +11986,16 @@ const PORT_WORLD = (() => {
       const sw = smokeWx(), t = simT;
       for (let i = 0; i < 10; i++) {
         const age = ((t * 0.36 + i / 10) % 1), d = age * (3.2 + sw.ws * 2.0);
-        _pm.compose(_pp.set(px + 4.2 + sw.wx * d, ty + 11.7 + age * 4.4 * sw.riseK, pz + 1.4 + sw.wz * d), camera.quaternion, _ps.setScalar((0.35 + age * 1.6) * (1 - age * 0.25)));
+        _pm.compose(_pp.set(px + 4.2 + sw.wx * d, ty + 12.1 + age * 4.4 * sw.riseK, pz + 1.4 + sw.wz * d), camera.quaternion, _ps.setScalar((0.35 + age * 1.6) * (1 - age * 0.25)));
         pSm.setMatrixAt(i, _pm);
       }
       pSm.instanceMatrix.needsUpdate = true; pSm.material.opacity = clamp(0.32 * sw.opK, 0.05, 0.38);
     });
     addPlace('watertower', {
-      name: 'Victorian Water Tower & Pump House', x: tx + 2, y: ty, z: tz, r: 9, h: 16, dist: 64,
-      card: () => ({ ic: '🏛️', sub: '1889 octagonal brick water tower & beam-engine pump house', status: 'Pumps running · Town mains pressure steady', rows: { 'Capacity': '45,000 gallons (riveted cast-iron tank)', 'Built': '1889 · City Waterworks Co.', 'Access': 'Driveway off Farm Lane' } })
-    }, [14, 15, 10]);
-    const wl = textSprite('Water Tower', { h: 1.15, accent: '#a35844' }); wl.position.set(tx, ty + 18.6, tz); scene.add(wl);
+      name: 'Victorian Water Tower & Pump House', x: tx + 2, y: ty, z: tz, r: 9, h: 17, dist: 62,
+      card: () => ({ ic: '🏛️', sub: '1889 octagonal brick water tower & beam-engine pump house beside the Canal', status: 'Pumps running · Town mains pressure steady', rows: { 'Capacity': '45,000 gallons (riveted cast-iron tank & gauge)', 'Built': '1889 · City Waterworks Co.', 'Details': 'Caged ladder, corbel gallery, standpipe & coal bunker' } })
+    }, [15, 17, 12]);
+    const wl = textSprite('Water Tower', { h: 1.15, accent: '#a35844' }); wl.position.set(tx, ty + 19.6, tz); scene.add(wl);
   }
 
   // =========================================================================
@@ -11989,11 +12009,35 @@ const PORT_WORLD = (() => {
     // Concrete & timber-rail slipway sloping smoothly DOWNWARD (-0.072 rad) from yard (y=0.54) into tidal water (y=-0.85)
     L.push(tag('ashlar', colorize(new THREE.BoxGeometry(4.6, 0.28, 19.5).rotateX(-0.072).translate(bx0 + 4.4, by0 - 0.68, bz0 - 9.0), '#a59e90')));
     for (const sx of [3.5, 5.3]) L.push(tag('board', colorize(new THREE.BoxGeometry(0.14, 0.12, 19.2).rotateX(-0.072).translate(bx0 + sx, by0 - 0.52, bz0 - 9.0), '#5a432e')));
-    // Wooden fishing hull hauled up on timber chocks on the slipway
+    // Sculpted wooden coastal fishing trawler hauled up on timber keel chocks (curved bow, sheer line, framed wheelhouse, mast & gaff)
     const hx = bx0 + 4.4, hz = bz0 - 2.4;
-    for (const cz of [-1.8, 0, 1.8]) L.push(bx(1.7, 0.42, 0.22, hx, by0 + 0.06, hz + cz, '#6b5238', 'board'));
-    L.push(bx(2.1, 1.15, 5.8, hx, by0 + 0.78, hz, '#2f5c78', 'board'), bx(2.16, 0.28, 5.9, hx, by0 + 0.35, hz, '#9e382b'));
-    L.push(bx(1.3, 0.95, 1.6, hx, by0 + 1.65, hz + 0.8, '#efe9da', 'board'));
+    for (const cz of [-1.7, 0, 1.7]) L.push(bx(1.5, 0.34, 0.22, hx, by0 + 0.08, hz + cz, '#6b5238', 'board'));
+    { const st = [[-3.1, 0.62, 0.28, 0.95], [-2.2, 0.96, 0.14, 0.96], [-1.0, 1.10, 0.06, 0.94], [0.4, 1.12, 0.06, 0.96], [1.6, 0.92, 0.14, 1.06], [2.5, 0.52, 0.26, 1.18], [3.3, 0.06, 0.44, 1.32]];
+      const P = [], C = [], cHull = new THREE.Color('#22486c'), cBoot = new THREE.Color('#9c2d24'), cDeck = new THREE.Color('#b89468');
+      const tri = (a, b, c, col) => { P.push(...a, ...b, ...c); C.push(col.r, col.g, col.b, col.r, col.g, col.b, col.r, col.g, col.b); };
+      for (let i = 0; i < st.length - 1; i++) {
+        const [z0, w0, k0, d0] = st[i], [z1, w1, k1, d1] = st[i + 1], m0 = lerp(k0, d0, 0.38), m1 = lerp(k1, d1, 0.38);
+        for (const s of [-1, 1]) {
+          const K0 = [hx, by0 + 0.18 + k0, hz - z0], K1 = [hx, by0 + 0.18 + k1, hz - z1];
+          const M0 = [hx + s * w0 * 0.88, by0 + 0.18 + m0, hz - z0], M1 = [hx + s * w1 * 0.88, by0 + 0.18 + m1, hz - z1];
+          const D0 = [hx + s * w0, by0 + 0.18 + d0, hz - z0], D1 = [hx + s * w1, by0 + 0.18 + d1, hz - z1];
+          if (s > 0) { tri(K0, M0, M1, cBoot); tri(K0, M1, K1, cBoot); tri(M0, D0, D1, cHull); tri(M0, D1, M1, cHull); }
+          else { tri(K0, M1, M0, cBoot); tri(K0, K1, M1, cBoot); tri(M0, D1, D0, cHull); tri(M0, M1, D1, cHull); }
+        }
+        const L0 = [hx - w0, by0 + 0.18 + d0, hz - z0], R0 = [hx + w0, by0 + 0.18 + d0, hz - z0];
+        const L1 = [hx - w1, by0 + 0.18 + d1, hz - z1], R1 = [hx + w1, by0 + 0.18 + d1, hz - z1];
+        tri(L0, R0, R1, cDeck); tri(L0, R1, L1, cDeck);
+      }
+      // Transom stern closure
+      const [zt, wt, kt, dt] = st[0];
+      tri([hx - wt, by0 + 0.18 + dt, hz - zt], [hx, by0 + 0.18 + kt, hz - zt], [hx + wt, by0 + 0.18 + dt, hz - zt], cHull);
+      const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); hg.computeVertexNormals(); L.push(hg);
+    }
+    // Framed cream trawler wheelhouse with dark windows, mahogany roof, wooden mast, gaff boom & coiled rope
+    L.push(bx(1.22, 1.05, 1.45, hx, by0 + 1.62, hz + 1.15, '#f2ecdc', 'board'), bx(1.36, 0.10, 1.62, hx, by0 + 2.18, hz + 1.15, '#5a3a22', 'board'));
+    L.push(bx(1.02, 0.42, 0.06, hx, by0 + 1.78, hz + 0.41, '#263846'), bx(0.06, 0.42, 0.95, hx - 0.62, by0 + 1.78, hz + 1.15, '#263846'), bx(0.06, 0.42, 0.95, hx + 0.62, by0 + 1.78, hz + 1.15, '#263846'));
+    L.push(cy(0.055, 0.08, 3.8, 8, hx, by0 + 2.9, hz - 0.55, '#8c6640'), colorize(new THREE.CylinderGeometry(0.035, 0.045, 2.3, 6).rotateX(1.15).translate(hx, by0 + 3.25, hz + 0.45), '#8c6640'));
+    L.push(colorize(new THREE.TorusGeometry(0.24, 0.06, 6, 10).rotateX(N / 2).translate(hx + 0.35, by0 + 1.24, hz - 1.55), '#c9a66b')); // coiled hemp rope on foredeck
     // Timber-clad boatbuilder's shed & marine chandlery
     const sx = bx0 - 2.8, sz = bz0 + 1.8;
     L.push(bx(8.6, 0.3, 5.8, sx, by0 + 0.12, sz, '#8f887b', 'ashlar'), bx(8.4, 3.6, 5.6, sx, by0 + 2.05, sz, '#3b5d6b', 'board'));
@@ -12143,37 +12187,60 @@ const PORT_WORLD = (() => {
     L.push(bx(4.2, 2.5, 2.8, 157.5, gy0 + 1.28, -44.2, '#f2ece0', 'board'), bx(4.6, 0.16, 3.3, 157.5, gy0 + 2.62, -44.2, '#c83a32', 'roof'));
     mullWin(L, 157.5, gy0 + 1.38, -45.62, 1.8, 0.95, 'z', -1, 3, 1);
     signBoard('CRAZY GOLF · 9 HOLES', 3.4, 0.42, 157.5, gy0 + 2.25, -45.66, N, '#1c6d7a', '#ffffff', '#f2c94c');
-    // 9 individual crazy-golf fairways with brick borders, bright emerald astro-turf, numbered yellow flags & playful obstacles!
+    // 9 individual crazy-golf fairways with brick kerbs, emerald putting turf, tee mats, recessed cups & unique handcrafted seaside obstacles!
     const holes = [
       [163, -57, 7.2, 2.2, 0, 'mill'], [173, -58, 6.8, 2.2, 0.15, 'loop'], [181, -55, 2.2, 6.8, 0, 'light'],
-      [179, -44, 6.4, 2.2, -0.2, 'bridge'], [169, -41, 6.8, 2.2, 0.1, 'ramp'], [161, -38, 6.4, 2.2, -0.15, 'arch'],
-      [166, -33, 7.2, 2.2, 0.05, 'castle'], [177, -34, 6.8, 2.2, -0.1, 'ramp'], [172, -51, 6.4, 2.2, 0.08, 'bridge']
+      [179, -44, 6.4, 2.2, -0.2, 'bridge'], [169, -41, 6.8, 2.2, 0.1, 'boat'], [161, -38, 6.4, 2.2, -0.15, 'pavilion'],
+      [166, -33, 7.2, 2.2, 0.05, 'castle'], [177, -34, 6.8, 2.2, -0.1, 'huts'], [172, -51, 6.4, 2.2, 0.08, 'clock']
     ];
     let cgMillSails = null;
     holes.forEach(([hx, hz, hw, hd, ry, obs], idx) => {
       const mkH = (w, h, d, lx, ly, lz, col) => colorize(new THREE.BoxGeometry(w, h, d).translate(lx, ly, lz).rotateY(ry).translate(hx, gy0, hz), col);
-      L.push(mkH(hw + 0.32, 0.22, hd + 0.32, 0, 0.11, 0, '#9e4e3c')); // red-brick border kerb
-      L.push(mkH(hw, 0.25, hd, 0, 0.125, 0, idx % 2 ? '#34a853' : '#2e994b')); // emerald putting green
-      // Cup & yellow numbered flagstick at far end of hole
+      L.push(mkH(hw + 0.34, 0.24, hd + 0.34, 0, 0.12, 0, '#9e4e3c')); // red-brick border kerb
+      L.push(mkH(hw, 0.26, hd, 0, 0.13, 0, idx % 2 ? '#34a853' : '#2e994b')); // emerald putting green
+      // White rubber tee mat at start end + dark cup & yellow flagstick at far end + tiny white golf ball
       const fx = hw > hd ? hw * 0.38 : 0, fz = hd > hw ? hd * 0.38 : 0;
+      L.push(mkH(hw > hd ? 0.55 : 0.95, 0.02, hw > hd ? 0.95 : 0.55, -fx, 0.27, -fz, '#e8e4d8'));
       const fxW = hx + fx * Math.cos(ry) + fz * Math.sin(ry), fzW = hz - fx * Math.sin(ry) + fz * Math.cos(ry);
-      L.push(cy(0.02, 0.02, 1.35, 5, fxW, gy0 + 0.85, fzW, '#f4f0e6'), bx(0.36, 0.22, 0.03, fxW + 0.18, gy0 + 1.4, fzW, '#f2c94c'));
-      // Playful seaside obstacle at mid-fairway
+      L.push(cy(0.11, 0.11, 0.02, 10, fxW, gy0 + 0.265, fzW, '#1b1f24'));
+      L.push(cy(0.022, 0.022, 1.38, 5, fxW, gy0 + 0.88, fzW, '#f4f0e6'), bx(0.38, 0.22, 0.03, fxW + 0.19, gy0 + 1.44, fzW, '#f2c94c'));
+      L.push(colorize(new THREE.SphereGeometry(0.06, 6, 5).translate(hx - fx * 0.72 * Math.cos(ry), gy0 + 0.32, hz + fx * 0.72 * Math.sin(ry)), '#ffffff'));
+      // Unique handcrafted British seaside obstacle at mid-fairway
       if (obs === 'mill') {
-        L.push(cy(0.45, 0.65, 1.8, 8, hx, gy0 + 1.1, hz, '#f4f0e6', 'stucco'), colorize(new THREE.ConeGeometry(0.55, 0.65, 8).translate(hx, gy0 + 2.3, hz), '#c83a32'));
-        cgMillSails = new THREE.Group(); cgMillSails.position.set(hx, gy0 + 1.75, hz - 0.56);
-        cgMillSails.add(mkG([bx(1.85, 0.12, 0.04, 0, 0, 0, '#e8a33d'), bx(0.12, 1.85, 0.04, 0, 0, 0, '#e8a33d')]));
+        L.push(cy(0.46, 0.68, 1.85, 8, hx, gy0 + 1.12, hz, '#f4f0e6', 'stucco'), colorize(new THREE.ConeGeometry(0.58, 0.68, 8).translate(hx, gy0 + 2.34, hz), '#c83a32'), mkH(0.36, 0.55, 0.12, 0, 0.50, -0.58, '#3d2a1c'));
+        cgMillSails = new THREE.Group(); cgMillSails.position.set(hx, gy0 + 1.78, hz - 0.58);
+        cgMillSails.add(mkG([bx(1.9, 0.11, 0.04, 0, 0, 0, '#e8a33d'), bx(0.11, 1.9, 0.04, 0, 0, 0, '#e8a33d'), bx(1.6, 0.24, 0.02, 0, 0, -0.02, '#f4efe2'), bx(0.24, 1.6, 0.02, 0, 0, -0.02, '#f4efe2')]));
         scene.add(cgMillSails);
       } else if (obs === 'light') {
-        L.push(cy(0.32, 0.45, 2.2, 10, hx, gy0 + 1.3, hz, '#f4f0e6'), cy(0.36, 0.38, 0.45, 10, hx, gy0 + 1.3, hz, '#c8262f'), cy(0.28, 0.28, 0.3, 10, hx, gy0 + 2.5, hz, '#ffe082'));
+        L.push(cy(0.34, 0.48, 2.25, 10, hx, gy0 + 1.32, hz, '#f4f0e6'), cy(0.40, 0.43, 0.46, 10, hx, gy0 + 1.25, hz, '#c8262f'), cy(0.44, 0.44, 0.08, 10, hx, gy0 + 2.35, hz, '#252a30'), cy(0.28, 0.28, 0.34, 10, hx, gy0 + 2.55, hz, '#ffe082'), colorize(new THREE.ConeGeometry(0.36, 0.34, 10).translate(hx, gy0 + 2.88, hz), '#c8262f'));
       } else if (obs === 'loop') {
-        L.push(colorize(new THREE.TorusGeometry(0.72, 0.12, 8, 18, N).rotateY(ry).translate(hx, gy0 + 0.35, hz), '#e87842'));
+        L.push(colorize(new THREE.TorusGeometry(0.76, 0.12, 8, 18, N).rotateY(ry).translate(hx, gy0 + 0.35, hz), '#d94832'));
+        L.push(colorize(new THREE.TorusGeometry(0.76, 0.13, 8, 8, N * 0.4).rotateZ(0.9).rotateY(ry).translate(hx, gy0 + 0.35, hz), '#f4f0e6'));
+        L.push(mkH(0.22, 0.42, 0.22, -0.76, 0.42, 0, '#5a3a22'), mkH(0.22, 0.42, 0.22, 0.76, 0.42, 0, '#5a3a22'));
       } else if (obs === 'bridge') {
-        L.push(mkH(1.6, 0.36, 1.6, 0, 0.35, 0, '#8a6446'), mkH(1.6, 0.12, 0.08, 0, 0.68, 0.72, '#f4f0e6'), mkH(1.6, 0.12, 0.08, 0, 0.68, -0.72, '#f4f0e6'));
+        L.push(mkH(1.75, 0.06, 1.95, 0, 0.27, 0, '#3a9eb8')); // mini water hazard under bridge
+        L.push(mkH(1.65, 0.34, 1.55, 0, 0.42, 0, '#8a6446'), mkH(1.65, 0.10, 0.08, 0, 0.76, 0.70, '#f4f0e6'), mkH(1.65, 0.10, 0.08, 0, 0.76, -0.70, '#f4f0e6'));
+      } else if (obs === 'boat') {
+        // Miniature painted seaside rowing boat obstacle with thwarts & oars
+        L.push(mkH(1.5, 0.42, 0.92, 0, 0.46, 0, '#225882'), mkH(1.56, 0.12, 0.98, 0, 0.68, 0, '#f4f0e6'), mkH(0.22, 0.08, 0.88, -0.25, 0.62, 0, '#b8864c'), mkH(0.22, 0.08, 0.88, 0.25, 0.62, 0, '#b8864c'));
+      } else if (obs === 'pavilion') {
+        // Miniature Victorian Pier Pavilion arch with columns & striped roof
+        for (const pz of [-0.62, 0.62]) L.push(mkH(0.18, 0.98, 0.18, 0, 0.74, pz, '#f4efe2'));
+        L.push(mkH(1.15, 0.18, 1.58, 0, 1.28, 0, '#c83a32'), mkH(0.85, 0.24, 1.22, 0, 1.46, 0, '#f4f0e6'), mkH(0.08, 0.32, 0.08, 0, 1.72, 0, '#d8b658'));
       } else if (obs === 'castle') {
-        L.push(mkH(1.2, 1.25, 1.2, 0, 0.8, 0, '#cfc5b2'), mkH(0.32, 0.35, 0.32, -0.45, 1.55, -0.45, '#cfc5b2'), mkH(0.32, 0.35, 0.32, 0.45, 1.55, 0.45, '#cfc5b2'));
+        L.push(mkH(1.25, 1.22, 1.25, 0, 0.82, 0, '#cfc5b2'), mkH(0.45, 0.52, 1.32, 0, 0.52, 0, '#24282e')); // arched tunnel
+        for (const [cx0, cz0] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) L.push(mkH(0.32, 0.42, 0.32, cx0, 1.58, cz0, '#dad2c0'));
+        L.push(mkH(0.04, 0.55, 0.04, 0, 1.65, 0, '#f4f0e6'), mkH(0.34, 0.18, 0.03, 0.17, 1.84, 0, '#c8262f'));
+      } else if (obs === 'huts') {
+        // Row of 3 miniature pastel seaside beach huts
+        const hCols = ['#d94832', '#2b78a8', '#e8a82e'];
+        for (let k = -1; k <= 1; k++) {
+          L.push(mkH(0.56, 0.78, 0.48, 0, 0.64, k * 0.54, hCols[k + 1]), mkH(0.62, 0.22, 0.54, 0, 1.12, k * 0.54, '#f4f0e6'));
+        }
       } else {
-        L.push(mkH(0.22, 0.95, 1.6, 0, 0.62, 0, '#2c7eb8'), mkH(1.4, 0.22, 1.6, 0, 1.1, 0, '#f2c94c'));
+        // Signature Hole 9: Miniature Market Square Clock Arch
+        for (const pz of [-0.62, 0.62]) L.push(mkH(0.38, 1.05, 0.38, 0, 0.76, pz, '#9e5442'));
+        L.push(mkH(0.48, 0.55, 1.68, 0, 1.48, 0, '#d8d0c0'), mkH(0.52, 0.36, 0.36, 0, 1.48, 0, '#fff9e6'), mkH(0.54, 0.16, 0.04, 0, 1.52, 0, '#22262b'));
       }
     });
     // Standard Victorian garden lamp posts along the promenade path edges (cast-iron post, collar, cap, frontLamp globe & warm frontPool)
@@ -12226,8 +12293,51 @@ const PORT_WORLD = (() => {
     // Paved Portland stone civic forecourt connecting portico (-z) out to the city pavement
     L.push(bx(12.2, 0.08, 4.6, 0, ly + 0.04, -5.2, '#d8d0c0', 'ashlar'));
     // Grand Edwardian red-brick & Portland ashlar Public Library (12.0 wide x 6.0 tall x 7.8 deep, portico facing -z onto the street)
+    // Built with HOLLOW brick piers & spandrels framing TRUE OPEN WINDOWS looking into a real 3D lit Reading Room!
     L.push(bx(12.4, 0.72, 8.2, 0, ly + 0.36, 0, '#cfc6b4', 'ashlar')); // rusticated plinth
-    L.push(bx(12.0, 5.2, 7.8, 0, ly + 3.32, 0, '#9e5442', 'brick'));
+    const BR = '#9e5442', pz = -3.9;
+    // Horizontal brick spandrel bands (below ground windows, mid-floor belt, and top frieze)
+    for (const [yy, hh] of [[ly + 0.94, 0.46], [ly + 3.55, 0.84], [ly + 5.72, 0.58]]) {
+      L.push(bx(12.0, hh, 0.36, 0, yy, pz + 0.18, BR, 'brick'), bx(12.0, hh, 0.36, 0, yy, 3.72, BR, 'brick'));
+      L.push(bx(0.36, hh, 7.4, -5.82, yy, 0, BR, 'brick'), bx(0.36, hh, 7.4, 5.82, yy, 0, BR, 'brick'));
+    }
+    // Vertical brick piers between the open window bays (Front -z, Rear +z, Left -x, Right +x)
+    for (const [px0, pw] of [[-5.44, 1.12], [0, 7.04], [5.44, 1.12]]) L.push(bx(pw, 5.2, 0.36, px0, ly + 3.32, pz + 0.18, BR, 'brick'));
+    for (const [px0, pw] of [[-5.14, 1.72], [-1.8, 2.24], [1.8, 2.24], [5.14, 1.72]]) L.push(bx(pw, 5.2, 0.36, px0, ly + 3.32, 3.72, BR, 'brick'));
+    for (const sx of [-5.82, 5.82]) for (const [pz0, pd] of [[-3.19, 1.42], [0, 2.24], [3.19, 1.42]]) L.push(bx(0.36, 5.2, pd, sx, ly + 3.32, pz0, BR, 'brick'));
+    // Real 3D Reading Room interior visible through every window: warm oak floor, cream plaster walls, 2-tier bookcases with colourful books, reading tables & green banker's lamps!
+    const intMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, emissive: '#ffcf88', emissiveIntensity: 0.14 });
+    const lampShadeMat = new THREE.MeshStandardMaterial({ color: '#1b7a48', emissive: '#44e082', emissiveIntensity: 0.35, roughness: 0.3 });
+    const intG = [];
+    intG.push(bx(11.1, 0.08, 6.9, 0, ly + 0.76, 0, '#785434')); // oak floor
+    intG.push(bx(11.1, 0.08, 6.9, 0, ly + 3.50, 0, '#6a482c')); // mezzanine gallery floor
+    intG.push(bx(11.1, 0.08, 6.9, 0, ly + 5.86, 0, '#efe6d2')); // plaster ceiling
+    intG.push(bx(10.6, 5.0, 0.18, 0, ly + 3.30, 0, '#e8dec8')); // central spine wall with oak bookcases on both sides
+    const bkCols = ['#8f2c28', '#234a3c', '#28456c', '#b57b2a', '#6b335c', '#3c5a3c', '#9e4424'];
+    // Ground-floor & upper-gallery oak bookcases stocked with colourful books facing out toward all 4 window facades
+    for (const fy of [ly + 0.80, ly + 3.54]) {
+      for (const sd of [-1, 1]) {
+        for (const bx0 of [-3.6, 0, 3.6]) {
+          intG.push(bx(2.4, 2.35, 0.32, bx0, fy + 1.18, sd * 0.28, '#5a3a20'));
+          for (let sh = 0; sh < 4; sh++) {
+            for (let b = 0; b < 7; b++) intG.push(bx(0.24, 0.34, 0.18, bx0 - 0.92 + b * 0.30, fy + 0.34 + sh * 0.52, sd * 0.44, bkCols[(b * 3 + sh + (sd > 0 ? 2 : 0)) % bkCols.length]));
+          }
+        }
+      }
+      // Side reading tables with brass & green-glass banker's lamps right behind the tall windows!
+      for (const [tx, tz] of [[-4.1, -2.1], [4.1, -2.1], [-3.6, 2.1], [0, 2.1], [3.6, 2.1]]) {
+        intG.push(bx(1.55, 0.08, 0.85, tx, fy + 0.78, tz, '#6d4829'));
+        for (const lx of [-0.62, 0.62]) intG.push(bx(0.08, 0.76, 0.08, tx + lx, fy + 0.38, tz, '#4e331c'));
+        intG.push(cy(0.05, 0.08, 0.36, 8, tx, fy + 0.98, tz, '#d4af4c'));
+        const shd = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.13, 0.18), lampShadeMat); shd.position.set(tx, fy + 1.20, tz); libGrp.add(shd);
+      }
+    }
+    const intMesh = new THREE.Mesh(mergeGeometries(intG), intMat); libGrp.add(intMesh);
+    updaters.push(() => {
+      const open = nowHour >= 9 && nowHour < 20.5;
+      intMat.emissiveIntensity = open ? 0.18 + lampF * 0.72 : 0.05 + lampF * 0.18;
+      lampShadeMat.emissiveIntensity = open ? 0.35 + lampF * 1.15 : 0.05;
+    });
     L.push(bx(12.3, 0.22, 8.1, 0, ly + 3.42, 0, '#dcd4c2', 'ashlar')); // stone belt course
     L.push(bx(12.5, 0.32, 8.3, 0, ly + 6.05, 0, '#dcd4c2', 'ashlar')); // carved dentil cornice
     // Rusticated stone corner quoins
@@ -12239,7 +12349,6 @@ const PORT_WORLD = (() => {
     L.push(tag('roof', colorize(new THREE.ConeGeometry(1.65, 1.35, 8).translate(0, ly + 10.55, 0), '#568a78')));
     L.push(cy(0.05, 0.08, 0.85, 8, 0, ly + 11.55, 0, '#d8b658')); // gilded finial
     // 4-Column Classical Portland Stone Portico & Triangular Pediment facing the city street (-z)
-    const pz = -3.9;
     for (let s = 0; s < 4; s++) L.push(bx(5.8 - s * 0.18, 0.17, 0.52, 0, ly + 0.10 + s * 0.17, pz - 2.25 + s * 0.42, '#ded6c5', 'ashlar'));
     L.push(bx(6.0, 0.68, 2.2, 0, ly + 0.34, pz - 1.05, '#d8d0c0', 'ashlar'));
     for (const cx0 of [-2.2, -0.88, 0.88, 2.2]) {
@@ -12249,26 +12358,27 @@ const PORT_WORLD = (() => {
     L.push(bx(6.4, 0.64, 2.4, 0, ly + 5.62, pz - 1.1, '#e2dac9', 'ashlar')); // entablature
     const ped = new THREE.Shape([new THREE.Vector2(-3.3, 0), new THREE.Vector2(3.3, 0), new THREE.Vector2(0, 1.45)]);
     L.push(tag('ashlar', colorize(new THREE.ExtrudeGeometry(ped, { depth: 2.35, bevelEnabled: false }).translate(0, ly + 5.94, pz - 2.32).toNonIndexed(), '#e6dfd0')));
-    // Double oak library doors + tall framed Reading Room windows along all facades (all in libGrp local coordinates!)
+    // Double oak library doors + tall framed semi-transparent Reading Room windows looking straight into the 3D interior!
     L.push(bx(1.75, 2.55, 0.16, 0, ly + 1.98, pz - 0.02, '#4a3220', 'board'), bx(2.05, 0.18, 0.22, 0, ly + 3.35, pz - 0.04, '#dcd4c2', 'ashlar'));
-    const libWinMat = new THREE.MeshStandardMaterial({ color: '#2b3946', emissive: '#ffcf7a', emissiveIntensity: 0, roughness: 0.2, metalness: 0.25 });
-    updaters.push(() => { libWinMat.emissiveIntensity = lampF * (nowHour >= 9 && nowHour < 20.5 ? 0.95 : 0.25); });
+    const libGlassMat = new THREE.MeshStandardMaterial({ color: '#9ec0d8', transparent: true, opacity: 0.26, roughness: 0.10, metalness: 0.35, depthWrite: false });
+    const libCupMat = new THREE.MeshStandardMaterial({ color: '#2b3946', emissive: '#ffcf7a', emissiveIntensity: 0, roughness: 0.2, metalness: 0.25 });
+    updaters.push(() => { libCupMat.emissiveIntensity = lampF * (nowHour >= 9 && nowHour < 20.5 ? 0.95 : 0.25); });
     const localMullWin = (x, y, z, w, h, axis, s, cols = 3, rows = 3) => {
-      const zf = axis === 'z', dX = zf ? w : 0.08, dZ = zf ? 0.08 : w, frame = '#f2ece0';
-      L.push(bx(zf ? w + 0.22 : 0.18, 0.09, zf ? 0.18 : w + 0.22, x + (zf ? 0 : s * 0.05), y - h / 2 - 0.05, z + (zf ? s * 0.05 : 0), '#d6cec0', 'ashlar'));
-      L.push(bx(zf ? w + 0.18 : 0.14, 0.10, zf ? 0.14 : w + 0.18, x + (zf ? 0 : s * 0.04), y + h / 2 + 0.05, z + (zf ? s * 0.04 : 0), '#cfc6b5', 'ashlar'));
+      const zf = axis === 'z', dX = zf ? w : 0.04, dZ = zf ? 0.04 : w, frame = '#f2ece0';
+      L.push(bx(zf ? w + 0.22 : 0.24, 0.09, zf ? 0.24 : w + 0.22, x + (zf ? 0 : s * 0.05), y - h / 2 - 0.05, z + (zf ? s * 0.05 : 0), '#d6cec0', 'ashlar'));
+      L.push(bx(zf ? w + 0.18 : 0.20, 0.10, zf ? 0.20 : w + 0.18, x + (zf ? 0 : s * 0.04), y + h / 2 + 0.05, z + (zf ? s * 0.04 : 0), '#cfc6b5', 'ashlar'));
       for (const e of [-1, 1]) {
-        L.push(bx(zf ? 0.06 : 0.1, h + 0.04, zf ? 0.1 : 0.06, x + (zf ? e * w / 2 : s * 0.03), y, z + (zf ? s * 0.03 : e * w / 2), frame));
-        L.push(bx(zf ? w + 0.06 : 0.1, 0.06, zf ? 0.1 : w + 0.06, x + (zf ? 0 : s * 0.03), y + e * h / 2, z + (zf ? s * 0.03 : 0), frame));
+        L.push(bx(zf ? 0.06 : 0.12, h + 0.04, zf ? 0.12 : 0.06, x + (zf ? e * w / 2 : s * 0.03), y, z + (zf ? s * 0.03 : e * w / 2), frame));
+        L.push(bx(zf ? w + 0.06 : 0.12, 0.06, zf ? 0.12 : w + 0.06, x + (zf ? 0 : s * 0.03), y + e * h / 2, z + (zf ? s * 0.03 : 0), frame));
       }
       for (let c = 1; c < cols; c++) { const o = -w / 2 + w * c / cols; L.push(bx(zf ? 0.035 : 0.09, h, zf ? 0.09 : 0.035, x + (zf ? o : s * 0.04), y, z + (zf ? s * 0.04 : o), frame)); }
       for (let r = 1; r < rows; r++) { const o = -h / 2 + h * r / rows; L.push(bx(zf ? w : 0.09, 0.035, zf ? 0.09 : w, x + (zf ? 0 : s * 0.04), y + o, z + (zf ? s * 0.04 : 0), frame)); }
-      const q = new THREE.Mesh(new THREE.BoxGeometry(dX, h - 0.04, dZ), libWinMat); q.position.set(x + (zf ? 0 : s * 0.01), y, z + (zf ? s * 0.01 : 0)); libGrp.add(q);
+      const q = new THREE.Mesh(new THREE.BoxGeometry(dX, h - 0.04, dZ), libGlassMat); q.position.set(x + (zf ? 0 : s * 0.01), y, z + (zf ? s * 0.01 : 0)); libGrp.add(q);
     };
     for (const wx of [-4.2, 4.2]) { localMullWin(wx, ly + 2.15, pz - 0.02, 1.35, 1.95, 'z', -1, 3, 3); localMullWin(wx, ly + 4.7, pz - 0.02, 1.35, 1.45, 'z', -1, 3, 2); }
     for (const wx of [-3.6, 0, 3.6]) { localMullWin(wx, ly + 2.15, 3.92, 1.35, 1.95, 'z', 1, 3, 3); localMullWin(wx, ly + 4.7, 3.92, 1.35, 1.45, 'z', 1, 3, 2); }
-    for (const ez of [-1.8, 1.8]) { localMullWin(-6.02, ly + 2.15, ez, 1.35, 1.95, 'x', -1, 3, 3); localMullWin(6.02, ly + 2.15, ez, 1.35, 1.95, 'x', 1, 3, 3); }
-    for (const a of [0, N / 2, N, 1.5 * N]) { const q = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.78, 0.12), libWinMat); q.position.set(Math.cos(a) * 1.36, ly + 9.3, Math.sin(a) * 1.36); q.rotation.y = -a + N / 2; libGrp.add(q); }
+    for (const ez of [-1.8, 1.8]) { localMullWin(-6.02, ly + 2.15, ez, 1.35, 1.95, 'x', -1, 3, 3); localMullWin(-6.02, ly + 4.7, ez, 1.35, 1.45, 'x', -1, 3, 2); localMullWin(6.02, ly + 2.15, ez, 1.35, 1.95, 'x', 1, 3, 3); localMullWin(6.02, ly + 4.7, ez, 1.35, 1.45, 'x', 1, 3, 2); }
+    for (const a of [0, N / 2, N, 1.5 * N]) { const q = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.78, 0.12), libCupMat); q.position.set(Math.cos(a) * 1.36, ly + 9.3, Math.sin(a) * 1.36); q.rotation.y = -a + N / 2; libGrp.add(q); }
     // Inscribed frieze sign facing the street
     { const cv = canvasTex(512, 68, q => { q.fillStyle = '#2a333c'; q.fillRect(0, 0, 512, 68); q.strokeStyle = '#f4e6c0'; q.lineWidth = 3; q.strokeRect(4, 4, 504, 60); q.fillStyle = '#f4e6c0'; q.font = '700 26px Georgia,serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('CARNEGIE PUBLIC LIBRARY · 1904', 256, 36, 488); });
       const sm = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 0.50), new THREE.MeshStandardMaterial({ map: cv, roughness: 0.72 })); sm.position.set(0, ly + 5.62, pz - 2.34); sm.rotation.y = N; libGrp.add(sm); }
@@ -12282,6 +12392,48 @@ const PORT_WORLD = (() => {
     }
     L.push(bx(0.52, 1.1, 0.52, -4.6, ly + 0.62, pz - 2.8, '#b82a2a')); // book return box
     for (let i = 0; i < 4; i++) L.push(colorize(new THREE.TorusGeometry(0.28, 0.028, 6, 12, N).rotateY(N / 2).translate(4.2 + i * 0.5, ly + 0.14, pz - 2.8), '#343a40'));
+
+    // --- Library Green: Formal Reading Garden, Radiating Walks, Flowerbeds & Patinated Bronze Civic Statue ---
+    const statueSpot = [[-14.2, 8.8], [-12.5, 8.5], [-16.0, 9.8], [14.2, 8.8], [12.5, 8.5]].find(([u, d]) => {
+      const p = LS.S.at(u, d); return pip(inset(LS.b.foot, 3.6), p.x, p.z);
+    });
+    if (statueSpot) {
+      const su = statueSpot[0], szOff = statueSpot[1] - 7.6; // local coords in libGrp (center is at u=0, d=7.6)
+      // Octagonal Portland stone statue plaza + 4 radiating gravel paths
+      L.push(cy(4.2, 4.4, 0.10, 8, su, ly + 0.05, szOff, '#d8d0c0', 'ashlar'));
+      L.push(bx(11.0, 0.07, 1.9, su + (su < 0 ? 3.2 : -3.2), ly + 0.035, szOff, '#cfc6b0', 'gravel'));
+      L.push(bx(1.9, 0.07, 11.0, su, ly + 0.035, szOff, '#cfc6b0', 'gravel'));
+      // Stepped classical Portland stone pedestal + brass dedication plaque
+      L.push(cy(1.85, 2.05, 0.24, 8, su, ly + 0.22, szOff, '#dad2c2', 'ashlar'));
+      L.push(cy(1.38, 1.54, 0.26, 8, su, ly + 0.47, szOff, '#e0d8c8', 'ashlar'));
+      L.push(bx(1.48, 1.65, 1.48, su, ly + 1.42, szOff, '#ded6c6', 'ashlar'));
+      L.push(bx(1.74, 0.24, 1.74, su, ly + 2.34, szOff, '#e6dfd0', 'ashlar')); // cornice cap
+      L.push(bx(0.86, 0.48, 0.06, su, ly + 1.45, szOff - 0.76, '#b89442')); // gilded dedication plaque
+      // Sculpted verdigris-bronze Victorian Founder & Scholar statue holding an open book & globe
+      const BZ = '#3b6b5c', BZ2 = '#2f584c';
+      L.push(cy(0.54, 0.62, 0.18, 10, su, ly + 2.55, szOff, BZ2)); // bronze plinth
+      L.push(cy(0.28, 0.46, 1.15, 10, su, ly + 3.20, szOff, BZ)); // draped cloak & coat
+      L.push(cy(0.24, 0.28, 0.56, 10, su, ly + 3.92, szOff, BZ)); // shoulders & torso
+      L.push(colorize(new THREE.SphereGeometry(0.22, 12, 10).translate(su, ly + 4.38, szOff), BZ)); // head
+      L.push(colorize(new THREE.CylinderGeometry(0.08, 0.10, 0.68, 8).rotateZ(0.45).translate(su - 0.34, ly + 3.95, szOff - 0.12), BZ)); // raised arm
+      L.push(colorize(new THREE.CylinderGeometry(0.08, 0.10, 0.62, 8).rotateZ(-0.35).translate(su + 0.32, ly + 3.82, szOff - 0.10), BZ));
+      L.push(bx(0.32, 0.24, 0.08, su - 0.46, ly + 4.18, szOff - 0.24, '#c8a64c')); // open gilded book
+      L.push(colorize(new THREE.SphereGeometry(0.16, 10, 8).translate(su + 0.42, ly + 3.62, szOff - 0.18), '#c8a64c')); // brass terrestrial globe
+      // 4 ornamental flowerbeds + 4 park benches + 2 Victorian garden lamps framing the Statue Garden
+      for (const [fx, fz] of [[-2.5, -2.5], [2.5, -2.5], [-2.5, 2.5], [2.5, 2.5]]) {
+        L.push(cy(1.05, 1.15, 0.16, 12, su + fx, ly + 0.10, szOff + fz, '#527c44'));
+        for (let k = 0; k < 5; k++) { const a = k / 5 * 2 * N; L.push(colorize(new THREE.IcosahedronGeometry(0.26, 0).translate(su + fx + Math.cos(a) * 0.55, ly + 0.28, szOff + fz + Math.sin(a) * 0.55), ['#d95264', '#f0c442', '#9e6cc4', '#e87842', '#f4efe2'][k])); }
+      }
+      for (const [bx0, bz0, rot] of [[0, -3.5, 0], [0, 3.5, 0], [-3.5, 0, N / 2], [3.5, 0, N / 2]]) {
+        L.push(colorize(new THREE.BoxGeometry(1.5, 0.44, 0.50).rotateY(rot).translate(su + bx0, ly + 0.30, szOff + bz0), '#7a5a3a'));
+      }
+      for (const [lx0, lz0] of [[su - 3.6, szOff - 3.6], [su + 3.6, szOff + 3.6]]) {
+        L.push(cy(0.06, 0.09, 2.75, 8, lx0, ly + 1.4, lz0, '#252c28'), colorize(new THREE.ConeGeometry(0.21, 0.16, 8).translate(lx0, ly + 3.04, lz0), '#252c28'));
+        const g = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), frontLamp); g.position.set(lx0, ly + 2.86, lz0); libGrp.add(g);
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(6.0, 6.0).rotateX(-N / 2), frontPool); p.position.set(lx0, ly + 0.09, lz0); p.renderOrder = 2; libGrp.add(p);
+        HALO.add({ g: libGrp, p: [lx0, ly + 2.86, lz0], c: HC.warm, s: 2.6, k: () => lampF * 0.85 });
+      }
+    }
     libGrp.add(mkG(L)); scene.add(libGrp);
     addPlace('library', {
       name: 'Carnegie Public Library', x: LS.x, y: 0.18, z: LS.z, r: 9, h: 12, dist: 50,
@@ -12291,84 +12443,71 @@ const PORT_WORLD = (() => {
   }
 
   // =========================================================================
-  // 8. LIVING LANDMARKS: Library Visitors, Crazy Golfers, Bowls Club & Lido Swimmers
+  // 8. LIVING LANDMARKS: Native FOLK Citizens (Library, Crazy Golf, Bowls & Lido)
   // =========================================================================
   {
-    const mkCitizen = (top, opts = {}) => {
-      const g = new THREE.Group(), K = TK(), skin = SKIN[opts.si || 0], hair = HAIR_COLS[(opts.si || 0) % HAIR_COLS.length], legs = opts.legs || '#323c4a', s = opts.s || 1.05;
-      K.add(new THREE.CylinderGeometry(0.14, 0.18, 0.50, 8).translate(0, 0.72, 0), top); // coat/shirt
-      K.add(new THREE.CylinderGeometry(0.06, 0.055, 0.48, 6).translate(-0.075, 0.24, 0), legs);
-      K.add(new THREE.CylinderGeometry(0.06, 0.055, 0.48, 6).translate(0.075, 0.24, 0), legs);
-      K.add(new THREE.SphereGeometry(0.13, 10, 8).translate(0, 1.12, 0), skin);
-      K.add(new THREE.SphereGeometry(0.136, 10, 6, 0, N * 2, 0, N * 0.58).translate(0, 1.14, 0), opts.hat || hair);
-      for (const sx of [-0.19, 0.19]) K.add(new THREE.CylinderGeometry(0.045, 0.04, 0.40, 6).translate(sx, 0.72, 0), top);
-      K.mesh(g); g.scale.setScalar(s); scene.add(g);
-      return { g, f: { still: !!opts.still } };
+    const mkFolk = (kind, top, opts = {}) => {
+      const g = FOLK.obj(kind, { top, skin: SKIN[opts.si || 0], s: opts.s || 0.96, ...opts });
+      const f = FOLK.on(g); f.still = !!opts.still;
+      if (opts.arm) f.arm = opts.arm;
+      if (opts.prop) f.prop = opts.prop;
+      scene.add(g); return { g, f };
     };
-    // 4 Carnegie Public Library visitors strolling the forecourt & carrying books (09:00–20:00)
+    // 4 Carnegie Public Library visitors strolling the Statue Reading Garden paths (clear of the bus shelter!) carrying books
     const libFolk = [];
     if (SHOPS.librarySite) {
-      const LS = SHOPS.librarySite, bkCols = ['#8f2c28', '#234a3c', '#28456c', '#9c6c2c'];
+      const LS = SHOPS.librarySite;
+      const gBase = [[-14.2, 8.8], [-12.5, 8.5], [-16.0, 9.8], [14.2, 8.8]].find(([u, d]) => { const p = LS.S.at(u, d); return pip(inset(LS.b.foot, 3.6), p.x, p.z); }) || [-13.5, 8.8];
       for (let i = 0; i < 4; i++) {
-        const c = mkCitizen(['#3c5a7a', '#8c3b3b', '#3f6b52', '#7a5278'][i], { si: i % SKIN.length });
-        const bk = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.06), new THREE.MeshLambertMaterial({ color: bkCols[i] }));
-        bk.position.set(0.24, 0.78, 0.14); c.g.add(bk);
-        libFolk.push({ ...c, ph: i * 1.65, u0: -3.8 + i * 2.5, d0: 0.6 + (i % 2) * 1.1 });
+        const c = mkFolk('day', ['#3c5a7a', '#8c3b3b', '#3f6b52', '#7a5278'][i], { si: i % SKIN.length, prop: FOLK.PROPS.book, arm: i % 2 ? FOLK.ARMS.read : FOLK.ARMS.free });
+        libFolk.push({ ...c, ph: i * 1.65, rad: 2.6 + (i % 2) * 1.1, gu: gBase[0], gd: gBase[1] });
       }
       updaters.push(() => {
         const open = nowHour >= 9 && nowHour < 20;
         for (const p of libFolk) {
           p.g.visible = open; if (!open) continue;
-          const t = simT * 0.36 + p.ph, u = p.u0 + Math.sin(t) * 2.0, d = p.d0 + Math.cos(t * 0.7) * 0.7;
-          const pos = LS.S.at(u, d), next = LS.S.at(u + Math.cos(t) * 0.2, d - Math.sin(t * 0.7) * 0.1);
-          p.g.position.set(pos.x, 0.22 + Math.abs(Math.sin(simT * 5.2 + p.ph)) * 0.04, pos.z);
-          p.g.rotation.y = Math.atan2(next.x - pos.x, next.z - pos.z);
+          const a = simT * 0.28 + p.ph, pos = LS.S.at(p.gu + Math.cos(a) * p.rad, p.gd + Math.sin(a) * p.rad);
+          const nxt = LS.S.at(p.gu + Math.cos(a + 0.1) * p.rad, p.gd + Math.sin(a + 0.1) * p.rad);
+          p.g.position.set(pos.x, 0.22, pos.z);
+          p.g.rotation.y = Math.atan2(nxt.x - pos.x, nxt.z - pos.z);
         }
       });
     }
-    // 4 Crazy Golfers putting on the 9-hole course + 3 Crown Green Bowls players (09:00–20:30 when dry)
+    // 4 Crazy Golfers putting on the 9-hole course + 3 Crown Green Bowls players (native FOLK attire & animations!)
     const golfSpots = [[161.5, -56.2], [171.5, -57.2], [179.5, -43.2], [167.5, -32.2]];
     const golfers = golfSpots.map(([gx, gz], i) => {
-      const c = mkCitizen(['#d94c3d', '#2b78a8', '#e6a82e', '#3a8c58'][i], { si: (i + 2) % SKIN.length, still: true });
-      const club = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.92, 5), new THREE.MeshLambertMaterial({ color: '#dfe4e8' }));
-      club.position.set(0.20, 0.48, 0.26); club.rotation.x = 0.25; c.g.add(club);
-      return { ...c, gx, gz, ph: i * 1.9, club };
+      const c = mkFolk('day', ['#d94c3d', '#2b78a8', '#e6a82e', '#3a8c58'][i], { si: (i + 2) % SKIN.length, prop: FOLK.PROPS.bat });
+      return { ...c, gx, gz, ph: i * 1.9 };
     });
     const bowlers = [0, 1, 2].map(i => {
-      const c = mkCitizen('#f4f1ea', { si: (i + 4) % SKIN.length, legs: '#e6e2d6', hat: '#f4f1ea' });
+      const c = mkFolk('cricket', '#f4f1ea', { si: (i + 4) % SKIN.length, arm: FOLK.ARMS.bowl });
       return { ...c, x0: 132.5 + i * 5.0, z0: -55.5, ph: i * 2.1 };
     });
-    // 4 Seaside Art Deco Lido swimmers gliding back and forth in the saltwater pool lanes (07:00–20:00)
+    // 4 Seaside Art Deco Lido swimmers swimming laps in the turquoise saltwater pool (07:00–20:00)
     const lidoZ = shoreZ(192) + 12.2, lidoY = 0.72;
     const swimmers = [0, 1, 2, 3].map(i => {
-      const g = new THREE.Group();
-      const cap = ['#e84a3c', '#f2c94c', '#2c96c4', '#f4f1ea'][i];
-      g.add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6).translate(0, 0.12, 0), new THREE.MeshLambertMaterial({ color: cap })));
-      g.add(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.72).translate(0, 0.04, -0.35), new THREE.MeshLambertMaterial({ color: SKIN[i % SKIN.length] })));
-      scene.add(g);
-      return { g, laneZ: lidoZ - 3.6 + (i - 1.5) * 0.95, ph: i * 1.55, spd: 0.26 + (i % 2) * 0.07 };
+      const c = mkFolk('beach', ['#e84a3c', '#f2c94c', '#2c96c4', '#2f8c68'][i], { si: i % SKIN.length, arm: FOLK.ARMS.swim });
+      return { ...c, laneZ: lidoZ - 3.6 + (i - 1.5) * 0.95, ph: i * 1.55, spd: 0.24 + (i % 2) * 0.06 };
     });
     updaters.push(() => {
       const dryDay = nowHour >= 9 && nowHour < 20.5 && WB !== 'rain' && WB !== 'snow';
       for (const p of golfers) {
         p.g.visible = dryDay; if (!dryDay) continue;
-        const t = simT * 0.45 + p.ph;
+        const t = simT * 0.42 + p.ph;
         p.g.position.set(p.gx + Math.sin(t * 0.4) * 1.4, -0.02, p.gz);
         p.g.rotation.y = Math.cos(t * 0.4) > 0 ? Math.PI / 2 : -Math.PI / 2;
-        p.club.rotation.x = 0.25 + Math.sin(simT * 2.4 + p.ph) * 0.18;
       }
       for (const b of bowlers) {
         b.g.visible = dryDay; if (!dryDay) continue;
-        const t = simT * 0.28 + b.ph, z = b.z0 + Math.sin(t) * 4.4;
+        const t = simT * 0.26 + b.ph, z = b.z0 + Math.sin(t) * 4.2;
         b.g.position.set(b.x0, 0.02, z);
         b.g.rotation.y = Math.cos(t) >= 0 ? 0 : Math.PI;
-        b.f.still = Math.abs(Math.cos(t)) < 0.2;
       }
       const swimOn = nowHour >= 7 && nowHour < 20;
       for (const s of swimmers) {
         s.g.visible = swimOn; if (!swimOn) continue;
-        const t = simT * s.spd + s.ph, sx = 192 + Math.sin(t) * 6.2;
-        s.g.position.set(sx, lidoY + 0.04 + Math.sin(simT * 4.5 + s.ph) * 0.025, s.laneZ);
+        const t = simT * s.spd + s.ph, sx = 192 + Math.sin(t) * 6.0;
+        s.g.position.set(sx, lidoY - 0.56 + Math.sin(simT * 4.2 + s.ph) * 0.03, s.laneZ);
         s.g.rotation.y = Math.cos(t) >= 0 ? Math.PI / 2 : -Math.PI / 2;
       }
     });
@@ -12875,7 +13014,7 @@ const AREAS = {
   fairground: { label: 'Fairground', x: 166, z: shoreZ(166) + 26.5, d: 50, az: 0.35, po: 1.05 },
   port: { label: 'Eastgate Port', x: 454, z: -112, d: 78, az: -0.52, po: 0.96 },
   martello: { label: 'Martello Tower', x: -76, z: -98, d: 44, az: 0.48, po: 1.02 },
-  watertower: { label: 'Water Tower', x: 106, z: 238, d: 52, az: 0.52, po: 0.98 },
+  watertower: { label: 'Water Tower', x: 178, z: 198, d: 54, az: 0.52, po: 0.96 },
   chandlery: { label: 'Boatyard', x: 46, z: shoreZ(46) + 10, d: 42, az: 2.65, po: 1.02 },
   lido: { label: 'Seaside Lido', x: 192, z: shoreZ(192) + 13, d: 48, az: 2.75, po: 1.00 },
   crazygolf: { label: 'Crazy Golf', x: 164, z: -47, d: 58, az: 0.38, po: 0.96 },
@@ -13367,7 +13506,7 @@ const WALK_SPOTS = [
   { id: 'crazygolf', label: 'Seafront Crazy Golf & Gardens', x: 152.0, z: -47.0, yaw: -Math.PI / 2 },
   { id: 'library', label: 'Carnegie Public Library', x: SHOPS.librarySite ? SHOPS.librarySite.walk.x : PCX, z: SHOPS.librarySite ? SHOPS.librarySite.walk.z : PCZ, yaw: SHOPS.librarySite ? SHOPS.librarySite.yaw : 0 },
   { id: 'chandlery', label: 'Harbour Boatyard Slipway', x: 44.0, z: shoreZ(46) + 14.0, yaw: Math.PI },
-  { id: 'watertower', label: 'Victorian Water Tower', x: 106.5, z: 229.0, yaw: 0 },
+  { id: 'watertower', label: 'Victorian Water Tower', x: 179.0, z: 189.0, yaw: Math.PI },
   { id: 'shed', label: 'Westgate Steam Shed', x: -38.5, z: 87.5, yaw: Math.PI },
   { id: 'fair', label: 'Coastal Fairground', x: 166.0, z: shoreZ(166) + 23.0, yaw: Math.PI },
 ];
@@ -13392,7 +13531,7 @@ function walkSpotFor(r) {
   if (r === SHOPS.crazygolf) return { x: 152.0, z: -47.0, yaw: -Math.PI / 2 };
   if (r === SHOPS.library && SHOPS.librarySite) return { x: SHOPS.librarySite.walk.x, z: SHOPS.librarySite.walk.z, yaw: SHOPS.librarySite.yaw };
   if (r === SHOPS.chandlery) return { x: 44.0, z: shoreZ(46) + 14.0, yaw: Math.PI };
-  if (r === SHOPS.watertower) return { x: 106.5, z: 229.0, yaw: 0 };
+  if (r === SHOPS.watertower) return { x: 179.0, z: 189.0, yaw: Math.PI };
   if (r === SHOPS.martello) return { x: -76.0, z: -90.5, yaw: Math.PI };
   if (r === PIER || r === BEACH || r === HARB || r === EXPANSION.WATCH || r === EXPANSION.SMOKEH || r === EXPANSION.FAIR) return { x: 120.0, z: shoreZ(120) + 18.0, yaw: 0 };
   return null;
