@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>City Clock 3D — WebGPU + TSL Water Prototype</title>
+<style>
+  :root { --bg: rgba(16, 22, 32, 0.78); --bd: rgba(255, 255, 255, 0.14); --fg: #f3efe6; --mute: #a9b5c4; --acc: #48c9b0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0e1622; font: 500 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; color: var(--fg); }
+  canvas { display: block; width: 100%; height: 100%; }
+  #hud { position: fixed; top: 14px; left: 14px; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 999px; background: var(--bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--bd); z-index: 10; }
+  .badge { padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  .badge.gpu { background: rgba(46, 204, 113, 0.22); color: #5ef0a0; border: 1px solid rgba(94, 240, 160, 0.35); }
+  .badge.gl  { background: rgba(243, 156, 18, 0.22); color: #f7c96b; border: 1px solid rgba(247, 201, 107, 0.35); }
+  #stats { color: var(--mute); font-variant-numeric: tabular-nums; }
+  #panel { position: fixed; top: 14px; right: 14px; width: 280px; padding: 14px 16px; border-radius: 16px; background: var(--bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--bd); z-index: 10; }
+  #panel h1 { margin: 0 0 2px; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+  #panel .sub { margin: 0 0 12px; font-size: 11.5px; color: var(--mute); }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .presets button { flex: 1 1 auto; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--bd); background: rgba(255,255,255,.06); color: var(--fg); font: 600 11.5px/1.2 inherit; cursor: pointer; transition: background .15s, border-color .15s; }
+  .presets button:hover, .presets button.on { background: rgba(72, 201, 176, 0.24); border-color: var(--acc); }
+  .row { margin: 8px 0; }
+  .row label { display: flex; justify-content: space-between; font-size: 12px; color: #dbe3ec; margin-bottom: 3px; }
+  .row label span { color: var(--acc); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .row input[type=range] { width: 100%; accent-color: var(--acc); cursor: pointer; }
+  #hint { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; background: var(--bg); border: 1px solid var(--bd); font-size: 12px; color: var(--mute); pointer-events: none; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.webgpu.js",
+    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.tsl.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="hud">
+  <span id="backend" class="badge gl">Init…</span>
+  <strong style="font-size:12.5px">City Clock 3D · Waterworks</strong>
+  <span id="stats">-- fps · -- ms</span>
+</div>
+
+<div id="panel">
+  <h1>WebGPU + TSL Coastal Bay</h1>
+  <p class="sub">Gerstner swell, Beer-Lambert depth absorption, seabed caustics, surf lace foam &amp; live ship buoyancy</p>
+  <div class="presets">
+    <button data-p="golden" class="on">Golden Hour</button>
+    <button data-p="noon">Calm Noon</button>
+    <button data-p="storm">North Sea Storm</button>
+    <button data-p="night">Moonlit Night</button>
+    <button data-p="low">Low Tide Flats</button>
+  </div>
+  <div class="row"><label>Tide Level <span id="vTide">+0.4 m</span></label><input id="rTide" type="range" min="-1.8" max="2.1" step="0.05" value="0.4" /></div>
+  <div class="row"><label>Wave Height <span id="vWave">0.65 m</span></label><input id="rWave" type="range" min="0.08" max="2.2" step="0.02" value="0.65" /></div>
+  <div class="row"><label>Wind Speed <span id="vWind">14 kt</span></label><input id="rWind" type="range" min="2" max="42" step="1" value="14" /></div>
+  <div class="row"><label>Sun Elevation <span id="vSun">12°</span></label><input id="rSun" type="range" min="-18" max="62" step="1" value="12" /></div>
+  <div class="row"><label>Water Clarity <span id="vClar">0.78</span></label><input id="rClar" type="range" min="0.2" max="1.0" step="0.02" value="0.78" /></div>
+</div>
+
+<div id="hint">Drag to orbit · Scroll to zoom · Right-drag to pan</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {
+  Fn, uniform, vec2, vec3, vec4, float, sin, cos, pow, exp, mix, clamp,
+  smoothstep, dot, normalize, reflect, length, fract, floor, abs, max, min,
+  positionLocal, positionWorld, cameraPosition, time
+} from 'three/tsl';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// Shared seabed height function (identical on CPU for buoyancy/geometry & GPU TSL for depth/surf/caustics)
+// z > +16 is dry beach rising inland; z < -15 slopes into the North Sea bay; x < -55 rises to striped headland cliffs
+function bedHeightCPU(x, z) {
+  const shoreCurve = 12 + Math.sin(x * 0.032) * 5.5 + Math.cos(x * 0.017) * 3.5;
+  const dShore = z - shoreCurve; // positive inland, negative seaward
+  // Gentle tidal beach slope with a subtle offshore sandbar at dShore ~ -28
+  let h = dShore * 0.088 - 0.15;
+  h += Math.exp(-Math.pow((dShore + 28) / 11, 2)) * 0.55;
+  // Dredged deep-water channel toward Eastgate Port (x ~ 52)
+  const portCut = Math.exp(-Math.pow((x - 52) / 16, 2)) * (dShore < 8 ? 1 : 0);
+  h -= portCut * 1.4;
+  return Math.max(-9.5, Math.min(4.8, h));
+}
+
+// 6-wave Gerstner spectrum (shared between CPU ship buoyancy and GPU TSL vertex/normal shader)
+const WAVES = [
+  { dx: 0.24, dz: 0.97, amp: 0.42, wl: 26.0, spd: 1.05, steep: 0.42 },
+  { dx: -0.35, dz: 0.93, amp: 0.28, wl: 17.5, spd: 1.25, steep: 0.36 },
+  { dx: 0.58, dz: 0.81, amp: 0.16, wl: 11.2, spd: 1.42, steep: 0.30 },
+  { dx: -0.68, dz: 0.73, amp: 0.11, wl: 7.4,  spd: 1.65, steep: 0.26 },
+  { dx: 0.12, dz: 0.99, amp: 0.07, wl: 4.8,  spd: 1.88, steep: 0.22 },
+  { dx: -0.22, dz: -0.97, amp: 0.04, wl: 3.3, spd: 1.55, steep: 0.16 }
+];
+
+function evalWaveCPU(x, z, t, waveH, tideY, windK) {
+  const bed = bedHeightCPU(x, z);
+  const depth = Math.max(0.05, tideY - bed);
+  const shoal = Math.min(1, Math.max(0.12, depth / 2.6));
+  let y = tideY, nx = 0, nz = 0;
+  for (const w of WAVES) {
+    const k = (Math.PI * 2) / w.wl;
+    const a = w.amp * waveH * shoal;
+    const ph = k * (w.dx * x + w.dz * z) - t * w.spd * (0.75 + 0.35 * windK);
+    y += Math.sin(ph) * a;
+    const d = Math.cos(ph) * a * k;
+    nx -= w.dx * d;
+    nz -= w.dz * d;
+  }
+  const len = Math.hypot(nx, 1, nz);
+  return { y, nx: nx / len, ny: 1 / len, nz: nz / len };
+}
+
+async function main() {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.5, 1400);
+  camera.position.set(16, 26, 66);
+
+  const renderer = new THREE.WebGPURenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  document.body.appendChild(renderer.domElement);
+  await renderer.init();
+
+  const isWebGPU = !!(renderer.backend && renderer.backend.isWebGPUBackend);
+  const bEl = document.getElementById('backend');
+  bEl.textContent = isWebGPU ? 'WebGPU' : 'WebGL2 Fallback';
+  bEl.className = 'badge ' + (isWebGPU ? 'gpu' : 'gl');
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.06;
+  controls.maxPolarAngle = Math.PI * 0.485;
+  controls.minDistance = 12;
+  controls.maxDistance = 260;
+  controls.target.set(0, 1.5, -14);
+
+  // Uniforms shared across sky, water, and lighting
+  const uTide    = uniform(0.4);
+  const uWaveH   = uniform(0.65);
+  const uWindK   = uniform(0.45);
+  const uClarity = uniform(0.78);
+  const uSunDir  = uniform(new THREE.Vector3(0.55, 0.21, -0.81).normalize());
+  const uSunCol  = uniform(new THREE.Color('#ffbe78'));
+  const uSkyTop  = uniform(new THREE.Color('#275594'));
+  const uSkyHor  = uniform(new THREE.Color('#f0a872'));
+  const uNight   = uniform(0.0);
+  const uShipPos = uniform(new THREE.Vector3(-42, 0.4, -36));
+  const uShipDir = uniform(new THREE.Vector2(1, 0));
+
+  // Lights
+  const sunLight = new THREE.DirectionalLight('#ffd29c', 2.8);
+  scene.add(sunLight);
+  const hemi = new THREE.HemisphereLight('#9bc3f0', '#5a4e3f', 0.9);
+  scene.add(hemi);
+
+  // Gradient Sky Dome (TSL)
+  const skyMat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false });
+  skyMat.colorNode = Fn(() => {
+    const dir = normalize(positionLocal);
+    const h = clamp(dir.y, 0.0, 1.0);
+    const grad = mix(uSkyHor, uSkyTop, pow(h, 0.45));
+    const sDot = max(dot(dir, normalize(uSunDir)), 0.0);
+    const halo = uSunCol.mul(pow(sDot, 8.0).mul(0.42).add(pow(sDot, 180.0).mul(1.8)).add(smoothstep(0.9985, 0.9996, sDot).mul(5.0)));
+    return grad.add(halo);
+  })();
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(650, 32, 20), skyMat);
+  scene.add(skyDome);
+
+  // Sloping Sandy Seabed & Tidal Beach (with wet sand darkening near the live tide line)
+  const bedGeo = new THREE.PlaneGeometry(260, 220, 180, 150);
+  bedGeo.rotateX(-Math.PI / 2);
+  const posAttr = bedGeo.attributes.position;
+  for (let i = 0; i < posAttr.count; i++) {
+    const x = posAttr.getX(i), z = posAttr.getZ(i) - 18;
+    posAttr.setZ(i, z);
+    posAttr.setY(i, bedHeightCPU(x, z));
+  }
+  bedGeo.computeVertexNormals();
+
+  const bedMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0.02 });
+  bedMat.colorNode = Fn(() => {
+    const p = positionWorld;
+    // Subtle sand ripples + wet swash darkening just above tide line
+    const rip = sin(p.z.mul(2.4).add(sin(p.x.mul(0.35)).mul(1.4))).mul(0.5).add(0.5);
+    const drySand = mix(vec3(0.84, 0.77, 0.62), vec3(0.76, 0.68, 0.52), rip);
+    const wetSand = vec3(0.44, 0.39, 0.31);
+    const wetK = smoothstep(uTide.add(1.15), uTide.sub(0.15), p.y);
+    const grassK = smoothstep(2.4, 3.4, p.y);
+    const base = mix(mix(drySand, wetSand, wetK), vec3(0.34, 0.48, 0.28), grassK);
+    // Animated seabed caustics underwater
+    const subK = smoothstep(uTide.add(0.05), uTide.sub(0.35), p.y).mul(smoothstep(-7.5, -0.4, p.y.sub(uTide)));
+    const c1 = sin(p.x.mul(0.95).add(time.mul(1.4))).mul(cos(p.z.mul(1.05).sub(time.mul(1.1))));
+    const c2 = sin(p.x.mul(1.45).sub(p.z.mul(0.9)).add(time.mul(1.9)));
+    const caust = pow(clamp(abs(c1.add(c2)).mul(0.55), 0.0, 1.0), 3.0).mul(subK).mul(uClarity).mul(float(1.0).sub(uNight.mul(0.85)));
+    return base.add(uSunCol.mul(caust.mul(0.48)));
+  })();
+  bedMat.roughnessNode = Fn(() => {
+    const wetK = smoothstep(uTide.add(1.05), uTide.sub(0.05), positionWorld.y);
+    return mix(0.92, 0.22, wetK);
+  })();
+  const seabed = new THREE.Mesh(bedGeo, bedMat);
+  scene.add(seabed);
+
+  // Striped Hunstanton-style Headland Cliffs & Drove Head Lighthouse (West)
+  const cliffGroup = new THREE.Group();
+  const cliffGeo = new THREE.BoxGeometry(46, 16, 62, 12, 8, 12);
+  const cp = cliffGeo.attributes.position;
+  for (let i = 0; i < cp.count; i++) {
+    const vx = cp.getX(i), vy = cp.getY(i), vz = cp.getZ(i);
+    const n = Math.sin(vx * 0.14 + vz * 0.11) * 2.2 + Math.cos(vy * 0.45) * 0.8;
+    cp.setX(i, vx + (vx > 0 ? n : 0));
+    cp.setZ(i, vz + (vz < 0 ? n : 0));
+  }
+  cliffGeo.computeVertexNormals();
+  const cliffMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.92 });
+  cliffMat.colorNode = Fn(() => {
+    const y = positionWorld.y;
+    const redChalk = vec3(0.68, 0.34, 0.25);
+    const whiteChalk = vec3(0.88, 0.85, 0.78);
+    const turf = vec3(0.32, 0.48, 0.27);
+    const band = smoothstep(5.5, 6.2, y);
+    const top = smoothstep(11.6, 12.4, y);
+    return mix(mix(redChalk, whiteChalk, band), turf, top);
+  })();
+  const cliff = new THREE.Mesh(cliffGeo, cliffMat);
+  cliff.position.set(-82, 5.2, 8);
+  cliffGroup.add(cliff);
+
+  // Drove Head Lighthouse on the cliff
+  const lhBase = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.35, 11.5, 16), new THREE.MeshStandardMaterial({ color: '#f3efe6', roughness: 0.7 }));
+  lhBase.position.set(-68, 18.8, -6);
+  const lhBand = new THREE.Mesh(new THREE.CylinderGeometry(1.92, 2.08, 2.6, 16), new THREE.MeshStandardMaterial({ color: '#b83228', roughness: 0.7 }));
+  lhBand.position.set(-68, 19.6, -6);
+  const lhLamp = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 1.7, 14), new THREE.MeshBasicMaterial({ color: '#fff3c2' }));
+  lhLamp.position.set(-68, 25.3, -6);
+  const lhDome = new THREE.Mesh(new THREE.ConeGeometry(1.55, 1.5, 14), new THREE.MeshStandardMaterial({ color: '#2b343e', roughness: 0.5 }));
+  lhDome.position.set(-68, 26.9, -6);
+  cliffGroup.add(lhBase, lhBand, lhLamp, lhDome);
+  scene.add(cliffGroup);
+
+  // Victorian Seaside Pier (x = -8, extending out to z = -34)
+  const pierGroup = new THREE.Group();
+  const deckMat = new THREE.MeshStandardMaterial({ color: '#785a3d', roughness: 0.85 });
+  const ironMat = new THREE.MeshStandardMaterial({ color: '#2b343d', roughness: 0.55, metalness: 0.45 });
+  const pierDeck = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.45, 58), deckMat);
+  pierDeck.position.set(-8, 3.6, -6);
+  pierGroup.add(pierDeck);
+  const pav = new THREE.Mesh(new THREE.BoxGeometry(9.6, 4.2, 9.2), new THREE.MeshStandardMaterial({ color: '#efe9da', roughness: 0.75 }));
+  pav.position.set(-8, 5.9, -31);
+  const pavRoof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 3.0, 4), new THREE.MeshStandardMaterial({ color: '#456f68', roughness: 0.6 }));
+  pavRoof.rotation.y = Math.PI / 4; pavRoof.position.set(-8, 9.5, -31);
+  pierGroup.add(pav, pavRoof);
+  for (let pz = 18; pz >= -34; pz -= 6.5) {
+    for (const px of [-10.4, -5.6]) {
+      const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 12, 8), ironMat);
+      pile.position.set(px, -2.2, pz);
+      pierGroup.add(pile);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffe59c' }));
+      bulb.position.set(px, 5.4, pz);
+      pierGroup.add(bulb);
+    }
+  }
+  scene.add(pierGroup);
+
+  // Eastgate Port Granite Quay (East, x = +64)
+  const quay = new THREE.Mesh(new THREE.BoxGeometry(34, 9.5, 42), new THREE.MeshStandardMaterial({ color: '#8e877a', roughness: 0.85 }));
+  quay.position.set(72, -1.2, 6);
+  const wh = new THREE.Mesh(new THREE.BoxGeometry(16, 6.2, 22), new THREE.MeshStandardMaterial({ color: '#7a4536', roughness: 0.82 }));
+  wh.position.set(75, 6.6, 8);
+  const beaconG = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 8), new THREE.MeshBasicMaterial({ color: '#2dff7a' }));
+  beaconG.position.set(55.5, 5.4, -14.5);
+  scene.add(quay, wh, beaconG);
+
+  // Coastal Cargo Ship (MV North Sea Trader) with physical Gerstner buoyancy
+  const ship = new THREE.Group();
+  const hullM = new THREE.MeshStandardMaterial({ color: '#1b2c3d', roughness: 0.65 });
+  const bootM = new THREE.MeshStandardMaterial({ color: '#8d2b24', roughness: 0.72 });
+  const supM  = new THREE.MeshStandardMaterial({ color: '#f0ebe0', roughness: 0.68 });
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(20, 2.8, 5.2), hullM); hull.position.y = 0.8;
+  const bow  = new THREE.Mesh(new THREE.ConeGeometry(3.65, 5.6, 4), hullM); bow.rotation.z = -Math.PI / 2; bow.rotation.x = Math.PI / 4; bow.scale.set(0.55, 1, 1); bow.position.set(12.8, 0.9, 0);
+  const boot = new THREE.Mesh(new THREE.BoxGeometry(20.1, 1.0, 5.28), bootM); boot.position.y = -0.3;
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(5.2, 4.2, 4.5), supM); bridge.position.set(-5.8, 4.1, 0);
+  const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.8, 3.0, 12), new THREE.MeshStandardMaterial({ color: '#c8432b', roughness: 0.6 })); funnel.position.set(-7.2, 6.6, 0);
+  const cargo1 = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.8, 3.6), new THREE.MeshStandardMaterial({ color: '#2c6c7c', roughness: 0.7 })); cargo1.position.set(2.2, 3.0, 0);
+  const cargo2 = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.8, 3.6), new THREE.MeshStandardMaterial({ color: '#c46a34', roughness: 0.7 })); cargo2.position.set(7.2, 3.0, 0);
+  ship.add(hull, bow, boot, bridge, funnel, cargo1, cargo2);
+  scene.add(ship);
+
+  // =========================================================================
+  // REAL-TIME WEBGPU + TSL OCEAN & COASTAL WATER SHADER (three-waterworks style)
+  // =========================================================================
+  const waterGeo = new THREE.PlaneGeometry(280, 230, 240, 200);
+  waterGeo.rotateX(-Math.PI / 2);
+  waterGeo.translate(0, 0, -22);
+
+  // TSL helper: identical seabed height formula on GPU
+  const bedHeightTSL = Fn(([xz]) => {
+    const shoreCurve = float(12.0).add(sin(xz.x.mul(0.032)).mul(5.5)).add(cos(xz.x.mul(0.017)).mul(3.5));
+    const dShore = xz.y.sub(shoreCurve);
+    let h = dShore.mul(0.088).sub(0.15);
+    const bar = exp(pow(dShore.add(28.0).div(11.0), 2.0).negate()).mul(0.55);
+    const portCut = exp(pow(xz.x.sub(52.0).div(16.0), 2.0).negate()).mul(smoothstep(10.0, 4.0, dShore)).mul(1.4);
+    return clamp(h.add(bar).sub(portCut), -9.5, 4.8);
+  });
+
+  // Procedural 2D hash/value noise for organic foam lace & capillary micro-ripples
+  const hash2 = Fn(([p]) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453)));
+  const noise2 = Fn(([p]) => {
+    const i = floor(p), f = fract(p);
+    const u = f.mul(f).mul(float(3.0).sub(f.mul(2.0)));
+    return mix(
+      mix(hash2(i), hash2(i.add(vec2(1.0, 0.0))), u.x),
+      mix(hash2(i.add(vec2(0.0, 1.0))), hash2(i.add(vec2(1.0, 1.0))), u.x),
+      u.y
+    );
+  });
+
+  // 6-wave Gerstner displacement + analytical tangent normal in TSL
+  const waterMat = new THREE.MeshPhysicalNodeMaterial({
+    transparent: true,
+    roughness: 0.07,
+    metalness: 0.05,
+    ior: 1.333,
+    reflectivity: 0.9
+  });
+
+  const evalGerstner = Fn(([xz, t]) => {
+    const bed = bedHeightTSL(xz);
+    const depth = max(0.05, uTide.sub(bed));
+    const shoal = clamp(depth.div(2.6), 0.12, 1.0);
+    const speedScale = float(0.75).add(uWindK.mul(0.35));
+
+    let dx = float(0.0), dy = float(0.0), dz = float(0.0);
+    let nx = float(0.0), nz = float(0.0);
+
+    for (const w of WAVES) {
+      const k = (Math.PI * 2) / w.wl;
+      const a = float(w.amp).mul(uWaveH).mul(shoal);
+      const q = float(w.steep).mul(clamp(uWaveH.mul(0.8), 0.2, 1.1));
+      const ph = xz.x.mul(w.dx * k).add(xz.y.mul(w.dz * k)).sub(t.mul(w.spd).mul(speedScale));
+      const s = sin(ph), c = cos(ph);
+      dx = dx.add(c.mul(w.dx).mul(a).mul(q));
+      dz = dz.add(c.mul(w.dz).mul(a).mul(q));
+      dy = dy.add(s.mul(a));
+      const d = c.mul(a).mul(k);
+      nx = nx.sub(d.mul(w.dx));
+      nz = nz.sub(d.mul(w.dz));
+    }
+    return vec4(dx, dy, dz, nx); // position offset in xyz
+  });
+
+  waterMat.positionNode = Fn(() => {
+    const p = positionLocal;
+    const g = evalGerstner(vec2(p.x, p.z), time);
+    return vec3(p.x.add(g.x), uTide.add(g.y), p.z.add(g.z));
+  })();
+
+  waterMat.normalNode = Fn(() => {
+    const p = positionWorld;
+    const xz = vec2(p.x, p.z);
+    const bed = bedHeightTSL(xz);
+    const depth = max(0.05, uTide.sub(bed));
+    const shoal = clamp(depth.div(2.6), 0.12, 1.0);
+    const speedScale = float(0.75).add(uWindK.mul(0.35));
+
+    let nx = float(0.0), nz = float(0.0);
+    for (const w of WAVES) {
+      const k = (Math.PI * 2) / w.wl;
+      const a = float(w.amp).mul(uWaveH).mul(shoal);
+      const ph = xz.x.mul(w.dx * k).add(xz.y.mul(w.dz * k)).sub(time.mul(w.spd).mul(speedScale));
+      const d = cos(ph).mul(a).mul(k);
+      nx = nx.sub(d.mul(w.dx));
+      nz = nz.sub(d.mul(w.dz));
+    }
+    // High-frequency animated capillary micro-ripples
+    const r1 = noise2(xz.mul(0.85).add(vec2(time.mul(0.55), time.mul(-0.42))));
+    const r2 = noise2(xz.mul(1.9).add(vec2(time.mul(-0.75), time.mul(0.62))));
+    const ripAmp = float(0.08).add(uWindK.mul(0.14));
+    nx = nx.add(r1.sub(0.5).mul(ripAmp)).add(r2.sub(0.5).mul(ripAmp.mul(0.65)));
+    nz = nz.add(r2.sub(0.5).mul(ripAmp)).sub(r1.sub(0.5).mul(ripAmp.mul(0.65)));
+    return normalize(vec3(nx, float(1.0), nz));
+  })();
+
+  waterMat.colorNode = Fn(() => {
+    const p = positionWorld;
+    const xz = vec2(p.x, p.z);
+    const bed = bedHeightTSL(xz);
+    const depth = max(0.0, p.y.sub(bed));
+
+    // Beer-Lambert depth absorption: emerald-turquoise shallows -> deep North Sea slate-blue
+    const absRate = mix(0.55, 0.24, uClarity);
+    const absorb = exp(depth.mul(absRate).negate());
+    const deepCol = mix(vec3(0.03, 0.14, 0.24), vec3(0.015, 0.04, 0.09), uNight);
+    const shallowCol = mix(vec3(0.14, 0.56, 0.54), vec3(0.04, 0.16, 0.22), uNight);
+    let col = mix(deepCol, shallowCol, absorb);
+
+    // Subsurface turquoise wave-crest scattering when backlit by the sun
+    const viewDir = normalize(cameraPosition.sub(p));
+    const crest = smoothstep(0.15, 0.85, p.y.sub(uTide).div(max(0.25, uWaveH)));
+    const backLit = pow(max(dot(viewDir, normalize(uSunDir).negate()), 0.0), 3.0);
+    col = col.add(vec3(0.10, 0.62, 0.56).mul(crest).mul(float(0.32).add(backLit.mul(0.65))).mul(float(1.0).sub(uNight.mul(0.85))));
+
+    // Schlick Fresnel sky reflection + sun glitter path
+    const N = normalize(vec3(0.0, 1.0, 0.0));
+    const fres = pow(float(1.0).sub(max(dot(N, viewDir), 0.0)), 4.2);
+    const skyRefl = mix(uSkyHor, uSkyTop, 0.45);
+    col = mix(col, skyRefl, fres.mul(0.72));
+
+    // Shoreline breaking surf lace foam + offshore whitecaps
+    const fNoise = noise2(xz.mul(0.55).add(vec2(time.mul(0.25), time.mul(0.4)))).mul(0.6)
+      .add(noise2(xz.mul(1.6).sub(vec2(time.mul(0.5), time.mul(-0.35)))).mul(0.4));
+    const surfBand = smoothstep(1.35, 0.08, depth);
+    const swash = sin(depth.mul(6.5).sub(time.mul(2.4))).mul(0.5).add(0.5);
+    const shoreFoam = smoothstep(0.32, 0.72, fNoise.add(swash.mul(0.42))).mul(surfBand);
+    const whitecap = smoothstep(0.58, 0.92, crest.mul(uWaveH).add(fNoise.mul(0.35))).mul(smoothstep(0.5, 1.5, uWaveH));
+
+    // Ship Kelvin V-wake foam behind MV North Sea Trader
+    const rel = vec2(p.x.sub(uShipPos.x), p.z.sub(uShipPos.z));
+    const along = dot(rel, uShipDir); // negative behind the ship
+    const across = abs(rel.x.mul(uShipDir.y).sub(rel.y.mul(uShipDir.x)));
+    const behind = smoothstep(6.0, -4.0, along).mul(smoothstep(-48.0, -8.0, along));
+    const wakeSpread = max(2.2, along.negate().mul(0.36).add(2.0));
+    const vEdge = exp(pow(across.sub(wakeSpread).div(1.7), 2.0).negate());
+    const hullRing = smoothstep(11.5, 3.2, length(vec2(along.mul(0.45), across.mul(1.2))));
+    const wakeFoam = clamp(vEdge.mul(behind).mul(0.85).add(hullRing.mul(0.55)), 0.0, 1.0).mul(smoothstep(0.25, 0.7, fNoise));
+
+    const totalFoam = clamp(shoreFoam.add(whitecap.mul(0.75)).add(wakeFoam), 0.0, 1.0);
+    const foamCol = mix(vec3(0.95, 0.97, 0.98), vec3(0.42, 0.50, 0.62), uNight);
+    return mix(col, foamCol, totalFoam);
+  })();
+
+  waterMat.opacityNode = Fn(() => {
+    const p = positionWorld;
+    const depth = max(0.0, p.y.sub(bedHeightTSL(vec2(p.x, p.z))));
+    // Smooth alpha feathering right into the wet beach swash (zero hard intersection seam!)
+    return clamp(smoothstep(0.0, 0.28, depth).mul(mix(0.42, 0.96, smoothstep(0.0, 3.8, depth).mul(float(1.25).sub(uClarity.mul(0.45))))), 0.0, 0.97);
+  })();
+
+  const water = new THREE.Mesh(waterGeo, waterMat);
+  scene.add(water);
+
+  // UI & Presets
+  const state = { tide: 0.4, waveH: 0.65, wind: 14, sunEl: 12, clarity: 0.78 };
+  const PRESETS = {
+    golden: { tide: 0.4,  waveH: 0.65, wind: 14, sunEl: 12,  clarity: 0.78 },
+    noon:   { tide: 0.6,  waveH: 0.32, wind: 8,  sunEl: 48,  clarity: 0.92 },
+    storm:  { tide: 1.5,  waveH: 1.85, wind: 36, sunEl: 16,  clarity: 0.32 },
+    night:  { tide: 0.8,  waveH: 0.52, wind: 12, sunEl: -12, clarity: 0.65 },
+    low:    { tide: -1.4, waveH: 0.25, wind: 7,  sunEl: 26,  clarity: 0.88 }
+  };
+
+  function syncLighting() {
+    uTide.value = state.tide;
+    uWaveH.value = state.waveH;
+    uWindK.value = state.wind / 30;
+    uClarity.value = state.clarity;
+
+    const elRad = state.sunEl * Math.PI / 180;
+    const azRad = -0.58;
+    const night = Math.max(0, Math.min(1, (-state.sunEl + 2) / 12));
+    const gold = Math.max(0, 1 - Math.abs(state.sunEl - 8) / 16) * (1 - night);
+    const storm = Math.max(0, (state.waveH - 1.1) / 1.0);
+    uNight.value = night;
+
+    const sy = Math.sin(Math.max(elRad, 0.22 * night));
+    const sx = Math.sin(azRad) * Math.cos(elRad);
+    const sz = -Math.cos(azRad) * Math.cos(elRad);
+    uSunDir.value.set(sx, Math.max(0.08, Math.abs(sy)), sz).normalize();
+    sunLight.position.copy(uSunDir.value).multiplyScalar(180);
+
+    const dayCol = new THREE.Color('#fff1dc').lerp(new THREE.Color('#ff9d4c'), gold).lerp(new THREE.Color('#8ea0b5'), storm * 0.65);
+    const moonCol = new THREE.Color('#9fb9ef');
+    uSunCol.value.copy(dayCol).lerp(moonCol, night);
+    sunLight.color.copy(uSunCol.value);
+    sunLight.intensity = THREE.MathUtils.lerp(2.9 * (1 - storm * 0.45), 0.72, night);
+
+    uSkyTop.value.set('#2258a8').lerp(new THREE.Color('#3f588c'), gold * 0.65).lerp(new THREE.Color('#4a5564'), storm * 0.75).lerp(new THREE.Color('#070d1d'), night);
+    uSkyHor.value.set('#9ec6ea').lerp(new THREE.Color('#f49f60'), gold * 0.85).lerp(new THREE.Color('#7f8a96'), storm * 0.75).lerp(new THREE.Color('#18243e'), night);
+    hemi.color.copy(uSkyHor);
+    hemi.intensity = THREE.MathUtils.lerp(0.95, 0.35, night);
+
+    document.getElementById('vTide').textContent = (state.tide >= 0 ? '+' : '') + state.tide.toFixed(2) + ' m';
+    document.getElementById('vWave').textContent = state.waveH.toFixed(2) + ' m';
+    document.getElementById('vWind').textContent = state.wind + ' kt';
+    document.getElementById('vSun').textContent = state.sunEl + '°';
+    document.getElementById('vClar').textContent = state.clarity.toFixed(2);
+  }
+
+  for (const [id, key] of [['rTide', 'tide'], ['rWave', 'waveH'], ['rWind', 'wind'], ['rSun', 'sunEl'], ['rClar', 'clarity']]) {
+    document.getElementById(id).addEventListener('input', e => { state[key] = parseFloat(e.target.value); syncLighting(); });
+  }
+  document.querySelectorAll('.presets button').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.presets button').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      Object.assign(state, PRESETS[btn.dataset.p]);
+      document.getElementById('rTide').value = state.tide;
+      document.getElementById('rWave').value = state.waveH;
+      document.getElementById('rWind').value = state.wind;
+      document.getElementById('rSun').value = state.sunEl;
+      document.getElementById('rClar').value = state.clarity;
+      syncLighting();
+    };
+  });
+  syncLighting();
+
+  // Animation loop with FPS telemetry & live ship buoyancy
+  let frames = 0, accMs = 0, lastT = performance.now(), startT = lastT;
+  const statsEl = document.getElementById('stats');
+  renderer.setAnimationLoop(() => {
+    const now = performance.now();
+    const dtMs = now - lastT; lastT = now;
+    const tSec = (now - startT) / 1000;
+
+    // Cruise MV North Sea Trader smoothly in a wide arc across the bay with physical wave buoyancy
+    const shipX = -58 + ((tSec * 4.2) % 136);
+    const shipZ = -36 + Math.sin(shipX * 0.03) * 6;
+    const dx = 1, dz = Math.cos(shipX * 0.03) * 6 * 0.03;
+    const dLen = Math.hypot(dx, dz);
+    uShipPos.value.set(shipX, state.tide, shipZ);
+    uShipDir.value.set(dx / dLen, dz / dLen);
+
+    const w = evalWaveCPU(shipX, shipZ, tSec, state.waveH, state.tide, state.wind / 30);
+    ship.position.set(shipX, w.y + 0.15, shipZ);
+    ship.rotation.y = Math.atan2(-dz, dx);
+    ship.rotation.z = Math.asin(Math.max(-0.35, Math.min(0.35, -w.nx * 0.9)));
+    ship.rotation.x = Math.asin(Math.max(-0.35, Math.min(0.35, w.nz * 0.9)));
+
+    controls.update();
+    renderer.render(scene, camera);
+
+    frames++; accMs += dtMs;
+    if (accMs >= 500) {
+      const fps = Math.round((frames * 1000) / accMs);
+      const avg = (accMs / frames).toFixed(1);
+      statsEl.textContent = `${fps} fps · ${avg} ms`;
+      frames = 0; accMs = 0;
+    }
+  });
+
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+}
+
+main().catch(err => {
+  document.getElementById('backend').textContent = 'Error';
+  document.getElementById('stats').textContent = String(err.message || err);
+  console.error(err);
+});
+</script>
+</body>
+</html>
