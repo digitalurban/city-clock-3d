@@ -10135,6 +10135,7 @@ function driveCoal(c, dt) {
   const hold = (at, why) => { const d = at - o.s; if (d < -0.3) return; vt = Math.min(vt, Math.sqrt(2 * 2.4 * Math.max(0, d))); if (d < 0.4) c.status = why; };
   for (const q of COAL.L) if (q !== c && q.off && q.off.s > o.s && q.off.s - o.s < 24) hold(q.off.s - c.len - 1.2, 'Queueing in the yard');
   if (o.s < H.gateIn - half + 0.3 && !clear) hold(H.gateIn - half, 'Waiting at the level crossing'); if (o.s > H.dock && o.s < H.gateOut - half + 0.3 && (!clear || westBusy(c, false))) hold(H.gateOut - half, 'Waiting at the level crossing');
+  { const E = window.SHED47; if (E && E.road) for (const [a] of E.cross) if (o.s < a - half + 0.3) hold(a - half - 0.3, 'Waiting for No. 47 to cross'); }
   if (!o.done) { hold(H.dock, 'Loading coal'); if (H.dock - o.s < 0.3) { if (!coalHours()) c.status = 'Parked for the night'; else { const b = PIT.bins ? PIT.bins.reduce((a, q) => q.k > a.k ? q : a) : { k: 1 }; if (b.k > 0.24) { K.load = Math.min(1, K.load + dt / 22); b.k = Math.max(0.22, b.k - dt / 22 * 0.3); } else c.status = 'Waiting for coal'; if (K.load >= 1) { o.done = true; K.i = 0; K.dwell = 0; c.goal = K.plan[0]; COAL.trips++; K.n++; } } } }
   if (H.L - o.s < 0.25) {
     vt = 0; c.status = 'Giving way'; const N = cnodes[WLANE.node], D = flourMap(c.goal), next = N.adj.slice().sort((p, q) => (D.get(N.id * 1000 + p) ?? 1e6) - (D.get(N.id * 1000 + q) ?? 1e6))[0];
@@ -10624,7 +10625,7 @@ function updateBranch(T, dt) {
   const B = BRANCH, h = nowHour, work = h > 5.2 && h < 21.8 && WARN.lv < 3, first = T.cars[2], last = T.cars[6]; let vt = 0, dir = 0, word = '';
   const to = (s, d, vmax = T.vmax) => { const g = (s - T.s) * d; if (g <= 0.05) return true; dir = d; vt = Math.min(vmax, Math.max(0.25, Math.sqrt(1.1 * g))); return false; };
   const fr = T.s, re = T.s - T.total;   // the ends of the train
-  if (T.job === 'out') { word = 'To Westgate with coal'; if (to(B.STOP, 1)) { T.job = 'tip'; T.t = 4; } else if (fr < B.X - 4.5 && fr > B.X - 40) { const c = branchClear() || fr > B.X - 5; if (!c) { const g = B.X - 5.5 - fr; vt = Math.min(vt, g < 0.1 ? 0 : Math.sqrt(1.1 * g)); if (g < 1) word = 'Waiting for the main line'; } } if (fr > B.L - 34) word = 'Coming in to the coal yard'; }
+  if (T.job === 'out') { word = 'To Westgate with coal'; if (to(B.STOP, 1)) { T.job = 'tip'; T.t = 4; } else if (fr < B.X - 4.5 && fr > B.X - 40) { const eng = window.SHED47 && window.SHED47.line, c = branchClear() && !eng || fr > B.X - 5; if (!c) { const g = B.X - 5.5 - fr; vt = Math.min(vt, g < 0.1 ? 0 : Math.sqrt(1.1 * g)); if (g < 1) word = eng ? 'Waiting for No. 47 to clear the siding' : 'Waiting for the main line'; } } if (fr > B.L - 34) word = 'Coming in to the coal yard'; }
   else if (T.job === 'tip') { word = 'Unloading at Westgate'; if ((T.t -= dt) < 0) { const c = T.cars.slice(2, 7).find(c => c.load > 0); if (c) { c.load = Math.max(0, c.load - dt / 6); const b = PIT.bins[T.cars.indexOf(c) - 2]; b.k = Math.min(1, b.k + dt / 6 * 0.5); } else if (work) { T.job = 'back'; T.trips++; T.blew = false; } else word = 'Finished for the day'; } }
   else if (T.job === 'back') { word = 'Back to the pit with empties'; if (to(B.HOP + first.off, -1, 4.6)) { T.job = 'load'; T.t = 3; } else if (re > B.X + 4.5 && re < B.X + 40) { if (!branchClear() && re > B.X + 5) { const g = re - B.X - 5.5; vt = Math.min(vt, g < 0.1 ? 0 : Math.sqrt(1.1 * g)); if (g < 1) word = 'Waiting for the main line'; } } }
   else { word = 'Loading at the pit'; if ((T.t -= dt) < 0) { for (const c of T.cars.slice(2, 7)) if (Math.abs(T.s - c.off - B.HOP) < 1.75) c.load = Math.min(1, c.load + dt * (T.u + 0.02) / 3.2); if (to(B.HOP + last.off + 2.2, 1, 0.42)) { if (work) { for (const c of T.cars.slice(2, 7)) c.load = 1; T.job = 'out'; } else word = 'In the siding for the night'; } } }
@@ -11231,12 +11232,12 @@ const EXPANSION = (() => {
   const MARSH = addPlace('saltmarsh', { name: 'Withy Saltmarsh & Bird Hide', x: mx0, y: my0, z: mz0, r: 8, h: 4.5, dist: 54, card: () => ({ ic: '🦆', sub: 'Tidal reedbeds, timber boardwalk & bird hide linking North Basin to Withy Estuary', status: nowHour > 6 && nowHour < 20.5 ? 'Marsh birds active over the creeks' : 'Quiet twilight over the saltmarsh', rows: { 'Tide': tideText(), 'Boardwalk': 'Links Drove Head to Withy Estuary', 'Walk-in': 'Step inside the Bird Hide' } }) }, [6.4, 4.4, 5.2]);
 
   // 8. Westgate Steam Engine Shed & Working Turntable (x=-34.0, z=91.5, facing south into turntable at z=102.5 & connected directly to Westgate Branch track at x=-22.5, z=108..116!)
+  const RT = Y0 + 0.28, T47 = window.SHED47 = { job: 'shed', t: 7, u: 11, v: 0, a: 0, way: 0, extra: 0, turns: 0, line: false, road: false, wd: 0, word: 'In steam in the shed' };
   const shx = -34.0, shz = 91.5, ttx = shx, ttz = 102.5;
   const turnG = new THREE.Group(); turnG.position.set(ttx, Y0 + 0.12, ttz); scene.add(turnG);
-  let turnGoal = 0;
   { const L = [];
     // brick plinth, shed walls, brick pilasters, real gabled roof & louvered clerestory roof ventilator
-    L.push(bx(8.2, 0.4, 11.0, shx, Y0 + 0.2, shz, '#7c756b', 'ashlar'), bx(7.8, 4.1, 10.6, shx, Y0 + 2.4, shz, '#9e4e3a', 'brick'), bx(8.1, 0.18, 10.9, shx, Y0 + 4.48, shz, '#d0c6b2', 'ashlar'));
+    L.push(bx(8.2, 0.4, 10.75, shx, Y0 + 0.2, shz - 0.12, '#7c756b', 'ashlar'), bx(7.8, 4.1, 10.6, shx, Y0 + 2.4, shz, '#9e4e3a', 'brick'), bx(8.1, 0.18, 10.9, shx, Y0 + 4.48, shz, '#d0c6b2', 'ashlar'));
     for (const dz of [-5.25, -2.6, 0, 2.6, 5.25]) for (const ex of [-3.94, 3.94]) L.push(bx(0.24, 4.2, 0.36, shx + ex, Y0 + 2.4, shz + dz, '#8c4332', 'brick'));
     gableRoof(L, 10.65, 7.85, 2.15, shx, Y0 + 4.5, shz, '#9e4e3a', '#464e56', '#d6cec0', N / 2, 'brick');
     L.push(bx(2.1, 0.72, 8.0, shx, Y0 + 6.7, shz, '#4a3d34'), bx(2.4, 0.16, 8.4, shx, Y0 + 7.12, shz, '#3a4046'));
@@ -11252,45 +11253,52 @@ const EXPANSION = (() => {
     }
     // corbelled brick water tower with cast-iron tank & swinging water crane + roofed coal stage
     L.push(bx(2.8, 0.4, 2.8, shx + 6.3, Y0 + 0.2, shz + 2.2, '#7c756b', 'ashlar'), bx(2.5, 4.1, 2.5, shx + 6.3, Y0 + 2.35, shz + 2.2, '#964c38', 'brick'), bx(2.9, 0.22, 2.9, shx + 6.3, Y0 + 4.42, shz + 2.2, '#cfc6b3', 'ashlar'), bx(3.15, 1.65, 3.15, shx + 6.3, Y0 + 5.35, shz + 2.2, '#323940'), bx(3.3, 0.14, 3.3, shx + 6.3, Y0 + 6.22, shz + 2.2, '#24292e'));
-    L.push(cy(0.12, 0.14, 3.2, 8, shx + 4.6, Y0 + 1.6, shz + 5.4, '#2b3036'), bx(1.2, 0.12, 0.12, shx + 4.0, Y0 + 3.15, shz + 5.4, '#2b3036'));
+    L.push(cy(0.12, 0.14, 3.2, 8, shx + 4.6, Y0 + 1.6, shz + 5.4, '#2b3036'), colorize(new THREE.BoxGeometry(1.5, 0.12, 0.12).rotateY(-0.9).translate(shx + 5.05, Y0 + 3.15, shz + 5.98), '#2b3036'));
     L.push(bx(3.2, 1.2, 2.6, shx - 6.3, Y0 + 0.6, shz + 2.2, '#6b5340'), bx(3.6, 0.14, 3.0, shx - 6.3, Y0 + 3.1, shz + 2.2, '#4a525a'));
     for (const ex of [-1.5, 1.5]) for (const ez of [-1.2, 1.2]) L.push(bx(0.14, 2.0, 0.14, shx - 6.3 + ex, Y0 + 2.1, shz + 2.2 + ez, '#5a4432'));
     L.push(colorize(new THREE.SphereGeometry(1.05, 10, 8).scale(1.2, 0.55, 0.9).translate(shx - 6.3, Y0 + 1.35, shz + 2.2), '#1c1d20'));
     // circular brick-lined turntable pit + ballasted depot yard + curved steel rail spur joining the real Westgate Branch track at x=-22.5!
     L.push(cy(4.9, 4.9, 0.18, 32, ttx, Y0 + 0.05, ttz, '#8f887c', 'ashlar'), cy(4.52, 4.52, 0.2, 32, ttx, Y0 + 0.07, ttz, '#3c3834'));
     L.push(bx(16.5, 0.08, 25.5, shx + 0.5, Y0 + 0.03, shz + 5.6, '#6d6860', 'gravel'));
-    const layRail = pts => {
-      for (let i = 0; i < pts.length - 1; i++) {
-        const [ax, az] = pts[i], [bx1, bz1] = pts[i + 1], dx = bx1 - ax, dz = bz1 - az, len = Math.hypot(dx, dz), ang = Math.atan2(dx, dz);
-        const mx = (ax + bx1) / 2, mz = (az + bz1) / 2;
-        L.push(colorize(new THREE.BoxGeometry(2.2, 0.1, len + 0.25).rotateY(ang).translate(mx, Y0 + 0.05, mz), '#68635c'));
-        const ns = Math.max(2, Math.round(len / 0.65));
-        for (let s = 0; s <= ns; s++) { const u = s / ns; L.push(colorize(new THREE.BoxGeometry(1.48, 0.06, 0.16).rotateY(ang).translate(lerp(ax, bx1, u), Y0 + 0.11, lerp(az, bz1, u)), '#4f3b2c')); }
-        for (const e of [-0.46, 0.46]) L.push(colorize(new THREE.BoxGeometry(0.07, 0.08, len + 0.08).rotateY(ang).translate(mx + Math.cos(ang) * e, Y0 + 0.17, mz - Math.sin(ang) * e), '#9aa2aa'));
-      }
-    };
-    // two shed roads into the turntable
-    layRail([[shx - 1.85, shz + 4.8], [shx - 1.15, ttz - 4.7]]);
-    layRail([[shx + 1.85, shz + 4.8], [shx + 1.15, ttz - 4.7]]);
-    // smooth curved spur from turntable east/south directly into Westgate Branch track at x=-22.5, z=108..118!
-    layRail([[ttx + 4.6, ttz + 1.6], [ttx + 7.8, ttz + 3.6], [ttx + 10.4, ttz + 6.5], [-22.5, 112.5], [-22.5, 108.0]]);
-    // water-crane stabling siding with buffer stop
-    layRail([[ttx + 4.2, ttz - 2.2], [shx + 4.6, shz + 6.6]]);
-    L.push(bx(1.5, 0.72, 0.22, shx + 4.6, Y0 + 0.45, shz + 6.75, '#c8362c'), bx(1.5, 0.18, 0.26, shx + 4.6, Y0 + 0.62, shz + 6.75, '#f4f1ea'));
+    // every road points at the middle of the table, as it must. A road is a list of points from the middle outwards, half a metre apart
+    const GA = 0.72, line = pts => { const o = [[...pts[0], 0]]; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / 0.5)); for (let k = 1; k <= n; k++) { const p = [lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n)], q = o[o.length - 1]; o.push([...p, q[2] + Math.hypot(p[0] - q[0], p[1] - q[1])]); } } return o; };
+    const smoothLine = P => { for (let r = 0; r < 6; r++) for (let i = P.length - 2; i > 0; i--) { if (P[i][2] < 4.6) continue; P[i][0] = (P[i - 1][0] + 2 * P[i][0] + P[i + 1][0]) / 4; P[i][1] = (P[i - 1][1] + 2 * P[i][1] + P[i + 1][1]) / 4; } for (let i = 1; i < P.length; i++) P[i][2] = P[i - 1][2] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return P; };
+    const doorAng = Math.atan2(1.8, ttz - (shz + 5.4)), shedRoad = e => smoothLine(line([[ttx, ttz], [ttx + e * 1.88, ttz - 1.88 / Math.tan(doorAng)], [ttx + e * 1.95, shz + 0.4]]));
+    // the way out: straight off the table, round a curve and into the coal yard's siding
+    const RC = 9, ccx = -22.5 - RC, ccz = 116, spur = (() => { const dx = ttx - ccx, dz = ttz - ccz, d = Math.hypot(dx, dz), a0 = Math.atan2(dz, dx) + Math.acos(RC / d), P = [[ttx, ttz], [ccx + Math.cos(a0) * RC, ccz + Math.sin(a0) * RC]]; const a1 = Math.PI * 2 * Math.round(a0 / (Math.PI * 2)); for (let k = 1; k <= 14; k++) { const a = lerp(a0, a1, k / 14); P.push([ccx + Math.cos(a) * RC, ccz + Math.sin(a) * RC]); } P.push([-22.5, 146]); return line(P); })();
+    T47.roads = [shedRoad(-1), shedRoad(1), spur]; T47.c = [ttx, ttz];
+    const joinY = x => lerp(lerp(RT, 0.03, smooth01(-30.5, -28.9, x)), 0.36, smooth01(-25.6, -23.0, x));   // down to the level of the lorries' road, then up to the siding, which is on ballast
+    T47.y = (x, z) => z > ttz + 2 ? joinY(x) : RT;
+    const layRoad = (P, from, to, yAt, sleep = true) => { let nx = from; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if (a[2] < from - 0.3 || b[2] > to) continue; const l = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = Math.atan2(b[0] - a[0], b[1] - a[1]), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, y = yAt(mx, mz), pit = Math.atan2(yAt(b[0], b[1]) - yAt(a[0], a[1]), l);
+      for (const e of [-GA, GA]) L.push(colorize(new THREE.BoxGeometry(0.08, 0.14, l + 0.05).rotateX(-pit).rotateY(ang).translate(mx + Math.cos(ang) * e, y - 0.07, mz - Math.sin(ang) * e), '#aab1b7'));
+      if (sleep && b[2] >= nx && y < Y0 + 0.36) { nx = b[2] + 0.7; L.push(colorize(new THREE.BoxGeometry(2.0, 0.1, 0.24).rotateY(ang).translate(b[0], y - 0.15, b[1]), '#5b4636')); } } };
+    layRoad(T47.roads[0], 4.55, 6.9, () => RT); layRoad(T47.roads[1], 4.55, 6.9, () => RT); layRoad(spur, 4.55, spur.find(p => p[0] > -22.54)[2], joinY);
+    // boards between the rails where the coal lorries cross
+    for (let i = 1; i < spur.length; i++) { const a = spur[i - 1], b = spur[i]; if (b[0] < -29.4 || b[0] > -25.0) continue; const ang = Math.atan2(b[0] - a[0], b[1] - a[1]); L.push(colorize(new THREE.BoxGeometry(1.24, 0.12, 0.46).rotateY(ang).translate(b[0], joinY(b[0]) - 0.1, b[1]), i % 2 ? '#6d5642' : '#655040')); for (const e of [-1.12, 1.12]) L.push(colorize(new THREE.BoxGeometry(0.62, 0.12, 0.46).rotateY(ang).translate(b[0] + Math.cos(ang) * e, joinY(b[0]) - 0.1, b[1] - Math.sin(ang) * e), i % 2 ? '#655040' : '#6d5642')); }
+    // a short road for the water crane, ending in a buffer stop
+    { const ux = Math.sin(0.9), uz = -Math.cos(0.9), P = line([[ttx, ttz], [ttx + ux * 7.6, ttz + uz * 7.6]]); layRoad(P, 4.55, 7.5, () => RT); const px = ttx + ux * 7.6, pz = ttz + uz * 7.6, ry = Math.atan2(ux, uz); L.push(...[[1.8, 0.3, 0.2, 0.62, '#c8362c'], [1.8, 0.1, 0.22, 0.62, '#f4f1ea']].map(([w, h, d, y, c]) => colorize(new THREE.BoxGeometry(w, h, d).rotateY(ry).translate(px, Y0 + y, pz), c)), ...[-0.6, 0.6].map(e => colorize(new THREE.BoxGeometry(0.2, 0.8, 0.26).rotateY(ry).translate(px + Math.cos(ry) * e + ux * 0.16, Y0 + 0.4, pz - Math.sin(ry) * e + uz * 0.16), '#4a4c50'))); }
     scene.add(mkG(L));
-    // rotating turntable bridge + detailed 0-6-0T tank locomotive with 6 wheels, coupling rods, buffers & brass fittings
-    const TL = [];
-    TL.push(bx(1.85, 0.22, 8.7, 0, 0.14, 0, '#464d54'), bx(0.16, 0.68, 8.5, -0.9, 0.48, 0, '#7a2f35'), bx(0.16, 0.68, 8.5, 0.9, 0.48, 0, '#7a2f35'));
-    TL.push(bx(1.3, 0.24, 4.6, 0, 0.52, 0, '#1e2124'), bx(1.4, 0.34, 0.18, 0, 0.54, 2.34, '#c8362c'), bx(1.4, 0.34, 0.18, 0, 0.54, -2.34, '#c8362c'));
-    for (const bx0 of [-0.45, 0.45]) for (const bz0 of [-2.48, 2.48]) TL.push(colorize(new THREE.CylinderGeometry(0.1, 0.1, 0.22, 8).rotateX(N / 2).translate(bx0, 0.54, bz0), '#2b2e33'));
-    for (const wz of [-1.25, 0, 1.25]) for (const wx of [-0.66, 0.66]) TL.push(colorize(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 12).rotateZ(N / 2).translate(wx, 0.38, wz), '#1f3f2f'));
-    for (const wx of [-0.74, 0.74]) TL.push(bx(0.04, 0.08, 2.6, wx, 0.38, 0, '#c8cfd6')); // coupling rods
-    TL.push(colorize(new THREE.CylinderGeometry(0.46, 0.46, 2.75, 16).rotateX(N / 2).translate(0, 1.12, 0.58), '#1f4f38'));
-    TL.push(bx(1.28, 0.92, 1.58, 0, 1.1, -1.25, '#1f4f38'), bx(1.38, 0.12, 1.72, 0, 1.6, -1.25, '#2b2e33'), bx(0.3, 0.68, 2.1, -0.6, 1.0, 0.35, '#1f4f38'), bx(0.3, 0.68, 2.1, 0.6, 1.0, 0.35, '#1f4f38'));
-    TL.push(cy(0.14, 0.17, 0.68, 12, 0, 1.76, 1.58, '#1b1d20'), cy(0.165, 0.165, 0.14, 12, 0, 2.08, 1.58, '#d9a44a'), colorize(new THREE.SphereGeometry(0.22, 10, 8).translate(0, 1.6, 0.65), '#e2be52'), cy(0.06, 0.07, 0.24, 8, 0, 1.68, -0.15, '#e2be52'));
+    // the bridge: two girders, a boarded deck and rails that meet the roads round the edge
+    const TL = [bx(2.5, 0.05, 8.7, 0, 0.07, 0, '#3f3b36', 'board'), bx(0.16, 0.6, 8.6, -1.22, 0.3, 0, '#7a2f35'), bx(0.16, 0.6, 8.6, 1.22, 0.3, 0, '#7a2f35'), bx(0.26, 0.06, 8.7, -1.22, 0.62, 0, '#8d3a40'), bx(0.26, 0.06, 8.7, 1.22, 0.62, 0, '#8d3a40')];
+    for (const e of [-GA, GA]) TL.push(bx(0.08, 0.08, 8.95, e, 0.12, 0, '#aab1b7')); for (const e of [-1, 1]) for (let z = -3.6; z <= 3.7; z += 1.2) TL.push(bx(0.05, 0.56, 0.08, e * 1.33, 0.3, z, '#5f2429'));
     turnG.add(mkG(TL));
+    // No. 47: an 0-6-0 tank engine on the coal yard's own gauge, with her wheels and rods free to turn
+    const EL = [], loco = new THREE.Group(); T47.g = loco; scene.add(loco);
+    EL.push(bx(1.3, 0.24, 4.6, 0, 0.62, 0, '#1e2124'), bx(1.56, 0.34, 0.18, 0, 0.64, 2.34, '#c8362c'), bx(1.56, 0.34, 0.18, 0, 0.64, -2.34, '#c8362c'));
+    for (const bx0 of [-0.5, 0.5]) for (const bz0 of [-2.5, 2.5]) EL.push(colorize(new THREE.CylinderGeometry(0.11, 0.13, 0.24, 10).rotateX(N / 2).translate(bx0, 0.64, bz0), '#2b2e33'));
+    EL.push(colorize(new THREE.CylinderGeometry(0.46, 0.46, 2.75, 18).rotateX(N / 2).translate(0, 1.24, 0.58), '#1f4f38'), colorize(new THREE.CylinderGeometry(0.47, 0.47, 0.32, 18).rotateX(N / 2).translate(0, 1.24, 1.86), '#24272a'), colorize(new THREE.CylinderGeometry(0.33, 0.33, 0.05, 16).rotateX(N / 2).translate(0, 1.24, 2.04), '#34383c'));
+    for (const z of [-0.2, 0.55, 1.3]) EL.push(colorize(new THREE.TorusGeometry(0.465, 0.018, 5, 20).translate(0, 1.24, z), '#d9a44a'));
+    EL.push(bx(1.36, 0.5, 1.5, 0, 1.0, -1.3, '#1f4f38'), bx(1.36, 0.12, 0.08, 0, 1.94, -0.58, '#1f4f38'), bx(1.36, 0.12, 0.08, 0, 1.94, -2.02, '#1f4f38'), bx(1.5, 0.1, 1.74, 0, 2.05, -1.3, '#2b2e33')); for (const x of [-0.64, 0.64]) for (const z of [-0.62, -1.98]) EL.push(bx(0.08, 0.78, 0.1, x, 1.62, z, '#1f4f38')); for (const x of [-0.44, 0.44]) EL.push(bx(0.4, 0.7, 0.06, x, 1.58, -0.58, '#1f4f38'));
+    EL.push(bx(0.32, 0.7, 2.1, -0.6, 1.12, 0.35, '#1f4f38'), bx(0.32, 0.7, 2.1, 0.6, 1.12, 0.35, '#1f4f38')); for (const x of [-0.77, 0.77]) EL.push(bx(0.02, 0.5, 1.8, x, 1.12, 0.35, '#2b6a4b'), bx(0.02, 0.2, 0.42, x + Math.sign(x) * 0.008, 1.12, 0.35, '#d9a44a'), bx(0.12, 0.26, 0.6, x * 0.9, 0.56, 1.72, '#26292d'));
+    EL.push(cy(0.14, 0.17, 0.68, 14, 0, 1.94, 1.78, '#1b1d20'), cy(0.175, 0.165, 0.12, 14, 0, 2.3, 1.78, '#d9a44a'), colorize(new THREE.SphereGeometry(0.22, 14, 10).translate(0, 1.72, 0.65), '#e2be52'), cy(0.06, 0.07, 0.26, 8, 0, 1.8, -0.15, '#e2be52'));
+    EL.push(colorize(new THREE.CapsuleGeometry(0.17, 0.34, 4, 10).translate(0.2, 1.42, -1.42), '#2f4a6b'), colorize(new THREE.SphereGeometry(0.13, 12, 9).translate(0.2, 1.84, -1.42), '#e3b492'), cy(0.14, 0.14, 0.07, 12, 0.2, 1.94, -1.42, '#22262c'));   // the driver
+    loco.add(mkG(EL)); T47.wheels = [-1.25, 0, 1.25].map(z => { const W = []; for (const x of [-0.72, 0.72]) { W.push(colorize(new THREE.CylinderGeometry(0.34, 0.34, 0.1, 18).rotateZ(N / 2).translate(x, 0, 0), '#23262a'), colorize(new THREE.CylinderGeometry(0.27, 0.27, 0.11, 18).rotateZ(N / 2).translate(x, 0, 0), '#1f5a40')); for (let k = 0; k < 4; k++) W.push(colorize(new THREE.BoxGeometry(0.12, 0.05, 0.5).rotateX(k * N / 4).translate(x, 0, 0), '#174633')); W.push(colorize(new THREE.CylinderGeometry(0.06, 0.06, 0.13, 8).rotateZ(N / 2).translate(x, 0, 0), '#c8362c')); } const g = new THREE.Group(); g.add(mkG(W)); g.position.set(0, 0.34, z); loco.add(g); return g; });
+    T47.rods = new THREE.Group(); T47.rods.add(mkG([-0.8, 0.8].map(x => bx(0.05, 0.08, 2.72, x, 0, 0, '#d2d8dd')))); loco.add(T47.rods);
+    // where the lorries' road crosses hers, going in and coming out
+    T47.cross = []; { let a = null; for (let q = 0; q < COALRD.L; q += 0.25) { const p = COALRD.at(q), on = p.z > 98 && p.z < 118 && spur.some(v => v[2] > 5 && Math.hypot(v[0] - p.x, v[1] - p.z) < 2.3); if (on && a == null) a = q; if (!on && a != null) { T47.cross.push([a, q]); a = null; } } }
   }
-  const SHED = addPlace('shed', { name: 'Westgate Steam Shed & Turntable', x: shx, z: 99, r: 9, h: 7.2, dist: 54, card: () => ({ ic: '🚂', sub: 'Two-road Victorian engine shed, water tower & working turntable', status: '0-6-0 tank engine simmering on the turntable', rows: { 'Locomotive': 'No. 47 “Fenland” (0-6-0T)', 'Facilities': 'Rotating turntable, water tower & coal stage', 'Line': 'Branch & Westgate Loop' } }), act: () => ({ label: '🔄 Turn locomotive 180°', fn() { turnGoal += N; pushAlert('🚂', 'Westgate turntable swinging No. 47 “Fenland” round 180°!'); if (window.ALMANAC) window.ALMANAC.stamp('turntable'); } }) }, [13, 7.2, 19]);
+  T47.start = () => { if (T47.job === 'shed') { T47.t = 0; T47.asked = true; return true; } T47.extra += N * 2; return false; };
+  const SHED = addPlace('shed', { name: 'Westgate Steam Shed & Turntable', x: shx, z: 99, r: 9, h: 7.2, dist: 54, card: () => ({ ic: '🚂', sub: 'Two-road Victorian engine shed, water tower & working turntable', status: T47.word, rows: { 'Locomotive': 'No. 47 “Fenland” (0-6-0T)', 'Turned today': T47.turns, 'Facilities': 'Turntable, water tower & coal stage', 'Line': 'Branch & Westgate Loop' } }), act: () => ({ label: T47.job === 'shed' ? '🔄 Bring No. 47 out to be turned' : '🔄 Give her an extra turn', fn() { pushAlert('🚂', T47.start() ? 'No. 47 “Fenland” is backing out of the shed on to the turntable' : 'The men at Westgate will give No. 47 an extra turn'); if (window.ALMANAC) window.ALMANAC.stamp('turntable'); } }) }, [13, 7.2, 19]);
 
   // 9. St. Aldhelm's Hilltop Observatory & Abbey Ruins (right on the true eastern hill summit: x=604, z=158, elevation ~26m!)
   const ox0 = 604, oz0 = 158, oy0 = VALE.at(ox0, oz0) - 0.35;
@@ -11374,19 +11382,43 @@ const EXPANSION = (() => {
   }
   const FAIR = addPlace('fairground', { name: 'Coastal Travelling Fairground', x: fx0, z: fz0, r: 10, h: 8, dist: 58, card: () => { const d = nowD.getDay(), wknd = d === 6 || d === 0 || (d === 5 && nowHour >= 16); return { ic: '🎪', sub: 'Weekend Victorian helter-skelter, swingboats & stalls on the coastal meadow', status: fairOn() ? 'Fair open! Festoon lights & swingboats running' : wknd ? 'Closed for bad weather · rides lashed down' : 'Packed into showman’s wagons · opens Friday 16:00', rows: { 'Open': 'Fri 16:00 – Sun evening in dry weather (or toggle below)', 'Rides': 'Helter-Skelter & 3 Swingboats', 'Music': 'Fairground organ' } }; }, act: () => ({ label: fairDemo ? '🎪 Pack fairground away' : '🎪 Open fairground now', fn() { fairDemo = !fairDemo; pushAlert('🎪', fairDemo ? 'The Coastal Travelling Fairground has pitched up!' : 'Fairground returned to its weekend schedule.'); if (fairDemo && window.ALMANAC) window.ALMANAC.stamp('fair'); renderDetail(true); } }) }, [14, 8, 13]);
 
+  // No. 47's round: backs out of the shed on to the table, is swung to face the yard, runs down the siding for coal, backs up, is swung the long way round to
+  // face the shed and goes in by the other door. She waits for the coal train and the lorries, and they wait for her
+  const R47 = 2.35, at47 = (P, u) => { u = clamp(u, 0, P[P.length - 1][2]); let i = 1; while (i < P.length - 1 && P[i][2] < u) i++; const a = P[i - 1], b = P[i], k = (u - a[2]) / Math.max(1e-6, b[2] - a[2]); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]; };
+  const out47 = P => { const a = at47(P, 1), b = at47(P, 4); return Math.atan2(b[0] - a[0], b[1] - a[1]); }, U_SHED = T47.roads.slice(0, 2).map(P => P[P.length - 1][2] - 1.2), U_COAL = T47.roads[2][T47.roads[2].length - 1][2] - (146 - 119.5), U_CLEAR = U_COAL - 119.5 + 113.2;
+  T47.a = out47(T47.roads[0]); T47.u = U_SHED[0]; const lorryNear = () => COAL.L.some(c => c.off && T47.cross.some(([a, b]) => c.off.s > a - c.len / 2 - 3.2 && c.off.s < b + c.len / 2 + 0.6));
+  const trainAway = () => { const T = PIT.train; return !T || T.job === 'load' || T.job === 'back' && T.s < BRANCH.X - 12 || T.job === 'out' && T.s < BRANCH.X - 44; };
+  function move47(dt) {
+    const Q = T47, P = Q.roads[Q.way]; let goal = null, vmax = 1.5;
+    if (Q.job === 'shed') { Q.word = nowHour > 5.5 && nowHour < 22 ? 'In steam in the shed' : 'In the shed for the night'; if ((Q.t -= dt) < 0) { if (Q.asked || nowHour > 5.5 && nowHour < 22 && (trainAway() || (Q.bide = (Q.bide || 0) + 1) > 20)) { Q.bide = 0; Q.job = 'off'; Q.asked = false; } else Q.t = 5; } }
+    else if (Q.job === 'off') { goal = 0; Q.word = 'Backing out of the shed'; if (Q.u < 0.004) { Q.job = 'turn'; Q.to = 2; Q.t = 1.6; } }
+    else if (Q.job === 'turn') {
+      Q.word = Q.to === 2 ? 'On the turntable, turning for the yard' : 'On the turntable, turning for the shed';
+      if ((Q.t -= dt) < 0) { if (Q.ga == null) { let d = out47(Q.roads[Q.to]) - Q.a; d -= Math.round(d / (2 * N)) * 2 * N; if (Q.to < 2) d -= Math.sign(d) * 2 * N; Q.ga = Q.a + d; } if (Q.extra) { Q.ga += Q.extra * (Math.sign(Q.ga - Q.a) || 1); Q.extra = 0; } const d = Q.ga - Q.a, w = Math.min(0.34, Math.sqrt(2 * 0.05 * Math.abs(d)) + 0.004); Q.w = Math.min(w, (Q.w || 0) + 0.05 * dt); Q.a += Math.sign(d) * Math.min(Math.abs(d), Q.w * dt); if (Math.abs(Q.ga - Q.a) < 0.0006) { Q.a = Q.ga; Q.ga = null; Q.w = 0; Q.way = Q.to; Q.turns++; Q.job = Q.to === 2 ? 'wait' : 'in'; Q.t = 0; Q.hold = 0; } } }
+    else if (Q.job === 'wait') { Q.hold += dt; Q.word = !trainAway() ? 'Waiting for the coal train' : lorryNear() ? 'Waiting for a lorry to cross' : 'Ready to go down to the yard'; if (Q.hold > 1.5 && trainAway() && !lorryNear()) { Q.line = Q.road = true; Q.job = 'down'; } else if (Q.hold > 50) { Q.job = 'turn'; Q.to = Q.next = Q.next ? 0 : 1; Q.t = 0.5; } }
+    else if (Q.job === 'down') { goal = U_COAL; Q.word = 'Running down to the coal yard'; if (Q.u - R47 > U_CLEAR) Q.road = false; if (Q.u > U_COAL - 0.02) { Q.job = 'coal'; Q.t = 11; Q.road = false; } }
+    else if (Q.job === 'coal') { Q.word = 'Taking coal'; if ((Q.t -= dt) < 0 && !lorryNear()) { Q.road = true; Q.job = 'up'; } }
+    else if (Q.job === 'up') { goal = 0; Q.word = 'Backing up to the turntable'; if (Q.u < 6) Q.line = Q.road = false; if (Q.u < 0.004) { Q.job = 'turn'; Q.to = Q.next = Q.next ? 0 : 1; Q.t = 1.6; } }
+    else if (Q.job === 'in') { goal = U_SHED[Q.way]; Q.word = 'Going in to the shed'; if (Q.u > goal - 0.02) { Q.job = 'shed'; Q.t = 26; } }
+    if (goal != null) { const d = goal - Q.u, want = Math.sign(d) * Math.min(vmax * (Q.way === 2 && Q.u > 7 ? 1.5 : 1), Math.sqrt(2 * 0.35 * Math.abs(d)) + 0.02); Q.v += clamp(want - Q.v, -0.5 * dt, 0.5 * dt); const st = Q.v * dt; Q.u = Math.sign(goal - Q.u - st) !== Math.sign(d) ? goal : Q.u + st; } else Q.v = 0;
+    Q.wd += Q.v * dt; turnG.rotation.y = Q.a; const g = Q.g;
+    if (Q.job === 'turn') { g.position.set(ttx, RT, ttz); g.rotation.set(0, Q.a, 0); }
+    else { const W = Q.roads[Q.way], ext = u => u < 0 ? (() => { const a = at47(W, 0), b = at47(W, 1), l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [a[0] + (b[0] - a[0]) / l * u, a[1] + (b[1] - a[1]) / l * u]; })() : at47(W, u), f = ext(Q.u + 1.25), b = ext(Q.u - 1.25), yf = Q.way === 2 ? Q.y(f[0], f[1]) : RT, yb = Q.way === 2 ? Q.y(b[0], b[1]) : RT; g.position.set((f[0] + b[0]) / 2, (yf + yb) / 2, (f[1] + b[1]) / 2); g.rotation.set(-Math.atan2(yf - yb, 2.5), Math.atan2(f[0] - b[0], f[1] - b[1]), 0, 'YXZ'); }
+    const r = Q.wd / 0.34; for (const w of Q.wheels) w.rotation.x = r; Q.rods.position.set(0, 0.34 + Math.cos(r) * 0.15, Math.sin(r) * 0.15);
+  }
+  T47.move = move47;
+
   const updaters = [];
   let shedPuffT = 0, smokeHPuffT = 0, smithyPuffT = 0;
   updaters.push(dt => {
-    const autoTurn = Math.floor(simT / 45) * N;
-    const tgtT = autoTurn + turnGoal;
-    turnG.rotation.y += (tgtT - turnG.rotation.y) * Math.min(1, dt * 0.9);
+    move47(dt);
     const tgtD = (obsOpen() ? simT * 0.08 : 0.4) + domeGoal;
     domeG.rotation.y += (tgtD - domeG.rotation.y) * Math.min(1, dt * 1.1);
     const fo = fairOn(); fairOpenG.visible = fo; fairWagG.visible = !fo;
     if (fo) { fairBulbMat.emissiveIntensity = 0.5 + lampF * 2.2; for (const s of fairSwings) s.g.rotation.x = Math.sin(simT * 1.85 + s.ph) * 0.46; }
     // simmering steam from Westgate Shed 0-6-0T chimney, Fishing Quay Smokehouse turret & Little Drove Smithy forge
     const cam = camera.position;
-    if ((shedPuffT -= dt) < 0) { shedPuffT = 2.2 + R() * 0.9; if ((cam.x - ttx) ** 2 + (cam.z - ttz) ** 2 < 32400) emitPuff(ttx + Math.sin(turnG.rotation.y) * 1.58, Y0 + 2.24, ttz + Math.cos(turnG.rotation.y) * 1.58, 0.48, true); }
+    if ((shedPuffT -= dt) < 0) { const g = T47.g, inside = T47.job === 'shed'; shedPuffT = (Math.abs(T47.v) > 0.15 ? 0.42 : 1.9) + R() * 0.5; if ((cam.x - ttx) ** 2 + (cam.z - ttz) ** 2 < 32400) { if (inside) emitPuff(shx, Y0 + 7.4, shz + 1.5, 0.42); else emitPuff(g.position.x + Math.sin(g.rotation.y) * 1.78, g.position.y + 2.44, g.position.z + Math.cos(g.rotation.y) * 1.78, Math.abs(T47.v) > 0.15 ? 0.62 : 0.4, true); } }
     if ((smokeHPuffT -= dt) < 0) { smokeHPuffT = 1.9 + R() * 0.8; if (nowHour > 6 && nowHour < 20 && RIVER.boats.some(b => b.at === 'in') && (cam.x - smx) ** 2 + (cam.z - smz) ** 2 < 32400) emitPuff(smx, smy + 5.05, smz, 0.42); }
     if ((smithyPuffT -= dt) < 0) { smithyPuffT = 1.7 + R() * 0.8; if (nowHour >= 7.5 && nowHour < 17.5 && nowD.getDay() !== 0 && (cam.x + 132.5) ** 2 + (cam.z - 12.2) ** 2 < 32400) emitPuff(-130.65, Y0 + 5.55, 12.7, 0.45); }
   });
@@ -11411,6 +11443,7 @@ const EXPANSION = (() => {
 
 // ---- Deep-Water Commercial Port (with incoming ocean coasters, working crane & tugboat), Coastal Martello Tower,
 // Victorian Water Tower & Pump House, Marine Chandlery Boatyard Slipway, and Art Deco Seaside Lido
+const PORTSHIPS = { L: [] }, SHIPWORD = { in: 'Inbound from sea', swing: 'Swinging off the berth', berthing: 'Coming alongside', berth: 'Alongside, unloading', leaving: 'Casting off', swing2: 'Swinging to sea', out: 'Outward bound', away: 'Over the horizon' };
 const PORT_WORLD = (() => {
   const N = Math.PI, { bx, cy, mkG, addPlace, winPane, mullWin } = EXPANSION;
   const updaters = [];
@@ -11637,6 +11670,11 @@ const PORT_WORLD = (() => {
         for (const s of [-1, 1]) { pos.push(s * hb, sh - 0.04, z); col.push(cDeck.r, cDeck.g, cDeck.b); }
         if (i) { const a = dOff + (i - 1) * 2, b = dOff + i * 2; ix.push(a, b, a + 1, a + 1, b, b + 1); }
       });
+      // the plating across the stern and the stem: without it you look straight through the ship
+      for (const [i, back] of [[0, true], [st.length - 1, false]]) {
+        const pts = prof(...st[i]), o = pos.length / 3; for (const [x, y, z, c] of pts) { pos.push(x, y, z); col.push(c.r, c.g, c.b); }
+        const tri = (a, b, c) => back ? ix.push(o + a, o + b, o + c) : ix.push(o + a, o + c, o + b); tri(0, 1, 10); for (let k = 1; k < 5; k++) { tri(k, k + 1, 11 - k); tri(k + 1, 10 - k, 11 - k); }
+      }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -11711,7 +11749,7 @@ const PORT_WORLD = (() => {
       const mkNav = (col, x, y, z) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 5), new THREE.MeshBasicMaterial({ color: col })); m.position.set(x, y, z); g.add(m); return m; };
       mkNav('#ff3830', hB * 1.0, dY + 4.85, sz + len * 0.038); mkNav('#32ff78', -hB * 1.0, dY + 4.85, sz + len * 0.038); mkNav('#fff8e0', 0, dY + 6.0, len * 0.34);
       // Funnel smoke emitter (linked to smokeWx)
-      const sm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: SMOKE_TEX.coal, color: '#ffffff', transparent: true, opacity: 0.36, depthWrite: false }), 12);
+      const sm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: SMOKE_TEX.coal, color: '#ffffff', transparent: true, opacity: 0.36, depthWrite: false }), 16);
       sm.frustumCulled = false; sm.renderOrder = 3; scene.add(sm);
       scene.add(g);
       return { g, name, len, beam, wMat, rad, sm, funOff: [0, dY + 6.8, sz - 1.6], x: 454, z: -400, hd: 0, v: 0, phase: 'sea' };
@@ -11784,77 +11822,76 @@ const PORT_WORLD = (() => {
       card: () => ({
         ic: '⚓', sub: 'Deep-water commercial quay, Customs House & travelling gantry crane',
         status: portStatus,
-        rows: { 'Berth': 'Granite deep-water quay · 34 m capacity', 'Vessels': 'MV North Sea Trader & SS Fenland Collier', 'Escort': 'Harbour Tug Steadfast', 'Cargo handled': `${cargoLoads} crane lifts today`, 'Road link': 'Connected to Coastal Road & Withy Mill' }
+        rows: { 'Berth': 'Granite deep-water quay · 34 m capacity', 'MV North Sea Trader': SHIPWORD[ship1.phase] || 'At sea', 'SS Fenland Collier': SHIPWORD[ship2.phase] || 'At sea', 'Escort': 'Harbour Tug Steadfast', 'Cargo handled': `${cargoLoads} crane lifts today`, 'Road link': 'Connected to Coastal Road & Withy Mill' }
       })
     }, [38, 10, 28]);
 
-    // Smooth ocean-to-port ship cycle (period = 360 s per ship, staggered 180 s apart so a ship is always arriving, berthed, or departing)
-    const PERIOD = 360, _sp = new THREE.Vector3(), _smM = new THREE.Matrix4(), _smS = new THREE.Vector3();
+    // The two ships take turns. Each comes up over the horizon, runs in to the port entrance, stops, is swung by the tug and laid alongside. When the cargo is
+    // off she is pulled clear, swung again and goes out by the other lane. The second leaves the horizon only when the first is well away, so the berth and the
+    // entrance are never shared. Everything follows from the clock, so it is the same at any frame rate
+    const LANE_IN = new THREE.CatmullRomCurve3([[905, -1330], [720, -930], [560, -590], [465, -360], [449, -240], [449, -138]].map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal');
+    const LANE_OUT = new THREE.CatmullRomCurve3([[449, -138], [447, -240], [415, -380], [300, -640], [150, -960], [-30, -1330]].map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal');
+    for (const c of [LANE_IN, LANE_OUT]) { c.arcLengthDivisions = 600; c.L = c.getLength(); }
+    let craneWire = 2.6;
+    const SWX = 449, SWZ = -138, BX = 453, BZ = -120.2, PERIOD = 900, T_IN = 205, T_SW = 240, T_BER = 262, T_OFF = 445, T_CLR = 467, T_SW2 = 502, T_OUT = 702;
+    const _sp = new THREE.Vector3(), _st = new THREE.Vector3(), _smM = new THREE.Matrix4(), _smS = new THREE.Vector3(), ez = p => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
+    // how far along a lane: steady at sea, and slowing down (or gathering way) over the last part
+    const RUN = 0.42, runIn = p => p < 1 - RUN ? p : 1 - RUN + (p - 1 + RUN) - (p - 1 + RUN) ** 2 / (2 * RUN), along = p => runIn(clamp(p, 0, 1)) / (1 - RUN / 2);
+    const shipAt = (T, o) => {   // T: seconds into her round
+      o.gone = false; o.phase = 'berth'; let f = 0;
+      if (T < T_IN) { const u = clamp(along(T / T_IN), 0, 1); LANE_IN.getPointAt(u, _sp); LANE_IN.getTangentAt(u, _st); o.x = _sp.x; o.z = _sp.z; o.ry = Math.atan2(_st.x, _st.z); o.phase = 'in'; f = 1; }
+      else if (T < T_SW) { o.x = SWX; o.z = SWZ; o.ry = N / 2 * ez((T - T_IN) / (T_SW - T_IN)); o.phase = 'swing'; }
+      else if (T < T_BER) { const k = ez((T - T_SW) / (T_BER - T_SW)); o.x = lerp(SWX, BX, k); o.z = lerp(SWZ, BZ, k); o.ry = N / 2; o.phase = 'berthing'; }
+      else if (T < T_OFF) { o.x = BX; o.z = BZ; o.ry = N / 2; }
+      else if (T < T_CLR) { const k = ez((T - T_OFF) / (T_CLR - T_OFF)); o.x = lerp(BX, SWX, k); o.z = lerp(BZ, SWZ, k); o.ry = N / 2; o.phase = 'leaving'; }
+      else if (T < T_SW2) { o.x = SWX; o.z = SWZ; o.ry = N / 2 + N / 2 * ez((T - T_CLR) / (T_SW2 - T_CLR)); o.phase = 'swing2'; }
+      else if (T < T_OUT) { const u = clamp(1 - along(1 - (T - T_SW2) / (T_OUT - T_SW2)), 0, 1); LANE_OUT.getPointAt(u, _sp); LANE_OUT.getTangentAt(u, _st); o.x = _sp.x; o.z = _sp.z; o.ry = Math.atan2(_st.x, _st.z); if (o.ry < 0) o.ry += N * 2; o.phase = 'out'; f = 1; }
+      else { o.x = -30; o.z = -1330; o.ry = N; o.gone = true; o.phase = 'away'; }
+      o.run = f; return o;
+    };
+    // where the tug is, for a ship at T. She lies against the breakwater between jobs
+    const TUGHOME = [469.7, -147, N], _so = {}, tugBy = (sh, T, lx, lz, hd) => { const o = shipAt(T, _so), c = Math.cos(o.ry), n = Math.sin(o.ry); return [o.x + lx * c + lz * n, o.z - lx * n + lz * c, o.ry + hd]; };
+    const mixPose = (a, b, k) => { let d = b[2] - a[2]; d -= Math.round(d / (2 * N)) * 2 * N; k = ez(k); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), a[2] + d * k]; };
+    const tugAt = (sh, T) => {
+      const nose = sh.beam / 2 + 5.45, tow = sh.beam / 2 + 7.6, back = -sh.len * 0.33, fore = sh.len * 0.33;
+      if (T > T_IN - 26 && T < T_IN) return mixPose(TUGHOME, tugBy(sh, T_IN, nose, back, -N / 2), (T - T_IN + 26) / 22);
+      if (T >= T_IN && T < T_BER + 4) return tugBy(sh, T, nose, lerp(back, 0, ez((T - T_SW + 6) / 14)), -N / 2);                       // nose against her quarter, then amidships to put her alongside
+      if (T >= T_BER + 4 && T < T_BER + 34) { const p = (T - T_BER - 4) / 30, off = tugBy(sh, T, nose + 6, 0, -N / 2); return p < 0.3 ? mixPose(tugBy(sh, T, nose, 0, -N / 2), off, p / 0.3) : mixPose(off, TUGHOME, (p - 0.3) / 0.7); }
+      if (T > T_OFF - 20 && T < T_OFF) return mixPose(TUGHOME, tugBy(sh, T, tow, fore, N / 2), (T - T_OFF + 20) / 17);
+      if (T >= T_OFF && T < T_SW2 + 1) return tugBy(sh, T, tow, fore, N / 2);                                                          // a line on her bow, pulling
+      if (T >= T_SW2 + 1 && T < T_SW2 + 62) { const a = tugBy(sh, T_SW2, tow, fore, N / 2), b = [434.5, -138, N * 0.5 + N * 0.5]; const t = T - T_SW2 - 1; return t < 8 ? mixPose(a, [a[0] - 3, a[1] + 2, a[2]], t / 8) : t < 34 ? mixPose([a[0] - 3, a[1] + 2, a[2]], [437, -134, N / 2], (t - 8) / 26) : t < 50 ? mixPose([437, -134, N / 2], [460, -134, N * 0.62], (t - 34) / 16) : mixPose([460, -134, N * 0.62], TUGHOME, (t - 50) / 11); }
+      return null;
+    };
+    // the funnel's puffs are left behind as she moves, so their age and her speed are kept apart
+    const HULLDOWN = (x, z) => { const d = Math.max(0, Math.hypot(x - 300, z + 60) - 760); return d * d * 0.000085; };   // beyond the horizon the hull goes first and the funnel last
+    const VESSELS = [ship1, ship2].map(sh => { const q = { x: SWX, z: SWZ }; sh.wk = q; return [q, sh.beam * 0.46, sh.len, 99, 1.9]; }); VESSELS.push([tug.userData.wk = { x: TUGHOME[0], z: TUGHOME[1] }, 1.4, 9.6, 99, 0.8]);
+    PORTSHIPS.L = VESSELS; PORTSHIPS.at = shipAt; PORTSHIPS.tugAt = tugAt; PORTSHIPS.ships = [ship1, ship2]; PORTSHIPS.tug = tug; PORTSHIPS.P = PERIOD; let shipT0 = 300; PORTSHIPS.set = v => { shipT0 = v - simT; };
     updaters.push(dt => {
       const nLit = lampF * 1.15, sw = smokeWx(), t = simT;
       cabWin.material.emissiveIntensity = nLit * 0.95;
       tugWin.material.emissiveIntensity = nLit * 0.95;
-      let dockedShip = null, approachingShip = null;
+      let dockedShip = null, approachingShip = null, leavingShip = null, job = null;
       [ship1, ship2].forEach((sh, idx) => {
-        const u = ((t + idx * 180) % PERIOD) / PERIOD;
-        // 0.00..0.24: steam in from far horizon (-820 -> -155 -> berth at 453, -121.8)
-        // 0.24..0.66: berthed alongside quay (crane unloads!)
-        // 0.66..0.90: back out & steam away to horizon (-820)
-        // 0.90..1.00: far offshore out of sight
-        let x = 453, z = -820, ry = 0, throttle = 0.25;
-        if (u < 0.24) {
-          const p = u / 0.24;
-          if (p < 0.68) {
-            const k = p / 0.68;
-            x = lerp(448 + idx * 14, 449, k); z = lerp(-820, -158, smooth01(0, 1, k)); ry = 0; throttle = 1.0;
-          } else {
-            const k = smooth01(0, 1, (p - 0.68) / 0.32);
-            x = lerp(449, 453, k); z = lerp(-158, -121.8, k); ry = lerp(0, N / 2, k); throttle = 0.55;
-          }
-          approachingShip = sh;
-        } else if (u < 0.66) {
-          x = 453; z = -121.8; ry = N / 2; throttle = 0.18; dockedShip = sh;
-        } else if (u < 0.90) {
-          const p = (u - 0.66) / 0.24;
-          if (p < 0.32) {
-            const k = smooth01(0, 1, p / 0.32);
-            x = lerp(453, 448, k); z = lerp(-121.8, -158, k); ry = lerp(N / 2, N, k); throttle = 0.6;
-          } else {
-            const k = smooth01(0, 1, (p - 0.32) / 0.68);
-            x = lerp(448, 440 - idx * 18, k); z = lerp(-158, -820, k); ry = N; throttle = 1.0;
-          }
-        } else {
-          x = 445; z = -840; ry = 0; throttle = 0;
-        }
-        sh.x = x; sh.z = z;
-        const bob = Math.sin(t * 0.9 + idx * 2) * 0.08 * (1 + SEA.h * 0.6);
-        const roll = Math.sin(t * 0.7 + idx) * 0.018 * (0.5 + SEA.h);
-        sh.g.position.set(x, COAST.y + bob, z); sh.g.rotation.set(0, ry, roll);
+        const T = (((t + shipT0 + idx * PERIOD / 2) % PERIOD) + PERIOD) % PERIOD; shipAt(T, sh);
+        const speed = dt > 1e-4 && sh.px != null ? Math.min(12, Math.hypot(sh.x - sh.px, sh.z - sh.pz) / dt) : 0; sh.px = sh.x; sh.pz = sh.z; sh.v += (speed - sh.v) * Math.min(1, dt * 1.5);
+        if (sh.phase === 'berth') dockedShip = sh; else if (sh.phase === 'in' || sh.phase === 'swing' || sh.phase === 'berthing') approachingShip = sh; else if (!sh.gone) leavingShip = sh;
+        const J = tugAt(sh, T); if (J) job = J; if (sh.run) { sh.wk.x = sh.x; sh.wk.z = sh.z; } else { sh.wk.x = SWX; sh.wk.z = SWZ; }
+        const open = sh.phase === 'berth' ? 0.35 : 1, bob = Math.sin(t * 0.9 + idx * 2) * 0.08 * (1 + SEA.h * 0.6) * open;
+        const roll = Math.sin(t * 0.7 + idx) * 0.018 * (0.5 + SEA.h) * open, y = COAST.y + bob - HULLDOWN(sh.x, sh.z);
+        sh.g.visible = !sh.gone; sh.sm.visible = !sh.gone; if (sh.gone) return;
+        sh.g.position.set(sh.x, y, sh.z); sh.g.rotation.set(0, sh.ry, roll);
         sh.wMat.emissiveIntensity = nLit * 1.1;
         sh.rad.rotation.y = t * 2.4 + idx;
-        // Funnel smoke linked to smokeWx()
-        const cosR = Math.cos(ry), sinR = Math.sin(ry);
-        const fx = x + sh.funOff[2] * sinR, fy = COAST.y + bob + sh.funOff[1], fz = z + sh.funOff[2] * cosR;
-        for (let i = 0; i < 12; i++) {
-          const age = ((t * (0.45 + throttle * 0.4) + i / 12) % 1);
-          const drift = age * (4.5 + sw.ws * 2.2);
-          const px = fx + sw.wx * drift + Math.sin(t * 1.4 + i) * 0.25 * age;
-          const py = fy + age * (3.2 + throttle * 2.4) * sw.riseK;
-          const pz = fz + sw.wz * drift;
-          const sc = throttle > 0.05 ? (0.45 + age * 2.4) * (0.5 + throttle * 0.6) * (1 - age * 0.3) : 0.001;
-          _smM.compose(_sp.set(px, py, pz), camera.quaternion, _smS.setScalar(sc));
+        const c = Math.cos(sh.ry), n = Math.sin(sh.ry), thr = sh.phase === 'berth' ? 0.12 : 0.45 + 0.55 * clamp(sh.v / 5, 0, 1), fx = sh.x + sh.funOff[2] * n, fy = y + sh.funOff[1], fz = sh.z + sh.funOff[2] * c, LIFE = 6.5;
+        for (let i = 0; i < 16; i++) {
+          const q = t / LIFE + i / 16, age = q - Math.floor(q), id = Math.floor(q) * 7 + i, s = age * LIFE, ran = Math.sin(id * 12.9898) * 43758.5453, k = ran - Math.floor(ran);
+          _smM.compose(_sp.set(fx + sw.wx * s * 0.8 - n * sh.v * s + Math.sin(t * 0.9 + i) * 0.3 * age, fy + (2.2 * Math.sqrt(s) * 0.7 + s * 0.35) * sw.riseK * (0.7 + thr * 0.4), fz + sw.wz * s * 0.8 - c * sh.v * s), smokeQ(k * 6 + age * (i % 2 ? 1 : -1)), _smS.setScalar((0.7 + age * 4.2) * (0.35 + thr * 0.75) * (0.75 + k * 0.5) * Math.min(1, age * 9) * Math.min(1, (1 - age) * 2.2)));
           sh.sm.setMatrixAt(i, _smM);
         }
         sh.sm.instanceMatrix.needsUpdate = true;
-        sh.sm.material.opacity = clamp(0.36 * sw.opK * (0.35 + 0.65 * throttle), 0.04, 0.42);
+        sh.sm.material.opacity = clamp(0.42 * sw.opK * (0.35 + 0.65 * thr), 0.04, 0.46);
       });
-
-      // Harbour Tug Steadfast escorts arriving ship or stands by at its berth (x=468, z=-128)
-      const tugTarget = approachingShip && approachingShip.z > -240 ? [approachingShip.x - 7.5, approachingShip.z - 8.5, 0.2] : [467.5, -130, N * 0.15];
-      tug.position.x = lerp(tug.position.x || 467.5, tugTarget[0], Math.min(1, dt * 0.8));
-      tug.position.z = lerp(tug.position.z || -130, tugTarget[1], Math.min(1, dt * 0.8));
-      tug.position.y = COAST.y + Math.sin(t * 1.4) * 0.07;
-      tug.rotation.y = lerp(tug.rotation.y, tugTarget[2], Math.min(1, dt * 0.8));
+      { const J = job || TUGHOME, w = tug.userData.wk; w.x = J[0]; w.z = J[1]; tug.position.set(J[0], COAST.y + Math.sin(t * 1.4) * 0.07, J[1]); tug.rotation.y = J[2]; }
 
       // Animate Port Freight Lorries & automatic Port Gatehouse barrier arm
       let nearGate = false;
@@ -11877,20 +11914,22 @@ const PORT_WORLD = (() => {
       // Working Dockside Gantry Crane slews & hoists cargo whenever a ship is berthed
       if (dockedShip) {
         const cyc = (t * 0.12) % 1;
-        crane.position.x = 453 + Math.sin(t * 0.09) * 5.2;
+        const toward = (v, g, rate) => v + clamp(g - v, -rate * dt, rate * dt); crane.position.x = toward(crane.position.x, 453 + Math.sin(t * 0.09) * 5.2, 0.8);
         const swing = cyc < 0.4 ? smooth01(0, 0.4, cyc) : cyc < 0.55 ? 1 : cyc < 0.9 ? 1 - smooth01(0.55, 0.9, cyc) : 0;
-        slew.rotation.y = lerp(-0.25, 1.35, swing);
+        slew.rotation.y = toward(slew.rotation.y, lerp(-0.25, 1.35, swing), 0.5);
         const drop = (cyc > 0.35 && cyc < 0.55) ? Math.sin(((cyc - 0.35) / 0.2) * N) : (cyc > 0.88 || cyc < 0.08) ? 0.65 : 0;
-        const wireLen = 2.6 + drop * 4.2;
+        const wireLen = craneWire = toward(craneWire, 2.6 + (Math.abs(slew.rotation.y - lerp(-0.25, 1.35, swing)) < 0.1 ? drop : 0) * 4.2, 2.2);
         cable.scale.set(1, wireLen, 1); cable.position.y = 8.4 - wireLen / 2;
         sling.position.y = 8.4 - wireLen - 0.45;
         if (Math.floor(t * 0.12) !== cargoLoads) cargoLoads = Math.floor(t * 0.12);
         portStatus = `${dockedShip.name} berthed · Gantry crane unloading`;
-      } else if (approachingShip) {
-        slew.rotation.y = lerp(slew.rotation.y, 0.3, Math.min(1, dt));
-        portStatus = `${approachingShip.name} inbound from the North Sea · Tug escorting`;
       } else {
-        portStatus = 'Berth clear · Next coastal freighter inbound';
+        slew.rotation.y += clamp(1.5 - slew.rotation.y, -0.3 * dt, 0.3 * dt); craneWire += clamp(2.6 - craneWire, -2.2 * dt, 2.2 * dt); cable.scale.set(1, craneWire, 1); cable.position.y = 8.4 - craneWire / 2; sling.position.y = 8.4 - craneWire - 0.45;
+      }
+      if (dockedShip) { /* said above */ } else if (approachingShip) {
+        portStatus = approachingShip.phase === 'in' ? `${approachingShip.name} inbound from the North Sea` : `${approachingShip.name} berthing · Tug Steadfast alongside`;
+      } else {
+        portStatus = leavingShip ? leavingShip.phase === 'out' ? `${leavingShip.name} outward bound` : `${leavingShip.name} casting off · Tug on her bow` : 'Berth clear · Next ship due';
       }
     });
     const pl = textSprite('Eastgate Port', { h: 1.3, accent: '#2c5b82' }); pl.position.set(PX, QY + 13.5, -104); scene.add(pl);
@@ -12598,7 +12637,7 @@ function updateLapse(dt) { if (!LAPSE.on) return; LAPSE.t += dt; const u = LAPSE
 // ---- wakes: every boat under way leaves a trail that keeps to the path she really took. Two bow waves spread from her in a V with little crests along
 // them, the water behind the stern is churned white and breaks up into lace, and a smooth streak is left long after
 const WAKE = (() => {
-  const N = HIQ ? 44 : 30, C = 9, STEP = 0.62, L = [[FERRY, 1.15, 6.8, 99], [RESCUE.boat, 1.05, 6.0, 99], ...fleet.map(b => [b, b.fish ? 0.62 : 0.42, b.fish ? 3.0 : 2.7, 99]), ...RIVER.boats.map(b => [b, 0.6, 3.0, 2.3])].map(([b, hb, len, cap]) => ({ b, hb, len, cap, P: [], x: b.x, z: b.z, v: 0, on: false })), V = L.length * N * C;
+  const N = HIQ ? 44 : 30, C = 9, STEP = 0.62, L = [[FERRY, 1.15, 6.8, 99], [RESCUE.boat, 1.05, 6.0, 99], ...fleet.map(b => [b, b.fish ? 0.62 : 0.42, b.fish ? 3.0 : 2.7, 99]), ...RIVER.boats.map(b => [b, 0.6, 3.0, 2.3]), ...PORTSHIPS.L].map(([b, hb, len, cap, step]) => ({ b, hb, len, cap, step: step || STEP, k: step > 1.5 ? 2.4 : 1, P: [], x: b.x, z: b.z, v: 0, on: false })), V = L.length * N * C;
   const pos = new Float32Array(V * 3), aW = new Float32Array(V * 4), aB = new Float32Array(V * 4), up = new Float32Array(V * 3), g = new THREE.BufferGeometry(), I = [];
   L.forEach((w, k) => { for (let i = 0; i < N; i++) for (let j = 0; j < C; j++) { const q = (k * N + i) * C + j; up[q * 3 + 1] = 1; if (i && j) I.push(q, q - C, q - C - 1, q, q - C - 1, q - 1); } });
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(up, 3)); g.setAttribute('aW', new THREE.BufferAttribute(aW, 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aB', new THREE.BufferAttribute(aB, 4).setUsage(THREE.DynamicDrawUsage)); g.setIndex(I);
@@ -12638,14 +12677,14 @@ function updateWakes(dt, first) {
     if (first || mv > 4) { w.P.length = 0; w.v = 0; w.hx = null; } else w.v += (mv / Math.max(dt, 1e-3) - w.v) * Math.min(1, dt * 2.5); w.x = b.x; w.z = b.z;
     if (!first && mv > 1e-4 && w.v > 0.12) { const l = Math.min(1, dt * 5), nx = dx / mv, nz = dz / mv; w.ux = w.hx == null ? nx : lerp(w.ux, nx, l); w.uz = w.hx == null ? nz : lerp(w.uz, nz, l); w.hx = 1; }
     const st = smooth01(0.25, 2.1, w.v) * 0.95, P = w.P, u = Math.hypot(w.ux || 1, w.uz || 0) || 1, ux = (w.ux || 1) / u, uz = (w.uz || 0) / u, bx = b.x + ux * w.len * 0.46, bz = b.z + uz * w.len * 0.46;
-    if (st > 0.03 && (!P.length || Math.hypot(bx - P[0].x, bz - P[0].z) > K.STEP)) { P.unshift({ x: bx, z: bz, s: st, t: K.t, ux, uz }); if (P.length > N - 1) P.length = N - 1; }
+    if (st > 0.03 && (!P.length || Math.hypot(bx - P[0].x, bz - P[0].z) > w.step)) { P.unshift({ x: bx, z: bz, s: st, t: K.t, ux, uz }); if (P.length > N - 1) P.length = N - 1; }
     while (P.length && K.t - P[P.length - 1].t > 26) P.pop();
     if (!P.length) { if (w.on) { w.on = false; for (let i = base * 3; i < (base + N * C) * 3; i++) pos[i] = i % 3 === 1 ? -500 : 0; any = true; } return; }
     w.on = any = true; const river = b.g && b !== FERRY && RIVER.boats.includes(b) && b.z > shoreZ(b.x) - 4, y = (b === FERRY || !river ? COAST.y : RIVER.level(b.z - shoreZ(b.x))) + 0.045, head = { x: bx, z: bz, s: st, t: K.t, ux, uz }; let d = 0, px = bx, pz = bz;
     for (let i = 0; i < N; i++) {
       const p = i ? P[Math.min(i - 1, P.length - 1)] : head; d += Math.hypot(p.x - px, p.z - pz); px = p.x; pz = p.z; const e = i ? P[Math.max(0, i - 2)] || head : head, f = P[Math.min(i, P.length - 1)]; let tx = e.x - f.x, tz = e.z - f.z; const l = Math.hypot(tx, tz); if (l > 0.05) { tx /= l; tz /= l; } else { tx = p.ux; tz = p.uz; }
       const old = K.t - p.t, s = p.s * Math.max(0, 1 - old / 24) * (1 - smooth01(N * 0.6, N - 1, i)) * (i >= P.length ? 0 : 1) * (1 - smooth01(P.length * 0.7, P.length, i) * 0.8), half = Math.min(w.cap, w.hb + d * 0.27 + 0.5 + d * 0.06), shore = shoreZ(p.x) - p.z;
-      for (let j = 0; j < C; j++) { const q = base + i * C + j, o = (j / (C - 1) * 2 - 1) * half; pos[q * 3] = p.x - tz * o; pos[q * 3 + 1] = y; pos[q * 3 + 2] = p.z + tx * o; aW[q * 4] = o; aW[q * 4 + 1] = d; aW[q * 4 + 2] = s; aW[q * 4 + 3] = w.hb; aB[q * 4] = shore; aB[q * 4 + 1] = w.len; aB[q * 4 + 2] = -tz; aB[q * 4 + 3] = tx; }
+      for (let j = 0; j < C; j++) { const q = base + i * C + j, o = (j / (C - 1) * 2 - 1) * half; pos[q * 3] = p.x - tz * o; pos[q * 3 + 1] = y; pos[q * 3 + 2] = p.z + tx * o; aW[q * 4] = o / w.k; aW[q * 4 + 1] = d / w.k; aW[q * 4 + 2] = s; aW[q * 4 + 3] = w.hb / w.k; aB[q * 4] = shore; aB[q * 4 + 1] = w.len / w.k; aB[q * 4 + 2] = -tz; aB[q * 4 + 3] = tx; }
     }
   });
   K.mesh.visible = K.L.some(w => w.on); if (any) for (const a of ['position', 'aW', 'aB']) K.g.attributes[a].needsUpdate = true;
@@ -16263,7 +16302,7 @@ if (SAVER) {
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
 window.cityAudio = { AUD, AMB, spots, hear };
 PIT.people(); PIT.reachFolk(); PIT.villFolk(); VALE.people(); BRICK.people();
-window.cityClock = { setPhotoMode, toggleTour: () => setAutoTour(!autoTour), toggleHQ: () => { prefs.hq = !HQ; savePrefs(); location.reload(); }, BRICK, VALE, mainTurn, MAINL, HOP4, PITRD, STOPS, YARD, REACH, PIT, BRANCH, trains, LOCK, LOCK2, COAL, COALRD, RIVER, stops: STOPS, WAY, boats, canalSwans, sealIM, fx, WALKW: () => walking, DOGS, SOLID, trekkers, REGULARS, ROUND, AUD, AMB, EXP, audioInit, hear, updateAmbience, synth, FOLK, shoreZ, COAST, HALO, lookBack: (y = 2.7, p = 0) => { if (driving) { driving.lookYaw = y; driving.lookPitch = p; } }, CREW, BRIDE, CAB, cars, AIRF, HELIS, NEWSH, TOURH, newsStory, SHOALS, HOP, HOPRD, CROSS3, WLANE, GALLOP, PDECK, REFL, LAPSE, setLapse, WINTER, dofPass, POND, VILLAGE, CHURCH, FENMILL, BALLOONS, MEADOW, flyBalloon, SEA, NS, ASTRO, STARS, SKYSHOW, meteor, prefs, rainWet: n => { wxAmt.rain = n; }, setBoatView, RESCUE, HELI, PAD, rescueCall, heliJob, floatsNow, seaU, VIEWPOINTS, flyView, allViews, renderer, composer, controls, getTourStops, ISLP, railY, mainTurn, mainEta, fleet, ROOMS: EXP.ROOMS, EXP, busWorld, doorSpots, STATIONS, useAct: EXP.useAct, startWalking, stopWalking, get walking() { return walking; }, WAKE, startDriving, setBusView, MAINL, railFolk, updateMain, WILD, WPARTY, GEESE, DOLPH, rabbits, squirrels, fountains, SUNDEG, PARKPLANT, parkList, lamps, ISLE, ferryFloor, FERRY, ferryFolk, ferryTimes, ferryState, ferryDepth, VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, SONG, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { setPhotoMode, toggleTour: () => setAutoTour(!autoTour), toggleHQ: () => { prefs.hq = !HQ; savePrefs(); location.reload(); }, BRICK, VALE, mainTurn, PORTSHIPS, SHED47: window.SHED47, MAINL, HOP4, PITRD, STOPS, YARD, REACH, PIT, BRANCH, trains, LOCK, LOCK2, COAL, COALRD, RIVER, stops: STOPS, WAY, boats, canalSwans, sealIM, fx, WALKW: () => walking, DOGS, SOLID, trekkers, REGULARS, ROUND, AUD, AMB, EXP, audioInit, hear, updateAmbience, synth, FOLK, shoreZ, COAST, HALO, lookBack: (y = 2.7, p = 0) => { if (driving) { driving.lookYaw = y; driving.lookPitch = p; } }, CREW, BRIDE, CAB, cars, AIRF, HELIS, NEWSH, TOURH, newsStory, SHOALS, HOP, HOPRD, CROSS3, WLANE, GALLOP, PDECK, REFL, LAPSE, setLapse, WINTER, dofPass, POND, VILLAGE, CHURCH, FENMILL, BALLOONS, MEADOW, flyBalloon, SEA, NS, ASTRO, STARS, SKYSHOW, meteor, prefs, rainWet: n => { wxAmt.rain = n; }, setBoatView, RESCUE, HELI, PAD, rescueCall, heliJob, floatsNow, seaU, VIEWPOINTS, flyView, allViews, renderer, composer, controls, getTourStops, ISLP, railY, mainTurn, mainEta, fleet, ROOMS: EXP.ROOMS, EXP, busWorld, doorSpots, STATIONS, useAct: EXP.useAct, startWalking, stopWalking, get walking() { return walking; }, WAKE, startDriving, setBusView, MAINL, railFolk, updateMain, WILD, WPARTY, GEESE, DOLPH, rabbits, squirrels, fountains, SUNDEG, PARKPLANT, parkList, lamps, ISLE, ferryFloor, FERRY, ferryFolk, ferryTimes, ferryState, ferryDepth, VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, SONG, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>

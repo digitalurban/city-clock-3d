@@ -1,6 +1,6 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 145. There was no 2.1 in the App Store.
+Everything added since 2.0 (Build 103). Builds 104 to 146. There was no 2.1 in the App Store.
 
 ## For the App Store ("What's New in This Version")
 
@@ -10,7 +10,7 @@ The city has grown out into the country.
 • The canal now goes somewhere: working locks, a houseboat community, two boatyards and a way through to the river
 • Withy Vale: a stone viaduct, a country halt, a water mill and an observatory on the hill
 • Westfield Brickworks, with its kiln, clay pit and boats to load
-• A deep-water port with cargo ships, a tug and a crane
+• A deep-water port: cargo ships come in over the horizon, and a tug swings them on to the quay
 • By the sea: an Art Deco lido, gardens, bowls and crazy golf
 • A public library with a reading room you can walk into
 • Smoke and steam follow your weather. On a still day they go straight up
@@ -39,7 +39,7 @@ The city has grown out into the country.
 - Westfield Brickworks: clay pit, drying sheds, kiln and a basin where boats load bricks
 
 ### The coast
-- Eastgate deep-water port: freighters, a tug, a crane and lorries on the port road
+- Eastgate deep-water port: two freighters take turns to come in from the horizon, are swung by the tug, unload under the crane and go back out to sea
 - An Art Deco lido, promenade gardens, bowls and nine holes of crazy golf
 - The Promenade Bowls Club: four players and a marker, two woods each, playing proper ends
 - The old sea mine, painted red and white as a collecting box for the lifeboat, in a garden of flowers
@@ -47,7 +47,7 @@ The city has grown out into the country.
 
 ### The town
 - A Carnegie public library with a reading room
-- A steam shed with a working turntable
+- A steam shed with a working turntable: No. 47 comes out, is turned, runs down to the coal yard and goes home
 - A smithy and the riverside inn, The Heron, at Little Drove
 - A travelling fairground on the coast at weekends
 - A Victorian water tower
@@ -94,3 +94,10 @@ The city has grown out into the country.
 - The bowls pavilion no longer stands across the path
 - A sea mine collecting box and real flower beds in the seafront gardens
 - All the country and garden hedges have leaves
+
+## Build 146
+- Ships and the tug have solid sterns. Before, you could see the sea straight through them
+- The two freighters no longer meet in the port. Each comes in from beyond the horizon, stops, is swung by the tug and laid alongside; she goes out by a separate lane before the next arrives
+- Ships leave a wake, and their smoke trails behind them. The crane rests along the quay until there is a ship to unload
+- The turntable works: No. 47 backs out of the shed, is turned, runs down to the coal yard for coal and comes home by the other door
+- The tracks at the shed point at the middle of the table and join the coal yard's siding. The coal train and the lorries wait for No. 47, and she waits for them
