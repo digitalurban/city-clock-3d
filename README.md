@@ -41,6 +41,8 @@ The city now has a coast, a countryside, a main line, and places you can go insi
 | **Seaside Art Deco Lido**: 1936 saltwater pool, diving tower, Crittall windows and night festoons | **Victorian Water Tower & Pump House**: octagonal brick tower, riveted iron tank and live steam plume |
 | ![Westgate Martello Tower on its stone coastal glacis](media/v2-martello-tower.jpg) | ![Harbour Boatyard and Chandlery with wooden hull on the slipway](media/v2-boatyard.jpg) |
 | **Westgate Martello Tower**: 1808 Napoleonic brick gun tower with roof pivot cannon | **Harbour Boatyard & Chandlery**: timber boatbuilder's shed, hull on chocks and slipway |
+| ![Carnegie Public Library on Pier Walk with classical Portland stone portico and copper cupola](media/v2-library.jpg) | ![Seafront Promenade Gardens, Crown Green Bowls and 9-Hole Crazy Golf](media/v2-crazy-golf.jpg) |
+| **Carnegie Public Library**: 1904 Edwardian library on Pier Walk with walk-in Reading Room | **Seafront Gardens & Crazy Golf**: 9-hole seaside course, Bowls Pavilion and promenade gardens |
 
 These were taken with **High quality** on (the Mac only): City Options, High quality mode, or `?hq=1` in the address. It adds shafts of light, shadows that soften with distance, leaves that glow against the sun and layered cloud. It is off to begin with because it asks more of the device.
 
