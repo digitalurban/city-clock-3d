@@ -36,6 +36,7 @@ final class SaverController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
     private var mouseAnchor: NSPoint?
     private var webRestarts = 0
     private(set) var cityWindowOpen = false
+    private var cityWindowOccluded = false
     private var displayMaySleep = false
     private var unavailable = false      // locked, asleep, or macOS's own screen saver is running
     private var isRunning: Bool { !windows.isEmpty }
@@ -56,13 +57,29 @@ final class SaverController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
         all.addObserver(self, selector: #selector(becameUnavailable(_:)), name: Notification.Name("com.apple.screensaver.didstart"), object: nil)
         all.addObserver(self, selector: #selector(becameAvailable(_:)), name: Notification.Name("com.apple.screensaver.didstop"), object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(windowOcclusionChanged(_:)), name: NSWindow.didChangeOcclusionStateNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(windowOcclusionChanged(_:)), name: NSWindow.didMiniaturizeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(windowOcclusionChanged(_:)), name: NSWindow.didDeminiaturizeNotification, object: nil)
+    }
+
+    /// Pause WebGL cleanly whenever the main macOS window is minimized or fully occluded behind other apps (saves GPU & battery).
+    @objc private func windowOcclusionChanged(_ note: Notification) {
+        guard let w = mainWeb?.window, (note.object as? NSWindow) === w else { return }
+        cityWindowOccluded = w.isMiniaturized || !w.occlusionState.contains(.visible)
+        setMainPaused(!cityWindowOpen || cityWindowOccluded || isRunning)
     }
 
     /// The city window keeps the display awake, as a clock should; with it closed the Mac sleeps as normal.
     func cityWindow(open: Bool) {
         cityWindowOpen = open
-        setMainPaused(!open || isRunning)     // a closed window must not ring where nobody can stop it
+        if open { cityWindowOccluded = false }
+        setMainPaused(!open || cityWindowOccluded || isRunning)     // a closed or hidden window must not burn GPU
         updateAwake()
+    }
+
+    /// Trigger a quick JS helper in the main city window (used by native macOS menu shortcuts).
+    func runCityJS(_ js: String) {
+        mainWeb?.evaluateJavaScript(js, completionHandler: nil)
     }
 
     private func updateAwake() {
@@ -304,6 +321,17 @@ struct SaverCommands: Commands {
     }
 
     var body: some Commands {
+        CommandMenu("City") {
+            Button("Toggle Photo Mode") { SaverController.shared.runCityJS("window.cityClock && window.cityClock.setPhotoMode(!document.body.classList.contains('clean-ui'))") }
+                .keyboardShortcut("p", modifiers: [.command, .shift])
+            Button("Toggle City Tour") { SaverController.shared.runCityJS("window.cityClock && window.cityClock.toggleTour()") }
+                .keyboardShortcut("t", modifiers: [.command, .shift])
+            Button("Toggle High Quality (HQ)") { SaverController.shared.runCityJS("window.cityClock && window.cityClock.toggleHQ()") }
+                .keyboardShortcut("h", modifiers: [.command, .shift])
+            Divider()
+            Button("Reload City") { SaverController.shared.mainWeb?.reload() }
+                .keyboardShortcut("r", modifiers: [.command])
+        }
         CommandMenu("Screen Saver") {
             Button("Start Now") { SaverController.shared.start() }
                 .keyboardShortcut("s", modifiers: [.command, .shift])

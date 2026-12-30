@@ -103,8 +103,10 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
             let resp = HTTPURLResponse(url: url, statusCode: 404, httpVersion: "HTTP/1.1", headerFields: nil)!
             task.didReceive(resp); task.didFinish(); return
         }
-        let type = Self.types[file.pathExtension.lowercased()] ?? "application/octet-stream"
-        let headers = ["Content-Type": type, "Content-Length": String(data.count), "Access-Control-Allow-Origin": "*", "Cache-Control": "no-cache"]
+        let ext = file.pathExtension.lowercased()
+        let type = Self.types[ext] ?? "application/octet-stream"
+        let cache = (ext == "html" || ext == "js" || ext == "mjs") ? "no-cache" : "public, max-age=3600"
+        let headers = ["Content-Type": type, "Content-Length": String(data.count), "Access-Control-Allow-Origin": "*", "Cache-Control": cache]
         let resp = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers)!
         task.didReceive(resp); task.didReceive(data); task.didFinish()
     }

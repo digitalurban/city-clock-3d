@@ -6928,7 +6928,7 @@ function patchSnowMaterials() {
 }
 
 /* ===================================================================== DAY / NIGHT */
-let nightF = 0, nightT = 0, overF = 0, gloomF = 0, lampF = 0;   // how overcast it is, how gloomy that makes the afternoon, and how far the lamps are on
+let nightF = 0, nightT = 0, overF = 0, gloomF = 0, lampF = 0, wxDimF = 1;   // how overcast it is, how gloomy that makes the afternoon, and how far the lamps are on
 const AIR = { sun: new THREE.Vector3(0, 1, 0), hor: new THREE.Color(), day: 1, gold: 0, start: 60, len: 200 };
 let lightMode = 'auto';
 function sunPos(d) {
@@ -7000,8 +7000,8 @@ function updateEnvironment(dt) {
   nightF += (targetN - nightF) * Math.min(1, dt * (LAPSE.on ? 8 : 2)); nightT = targetN;
   const gold = elDeg > -4 ? clamp(1 - Math.abs(elDeg - 4) / 10, 0, 1) : 0;
   const n = nightF; HAND.k = n > 0.5 ? smooth01(0.5, 0.72, n) : 1 - smooth01(0.26, 0.5, n);
-  // a grey sky, and how dark that makes the day: a cloudy noon in June is bright, a cloudy December teatime needs the lamps on
-  { const W = WX[weather.mode] || WX.clear, k = Math.min(1, dt * 0.8 + (simT < 1 ? 1 : 0)), over = WB === 'clear' ? 0 : WB === 'cloudy' ? 0.85 : 1, deep = WB === 'clear' ? 0 : WB === 'cloudy' ? 0.1 : WB === 'rain' ? (W.dark ? 0.75 : 0.45) : WB === 'fog' ? 0.55 : 0.3, low = 1 - clamp((elDeg - 3) / 13, 0, 1);
+  // a grey sky, and how dark that makes the day: smooth ~3s transition on weather shifts, instant on Frame 1
+  { const W = WX[weather.mode] || WX.clear, k = simT < 1 ? 1 : Math.min(1, dt * 0.42), over = WB === 'clear' ? 0 : WB === 'cloudy' ? 0.85 : 1, deep = WB === 'clear' ? 0 : WB === 'cloudy' ? 0.1 : WB === 'rain' ? (W.dark ? 0.75 : 0.45) : WB === 'fog' ? 0.55 : 0.3, low = 1 - clamp((elDeg - 3) / 13, 0, 1);
     overF += (over - overF) * k; gloomF += (over * Math.max(deep, low * 0.92) - gloomF) * k; lampF = Math.max(n, clamp((gloomF - 0.3) / 0.5, 0, 1) * 0.95); }
   // light direction: sun by day, moon by night. Under cloud the light comes from higher up, wherever the sun is; and the
   // midday sun is held a little lower than life, so that there are always shadows to give the streets their shape
@@ -7020,7 +7020,9 @@ function updateEnvironment(dt) {
   const pa = _st.dot(_sa), pb = _st.dot(_sb);
   _st.addScaledVector(_sa, Math.round(pa / tx) * tx - pa).addScaledVector(_sb, Math.round(pb / tx) * tx - pb);
   sun.target.position.copy(_st); sun.position.copy(_st).addScaledVector(ld, 260);
-  const WXc = WX[weather.mode] || WX.clear, wxDim = WB === 'rain' ? (WXc.dark ? 0.24 : WXc.rain < 0.4 ? 0.5 : 0.35) : WB === 'fog' ? 0.45 : WB === 'snow' ? 0.55 : WB === 'cloudy' ? 0.62 : 1;
+  const WXc = WX[weather.mode] || WX.clear, wxDimT = WB === 'rain' ? (WXc.dark ? 0.24 : WXc.rain < 0.4 ? 0.5 : 0.35) : WB === 'fog' ? 0.45 : WB === 'snow' ? 0.55 : WB === 'cloudy' ? 0.62 : 1;
+  wxDimF += (wxDimT - wxDimF) * (simT < 1 ? 1 : Math.min(1, dt * 0.42));
+  const wxDim = wxDimF;
   _c1.copy(PAL.sunDay).lerp(PAL.sunGold, gold * 0.8 * (1 - 0.8 * overF)); sun.color.copy(_c1).lerp(PAL.moon, n);
   const sunBoost = fx.polish ? 1.12 : 1.0;
   sun.intensity = lerp(3.0 * lerp(1, 0.86, clamp((elDeg - 20) / 35, 0, 1)) * sunBoost * lerp(1.2, 1, overF) * wxDim * (1 - 0.3 * gloomF) * (1 - 0.55 * wxAmt.rain * overF) * (0.84 + 0.16 * Math.min(1, Math.max(0, elDeg) / 25)), (fx.polish ? 0.58 : 0.48) * (0.62 + 0.5 * NS.mk), n) * lerp(0.03, 1, HAND.k);
@@ -7109,8 +7111,6 @@ function updateEnvironment(dt) {
   TM.win.emissiveIntensity = lampF * 1.5; TM.inside.emissiveIntensity = lampF * 1.15; TM.lamp.emissiveIntensity = 0.3 + lampF * 2.6; boats.forEach(b => b.win.material.emissiveIntensity = lampF * 0.9);
   M.headL.color.setRGB(lerp(0.85, 1.6, lampF), lerp(0.85, 1.5, lampF), lerp(0.85, 1.2, lampF)); M.tailL.color.setRGB(lerp(0.48, 1.4, n), lerp(0.16, 0.12, n), lerp(0.16, 0.1, n));
   if (fx.polish) {
-    const wantPuddle = wetAmt > 0.18 ? asphaltPuddleRoughTex : asphaltRoughTex;
-    if (M.asphalt.roughnessMap !== wantPuddle) { M.asphalt.roughnessMap = wantPuddle; M.asphalt.needsUpdate = true; }
     const wetNight = lerp(1 - n * 0.35, 1 + n * 0.45, wetAmt);
     M.asphalt.roughness = lerp(0.98, 0.42, wetAmt);
     M.asphalt.envMapIntensity = lerp(0.012, 1.65, wetAmt) * wetNight;
@@ -12280,6 +12280,90 @@ const PORT_WORLD = (() => {
     const libL = textSprite('Public Library', { h: 1.05, accent: '#9e5442' }); libL.position.set(LS.x, 12.8, LS.z); scene.add(libL);
   }
 
+  // =========================================================================
+  // 8. LIVING LANDMARKS: Library Visitors, Crazy Golfers, Bowls Club & Lido Swimmers
+  // =========================================================================
+  {
+    const mkCitizen = (top, opts = {}) => {
+      const g = new THREE.Group(), K = TK(), skin = SKIN[opts.si || 0], hair = HAIR_COLS[(opts.si || 0) % HAIR_COLS.length], legs = opts.legs || '#323c4a', s = opts.s || 1.05;
+      K.add(new THREE.CylinderGeometry(0.14, 0.18, 0.50, 8).translate(0, 0.72, 0), top); // coat/shirt
+      K.add(new THREE.CylinderGeometry(0.06, 0.055, 0.48, 6).translate(-0.075, 0.24, 0), legs);
+      K.add(new THREE.CylinderGeometry(0.06, 0.055, 0.48, 6).translate(0.075, 0.24, 0), legs);
+      K.add(new THREE.SphereGeometry(0.13, 10, 8).translate(0, 1.12, 0), skin);
+      K.add(new THREE.SphereGeometry(0.136, 10, 6, 0, N * 2, 0, N * 0.58).translate(0, 1.14, 0), opts.hat || hair);
+      for (const sx of [-0.19, 0.19]) K.add(new THREE.CylinderGeometry(0.045, 0.04, 0.40, 6).translate(sx, 0.72, 0), top);
+      K.mesh(g); g.scale.setScalar(s); scene.add(g);
+      return { g, f: { still: !!opts.still } };
+    };
+    // 4 Carnegie Public Library visitors strolling the forecourt & carrying books (09:00–20:00)
+    const libFolk = [];
+    if (SHOPS.librarySite) {
+      const LS = SHOPS.librarySite, bkCols = ['#8f2c28', '#234a3c', '#28456c', '#9c6c2c'];
+      for (let i = 0; i < 4; i++) {
+        const c = mkCitizen(['#3c5a7a', '#8c3b3b', '#3f6b52', '#7a5278'][i], { si: i % SKIN.length });
+        const bk = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.06), new THREE.MeshLambertMaterial({ color: bkCols[i] }));
+        bk.position.set(0.24, 0.78, 0.14); c.g.add(bk);
+        libFolk.push({ ...c, ph: i * 1.65, u0: -3.8 + i * 2.5, d0: 0.6 + (i % 2) * 1.1 });
+      }
+      updaters.push(() => {
+        const open = nowHour >= 9 && nowHour < 20;
+        for (const p of libFolk) {
+          p.g.visible = open; if (!open) continue;
+          const t = simT * 0.36 + p.ph, u = p.u0 + Math.sin(t) * 2.0, d = p.d0 + Math.cos(t * 0.7) * 0.7;
+          const pos = LS.S.at(u, d), next = LS.S.at(u + Math.cos(t) * 0.2, d - Math.sin(t * 0.7) * 0.1);
+          p.g.position.set(pos.x, 0.22 + Math.abs(Math.sin(simT * 5.2 + p.ph)) * 0.04, pos.z);
+          p.g.rotation.y = Math.atan2(next.x - pos.x, next.z - pos.z);
+        }
+      });
+    }
+    // 4 Crazy Golfers putting on the 9-hole course + 3 Crown Green Bowls players (09:00–20:30 when dry)
+    const golfSpots = [[161.5, -56.2], [171.5, -57.2], [179.5, -43.2], [167.5, -32.2]];
+    const golfers = golfSpots.map(([gx, gz], i) => {
+      const c = mkCitizen(['#d94c3d', '#2b78a8', '#e6a82e', '#3a8c58'][i], { si: (i + 2) % SKIN.length, still: true });
+      const club = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.92, 5), new THREE.MeshLambertMaterial({ color: '#dfe4e8' }));
+      club.position.set(0.20, 0.48, 0.26); club.rotation.x = 0.25; c.g.add(club);
+      return { ...c, gx, gz, ph: i * 1.9, club };
+    });
+    const bowlers = [0, 1, 2].map(i => {
+      const c = mkCitizen('#f4f1ea', { si: (i + 4) % SKIN.length, legs: '#e6e2d6', hat: '#f4f1ea' });
+      return { ...c, x0: 132.5 + i * 5.0, z0: -55.5, ph: i * 2.1 };
+    });
+    // 4 Seaside Art Deco Lido swimmers gliding back and forth in the saltwater pool lanes (07:00–20:00)
+    const lidoZ = shoreZ(192) + 12.2, lidoY = 0.72;
+    const swimmers = [0, 1, 2, 3].map(i => {
+      const g = new THREE.Group();
+      const cap = ['#e84a3c', '#f2c94c', '#2c96c4', '#f4f1ea'][i];
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6).translate(0, 0.12, 0), new THREE.MeshLambertMaterial({ color: cap })));
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.72).translate(0, 0.04, -0.35), new THREE.MeshLambertMaterial({ color: SKIN[i % SKIN.length] })));
+      scene.add(g);
+      return { g, laneZ: lidoZ - 3.6 + (i - 1.5) * 0.95, ph: i * 1.55, spd: 0.26 + (i % 2) * 0.07 };
+    });
+    updaters.push(() => {
+      const dryDay = nowHour >= 9 && nowHour < 20.5 && WB !== 'rain' && WB !== 'snow';
+      for (const p of golfers) {
+        p.g.visible = dryDay; if (!dryDay) continue;
+        const t = simT * 0.45 + p.ph;
+        p.g.position.set(p.gx + Math.sin(t * 0.4) * 1.4, -0.02, p.gz);
+        p.g.rotation.y = Math.cos(t * 0.4) > 0 ? Math.PI / 2 : -Math.PI / 2;
+        p.club.rotation.x = 0.25 + Math.sin(simT * 2.4 + p.ph) * 0.18;
+      }
+      for (const b of bowlers) {
+        b.g.visible = dryDay; if (!dryDay) continue;
+        const t = simT * 0.28 + b.ph, z = b.z0 + Math.sin(t) * 4.4;
+        b.g.position.set(b.x0, 0.02, z);
+        b.g.rotation.y = Math.cos(t) >= 0 ? 0 : Math.PI;
+        b.f.still = Math.abs(Math.cos(t)) < 0.2;
+      }
+      const swimOn = nowHour >= 7 && nowHour < 20;
+      for (const s of swimmers) {
+        s.g.visible = swimOn; if (!swimOn) continue;
+        const t = simT * s.spd + s.ph, sx = 192 + Math.sin(t) * 6.2;
+        s.g.position.set(sx, lidoY + 0.04 + Math.sin(simT * 4.5 + s.ph) * 0.025, s.laneZ);
+        s.g.rotation.y = Math.cos(t) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+      }
+    });
+  }
+
   function update(dt) { for (const fn of updaters) fn(dt); }
   return window.PORT_WORLD = { update };
 })();
@@ -13732,6 +13816,7 @@ function mergeWeather() {
     else if (m === 'drizzle' && (o.rate ?? 1) < 0.05) m = (o.cloud ?? 100) < 25 ? 'clear' : 'cloudy';
     if (st && st.solar != null && (WX[m].base === 'cloudy' || WX[m].base === 'clear')) { const c = Math.sin(sunPos(new Date()).el), full = c > 0.07 ? 1098 * c * Math.exp(-0.057 / c) : 0; if (full && st.solar > full * 0.62) m = 'clear'; else if (full && c > 0.2 && st.solar < full * 0.3) m = 'cloudy'; }
     const prev = weather.mode; weather.mode = m; if (prev !== m) pushAlert(WX[m].icon, `Live weather: ${WX[m].label}, ${fmtT(weather.temp)}`);
+    try { localStorage.setItem('cc3d-last-wx', JSON.stringify({ key: placeKey(), mode: m, code: o.code, temp: o.temp, wind: o.wind, gust: o.gust, dir: o.dir, at: Date.now() })); } catch (e) {}
   }
   noteDay(); renderWxMenu(); showStation(); renderWx();
 }
@@ -14155,6 +14240,8 @@ const nativeWidget = window.webkit && window.webkit.messageHandlers && window.we
 function tellWidget() { if (!nativeWidget) return; const m = { lat: LAT, lon: LON, name: placeName, tz: TZ || '', station: prefs.pws ? prefs.pws.id : '', key: prefs.pws ? prefs.pws.key : '', mph: MPH, fahrenheit: TF }, k = JSON.stringify(m); if (k === toldW) return; toldW = k; try { nativeWidget.postMessage(m); } catch (e) { toldW = ''; } }
 setInterval(() => { tellWidget(); drawHeadline(); renderTideBar(); }, 4000);
 { const fresh = () => { if (document.hidden || !weather.live || Date.now() - (OM.tried || 0) < 90000) return; OM.tried = Date.now(); PWS.at = Math.min(PWS.at || 0, Date.now() - 280000); fetchWeather().then(() => prefs.pws && fetchStation(Date.now() - PWS.at > 90000)); fetchMarine(); }; document.addEventListener('visibilitychange', fresh); addEventListener('focus', fresh); addEventListener('pageshow', fresh); }
+// Restore last-known live weather immediately on boot so Frame 1 matches real sky/wetness with zero Clear->Rain pop
+if (weather.live) { try { const w = JSON.parse(localStorage.getItem('cc3d-last-wx') || 'null'); if (w && w.key === placeKey() && Date.now() - (w.at || 0) < 3 * 3600000 && WX[w.mode]) { weather.mode = w.mode; weather.code = w.code; if (w.temp != null) weather.temp = w.temp; if (w.wind != null) weather.wind = w.wind; if (w.gust != null) weather.gust = w.gust; if (w.dir != null) { weather.windDeg = w.dir; const wd = w.dir * Math.PI / 180; weather.windX = -Math.sin(wd); weather.windZ = Math.cos(wd); } if (WX[w.mode].base === 'rain') wetAmt = 0.68; } } catch (e) {} }
 showLocation(); showStation(); fetchWeather().then(() => fetchStation(true)).then(fetchDays); fetchMarine(); almT = Date.now();
 setInterval(() => { if (!document.hidden && !cityPaused && Date.now() - almT > (almanac().at ? 4 * 3600000 : 60000)) { almT = Date.now(); fetchDays().then(saveAlm); } if (!document.hidden && !cityPaused && Date.now() - marT > (SEA.hist || (prefs.seaAt && !prefs.seaAt.at) ? 50 : 3) * 60000) fetchMarine(); showLocation($('locNow').classList.contains('bad') ? $('locNow').firstChild.textContent : undefined); if (document.hidden || cityPaused) return; if (weather.live && Date.now() - (OM.tried || 0) > (OM.ok ? 15 * 60000 : 15000)) { OM.tried = Date.now(); fetchWeather(); } if (prefs.pws) { fetchStation(); showStation(); } renderWx(); }, 20000); OM.tried = Date.now();
 // lighting toggle
@@ -14225,6 +14312,9 @@ const SYN = {   // each worked out once, at half rate, and looped
   pub: [9, (d, sr, q) => { voices(d, sr, q, 6, 90, 115, 0.16); let a = 0; for (let i = 0; i < d.length; i++) { a += (q() * 2 - 1 - a) * 0.08; d[i] += a * 0.14; } for (let k = 0; k < 95; k++) { const s = Math.floor(q() * d.length), n = Math.floor(sr * (0.008 + q() * 0.015)), A = 0.08 + q() * 0.16; for (let i = 0; i < n; i++) d[(s + i) % d.length] += A * (q() * 2 - 1) * Math.exp(-i / n * 5); } }],
   brass: [8, (d, sr, q) => { const B = [[130.8, 196, 261.6, 329.6], [174.6, 220, 261.6, 349.2], [196, 246.9, 293.7, 392], [130.8, 196, 261.6, 329.6]]; for (let m = 0; m < 16; m++) { const c = B[m >> 2], s = Math.floor(m * 0.5 * sr), n = Math.floor(0.46 * sr), f0 = m % 2 === 0 ? c[0] * 0.5 : c[1] * 0.5; for (let i = 0; i < n; i++) { const u = i / sr, e = Math.min(1, i / 400, (n - i) / 900); let v = 0.32 * (Math.sin(6.2832 * f0 * u) + 0.4 * Math.sin(6.2832 * f0 * 2 * u)); if (m % 2 === 1) for (const f of c.slice(1)) v += 0.13 * (Math.sin(6.2832 * f * u) + 0.35 * Math.sin(6.2832 * f * 2 * u) + 0.12 * Math.sin(6.2832 * f * 3 * u)); d[(s + i) % d.length] += v * e; } } }],
   anvil: [6, (d, sr, q) => { for (const t of [0.3, 0.95, 1.6, 3.4, 4.05]) { const s = Math.floor(t * sr), n = Math.floor(0.55 * sr), f = 1320 + q() * 90; for (let i = 0; i < n; i++) { const u = i / sr; d[(s + i) % d.length] += Math.exp(-u * 6.5) * (0.34 * Math.sin(6.2832 * f * u) + 0.22 * Math.sin(6.2832 * f * 2.12 * u) + 0.14 * Math.sin(6.2832 * f * 3.41 * u)); } } }],
+  gulls: [10, (d, sr, q) => { let a = 0; for (let i = 0; i < d.length; i++) { a += (q() * 2 - 1 - a) * 0.06; d[i] = a * 0.22 * (0.5 + 0.5 * Math.sin(i / d.length * 6.2832 * 2)); } for (const t of [1.1, 1.65, 5.4, 6.0, 8.2]) { const s = Math.floor(t * sr), n = Math.floor(0.42 * sr), f0 = 1480 + q() * 240; for (let i = 0; i < n; i++) { const u = i / n, f = f0 * (1.05 - 0.32 * u + 0.12 * Math.sin(u * 9)); d[(s + i) % d.length] += 0.22 * Math.sin(u * Math.PI) * (Math.sin(6.2832 * f * i / sr) + 0.35 * Math.sin(6.2832 * f * 2 * i / sr)); } } }],
+  foghorn: [12, (d, sr, q) => { const s = Math.floor(2.0 * sr), n = Math.floor(2.4 * sr); for (let i = 0; i < n; i++) { const u = i / sr, e = Math.min(1, i / 3500, (n - i) / 5000); d[(s + i) % d.length] += 0.42 * e * (Math.sin(6.2832 * 116 * u) + 0.52 * Math.sin(6.2832 * 232 * u) + 0.24 * Math.sin(6.2832 * 348 * u)); } }],
+  library: [6, (d, sr, q) => { for (let k = 0; k < 6; k++) { const s = Math.floor(k * sr), n = Math.floor(0.014 * sr), f = k % 2 ? 1680 : 2100; for (let i = 0; i < n; i++) d[(s + i) % d.length] += 0.18 * Math.sin(6.2832 * f * i / sr) * Math.exp(-i / n * 6); } const ps = Math.floor(3.4 * sr), pn = Math.floor(0.22 * sr); let a = 0; for (let i = 0; i < pn; i++) { const w = q() * 2 - 1; a += (w - a) * 0.45; d[(ps + i) % d.length] += (w - a) * 0.16 * Math.sin(i / pn * Math.PI); } }],
 };
 // people talking, too far off to make out the words: a buzz for each voice, shaped by two moving resonances into syllables, with pauses for the other person
 function voices(d, sr, q, n, lo, span, A) {
@@ -14248,6 +14338,10 @@ function townSounds() {
   add('leaves', () => ({ x: camera.position.x, y: camera.position.y + 3, z: camera.position.z - 4 }), 0.09, 8, 30, () => { const x = camera.position.x, z = camera.position.z; return clamp(Math.max(-x, x - 275, z - 185, -z - 20) / 40, 0, 1) * (z < shoreZ(clamp(x, -30, 330)) ? 0 : 1) * clamp((weather.wind ?? 10) / 16, 0.4, 1.4); }, 0.8);   // the wind in the grass, out in the country
   add('sails', { x: MILL.x, y: 8, z: MILL.z }, 0.3, 8, 48, () => clamp((weather.wind ?? 10) / 14, 0, 1.2)); add('sails', P(FENMILL, 5), 0.28, 8, 44, () => clamp((FENMILL.w || 0) * 2, 0, 1), 0.9);
   if (SHOPS.clocks) add('tick', P(SHOPS.clocks.door, 1.2), 0.22, 2, 11); if (SHOPS.brewery) add('brew', P(SHOPS.brewery.door, 1.2), 0.2, 3.5, 18, open(6, 19));
+  if (SHOPS.librarySite) add('library', P(SHOPS.librarySite.door, 1.4), 0.16, 3.5, 16, open(9, 20));
+  add('gulls', { x: 192, y: 5, z: shoreZ(192) + 8 }, 0.16, 14, 72, () => nowHour >= 6 && nowHour < 21 ? 0.9 : 0.15);
+  add('gulls', { x: 454, y: 6, z: -112 }, 0.18, 16, 84, () => nowHour >= 5.5 && nowHour < 21.5 ? 1 : 0.2, 0.92);
+  add('foghorn', { x: 454, y: 6, z: -124 }, 0.22, 24, 140, () => (WB === 'fog' || nowHour % 3 < 0.25) ? 0.85 : 0.25);
   for (const m of farmMachines) add('diesel', () => P(m), 0.42, 10, 75, () => m.v > 0.05 ? 1 : 0, 0.92 + m.id * 0.05);
   for (const c of cars) add(c.bus || c.type === 'bus' || c.type === 'lorry' || c.type === 'coal' || c.type === 'truck' ? 'diesel' : 'motor', () => P(c, 0.5), c.bus ? 0.34 : 0.27, c.bus ? 5 : 4, c.bus ? 34 : 24, () => c.active && !(driving && driving.ref === c) ? 0.3 + 0.7 * clamp(c.v / 3, 0, 1) : 0, c.bus ? 0.72 : 0.8 + c.id % 5 * 0.06 || 1);
   for (const b of [...boats, ...RIVER.boats, ...fleet, FERRY]) add('putt', () => P(b, 0.5), 0.34, 7, 48, () => Math.abs(b.v ?? (b.way ? 1 : 0)) > 0.08 ? 1 : 0, b === FERRY ? 0.6 : 1);
@@ -15433,14 +15527,21 @@ aoPass.output = GTAOPass.OUTPUT.Default;
 } aoPass.blendIntensity = 0.85;
 // the occlusion pass draws everything as solid by default, so see-through things (clouds, glass, the sky
 // dome, rain, labels) would cast dark blotches; leave them out of it
-aoPass.overrideVisibility = function () {
-  const cache = this._visibilityCache;
-  this.scene.traverse((o) => {
-    cache.set(o, o.visible);
-    const m = o.material, see = m && (Array.isArray(m) ? m.every(x => x.transparent || !x.depthWrite) : (m.transparent || !m.depthWrite)) && !o.userData.solid;
-    if (o.isPoints || o.isLine || o.isSprite || see || o.userData.grass || (m && m.alphaTest > 0)) o.visible = false;   // nor leaves, which it would take for solid sheets
-  });
-};
+// Cached AO visibility filter: refreshes only when scene child count changes (or every 90 AO frames) instead of traversing the entire scene every frame
+{
+  let aoHideList = [], aoLastCount = -1, aoAge = 0;
+  aoPass.overrideVisibility = function () {
+    const cache = this._visibilityCache;
+    if (aoLastCount !== this.scene.children.length || ++aoAge > 90) {
+      aoHideList = []; aoLastCount = this.scene.children.length; aoAge = 0;
+      this.scene.traverse((o) => {
+        const m = o.material, see = m && (Array.isArray(m) ? m.every(x => x.transparent || !x.depthWrite) : (m.transparent || !m.depthWrite)) && !o.userData.solid;
+        if (o.isPoints || o.isLine || o.isSprite || see || o.userData.grass || (m && m.alphaTest > 0)) aoHideList.push(o);
+      });
+    }
+    for (let i = 0; i < aoHideList.length; i++) { const o = aoHideList[i]; if (o.visible) { cache.set(o, true); o.visible = false; } }
+  };
+}
 aoPass.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.4, thickness: 2.5, scale: 1.1, samples: HQ ? 24 : HIQ ? 16 : 8, screenSpaceRadius: false });
 // the occlusion is multiplied onto the picture, so it must only ever darken: clamp it, and treat anything invalid
 // (where the pass found no surface) as no occlusion, or those areas turn into pale blotches
@@ -15668,7 +15769,7 @@ function applyPolish() {
   M.roof.roughness = on ? 0.72 : 0.88; M.roof.envMapIntensity = on ? 0.18 : 0; M.roof.needsUpdate = true;
   M.asphalt.map = on ? asphaltPolishTex : null;
   M.asphalt.bumpMap = on ? asphaltBumpTex : null; M.asphalt.bumpScale = on ? 0.14 : 0;
-  M.asphalt.roughnessMap = on ? (wetAmt > 0.18 ? asphaltPuddleRoughTex : asphaltRoughTex) : null; M.asphalt.needsUpdate = true;
+  M.asphalt.roughnessMap = on ? asphaltPuddleRoughTex : null; M.asphalt.needsUpdate = true;
   // animated deep glassy ripple water
   M.water.color.set(on ? '#3b6d86' : '#4f8299');
   M.water.normalMap = on ? waterNormalTex : null; M.water.normalScale.set(on ? 0.45 : 0, on ? 0.45 : 0);
@@ -15784,10 +15885,11 @@ addEventListener('keydown', e => {
 }
 // phones and tablets start with the full lighting. If one can't hold a smooth frame rate (an older model, or one that
 // has got warm) it steps down for this session: first a little sharpness goes, then the soft contact shading, then the sharpest shadows
-const pace = { level: 0, n: 0, sum: 0, wait: 4 };
+const pace = { level: 0, n: 0, sum: 0, wait: 6, ready: false };
 function watchPace(ms) {
-  if (HQ && !SAVER && ms <= 250 && !document.hidden) { if (pace.wait > 0) { pace.wait -= ms / 1000; return; } pace.n++; pace.sum += ms; if (pace.n < 240) return; const av = pace.sum / pace.n; pace.n = pace.sum = 0; if (av > 24 && pace.hq !== 3) { pace.hq = (pace.hq || 0) + 1; pace.wait = 3; if (pace.hq === 1) REFL.sc = 0.6; else if (pace.hq === 2) { renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() * 0.8)); rw = 0; } else { sun.shadow.mapSize.set(4096, 4096); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } REFL.on = false; REFL.K.value = REFL.C.value = 0; } } return; }
-  if (HIQ || SAVER || pace.level > 3 || ms > 250) return;
+  if (!pace.ready || ms > 100 || document.hidden || SAVER) return;
+  if (HQ) { if (pace.wait > 0) { pace.wait -= ms / 1000; return; } pace.n++; pace.sum += ms; if (pace.n < 240) return; const av = pace.sum / pace.n; pace.n = pace.sum = 0; if (av > 24 && pace.hq !== 3) { pace.hq = (pace.hq || 0) + 1; pace.wait = 4; if (pace.hq === 1) REFL.sc = 0.6; else if (pace.hq === 2) { renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() * 0.8)); rw = 0; } else { sun.shadow.mapSize.set(4096, 4096); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } REFL.on = false; REFL.K.value = REFL.C.value = 0; } } return; }
+  if (HIQ || pace.level > 3) return;
   if (pace.wait > 0) { pace.wait -= ms / 1000; return; }
   pace.n++; pace.sum += ms;
   if (pace.n < 150) return;
@@ -15907,14 +16009,32 @@ function resize() {
   if (typeof sizeFx === 'function') sizeFx();
 }
 addEventListener('resize', resize); resize();
-$('loading').classList.add('done'); setTimeout(() => { $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 700); }, 400);
-frame();
-// every material and picture in the city is made ready now, a little at a time, and not when it first comes into view:
-// that used to stop the tour for a moment at each new place
-{ const texs = new Set(), old = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer);
-  try { renderer.compileAsync(scene, camera).catch(() => {}); } catch (e) {} renderer.setRenderTarget(old);
+// Pop-free startup: pre-bake IBL & envMap BEFORE shader compilation (eliminating the double-compile storm),
+// batch GPU texture uploads, await compileAsync + first rendered frame, then lift the loading curtain cleanly.
+(async () => {
+  const ldTxt = document.querySelector('#loading .ld-txt');
+  if (ldTxt) ldTxt.textContent = 'Warming shaders & lighting…';
+  updateTime(); updateEnvironment(0); envT = 0; updateReflections(0);
+  const texs = new Set();
   scene.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) { for (const k in m) { const t = m[k]; if (t && t.isTexture && !t.isRenderTargetTexture && !t.isDataTexture) texs.add(t); } } });
-  const q = [...texs], next = () => { const t = q.shift(); if (!t) return; if (t.image && (t.image.width || t.image.length)) try { renderer.initTexture(t); } catch (e) {} setTimeout(next, 30); }; setTimeout(next, 200); }
+  const q = [...texs];
+  const uploadBatch = () => { for (let i = 0; i < 10 && q.length; i++) { const t = q.shift(); if (t && t.image && (t.image.width || t.image.length)) try { renderer.initTexture(t); } catch (e) {} } if (q.length) requestAnimationFrame(uploadBatch); };
+  uploadBatch();
+  const oldRT = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer);
+  let compileP = Promise.resolve();
+  try { if (renderer.compileAsync) compileP = renderer.compileAsync(scene, camera).catch(() => {}); else renderer.compile(scene, camera); } catch (e) {}
+  await Promise.race([compileP, new Promise(r => setTimeout(r, 3800))]);
+  renderer.setRenderTarget(oldRT);
+  last = performance.now();
+  frame();
+  // Reset adaptive pace monitor only after shaders are warm so compile stalls never trigger false quality downgrades
+  pace.wait = 6; pace.n = pace.sum = 0; pace.ready = true;
+  requestAnimationFrame(() => {
+    const ld = $('loading'); if (!ld) return;
+    ld.classList.add('done');
+    setTimeout(() => { ld.style.opacity = 0; setTimeout(() => ld.remove(), 550); }, 180);
+  });
+})();
 const macSaver = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.citySaver;
 if (SAVER) {
   document.body.classList.add('saver'); setPhotoMode(true); setAutoTour(true); $('hint').classList.add('hidden');
@@ -15927,7 +16047,7 @@ if (SAVER) {
 window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
 window.cityAudio = { AUD, AMB, spots, hear };
 PIT.people(); PIT.reachFolk(); PIT.villFolk(); VALE.people(); BRICK.people();
-window.cityClock = { BRICK, VALE, mainTurn, MAINL, HOP4, PITRD, STOPS, YARD, REACH, PIT, BRANCH, trains, LOCK, LOCK2, COAL, COALRD, RIVER, stops: STOPS, WAY, boats, canalSwans, sealIM, fx, WALKW: () => walking, DOGS, SOLID, trekkers, REGULARS, ROUND, AUD, AMB, EXP, audioInit, hear, updateAmbience, synth, FOLK, shoreZ, COAST, HALO, lookBack: (y = 2.7, p = 0) => { if (driving) { driving.lookYaw = y; driving.lookPitch = p; } }, CREW, BRIDE, CAB, cars, AIRF, HELIS, NEWSH, TOURH, newsStory, SHOALS, HOP, HOPRD, CROSS3, WLANE, GALLOP, PDECK, REFL, LAPSE, setLapse, WINTER, dofPass, POND, VILLAGE, CHURCH, FENMILL, BALLOONS, MEADOW, flyBalloon, SEA, NS, ASTRO, STARS, SKYSHOW, meteor, prefs, rainWet: n => { wxAmt.rain = n; }, setBoatView, RESCUE, HELI, PAD, rescueCall, heliJob, floatsNow, seaU, VIEWPOINTS, flyView, allViews, renderer, composer, controls, getTourStops, ISLP, railY, mainTurn, mainEta, fleet, ROOMS: EXP.ROOMS, EXP, busWorld, doorSpots, STATIONS, useAct: EXP.useAct, startWalking, stopWalking, get walking() { return walking; }, WAKE, startDriving, setBusView, MAINL, railFolk, updateMain, WILD, WPARTY, GEESE, DOLPH, rabbits, squirrels, fountains, SUNDEG, PARKPLANT, parkList, lamps, ISLE, ferryFloor, FERRY, ferryFolk, ferryTimes, ferryState, ferryDepth, VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, SONG, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { setPhotoMode, toggleTour: () => setAutoTour(!autoTour), toggleHQ: () => { prefs.hq = !HQ; savePrefs(); location.reload(); }, BRICK, VALE, mainTurn, MAINL, HOP4, PITRD, STOPS, YARD, REACH, PIT, BRANCH, trains, LOCK, LOCK2, COAL, COALRD, RIVER, stops: STOPS, WAY, boats, canalSwans, sealIM, fx, WALKW: () => walking, DOGS, SOLID, trekkers, REGULARS, ROUND, AUD, AMB, EXP, audioInit, hear, updateAmbience, synth, FOLK, shoreZ, COAST, HALO, lookBack: (y = 2.7, p = 0) => { if (driving) { driving.lookYaw = y; driving.lookPitch = p; } }, CREW, BRIDE, CAB, cars, AIRF, HELIS, NEWSH, TOURH, newsStory, SHOALS, HOP, HOPRD, CROSS3, WLANE, GALLOP, PDECK, REFL, LAPSE, setLapse, WINTER, dofPass, POND, VILLAGE, CHURCH, FENMILL, BALLOONS, MEADOW, flyBalloon, SEA, NS, ASTRO, STARS, SKYSHOW, meteor, prefs, rainWet: n => { wxAmt.rain = n; }, setBoatView, RESCUE, HELI, PAD, rescueCall, heliJob, floatsNow, seaU, VIEWPOINTS, flyView, allViews, renderer, composer, controls, getTourStops, ISLP, railY, mainTurn, mainEta, fleet, ROOMS: EXP.ROOMS, EXP, busWorld, doorSpots, STATIONS, useAct: EXP.useAct, startWalking, stopWalking, get walking() { return walking; }, WAKE, startDriving, setBusView, MAINL, railFolk, updateMain, WILD, WPARTY, GEESE, DOLPH, rabbits, squirrels, fountains, SUNDEG, PARKPLANT, parkList, lamps, ISLE, ferryFloor, FERRY, ferryFolk, ferryTimes, ferryState, ferryDepth, VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, SONG, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>
