@@ -37,12 +37,14 @@ The city now has a coast, a countryside, a main line, and places you can go insi
 
 | | |
 |---|---|
-| ![Seaside Art Deco Lido at night with festoon lights and Crittall windows](media/v2-seaside-lido.jpg) | ![Victorian Water Tower and Steam Pump House beside Farm Lane](media/v2-water-tower.jpg) |
-| **Seaside Art Deco Lido**: 1936 saltwater pool, diving tower, Crittall windows and night festoons | **Victorian Water Tower & Pump House**: octagonal brick tower, riveted iron tank and live steam plume |
-| ![Westgate Martello Tower on its stone coastal glacis](media/v2-martello-tower.jpg) | ![Harbour Boatyard and Chandlery with wooden hull on the slipway](media/v2-boatyard.jpg) |
-| **Westgate Martello Tower**: 1808 Napoleonic brick gun tower with roof pivot cannon | **Harbour Boatyard & Chandlery**: timber boatbuilder's shed, hull on chocks and slipway |
-| ![Carnegie Public Library on Pier Walk with classical Portland stone portico and copper cupola](media/v2-library.jpg) | ![Seafront Promenade Gardens, Crown Green Bowls and 9-Hole Crazy Golf](media/v2-crazy-golf.jpg) |
-| **Carnegie Public Library**: 1904 Edwardian library on Northgate Street with book-carrying visitors and walk-in Reading Room | **Seafront Gardens & Crazy Golf**: 9-hole seaside course with golfers, Crown Green Bowls Club, catenary festoons and promenade gardens |
+| ![Seaside Art Deco Lido at night with festoon lights and Crittall windows](media/v2-seaside-lido.jpg) | ![Victorian Water Tower and Steam Pump House beside the Canal and southern railway](media/v2-water-tower.jpg) |
+| **Seaside Art Deco Lido**: 1936 saltwater pool with lap swimmers, diving tower, Crittall windows and night festoons | **Victorian Water Tower & Pump House**: 1889 octagonal brick tower beside the Canal with wrought-iron gallery, caged ladder, standpipe, water-level gauge, coal bunker and perimeter wall |
+| ![Westgate Martello Tower on its stone coastal glacis](media/v2-martello-tower.jpg) | ![Harbour Boatyard and Chandlery with sculpted wooden fishing trawler on the slipway](media/v2-boatyard.jpg) |
+| **Westgate Martello Tower**: 1808 Napoleonic brick gun tower with roof pivot cannon | **Harbour Boatyard & Chandlery**: timber boatbuilder's shed, tidal slipway and sculpted wooden coastal fishing trawler on keel chocks |
+| ![Carnegie Public Library on Northgate Street with bronze civic statue and Reading Garden](media/v2-library.jpg) | ![Carnegie Public Library glowing 3D Reading Room interior and Statue Garden at dusk](media/v2-library-dusk.jpg) |
+| **Carnegie Public Library & Statue Garden**: 1904 Edwardian library on Northgate Street with patinated bronze civic statue, flowerbeds, benches and native `FOLK` readers | **3D Reading Room at Dusk**: Open mullioned windows looking straight into the 2-tier oak Reading Room, bookcases and glowing green banker's lamps |
+| ![Seafront Promenade Gardens, Crown Green Bowls and 9-Hole Crazy Golf](media/v2-crazy-golf.jpg) | ![Eastgate Deep-Water Port](media/v2-eastgate-port.jpg) |
+| **Seafront Gardens & Crazy Golf**: 9 handcrafted seaside holes (windmill, lighthouse, loop, rowing boat, pier pavilion, castle, beach huts & Market Square clock arch), catenary festoons, Crown Green Bowls Club and native `FOLK` players | **Eastgate Deep-Water Port**: Dredged granite quay, open-lattice gantry crane, Customs House, coastal coasters, escort tugboat and animated freight lorries |
 
 These were taken with **High quality** on (the Mac only): City Options, High quality mode, or `?hq=1` in the address. It adds shafts of light, shadows that soften with distance, leaves that glow against the sun and layered cloud. It is off to begin with because it asks more of the device.
 
