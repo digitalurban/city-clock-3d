@@ -39,7 +39,7 @@ SCENES = [
  ('port', 'Ships in from the sea', 'A deep-water port, with a crane to work the cargo', 0, '2027,6,17,10,20,0', 'clear', (20, 10, 240),
   "window.__cine=()=>{};look(454,-112,74,-.52,1.15,3);__step(900,false);", "look(k<.95?448:452,-114,(k>1.1?66:70)*k,-.52,1.17,3)", ''),
  ('colliery', 'A pit village up the line', 'Coal leaves by rail and by canal', 0, '2027,8,14,17,20,0', 'clear', (17, 8, 240),
-  "window.__cine=()=>{};look(126,346,80,.42,1.2,5);__step(1500,false);", "look(k<.95?123:124,k<.95?345:350,(k>1.1?72:76)*k,.42,1.22,5)", ''),
+  "window.__cine=()=>{};look(126,346,80,.42,1.2,5);__step(1500,false);", "look(k>1.1?124:127,k>1.1?350:344,(k>1.1?72:76)*k,.42,1.22,5)", ''),
  ('reach', 'Life on the water', 'Houseboats, woodsmoke and a fire on the bank', 1, '2027,8,14,19,5,0', 'clear', (13, 3, 240),
   "window.__cine=()=>{};look(-10,368,40,2.72,1.2,1);__step(900,false);", "look(k<.95?-3:-2,368,(k>1.1?20:22)*k,2.3,1.25,1)", ''),
  ('lido', 'A day at the lido', 'Swimming, bowls and crazy golf along the front', 0, '2027,6,17,11,30,0', 'clear', (23, 7, 240),
