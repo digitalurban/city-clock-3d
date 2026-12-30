@@ -57,15 +57,14 @@ final class SaverController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
         all.addObserver(self, selector: #selector(becameUnavailable(_:)), name: Notification.Name("com.apple.screensaver.didstart"), object: nil)
         all.addObserver(self, selector: #selector(becameAvailable(_:)), name: Notification.Name("com.apple.screensaver.didstop"), object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(windowOcclusionChanged(_:)), name: NSWindow.didChangeOcclusionStateNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(windowOcclusionChanged(_:)), name: NSWindow.didMiniaturizeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(windowOcclusionChanged(_:)), name: NSWindow.didDeminiaturizeNotification, object: nil)
     }
 
-    /// Pause WebGL cleanly whenever the main macOS window is minimized or fully occluded behind other apps (saves GPU & battery).
+    /// Pause WebGL cleanly whenever the main macOS window is minimized (saves GPU & battery without false pauses during launch).
     @objc private func windowOcclusionChanged(_ note: Notification) {
         guard let w = mainWeb?.window, (note.object as? NSWindow) === w else { return }
-        cityWindowOccluded = w.isMiniaturized || !w.occlusionState.contains(.visible)
+        cityWindowOccluded = w.isMiniaturized
         setMainPaused(!cityWindowOpen || cityWindowOccluded || isRunning)
     }
 

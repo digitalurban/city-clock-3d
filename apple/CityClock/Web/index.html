@@ -7111,6 +7111,8 @@ function updateEnvironment(dt) {
   TM.win.emissiveIntensity = lampF * 1.5; TM.inside.emissiveIntensity = lampF * 1.15; TM.lamp.emissiveIntensity = 0.3 + lampF * 2.6; boats.forEach(b => b.win.material.emissiveIntensity = lampF * 0.9);
   M.headL.color.setRGB(lerp(0.85, 1.6, lampF), lerp(0.85, 1.5, lampF), lerp(0.85, 1.2, lampF)); M.tailL.color.setRGB(lerp(0.48, 1.4, n), lerp(0.16, 0.12, n), lerp(0.16, 0.1, n));
   if (fx.polish) {
+    const wantPuddle = wetAmt > 0.18 ? asphaltPuddleRoughTex : asphaltRoughTex;
+    if (M.asphalt.roughnessMap !== wantPuddle) { M.asphalt.roughnessMap = wantPuddle; M.asphalt.needsUpdate = true; }
     const wetNight = lerp(1 - n * 0.35, 1 + n * 0.45, wetAmt);
     M.asphalt.roughness = lerp(0.98, 0.42, wetAmt);
     M.asphalt.envMapIntensity = lerp(0.012, 1.65, wetAmt) * wetNight;
@@ -15527,21 +15529,16 @@ aoPass.output = GTAOPass.OUTPUT.Default;
 } aoPass.blendIntensity = 0.85;
 // the occlusion pass draws everything as solid by default, so see-through things (clouds, glass, the sky
 // dome, rain, labels) would cast dark blotches; leave them out of it
-// Cached AO visibility filter: refreshes only when scene child count changes (or every 90 AO frames) instead of traversing the entire scene every frame
-{
-  let aoHideList = [], aoLastCount = -1, aoAge = 0;
-  aoPass.overrideVisibility = function () {
-    const cache = this._visibilityCache;
-    if (aoLastCount !== this.scene.children.length || ++aoAge > 90) {
-      aoHideList = []; aoLastCount = this.scene.children.length; aoAge = 0;
-      this.scene.traverse((o) => {
-        const m = o.material, see = m && (Array.isArray(m) ? m.every(x => x.transparent || !x.depthWrite) : (m.transparent || !m.depthWrite)) && !o.userData.solid;
-        if (o.isPoints || o.isLine || o.isSprite || see || o.userData.grass || (m && m.alphaTest > 0)) aoHideList.push(o);
-      });
-    }
-    for (let i = 0; i < aoHideList.length; i++) { const o = aoHideList[i]; if (o.visible) { cache.set(o, true); o.visible = false; } }
-  };
-}
+// the occlusion pass draws everything as solid by default, so see-through things (clouds, glass, the sky
+// dome, rain, labels) would cast dark blotches; leave them out of it
+aoPass.overrideVisibility = function () {
+  const cache = this._visibilityCache;
+  this.scene.traverse((o) => {
+    cache.set(o, o.visible);
+    const m = o.material, see = m && (Array.isArray(m) ? m.every(x => x.transparent || !x.depthWrite) : (m.transparent || !m.depthWrite)) && !o.userData.solid;
+    if (o.isPoints || o.isLine || o.isSprite || see || o.userData.grass || (m && m.alphaTest > 0)) o.visible = false;   // nor leaves, which it would take for solid sheets
+  });
+};
 aoPass.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.4, thickness: 2.5, scale: 1.1, samples: HQ ? 24 : HIQ ? 16 : 8, screenSpaceRadius: false });
 // the occlusion is multiplied onto the picture, so it must only ever darken: clamp it, and treat anything invalid
 // (where the pass found no surface) as no occlusion, or those areas turn into pale blotches
@@ -15769,7 +15766,7 @@ function applyPolish() {
   M.roof.roughness = on ? 0.72 : 0.88; M.roof.envMapIntensity = on ? 0.18 : 0; M.roof.needsUpdate = true;
   M.asphalt.map = on ? asphaltPolishTex : null;
   M.asphalt.bumpMap = on ? asphaltBumpTex : null; M.asphalt.bumpScale = on ? 0.14 : 0;
-  M.asphalt.roughnessMap = on ? asphaltPuddleRoughTex : null; M.asphalt.needsUpdate = true;
+  M.asphalt.roughnessMap = on ? (wetAmt > 0.18 ? asphaltPuddleRoughTex : asphaltRoughTex) : null; M.asphalt.needsUpdate = true;
   // animated deep glassy ripple water
   M.water.color.set(on ? '#3b6d86' : '#4f8299');
   M.water.normalMap = on ? waterNormalTex : null; M.water.normalScale.set(on ? 0.45 : 0, on ? 0.45 : 0);
@@ -16009,30 +16006,34 @@ function resize() {
   if (typeof sizeFx === 'function') sizeFx();
 }
 addEventListener('resize', resize); resize();
-// Pop-free startup: pre-bake IBL & envMap BEFORE shader compilation (eliminating the double-compile storm),
-// batch GPU texture uploads, await compileAsync + first rendered frame, then lift the loading curtain cleanly.
+// Pop-free startup (safe for macOS WKWebView where window can start at 0x0):
+// Wait for non-zero window size, pre-bake IBL before compileAsync, restore render target synchronously, then start frame loop.
 (async () => {
   const ldTxt = document.querySelector('#loading .ld-txt');
   if (ldTxt) ldTxt.textContent = 'Warming shaders & lighting…';
+  for (let tries = 0; tries < 40 && !(innerWidth || canvas.clientWidth) && !(innerHeight || canvas.clientHeight); tries++) {
+    await new Promise(r => requestAnimationFrame(r));
+  }
+  resize();
   updateTime(); updateEnvironment(0); envT = 0; updateReflections(0);
+  const oldRT = renderer.getRenderTarget();
+  renderer.setRenderTarget(composer.readBuffer);
+  let compileP = Promise.resolve();
+  try { if (renderer.compileAsync) compileP = renderer.compileAsync(scene, camera).catch(() => {}); else renderer.compile(scene, camera); } catch (e) {}
+  renderer.setRenderTarget(oldRT);   // restore synchronously BEFORE awaiting!
+  await Promise.race([compileP, new Promise(r => setTimeout(r, 2400))]);
   const texs = new Set();
   scene.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) { for (const k in m) { const t = m[k]; if (t && t.isTexture && !t.isRenderTargetTexture && !t.isDataTexture) texs.add(t); } } });
   const q = [...texs];
   const uploadBatch = () => { for (let i = 0; i < 10 && q.length; i++) { const t = q.shift(); if (t && t.image && (t.image.width || t.image.length)) try { renderer.initTexture(t); } catch (e) {} } if (q.length) requestAnimationFrame(uploadBatch); };
   uploadBatch();
-  const oldRT = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer);
-  let compileP = Promise.resolve();
-  try { if (renderer.compileAsync) compileP = renderer.compileAsync(scene, camera).catch(() => {}); else renderer.compile(scene, camera); } catch (e) {}
-  await Promise.race([compileP, new Promise(r => setTimeout(r, 3800))]);
-  renderer.setRenderTarget(oldRT);
   last = performance.now();
   frame();
-  // Reset adaptive pace monitor only after shaders are warm so compile stalls never trigger false quality downgrades
   pace.wait = 6; pace.n = pace.sum = 0; pace.ready = true;
   requestAnimationFrame(() => {
     const ld = $('loading'); if (!ld) return;
     ld.classList.add('done');
-    setTimeout(() => { ld.style.opacity = 0; setTimeout(() => ld.remove(), 550); }, 180);
+    setTimeout(() => { ld.style.opacity = 0; setTimeout(() => ld.remove(), 500); }, 150);
   });
 })();
 const macSaver = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.citySaver;
