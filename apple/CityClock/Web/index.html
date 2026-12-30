@@ -5665,21 +5665,24 @@ const ffSeeds = Array.from({ length: NFF }, (_, i) => {
   return { cx: pcx + (R() - 0.5) * 8, cz: pcz + (R() - 0.5) * 8, r: 1.2 + R() * 2.4, spd: 0.45 + R() * 0.5, ph: R() * 6.28, y0: PG + 0.55 + R() * 0.9 };
 });
 // narrowboat wood-stove smoke wisps (soft textured billboards with per-boat stove personalities, colours & wind turbulence)
-const NBOATSM = boats.length * 6;
+const NBOATSM = (boats.length + 2) * 6;
 const boatSmoke = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.4, depthWrite: false }), Math.max(1, NBOATSM));
 boatSmoke.frustumCulled = false; boatSmoke.renderOrder = 3; scene.add(boatSmoke);
 const boatSmokeData = [];
 { const BCOL = ['#dfe6ec', '#e8e2d6', '#cfd9e2', '#dcd6ca', '#d4dce4'];
-  for (let bi = 0; bi < boats.length; bi++) {
-    const b = boats[bi], q = bi < 4 ? R : boatRnd;
+  window._addBoatSmoke = (b, bi) => {
+    if (boatSmokeData.length + 6 > NBOATSM) return;
+    const q = bi < 4 ? R : boatRnd;
     const col = b.coal ? (bi % 2 ? '#b4aea4' : '#a8a298') : BCOL[bi % BCOL.length];
     const rise = 1.65 + q() * 1.45, drift = 1.5 + q() * 1.8, sz = 0.46 + q() * 0.42, life = 3.6 + q() * 2.4, ph = q() * 6.28, spin = (bi % 2 ? 1 : -1) * (0.8 + q() * 0.9), keep = 3 + Math.floor(q() * 4);
     for (let k = 0; k < 6; k++) {
-      boatSmoke.setColorAt(bi * 6 + k, _col.set(col));
+      boatSmoke.setColorAt(boatSmokeData.length, _col.set(col));
       boatSmokeData.push({ b, bi, k, keep, age: (k / 6 + q() * 0.14) * life, life: life * (0.88 + q() * 0.24), rise, drift, sz, ph: ph + k * 1.37, spin });
     }
-  }
-  if (boatSmoke.instanceColor) boatSmoke.instanceColor.needsUpdate = true; }
+    if (boatSmoke.instanceColor) boatSmoke.instanceColor.needsUpdate = true;
+  };
+  for (let bi = 0; bi < boats.length; bi++) window._addBoatSmoke(boats[bi], bi);
+  for (let i = boatSmokeData.length; i < NBOATSM; i++) boatSmoke.setMatrixAt(i, HIDE); }
 // living micro-atmosphere: warm lantern moths orbiting streetlamps at night + golden sunlit dust motes in golden hour
 const NMOTES = 150, motePos = new Float32Array(NMOTES * 3), moteSeed = [];
 {
@@ -5700,7 +5703,7 @@ const moteMat = new THREE.ShaderMaterial({
 });
 const microMotes = new THREE.Points(moteGeo, moteMat); microMotes.frustumCulled = false; microMotes.visible = false; scene.add(microMotes);
 function updateCityAdditions(dt) {
-  const n = nightF, sw = smokeWx();
+  const n = nightF, sw = smokeWx(), isCold = sw.cold;
   // 1. house chimney smoke wisps: driven by shared smokeWx() (cold days, snow, chilly mornings, evenings & nights)
   const chimOn = (window.lifeTest && window.lifeTest.chimneys != null) ? !!window.lifeTest.chimneys : (sw.cold || nowHour < 9.5 || nowHour >= 17.5 || n > 0.25);
   chimSmoke.material.emissive.set('#a9b0b8'); chimSmoke.material.emissiveIntensity = 0.55 * (1 - nightF);
@@ -10751,7 +10754,9 @@ function updateVale(dt) {
     if (active) {
       L.hlM.emissiveIntensity = lampF * 2.2;
       // 64s delivery cycle: 0..22s drive from Withy Halt/lane to mill driveway, 22..28s pull into mill bay, 28..40s load flour sacks, 40..46s reverse to lane, 46..64s drive out with sacks
-      const c = simT % 64, mx = V.mill.x + 0.5;
+      const c = simT % 64, mx = V.mill.x + 0.5, lap = Math.floor(simT / 64);
+      if (V.lorryLap != null && lap > V.lorryLap) { V.deliveries = (V.deliveries || 0) + 1; if (FLOUR.store < FLOUR.MAX) FLOUR.store++; }
+      V.lorryLap = lap; V.lorrySt = c < 22 ? 'Arriving from Withy Halt' : c < 40 ? 'Loading flour sacks at the mill' : 'Delivering flour along the valley road';
       let lx = mx, lz = 195.2, yaw = Math.PI;
       if (c < 22) { const u = lerp(0.06, 0.42, c / 22), p = V.C.getPointAt(u), t = V.C.getTangentAt(u); lx = p.x; lz = p.z; yaw = Math.atan2(t.x, t.z); L.sacks.visible = false; }
       else if (c < 28) { const k = smooth((c - 22) / 6), p = V.C.getPointAt(0.42); lx = lerp(p.x, mx, k); lz = lerp(p.z, 195.2, k); yaw = Math.atan2(mx - p.x, 195.2 - p.z); L.sacks.visible = false; }
@@ -10768,7 +10773,7 @@ function updateVale(dt) {
   if (V.waders) { const lowTide = COAST.y < 0.04 && h > 6 && h < 20.5 && near(495, -125, 190); for (const w of V.waders) { w.g.visible = lowTide; if (!lowTide) continue; const wz = w.z0 + Math.sin(simT * 0.35 + w.ph) * 1.4, wx = V.xS(wz) + w.side * (2.5 + Math.cos(simT * 0.45 + w.ph) * 0.5); w.g.position.set(wx, Math.max(-0.32, COAST.y + 0.06), wz); w.g.rotation.y = Math.sin(simT * 0.6 + w.ph) * 1.8; w.g.rotation.z = Math.max(0, Math.sin(simT * 2.8 + w.ph) - 0.65) * 1.1; } }
   const vis = near(500, 180, 260), S = V.smoke; S.visible = vis; if (vis) { const sw = smokeWx(), cold = sw.cold; let n = 0; V.sm.forEach(([x, y, z], i) => { const h1 = _vh(i + 40, 1), h2 = _vh(i + 40, 2), h3 = _vh(i + 40, 3), lit = _vh(i + 40, Math.floor((h + h1 * 4) / 4) + nowD.getDate() * 7) < (cold ? 0.72 : 0.42), T = 5.2 + h1 * 4.2, rise = (2.0 + h2 * 1.9) * sw.riseK, sz = 0.75 + h3 * 0.5; for (let k = 0; k < 6; k++, n++) { const a = (simT / T + k / 6 + h2 + 0.09 * Math.sin(k * 2.5 + i)) % 1; if (!lit) { S.setMatrixAt(n, HIDE); continue; } _m4.compose(_v.set(x + a * a * (3.2 + h3 * 2.2) * sw.wx + Math.sin(a * 4.8 * sw.turb + i * 2 + k) * 0.18 * a * sw.turb, y + a * rise, z + a * a * (3.2 + h3 * 2.2) * sw.wz + Math.cos(a * 4 * sw.turb + i) * 0.15 * a * sw.turb), smokeQ(i * 2.2 + k * 1.9 + a * (i % 2 ? 1.2 : -1.2)), _s.setScalar(sz * (0.24 + a * 1.25) * Math.min(1, a * 8) * Math.min(1, (1 - a) * 2.4))); S.setMatrixAt(n, _m4); } }); S.instanceMatrix.needsUpdate = true; S.material.opacity = 0.42 * (1 - nightF * 0.6) * sw.opK; }
   const show = near(480, 180, 210); V.sheepIM.visible = near(480, 180, 330); if (show || !V.sheepSet) { V.sheepSet = 1; V.sheep.forEach((s, i) => { const u = simT * 0.06 + s.ph, st = Math.sin(u * 3 + i), go = st > 0.72; if (go) { const nx = s.x + Math.cos(s.hd) * dt * 0.35, nz = s.z - Math.sin(s.hd) * dt * 0.35; if (V.clear(nx, nz, 1) || V.at(nx, nz) < 0.5) s.hd += 1.6; else { s.x = nx; s.z = nz; } } else if (Math.random() < dt * 0.05) s.hd += (Math.random() - 0.5) * 1.5; const e = 0.5, sl = Math.atan2(V.at(s.x + Math.cos(s.hd) * e, s.z - Math.sin(s.hd) * e) - V.at(s.x - Math.cos(s.hd) * e, s.z + Math.sin(s.hd) * e), 2 * e); _q.setFromEuler(_pbE.set(0, s.hd, sl, 'YXZ')); _m4.compose(_v.set(s.x, V.at(s.x, s.z) - 0.25, s.z), _q, _s.setScalar(s.lamb ? 0.62 : 1)); V.sheepIM.setMatrixAt(i, _m4); }); V.sheepIM.instanceMatrix.needsUpdate = true; }
-  const A = FOLK.ARMS, Pp = FOLK.PROPS, E = mainTurn[0], due = !E.hid && E.hs !== 'done' && Math.abs(E.cars[0].x - 436) < 140, day = h > 7 && h < 20.5, windy = (weather.wind ?? 8) > 4 && (weather.wind ?? 8) < 32, kite = day && !wet && windy && show; V.kite.visible = V.string.visible = V.tail.visible = kite;
+  const A = FOLK.ARMS, Pp = FOLK.PROPS, E = mainTurn[0], due = !E.hid && E.hs !== 'done' && Math.abs(E.cars[0].x - 436) < 140, day = h > 7 && h < 20.5, windy = smokeWx().spd > 4 && smokeWx().spd < 32, kite = day && !wet && windy && show; V.kite.visible = V.string.visible = V.tail.visible = kite;
   for (const m of V.L) { let on = show; const f = FOLK.on(m.g), w = Math.sin(simT * 0.15 + m.i * 2.1); f.still = true; f.arm = f.prop = f.bend = 0; let ry = m.ry;
     if (m.do === 'wait' || m.do === 'sit') on = on && h > 6 && h < 22 && V.gone <= 0; else if (m.do === 'guard') on = on && h > 5.8 && h < 22.5; else if (m.do === 'lane') on = on && h > 6.5 && h < 21; else if (m.do === 'off') on = on && V.offT > m.wait && V.offT < 150; else if (m.do === 'kite') on = kite; else on = on && day && !wet;
     if (m.do === 'wait') { ry += w * 0.6; f.gaze = due ? 0 : w * 0.6; f.arm = m.kid && due ? A.wave : 0; } else if (m.do === 'sit' && m.arm === A.read && due) { f.gaze = 0.5; f.sit = 1; m.g.position.y = m.y - 0.02; f.arm = A.lap; } else if (m.do === 'sit') { f.sit = 1; f.arm = m.arm; f.prop = m.prop; m.g.position.y = m.y - 0.02; }
@@ -10781,7 +10786,7 @@ function updateVale(dt) {
 }
 HALT.card = () => { const E = mainTurn[0]; return { ic: '🚉', sub: 'Up on the hill, before the viaduct', status: E.hs === 'dwell' ? `${E.name} is in` : !E.hid && E.hs !== 'done' ? 'Signalled' : nowHour > 6 && nowHour < 22 ? 'Birdsong, and the wind in the wires' : 'Lamps out', rows: { 'Trains today': VALE.trains, 'Trains': 'The express, both ways', 'Height': 'The highest platform on the line' } }; };
 VALE.card = () => ({ ic: '🌉', sub: 'The main line, east of the town', status: mainTurn.some(T => !T.hid && T.cars.some(c => c.x > VALE.A && c.x < VALE.B)) ? 'A train is crossing' : 'Quiet', rows: { 'Arches': 12, 'Built': '1869 to 1872', 'Bricks': 'Two million, from Westfield', 'Under it': 'The Withy Brook and the mill lane' } });
-WMILL.card = () => ({ ic: '🌾', sub: 'On the tidal Withy Brook, flowing out to the sea', status: nowHour > 7 && nowHour < 18 ? 'Grinding on the stream' : 'The wheel is turning over', rows: { 'Wheel': 'Breastshot, eleven feet across', 'River': `Tidal to the coast (${tideText()})`, 'Grinds': 'Oats and barley for the hill farms', 'Eels': 'Fridays' } });
+WMILL.card = () => ({ ic: '🌾', sub: 'On the tidal Withy Brook, flowing out to the sea', status: nowHour > 7 && nowHour < 18 ? 'Grinding on the stream' : 'The wheel is turning over', rows: { 'Wheel': 'Breastshot, eleven feet across', 'River': `Tidal to the coast (${tideText()})`, 'Miller’s lorry': nowHour > 6.5 && nowHour < 19.5 && WARN.lv < 3 ? (VALE.lorrySt || 'On the mill road') : 'Parked for the night', 'Deliveries today': VALE.deliveries || 0, 'Grinds': 'Oats and barley for the hill farms' } });
 HARE.card = () => ({ ic: '🐇', sub: 'Cut in the chalk above the mill', status: 'Best from the train, going east', rows: { 'Age': 'Nobody agrees', 'Length': 'Forty paces', 'Scoured': 'Every seventh summer, with a fair' } });
 Object.assign(SHOPS, { halt: HALT, viaduct: VALE, withymill: WMILL, hare: HARE }); for (const [q, b, y] of [[HALT, [24, 4, 4], VALE.HV + 1.5], [VALE, [98, 9.5, 5], 4.6], [WMILL, [7, 8, 6], 4], [HARE, [26, 12, 40], 10]]) { const hb = new THREE.Mesh(new THREE.BoxGeometry(...b), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(q.x, y, q.z); hb.userData = { kind: 'place', ref: q }; scene.add(hb); pickables.push(hb); }
 VALE.q = (() => { let q = 0; while (MAINL.at(q).x < HALT.x) q += 0.25; return q; })();
@@ -10872,7 +10877,8 @@ const BUILD = (() => {
     K.mesh(horn); g.add(horn); bandG.add(g); bandFolk.push(g);
   }
   let bandDemo = false;
-  const bandOn = () => bStage() >= 4 && ((nowD.getDay() === 0 && nowHour >= 13 && nowHour < 17) || (nowD.getDay() === 5 && nowHour >= 17.5 && nowHour < 21.5) || bandDemo);
+  const bandSched = () => (nowD.getDay() === 0 && nowHour >= 13 && nowHour < 17) || (nowD.getDay() === 5 && nowHour >= 17.5 && nowHour < 21.5);
+  const bandOn = () => bStage() >= 4 && (bandDemo || (bandSched() && !smokeWx().wet && WARN.lv < 2));
   // 2. Drove Boatyard New Narrowboat (inside shed at WAY.YX - 10.5, WAY.zW + 18.6), 4 stages + player-selectable livery + real launch
   const BOAT_PALS = [['Oxford Blue', '#243c5a', '#e8c25a'], ['Crimson & Cream', '#8a2f35', '#f4e6c0'], ['British Racing Green', '#1f4f38', '#e8a33d'], ['Canal Plum', '#4a284c', '#f0d998']];
   const LAUNCH_NAMES = ['Drove Star', 'Withy Rose', 'Fen Swift', 'Heron’s Wing', 'North Wind'];
@@ -10899,7 +10905,7 @@ const BUILD = (() => {
     const ns = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), navStbdMat); ns.position.set(L * 0.24, 0.56, BW * 0.44); g.add(ns);
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     const b = { name, hull: '#1f2329', cabin: pal[1], stripe: pal[2], len: L, dir: 1, far: true, i: boats.length, group: g, win, heap: null, paint: [hull.material, st.material, cab.material, roof.material], load: 0, navMats: [navBowMat, navPortMat, navStbdMat], chimX: L * 0.18, chimZ: 0.2, s: WAY.YS - 4, off: 0.95, x: WAY.YX, y: lowY(), rot: 0, v: 0.72, maxV: 0.82, state: 'cruise', t: 0, bob: 1.4 };
-    boats.push(b); launchedBoat = b; return b;
+    boats.push(b); launchedBoat = b; if (window._addBoatSmoke) window._addBoatSmoke(b, b.i); return b;
   }
   if (S.launched) spawnLaunchedBoat(S.launched, S.boatCol);
   // 3. Civic Vote Follow-up Build: Withy Estuary Boathouse (x = VALE.xS(-128) - 8.2, z = -128), 3 stages
@@ -10929,7 +10935,7 @@ const BUILD = (() => {
   const CV_NAMES = ['Timber piles & tidal slipway laid', 'Weatherboard boathouse & slate roof up', 'Complete · harbour lantern lit at dusk'];
   const BANDSTAND = {
     name: 'Long Drove Bandstand', x: BX, z: BZ, r: 5, h: 5, dist: 34,
-    card: () => { const bs = bStage(), loads = S.bricks + days(); return { ic: '🎺', sub: 'Civic build on Long Drove green', status: bandOn() ? 'Brass band playing!' : ST_NAMES[bs], rows: { 'Stage': `${bs + 1} of 5 (${Math.min(100, Math.round(loads / 8 * 100))}%)`, 'Bricks from Westfield': `${loads} / 8 boatloads`, 'Concerts': 'Sundays 1–5 pm & Fridays 5:30–9:30 pm', 'Note': bs < 4 ? 'Advances as Westfield brick boats load, and over real days' : 'Lanterns lit every evening' } }; },
+    card: () => { const bs = bStage(), loads = S.bricks + days(), wetHold = bs >= 4 && bandSched() && !bandOn(); return { ic: '🎺', sub: 'Civic build on Long Drove green', status: bandOn() ? 'Brass band playing!' : wetHold ? 'Concert rained off · sheltering in the Lamp & Lark' : ST_NAMES[bs], rows: { 'Stage': `${bs + 1} of 5 (${Math.min(100, Math.round(loads / 8 * 100))}%)`, 'Bricks from Westfield': `${loads} / 8 boatloads`, 'Concerts': 'Sundays 1–5 pm & Fridays 5:30–9:30 pm (dry weather)', 'Note': bs < 4 ? 'Advances as Westfield brick boats load, and over real days' : 'Lanterns lit every evening' } }; },
     act: () => bStage() < 4 ? (canBrick() ? { label: '🧱 Dispatch today’s brick barge', fn() { BUILD.onBricks('Westfield barge', true); renderDetail(true); } } : null) : { label: bandDemo ? '🎺 End band rehearsal' : '🎺 Call brass band rehearsal', fn() { bandDemo = !bandDemo; pushAlert('🎺', bandDemo ? 'Long Drove Brass Band struck up on the bandstand!' : 'The brass band packed up their stands.'); renderDetail(true); } },
   };
   const BOATHOUSE = {
@@ -11224,7 +11230,8 @@ const EXPANSION = (() => {
     DL.push(colorize(new THREE.CylinderGeometry(0.16, 0.25, 3.1, 14).rotateX(0.95).translate(0, 2.2, 2.4), '#d9b24a'), colorize(new THREE.CylinderGeometry(0.05, 0.06, 1.4, 8).rotateX(0.95).translate(0.24, 2.45, 2.3), '#e8c25a'));
     domeG.add(mkG(DL));
   }
-  const OBS = addPlace('observatory', { name: 'St. Aldhelm’s Observatory & Abbey', x: ox0, y: oy0, z: oz0, r: 9, h: 7.5, dist: 58, card: () => ({ ic: '🔭', sub: 'Copper-domed hilltop observatory & medieval abbey ruins above Withy Vale', status: lampF > 0.3 ? 'Dome open · tracking the night sky' : 'Closed until dusk · ruins open to walkers', rows: { 'Dome': 'Oxidized copper, rotates after dark', 'Ruins': '13th-century Gothic limestone arches', 'View': 'Overlooks Withy Vale Viaduct & the coast' } }), act: () => ({ label: '🔭 Slew observatory dome', fn() { domeGoal += 1.2; pushAlert('🔭', 'St. Aldhelm’s Observatory dome slewing to a new bearing!'); if (window.ALMANAC) window.ALMANAC.stamp('stargazer'); } }) }, [9, 7.5, 9]);
+  const obsOpen = () => lampF > 0.25 && WB !== 'rain' && WB !== 'snow' && WB !== 'fog' && WARN.lv < 2;
+  const OBS = addPlace('observatory', { name: 'St. Aldhelm’s Observatory & Abbey', x: ox0, y: oy0, z: oz0, r: 9, h: 7.5, dist: 58, card: () => ({ ic: '🔭', sub: 'Copper-domed hilltop observatory & medieval abbey ruins above Withy Vale', status: obsOpen() ? 'Dome open · tracking the night sky' : lampF > 0.25 ? 'Dome closed · overcast or wet skies' : 'Closed until dusk · ruins open to walkers', rows: { 'Dome': 'Oxidized copper, tracks clear night skies', 'Ruins': '13th-century Gothic limestone arches', 'View': 'Overlooks Withy Vale Viaduct & the coast' } }), act: () => ({ label: '🔭 Slew observatory dome', fn() { domeGoal += 1.2; pushAlert('🔭', 'St. Aldhelm’s Observatory dome slewing to a new bearing!'); if (window.ALMANAC) window.ALMANAC.stamp('stargazer'); } }) }, [9, 7.5, 9]);
 
   // 10. Weekend Travelling Fairground (coastal meadow, x=166, z=shoreZ(166)+26.5, clear of field hedge)
   const fx0 = 166, fz0 = shoreZ(166) + 26.5, fy0 = Y0;
@@ -11233,7 +11240,7 @@ const EXPANSION = (() => {
   const fairBulbMat = new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffcf70', emissiveIntensity: 0 });
   const fairSwings = [];
   let fairDemo = false;
-  const fairOn = () => { const d = nowD.getDay(); return fairDemo || d === 6 || d === 0 || (d === 5 && nowHour >= 16); };
+  const fairOn = () => { const d = nowD.getDay(), wknd = d === 6 || d === 0 || (d === 5 && nowHour >= 16); return fairDemo || (wknd && WARN.lv < 2 && WB !== 'rain' && WB !== 'snow'); };
   { const L = [];
     // Victorian Helter-Skelter lighthouse tower with white top gallery balcony, railings, arched booth & spiral slide with side rails
     for (let i = 0; i < 6; i++) L.push(cy(1.75 - i * 0.14, 1.88 - i * 0.14, 1.02, 20, -4.2, 0.52 + i * 1.0, -1.2, i % 2 ? '#c8362c' : '#f4eedc'));
@@ -11268,17 +11275,23 @@ const EXPANSION = (() => {
     for (let i = 0; i < 3; i++) { const wx = -4.0 + i * 4.0; WL.push(bx(2.9, 1.55, 1.55, wx, 1.28, 0, ['#8a2f35', '#1f4f38', '#27406b'][i]), bx(3.15, 0.24, 1.72, wx, 2.12, 0, '#f0e6cc'), colorize(new THREE.CylinderGeometry(0.36, 0.36, 0.12, 12).rotateX(N / 2).translate(wx - 0.9, 0.36, 0.78), '#26272a'), colorize(new THREE.CylinderGeometry(0.36, 0.36, 0.12, 12).rotateX(N / 2).translate(wx + 0.9, 0.36, 0.78), '#26272a')); }
     fairWagG.add(mkG(WL));
   }
-  const FAIR = addPlace('fairground', { name: 'Coastal Travelling Fairground', x: fx0, z: fz0, r: 10, h: 8, dist: 58, card: () => ({ ic: '🎪', sub: 'Weekend Victorian helter-skelter, swingboats & stalls on the coastal meadow', status: fairOn() ? 'Fair open! Festoon lights & swingboats running' : 'Packed into showman’s wagons · opens Friday 16:00', rows: { 'Open': 'Fri 16:00 – Sun evening (or toggle below)', 'Rides': 'Helter-Skelter & 3 Swingboats', 'Music': 'Fairground organ' } }), act: () => ({ label: fairDemo ? '🎪 Pack fairground away' : '🎪 Open fairground now', fn() { fairDemo = !fairDemo; pushAlert('🎪', fairDemo ? 'The Coastal Travelling Fairground has pitched up!' : 'Fairground returned to its weekend schedule.'); if (fairDemo && window.ALMANAC) window.ALMANAC.stamp('fair'); renderDetail(true); } }) }, [14, 8, 13]);
+  const FAIR = addPlace('fairground', { name: 'Coastal Travelling Fairground', x: fx0, z: fz0, r: 10, h: 8, dist: 58, card: () => { const d = nowD.getDay(), wknd = d === 6 || d === 0 || (d === 5 && nowHour >= 16); return { ic: '🎪', sub: 'Weekend Victorian helter-skelter, swingboats & stalls on the coastal meadow', status: fairOn() ? 'Fair open! Festoon lights & swingboats running' : wknd ? 'Closed for bad weather · rides lashed down' : 'Packed into showman’s wagons · opens Friday 16:00', rows: { 'Open': 'Fri 16:00 – Sun evening in dry weather (or toggle below)', 'Rides': 'Helter-Skelter & 3 Swingboats', 'Music': 'Fairground organ' } }; }, act: () => ({ label: fairDemo ? '🎪 Pack fairground away' : '🎪 Open fairground now', fn() { fairDemo = !fairDemo; pushAlert('🎪', fairDemo ? 'The Coastal Travelling Fairground has pitched up!' : 'Fairground returned to its weekend schedule.'); if (fairDemo && window.ALMANAC) window.ALMANAC.stamp('fair'); renderDetail(true); } }) }, [14, 8, 13]);
 
   const updaters = [];
+  let shedPuffT = 0, smokeHPuffT = 0, smithyPuffT = 0;
   updaters.push(dt => {
     const autoTurn = Math.floor(simT / 45) * N;
     const tgtT = autoTurn + turnGoal;
     turnG.rotation.y += (tgtT - turnG.rotation.y) * Math.min(1, dt * 0.9);
-    const tgtD = (lampF > 0.25 ? simT * 0.08 : 0.4) + domeGoal;
+    const tgtD = (obsOpen() ? simT * 0.08 : 0.4) + domeGoal;
     domeG.rotation.y += (tgtD - domeG.rotation.y) * Math.min(1, dt * 1.1);
     const fo = fairOn(); fairOpenG.visible = fo; fairWagG.visible = !fo;
     if (fo) { fairBulbMat.emissiveIntensity = 0.5 + lampF * 2.2; for (const s of fairSwings) s.g.rotation.x = Math.sin(simT * 1.85 + s.ph) * 0.46; }
+    // simmering steam from Westgate Shed 0-6-0T chimney, Fishing Quay Smokehouse turret & Little Drove Smithy forge
+    const cam = camera.position;
+    if ((shedPuffT -= dt) < 0) { shedPuffT = 2.2 + R() * 0.9; if ((cam.x - ttx) ** 2 + (cam.z - ttz) ** 2 < 32400) emitPuff(ttx + Math.sin(turnG.rotation.y) * 1.58, Y0 + 2.24, ttz + Math.cos(turnG.rotation.y) * 1.58, 0.48, true); }
+    if ((smokeHPuffT -= dt) < 0) { smokeHPuffT = 1.9 + R() * 0.8; if (nowHour > 6 && nowHour < 20 && RIVER.boats.some(b => b.at === 'in') && (cam.x - smx) ** 2 + (cam.z - smz) ** 2 < 32400) emitPuff(smx, smy + 5.05, smz, 0.42); }
+    if ((smithyPuffT -= dt) < 0) { smithyPuffT = 1.7 + R() * 0.8; if (nowHour >= 7.5 && nowHour < 17.5 && nowD.getDay() !== 0 && (cam.x + 132.5) ** 2 + (cam.z - 12.2) ** 2 < 32400) emitPuff(-130.65, Y0 + 5.55, 12.7, 0.45); }
   });
   updaters.push(() => {
     const on = nowHour > 5.5 && nowHour < 21;
@@ -12386,7 +12399,7 @@ function getTourStops() {
   add('rocks', day && ROCKS.open() > 6, area('rocks')); add('harbour', true, area('harbour')); add('cinema', eve && S.cinema, area('cinema')); add('station', true, spot(PCX, RAIL_Z0 + 5, 48, 30, 0.25)); add('allot', day, spot(ALLOT.x, ALLOT.z, 32, 22, -0.1));
   add('pier', true, spot(118, -112, 58, 22, 0.3)); add('lifeboat', true, spot(RESCUE.x, RESCUE.Z - 9, 40, 13, -2.7, null, 2)); add('fire', S.fire, S.fire && spot(S.fire.x + S.fire.out.x * 2, S.fire.z + S.fire.out.z * 2, 26, 15, Math.atan2(S.fire.out.x, S.fire.out.z) - 0.5)); add('heliport', day, spot(AIRF.x, AIRF.z + 3, 46, 21, 0.5)); add('meadow', day && !balloonWhy(), spot(MEADOW.x, MEADOW.z, 26, 11, 0.5, null, 4)); add('pond', day, spot(POND.x, POND.z - 1, 34, 18, 0.3));
   add('quay', true, spot(6, -58, 33, 17, -1.2)); add('brewery', S.brewery, S.brewery && spot(S.brewery.x, S.brewery.z, 27, 19, Math.atan2(S.brewery.ox, S.brewery.oz) - 0.5)); add('cricket', day, spot(CRICKET.x, CRICKET.z - 3, 50, 24, -0.05));
-  add('mine', true, spot(126, 347, 58, 24, 0.55, null, 3)); add('reach', true, spot(-12, 369, 27, 11, 2.7)); add('byard', day, spot(-101, 376, 32, 17, 2.7)); add('drove', true, spot(122, 392, 48, 24, 0.5)); add('viaduct', true, spot(498, 170, 62, 21, 0.55)); add('bricks', true, spot(-222, 257, 52, 25, 0.55)); add('halt', day, spot(431, 176, 38, 26, 2.75)); add('lofts', day, spot(112, 409, 24, 10, 2.6)); add('basin', day, spot(199, -42, 34, 18, 2.6)); add('lock2', day, spot(-175, -39, 36, 16, 0.6)); add('lock', true, spot(CANAL_CX, 148, 22, 15, 0.9)); add('starlings', WILD.flock, spot(112, -140, 74, 13, 0.25, null, 17)); add('bay', true, spot(150, -92, 128, 62, -0.6)); add('park', day && pk, pk && spot(pk.cx, pk.cz, 38, 26, 0.5));
+  add('mine', true, spot(126, 347, 58, 24, 0.55, null, 3)); add('reach', true, spot(-12, 369, 27, 11, 2.7)); add('byard', day, spot(-101, 376, 32, 17, 2.7)); add('drove', true, spot(122, 392, 48, 24, 0.5)); add('viaduct', true, spot(498, 170, 62, 21, 0.55)); add('bricks', true, spot(-222, 257, 52, 25, 0.55)); add('halt', day, spot(431, 176, 38, 26, 2.75)); add('lofts', day, spot(112, 409, 24, 10, 2.6)); add('basin', day, spot(210.5, WAY.WB, 38, 18, 2.6)); add('shed', true, spot(-34, 99, 44, 22, 0.65)); add('observatory', true, spot(604, 158, 64, 42, -0.78, null, 24)); add('saltmarsh', day, spot(392, -112, 46, 18, -0.5)); add('fairground', window.EXPANSION && window.EXPANSION.fairOn(), spot(166, shoreZ(166) + 26.5, 44, 18, 0.4)); add('lock2', day, spot(-175, -39, 36, 16, 0.6)); add('lock', true, spot(CANAL_CX, 148, 22, 15, 0.9)); add('starlings', WILD.flock, spot(112, -140, 74, 13, 0.25, null, 17)); add('bay', true, spot(150, -92, 128, 62, -0.6)); add('park', day && pk, pk && spot(pk.cx, pk.cz, 38, 26, 0.5));
   allViews().forEach((v, i) => { if (!v.mine && !v.tour) return; const dx = v.p[0] - v.t[0], dz = v.p[2] - v.t[2], s = { id: viewKey(i), slow: 0.0016, ...spot(v.t[0], v.t[2], Math.hypot(dx, dz), v.p[1], Math.atan2(dx, dz)) }; out.splice(Math.min(out.length, 2 + i * 3), 0, s); });
   return out;
 }
@@ -12832,7 +12845,8 @@ function writePaper() {
   if (y && y.gust > 70) add(80, `Gusts of ${fmtW(y.gust)} ${WU} rattle the town`, 'Drove Mill turned her cap into the wind and ground corn all night. Several hats remain at large.', 'mill', 'Drove Mill after the wind'); if (y && y.rain > 15) add(74, 'A soaking for the city', `${inR(y.rain)} fell yesterday. The queue for the Tea Rooms went out of the door.`, 'plaza', 'The square after the rain');
   if (SEA.range > 4.5) { const lw = SEA.tides.find(q => !q.hi && q.t > Date.now() + hourShift - 7200000); add(SEA.range > 5.8 ? 63 : 46, 'Sea goes out, crabs stay in', `A tide of ${TF ? `${(SEA.range * 3.281).toFixed(0)} ft` : `${SEA.range.toFixed(1)} m`} lays the rock pools bare${lw ? ` around ${lw.at}` : ' at low water'}. Bring a net, and leave before the sea comes back for it.`, 'rocks', 'The rock pools under the light'); }
   if (SEA.goalH > 3.4) add(84, 'Boats kept in harbour', `Waves of ${TF ? `${Math.round(SEA.goalH * 3.281)} ft` : `${SEA.goalH.toFixed(1)} m`} are breaking under the headland. The keeper asks sightseers to admire them from further back.`, 'light', 'Heavy seas below the light'); else if (SEA.goalH > 2) add(54, 'A lively sea in the bay', 'The yachts have stayed in, the surf is up and the pier is getting a wash.', 'coast', 'The bay this morning'); else if (y && y.hi > 23) add(69, 'Not a beach hut to be had', `At ${fmtT(y.hi)} the sand was full by noon. The ice-cream van had to send for more cones.`, 'coast', 'The beach in the sunshine');
-  const L = k => LOG.find(q => q.kind === k && q.t > since), cr = L('cricket'), fi = L('fire'), fs = L('fish'); if (cr) add(66, cr.d.note.replace(/^./, c => c.toUpperCase()), 'Tea was taken in the pavilion between the innings, and the roller has been put away.', 'cricket', 'The cricket ground on Sunday');
+  const L = k => LOG.find(q => q.kind === k && q.t > since), cr = L('cricket'), fi = L('fire'), fs = L('fish'), bd = L('build'); if (cr) add(66, cr.d.note.replace(/^./, c => c.toUpperCase()), 'Tea was taken in the pavilion between the innings, and the roller has been put away.', 'cricket', 'The cricket ground on Sunday');
+  if (bd) { if (bd.d.what === 'launch') add(82, `New narrowboat “${bd.d.name}” launched at Drove Boatyard`, 'Champagne was broken over the bow as the freshly painted hull slid down the ways into Long Reach.', 'byard', 'Drove Boatyard on launch day'); else if (bd.d.what === 'bandstand') add(bd.d.stage >= 4 ? 78 : 55, bd.d.stage >= 4 ? 'Long Drove Bandstand opens on the green' : 'Westfield bricks arrive for Long Drove Bandstand', bd.d.stage >= 4 ? 'The brass band tuned up under the new slate roof as neighbours gathered with deckchairs.' : `${bd.d.who || 'A canal barge'} delivered another load of red bricks from Westfield Brickworks.`, 'drove', 'Long Drove green'); }
   if ((day === 0 || day === 1) && (sm >= 8 || sm <= 3)) { const F = new Date(d); F.setDate(F.getDate() - (day === 0 ? 1 : 2)); const f = fbFixture(F), [a, b] = f.score; if (M.frost < 0.75 && M.level < 0.8) add(64, a > b ? `Village ${a}, ${f.away} ${b}` : a < b ? `${f.away} win ${b}–${a}` : `Honours even at ${a}–${b}`, a > b ? `The village saw off ${f.away} on Saturday${f.goals.length > 3 ? ' in a lively match' : ''}. ${f.goals.filter(g => !g.k).pop().m >= 75 ? 'The last goal came late and was celebrated for longer than it took.' : 'The deckchairs were pleased.'}` : a < b ? 'The village will look at the defending, once somebody has found it.' : 'Neither side deserved to lose, and neither did.', 'cricket', 'Saturday’s football'); }
   { const bw = L('bow'), au = L('aurora'), sh = SKYSHOW.shower; if (au) add(90, `${LAT < 0 ? 'Southern' : 'Northern'} lights seen from the pier`, 'Green to begin with, then red to the top of the sky. The pier stayed open late and the tea was free.', 'coast', 'The bay, before dark'); if (bw) add(48, 'Double rainbow, single photograph', 'It stood over the town for several minutes yesterday. Everybody pointed at it. Nobody found the end.', 'city', 'The town after the shower'); if (sh && sh.k > 0.5 && NS.s) add(61, `Look up tonight: the ${sh.name}s are here`, `The ${sh.name} meteors are close to their best. ${NS.s.lit < 0.4 ? 'With little moon to spoil it, lie on the beach and look anywhere but at your phone.' : `The moon is ${Math.round(NS.s.lit * 100)}% lit, so expect only the brighter ones.`}`, 'coast', 'The beach, where the sky is darkest'); }
   { const sr = L('sea'), K = { dinghy: ['Two brought in after engine dies', 'The pair had paddled with their hands for some time.'], board: ['Paddleboarder home and dry', 'The wind had other plans for a quiet afternoon on the water.'], yacht: ['Torn sail, safe crew', 'The yacht was towed in with her sail in ribbons and the kettle still on.'] }[sr && sr.d.kind]; if (K) add(sr.d.rough ? 88 : 72, K[0], `The ${sr.d.who} was on the scene within minutes. ${K[1]} The crew ask everyone to check the forecast and wear a lifejacket.`, 'rescue', sr.d.who === 'helicopter' ? 'The coast from the air' : 'The lifeboat station'); }
@@ -12841,7 +12855,7 @@ function writePaper() {
   const fm = FARMNEWS[sm], tl = i => TALES[(seed * 5 + i * 7) % TALES.length]; add(seed % 3 ? 40 : 30, fm[0], fm[1], fm[2], 'From the fields'); add(35, tl(0)[0], tl(0)[1], tl(0)[2], 'About town'); add(20, tl(1)[0], tl(1)[1], tl(1)[2], 'About town'); if (SHOPS.cinema && day === 5) add(56, `New at The Regal: ${filmOf(d)[0]}`, `This week’s ${filmOf(d)[1].toLowerCase()} opens tonight at ${hm(showsOf(d)[0])}. Queue early; the popcorn is finite.`, 'cinema', 'The Regal');
   { const N = NATURE[sm]; add(seed % 4 === 1 ? 57 : 33, N[0], N[1], N[2], 'Nature notes'); if (sm >= 10 || sm <= 1) add(seed % 3 === 0 ? 65 : 38, 'Starlings fill the sky over the pier', 'They gather half an hour before sunset and go in under the boards all at once. Hats are recommended.', 'coast', 'The pier, where the starlings roost'); }
   warnNews(add); S.sort((a, b) => b.p - a.p); const seen = new Set(), pick = S.filter(q => !seen.has(q.h) && seen.add(q.h)); for (const q of pick) if (!AREAS[q.area]) q.area = 'plaza';
-  const on = []; if (day === 0 && sm >= 4 && sm <= 8) on.push(['Cricket ground', 'Cricket, 13:00']); if (day === 6 && (sm >= 8 || sm <= 3)) on.push(['Cricket ground', `Village v ${fbFixture(d).away}, 14:00`]); if (SHOPS.cinema) on.push(['The Regal', `${filmOf(d)[0]}, ${showsOf(d).map(hm).join(' and ').replace(/ and (?=.* and )/, ', ')}`]); if (SCHOOL && schoolDay()) on.push(['School', 'Bell at 08:50, home at 15:15']); on.push(['Next Saturday', (() => { const n = new Date(d); n.setDate(n.getDate() + ((6 - day + 7) % 7 || 7)); const m = seasonMonth(n); return m >= 8 || m <= 3 ? `Village v ${fbFixture(n).away}` : m >= 5 && m <= 7 ? 'Summer fête' : 'Matinée at The Regal'; })()]);
+  const on = []; if (day === 0 && sm >= 4 && sm <= 8) on.push(['Cricket ground', 'Cricket, 13:00']); if (day === 6 && (sm >= 8 || sm <= 3)) on.push(['Cricket ground', `Village v ${fbFixture(d).away}, 14:00`]); if (window.BUILD && BUILD.bStage() >= 4 && (day === 0 || day === 5)) on.push(['Long Drove Bandstand', day === 0 ? 'Brass band concert, 13:00–17:00' : 'Evening brass band, 17:30–21:30']); if (window.EXPANSION && EXPANSION.fairOn()) on.push(['Coastal meadow', 'Travelling Fairground open']); if (SHOPS.cinema) on.push(['The Regal', `${filmOf(d)[0]}, ${showsOf(d).map(hm).join(' and ').replace(/ and (?=.* and )/, ', ')}`]); if (SCHOOL && schoolDay()) on.push(['School', 'Bell at 08:50, home at 15:15']); on.push(['Next Saturday', (() => { const n = new Date(d); n.setDate(n.getDate() + ((6 - day + 7) % 7 || 7)); const m = seasonMonth(n); return m >= 8 || m <= 3 ? `Village v ${fbFixture(n).away}` : m >= 5 && m <= 7 ? 'Summer fête' : 'Matinée at The Regal'; })()]);
   if (WARN.lv > 1 && !(WARN.heat && WARN.lv < 3)) { on.length = 0; on.push(['Everything', WARN.lv > 2 ? 'Cancelled. Stay in and stay warm' : 'Postponed until the warning is over']); }
   return paper = { d, id, no: 1000 + Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2024, 0, 1)) / 864e5), lead: pick[0], rest: pick.slice(1, 5), on, y, ad: ADS[seed % ADS.length] };
 }
@@ -13426,8 +13440,8 @@ function updateAmbience(dt) {
   const altK = clamp((cy - 10) / 85, 0, 1);                      // 0 close to street, 1 high overview
   const lowK = 1 - altK * 0.72;
   updateTown(dt); const inRoom = !!EXP.roomNow(), out = inRoom ? 0.3 : 1, plazaProx = inRoom ? 0 : clamp(1 - dPlaza / 95, 0, 1) * clamp(1 - cy / 85, 0.15, 1);   // 1 to 3. the town itself: see ROUND
-  // 4. wind bed (follows live wind speed + altitude gusts)
-  const wSpd = weather.wind == null ? 10 : weather.wind;
+  // 4. wind bed (follows live or preset wind speed via smokeWx + altitude gusts)
+  const sw = smokeWx(), wSpd = sw.spd;
   const gust = 0.75 + 0.25 * Math.sin(simT * 0.45) + 0.15 * Math.sin(simT * 1.13);
   const windTarget = clamp(wSpd / 28, 0.15, 1.3) * (0.03 + 0.035 * altK) * gust * out;
   AMB.beds.wind.flt.frequency.setTargetAtTime(220 + clamp(wSpd * 14, 0, 380) + altK * 140, now, 0.4);
@@ -13438,7 +13452,7 @@ function updateAmbience(dt) {
   AMB.beds.rain.flt.frequency.setTargetAtTime(1400 + rainAmt * 1400, now, 0.3);
   AMB.beds.rain.g.gain.setTargetAtTime(rainAmt * 0.12 * (inRoom ? 0.45 : 1), now, 0.35);
   // 6. daytime birdsong & warm-night crickets
-  const isCold = weather.temp != null ? weather.temp <= 11 : (seasonMonth(nowD) <= 2 || seasonMonth(nowD) >= 10);
+  const isCold = sw.cold;
   if (nightF < 0.45 && WB !== 'rain' && WB !== 'snow') {
     AMB.birdT -= dt;
     if (AMB.birdT <= 0) {

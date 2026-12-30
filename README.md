@@ -176,13 +176,35 @@ The Mac app has a **Screen Saver** menu. Set it to start after 5, 10 or 20 idle 
 
 ### Weather-linked smoke & steam (`smokeWx`)
 
-Every smoke and steam emitter across the world — steam locomotives, town factories, house & kiosk chimneys, canal narrowboats, coastal rescue distress flares, Little Drove cottages, Long Drove Colliery & pit village, Long Reach houseboats & campfire, Withy Vale cottages & mill, Westfield Brickworks kiln & steam navvy, the bakery, brewery, and allotment bonfire — reads one shared `smokeWx()` atmosphere state each frame:
+Every smoke and steam emitter across the world — steam locomotives (including *No. 47 "Fenland"* on the Westgate Steam Shed turntable), town factories, house & kiosk chimneys, canal narrowboats (including newly launched player boats), coastal rescue distress flares, Little Drove cottages & Smithy forge, Fishing Quay Smokehouse, Long Drove Colliery & pit village, Long Reach houseboats & campfire, Withy Vale cottages & mill, Westfield Brickworks kiln & steam navvy, the bakery, brewery, and allotment bonfire — reads one shared `smokeWx()` atmosphere state each frame:
 
 - **Wind speed & gusts**: Combines live `weather.wind` (or the preset wind speed in `WXWIND` when testing manual weather modes) with a smooth gust wave, scaling the unit wind vector (`weather.windX`, `weather.windZ`) from `0.18×` in calm/fog up to `2.8×` in a storm.
 - **Plume rise vs. wind shear**: Calm air lets warm smoke climb tall (`1.32×` vertical rise); strong winds shear plumes lower and flatter (`0.48×` rise in gales).
 - **Turbulence**: Lazy, silky curls in calm air; faster flutter and breakup as wind speed increases.
 - **Rain, hail & fog damping**: Active rain and hail wash plumes down and thin opacity (down to ~55% in heavy rain), while fog softens contrast (~75%) so smoke blends naturally into the mist.
 - **Shared firing rules**: Domestic stoves and chimneys share one `cold` (`≤ 12 °C`, snow, or winter) and `freeze` (`≤ 3 °C` or snow) signal across the town, canal boats, and outlying villages. Outdoor fires (the Long Reach campfire and allotment bonfire) extinguish automatically in rain, snow, or high-wind warnings.
+
+## How the Living Simulation Connects
+
+City Clock 3D is built as a single joined-up clockwork world rather than separate animations. Every subsystem reads from the same real-time clock, calendar, weather, and tide state, and feeds downstream systems:
+
+1. **Master Clock, Sky & Seasons (`updateTime`, `updateEnvironment`, `ASTRO`)**
+   - Real local time and date drive the sun, 3,833 catalogue stars, planets, moon phase/altitude, aurora Kp, meteor showers, seasonal crop growth (26 fields + 15 allotment plots), tree leaf-out/autumn-drop (`treeDay()`), and weekly/annual civic events (school terms, Saturday football, Sunday cricket, Friday cinema changes, weekend coastal fairground, and Friday/Sunday bandstand concerts).
+2. **Atmosphere, Tides & Warnings (`updateWeatherFx`, `smokeWx`, `updateSea`, `updateMarks`, `updateWarn`)**
+   - Live Open-Meteo / Weather Underground readings and marine forecasts drive sea waves, tidal heights (`COAST.y`), River Drove & tidal Withy Brook flow/direction, rock-pool exposure, ferry float windows, fishing boat departures, multi-week drought/flood/frost marks (`MARK`), and unified smoke/steam physics (`smokeWx()`).
+   - Yellow/Amber/Red weather warnings (`WARN`) dispatch orange hi-vis crews to erect boards, fold café parasols, lay sandbags, hoist beach flags and the Harbourmaster’s black storm cone, close the pier, launch gritting vans with salt trails, tie down Drove Mill’s sails, hold trains/buses, shelter the brass band & fairground, and cancel the people clock under Red warnings.
+3. **Joined-Up Transport Networks**
+   - **Road & Bus Network**: Cars, vans, taxis, emergency services, circular town buses (`BUS_LINES`), Line 3 (`HOP`) to Little Drove, and Line 4 (`HOP4`) to Long Drove share junction locks, pedestrian zebra crossings, and gated railway level crossings (`CROSS`, `CROSS2`, `CROSS3`).
+   - **Railways**: The double-track City Loop, the main line (*Marsh Harrier* express calling at Central & Withy Halt; *Black Shuck* goods), the Westgate coal branch (`PIT.train`), and Westgate Steam Shed & Turntable all share block signals, platform doors, and commuter flows (`updateRailFolk`, `VALE.L`).
+   - **Waterways & Sea**: Canal narrowboats navigate twin locks (`LOCK`, `LOCK2`), the town bascule lift bridge, the winding hole, Canal Basin Wharf, Drove Boatyard, Westfield Brickworks basin, and Long Drove Colliery wharf; at sea, the ferry, yachts, fishing fleet, and lifeboat obey `seaRoom` collision avoidance and tidal depth.
+4. **End-to-End Supply Chains & Living Builds (`TRADE`, `FLOUR`, `COAL`, `BRICK`, `BUILD`)**
+   - **Grain → Flour → Bread**: Drove Mill grinds grain with the live wind (`FLOUR.store`), flour lorries haul sacks over the level crossing to Windmill Bakery (`FLOUR.bakery`), and Withy Mill’s vintage lorry runs flour along the Withy Vale valley road.
+   - **Farm → Shops & Pubs**: Station Farm’s van stocks Green & Sons (`TRADE.crates`) and delivers barley to Ringway Brewery (`TRADE.barley`), which brews barrels (`TRADE.barrels`) hauled by horse-drawn dray to The Local (`TRADE.pub`).
+   - **Coal, Bricks & Timber → Civic Construction**: Long Drove Colliery loads coal onto both the branch train (feeding the coal yard and town coal lorries) and canal boats. Westfield Brickworks loads canal barges that advance the 5-stage **Long Drove Bandstand**; Canal Basin Wharf ships timber to **Drove Boatyard** to build and launch a player-named narrowboat onto the live canal; and civic votes construct the **Withy Estuary Boathouse**.
+5. **People, Wildlife, Interiors & Reporting**
+   - 420 town residents, named `REGULARS`, village populations, and `updateIndoors` map people seamlessly between streets, venues, transport, and lit interior rooms (with 12 walk-in interiors via `roomKit`).
+   - Spatial Web Audio (`updateAmbience`, `updateTown`) responds to camera height, proximity, wind speed, rain, tides, trains, lift bridge bells, and birds/crickets.
+   - **The City Chronicle** (`writePaper`) and **Spotter’s Almanac** (`ALMANAC`) observe live weather records, sports results, rescues, fire calls, and Living Build milestones to generate each day’s newspaper edition, halftone photographs, and daily photo commissions.
 
 ## Where the data comes from
 
