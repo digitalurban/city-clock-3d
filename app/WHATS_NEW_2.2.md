@@ -1,6 +1,6 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 144. There was no 2.1 in the App Store.
+Everything added since 2.0 (Build 103). Builds 104 to 145. There was no 2.1 in the App Store.
 
 ## For the App Store ("What's New in This Version")
 
