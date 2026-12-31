@@ -1,6 +1,6 @@
-# City Clock 3D 2.3: what's new
+# Builds 160 to 165, released as part of 2.2
 
-In progress, on the branch `v2.3`. Nothing here is in 2.2.
+Made on the branch `v2.3`, and released in 2.2. The App Store text is in `WHATS_NEW_2.2.md`.
 
 ## Build 160: a city that lives and works
 - **Money.** Everybody has a purse and every shop a till. People are paid by the hour while they are at work and pay for what they have; the shops pay for what the lorries bring; the farm, the mills, the pit, the port and the railway live on that. Prices go up a little when a shop runs low. Every sum leaves one purse and enters another, so the books always balance. It is on the cards, and on a new Money page in City stats

@@ -1,6 +1,6 @@
 # App Store listing: City Clock 3D 2.0 (Build 98)
 
-> **Next version: 2.2 (Build 158).** Its What's New text is in `WHATS_NEW_2.2.md`. The rest of this page is the listing as it stands for 2.0.
+> **Next version: 2.2 (Build 166).** Its What's New text is in `WHATS_NEW_2.2.md`. The rest of this page is the listing as it stands for 2.0.
 
 City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) for **iPhone, iPad and Mac** (universal purchase). The copy below stays within Apple's character limits (locale: English U.K.). Counts are checked by `python3 tools/store-text.py`.
 
@@ -138,7 +138,7 @@ The full list is in `WHATS_NEW_2.0.md`. This is the text for the App Store.
 
 ## Screenshots for 2.2 (in `app/screens/store-2.2/`)
 
-Rendered from Build 144 by `python3 tools/store-shots.py`, same sizes and names as the 2.0 set below. Five scenes are new.
+Rendered from Build 144 by `python3 tools/store-shots.py`, same sizes and names as the 2.0 set below. Five scenes are new. Compared with fresh ones from Build 165 on 31 December: no difference that matters, so they stand.
 
 1. **The city tells the time**
 2. **Country beyond the city** (new): the express on Withy Vale viaduct

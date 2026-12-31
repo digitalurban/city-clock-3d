@@ -1,17 +1,20 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 158. There was no 2.1 in the App Store.
+Everything added since 2.0 (Build 103). Builds 104 to 166. There was no 2.1 in the App Store. The work done under the name 2.3 (Builds 160 to 165, listed build by build in `WHATS_NEW_2.3.md`) goes out in this version.
 
 ## For the App Store ("What's New in This Version")
 
-The city has grown out into the country.
+The city has grown out into the country, and now it makes a living.
 
-• Long Drove: a small colliery and its pit village, with coal trains, coal boats and pigeon lofts
+• A city with an economy: people have homes, jobs and purses, shops have tills, and every penny goes somewhere
+• Every car has a driver with somewhere to be, and the country buses carry villagers on real errands
+• A sea that follows the marine forecast for your coast: the height, period and direction of the swell and of the wind waves, with white water when it blows
+• Long Drove: a small colliery and its pit village, with coal boats and pigeon lofts. Its engine, Fenland Pride, runs round her train and is turned at both ends of the line
 • The canal now goes somewhere: working locks, a houseboat community, two boatyards and a way through to the river
 • Withy Vale: a stone viaduct, a country halt, a water mill and an observatory on the hill
 • Westfield Brickworks, with its kiln, clay pit and boats to load
 • A deep-water port: cargo ships come in over the horizon, and a tug swings them on to the quay
-• Drove Fen Mill at work: the wind turns the sails, and a scoop wheel lifts the fen’s water into the river
+• Drove Fen Mill at work: the wind turns the sails, and a scoop wheel lifts the fen’s water from a reedy mere into the river
 • Goods that go somewhere: from ship, canal boat and water mill to the shops, crate by crate, on lorries you can follow
 • New city stats: the town, its goods and its traffic at a glance, and a tap takes you there
 • By the sea: an Art Deco lido, gardens, bowls and crazy golf
@@ -27,6 +30,19 @@ The city has grown out into the country.
 • Smoother on Macs, especially MacBook Air
 
 ## The full list
+
+### A living city
+- Wages, prices and takings, with every sum moving from one purse to another. There is a Money page in City stats, and it is on the cards
+- Residents drive to work, the shops and each other's houses. Taxis pick up real people, vans have rounds, and drivers go round a queue
+- Brickfield Cottages, built course by course from the bricks the lorry brings
+- Oil from the tanker and grain from the goods train go where they are needed
+- The people at the coal yard, goods bank, boatyard and water mill come in from home and go back again
+
+### The sea
+- Swell and wind waves taken separately from the marine forecast, each with its own height, period and direction
+- Chop and white water that follow the wind, and surf that keeps time with the waves
+- Swell and wind waves on the cards by the sea
+- Prefer the old sea? City Options, Sea style, Classic
 
 ### Long Drove
 - A small colliery with winding gear, screens, a tip, and a coal branch line to the yard at Westgate
