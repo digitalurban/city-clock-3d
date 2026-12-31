@@ -11,5 +11,9 @@ In progress, on the branch `v2.3`. Nothing here is in 2.2.
 - **Grain.** The main-line goods train now stops at Withy Halt. Porters send its sacks down a chute to a stage, and the lorry takes them to Withy Mill. If there is no train, the lorry waits
 - **Staff.** The coal yard, the goods bank at Westgate, the boatyard, the water mill and the new cottages have people who come in from home and go back again
 
-## Still to come in 2.3
-- Fenland Pride running round her train and turning on the turntable at both ends
+## Build 161: Fenland Pride turns round
+- **The coal train is pulled both ways.** At Westgate, Fenland Pride uncouples, runs on to the turntable, is swung round, goes back past her wagons on a new loop, and couples on at the other end. She sets the hoppers back to the coal drops, each beside its own bin, and leaves chimney first
+- **A turntable at the pit.** There is a second one in the field across the line from the colliery, with its own loop, so she turns there as well before the wagons go under the loading bunker
+- **Sharing with No. 47.** The two engines take turns with the Westgate turntable, and the coal lorries wait while either crosses their road
+- **A brake van at each end,** so there is always one at the tail with the guard in it. He watches the road when the train sets back
+- Her card counts the times she has been turned
