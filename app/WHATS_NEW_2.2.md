@@ -1,6 +1,6 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 152. There was no 2.1 in the App Store.
+Everything added since 2.0 (Build 103). Builds 104 to 153. There was no 2.1 in the App Store.
 
 ## For the App Store ("What's New in This Version")
 
@@ -150,3 +150,11 @@ The city has grown out into the country.
 - Fixed: zoomed out, the shadow of a moving vehicle slipped back on every other frame
 - Fixed: on phones, a window in a room could be black
 - Fixed: on phones, the walking bar ran off the screen and under the round buttons
+
+## Build 153
+- People travel to work out in the country, and home again. The brickworks' hands live in Little Drove and cycle or walk over the canal in time for half past six; the dockers ride to the port from the cottages at Withy; the marshman walks to Drove Fen Mill. Their bicycles stand in a rack while they work, and the cards say who is there
+- Brickworks Lane: a road from Drove Road over the canal to Westfield Brickworks, with a gated crossing on the main line
+- A brickworks lorry, loaded at the kiln, taking bricks into the town
+- Fixed: the clay track from the brickworks cut across the canal at the bend
+- The fen drain now runs under Drove Road in a brick culvert, from where the field ditches meet, instead of stopping in the middle of a field
+- Fixed: engine drivers and firemen reached through the sides of the cab
