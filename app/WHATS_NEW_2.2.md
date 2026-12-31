@@ -1,6 +1,6 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 156. There was no 2.1 in the App Store.
+Everything added since 2.0 (Build 103). Builds 104 to 157. There was no 2.1 in the App Store.
 
 ## For the App Store ("What's New in This Version")
 
@@ -173,3 +173,8 @@ The city has grown out into the country.
 ## Build 156
 - The Martello Tower is a real building now. Its walls are over a yard thick with the openings cut right through, so you can look in on the stores and the garrison's room above, lit after dark. The gun stands on its slide and rail behind a thick parapet, a lookout watches the sea, and proper oak steps lead up to an open door
 - The church flag at Little Drove, which had been missed, is real cloth and carries a bell for its ringers. The beach warning flags are cloth too
+
+## Build 157
+- One wind for everything. Fixed: Drove Fen Mill turned its sails the wrong way in an easterly or westerly wind. It now faces the wind, as the windmill does, and the flags stream away from it
+- The weathervanes on the barn, the station and the school turn with the wind, rain and snow slant whichever way it blows, and the boats use the same wind as everything else when the weather is chosen by hand
+- The last flags that were painted boards are cloth: the pier, the island, the ferry, the yachts, the crazy golf and the Miners' Institute
