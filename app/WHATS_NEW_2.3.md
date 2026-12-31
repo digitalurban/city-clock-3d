@@ -37,3 +37,8 @@ In progress, on the branch `v2.3`. Nothing here is in 2.2.
 - **Chop and white water** come from the wind speed by published measurements (Cox and Munk; Monahan and O'Muircheartaigh), and the mix of wave lengths from the JONSWAP spectrum
 - **On the cards:** Swell and Wind waves rows, such as "0.6 m every 9 s, from the north"
 - The pier's landing stage and the ferry float on the new waves, and the waves carry on further out
+
+## Build 165: the fen mill's water, from end to end
+- **The mere.** The drain starts from a reedy pool with lily pads, in the low corner beyond Drove Road, instead of fading out in a field
+- **The outfall.** The lifted water runs out through the bank in an open brick channel, under a plank bridge, to a flap on the river. The flap shuts when the wheel stops
+- At low tide the water runs on down the mud; at high tide it goes straight into the river
