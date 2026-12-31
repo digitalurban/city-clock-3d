@@ -1,6 +1,6 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 154. There was no 2.1 in the App Store.
+Everything added since 2.0 (Build 103). Builds 104 to 155. There was no 2.1 in the App Store.
 
 ## For the App Store ("What's New in This Version")
 
@@ -166,3 +166,6 @@ The city has grown out into the country.
 - Every flag shows the trade of the place that flies it, with new flagstaffs at the brickworks, the colliery, the farm shop, Westgate, the cricket ground and Drove Fen Mill
 - The shops use up stock by the customers they have served, so busy places run low first
 - The people are a Norfolk mix
+
+## Build 155
+- Fenland Pride shows a white light in front and red behind whichever way she goes. Pushing the empties home, the brake van leads with lamps lit and the guard looking out
