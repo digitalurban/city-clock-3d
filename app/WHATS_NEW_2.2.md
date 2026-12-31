@@ -1,6 +1,6 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 151. There was no 2.1 in the App Store.
+Everything added since 2.0 (Build 103). Builds 104 to 152. There was no 2.1 in the App Store.
 
 ## For the App Store ("What's New in This Version")
 
@@ -11,6 +11,7 @@ The city has grown out into the country.
 • Withy Vale: a stone viaduct, a country halt, a water mill and an observatory on the hill
 • Westfield Brickworks, with its kiln, clay pit and boats to load
 • A deep-water port: cargo ships come in over the horizon, and a tug swings them on to the quay
+• Drove Fen Mill at work: the wind turns the sails, and a scoop wheel lifts the fen’s water into the river
 • Goods that go somewhere: from ship, canal boat and water mill to the shops, crate by crate, on lorries you can follow
 • New city stats: the town, its goods and its traffic at a glance, and a tap takes you there
 • By the sea: an Art Deco lido, gardens, bowls and crazy golf
@@ -19,6 +20,7 @@ The city has grown out into the country.
 • A public library with a reading room you can walk into
 • Smoke and steam follow your weather. On a still day they go straight up
 • The Spotter’s Almanac: 18 stamps to collect, a daily lost item to find, and your own photo on the front page of the Chronicle
+• People indoors now talk with their hands, sip their tea and look up when you come near
 • New places to walk into: two pubs, a mill, a signal box and more
 • All the new landmarks are in Explore
 • Smoother on Macs, especially MacBook Air
@@ -139,3 +141,12 @@ The city has grown out into the country.
 - City stats rebuilt, with three pages. Town: who is out, at work and at home, how that has changed since you opened the city, what has sold today and which tables are busiest. Goods: every step from ship, canal, water mill and windmill to the shops, what is waiting for export, and which shops are running low. Moving: roads, railway, bridges, cranes and boats. Tap a step or a name to go there
 - The city table has a Goods page, with each shop's stock and what is on its way, and the lorries are listed under Transport
 - Fixed: up close, the shadow of a moving vehicle slipped back on every other frame
+
+## Build 152
+- People indoors are the same people as outside, lit by each room's lamps and windows. They serve, read, drink and work, and look round when you come close. The clockmaker is at his bench
+- Engine drivers and firemen have faces and jobs: a hand on the regulator, a look along the train, a wave at the platform, and coal to shovel. The same pair are there in the cab view. Passengers and crews seen through windows have proper faces too
+- Drove Fen Mill rebuilt, and working from end to end: rain fills the fen drain, the wind turns the sails, and the scoop wheel lifts the water through the bank to the river. With a gallery, a fantail that turns the cap to the wind, a marshman on his rounds, and a card that keeps count
+- Where the canal meets the river is one piece of water, and the river bank by the mill has lost its seams
+- Fixed: zoomed out, the shadow of a moving vehicle slipped back on every other frame
+- Fixed: on phones, a window in a room could be black
+- Fixed: on phones, the walking bar ran off the screen and under the round buttons
