@@ -29,3 +29,11 @@ In progress, on the branch `v2.3`. Nothing here is in 2.2.
 ## Build 163: small fixes to the new sea
 - The fine waves follow the live wind, while the swell follows the wave forecast, so the two can cross as they do at sea
 - Choosing New or Classic no longer disturbs the calm, choppy and storm choice, or the other way round
+
+## Build 164: the sea as forecast
+- **Swell and wind waves apart.** The app now reads the swell, any second swell and the wind waves separately from the marine forecast, each with its own height, period and direction, and draws each as its own waves
+- **Wave period.** It sets how long the waves are and how fast they come in, in about eight metres of water. A long swell is broad and slow; a short wind sea is steep and close together. The surf on the sand and its sound keep the same time
+- **True heights** up to about 1.7 m. Above that they are eased down, as breaking does in shallow water, and the crests sharpen
+- **Chop and white water** come from the wind speed by published measurements (Cox and Munk; Monahan and O'Muircheartaigh), and the mix of wave lengths from the JONSWAP spectrum
+- **On the cards:** Swell and Wind waves rows, such as "0.6 m every 9 s, from the north"
+- The pier's landing stage and the ferry float on the new waves, and the waves carry on further out
