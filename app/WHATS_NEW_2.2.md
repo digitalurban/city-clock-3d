@@ -1,6 +1,6 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 155. There was no 2.1 in the App Store.
+Everything added since 2.0 (Build 103). Builds 104 to 156. There was no 2.1 in the App Store.
 
 ## For the App Store ("What's New in This Version")
 
@@ -169,3 +169,7 @@ The city has grown out into the country.
 
 ## Build 155
 - Fenland Pride shows a white light in front and red behind whichever way she goes. Pushing the empties home, the brake van leads with lamps lit and the guard looking out
+
+## Build 156
+- The Martello Tower is a real building now. Its walls are over a yard thick with the openings cut right through, so you can look in on the stores and the garrison's room above, lit after dark. The gun stands on its slide and rail behind a thick parapet, a lookout watches the sea, and proper oak steps lead up to an open door
+- The church flag at Little Drove, which had been missed, is real cloth and carries a bell for its ringers. The beach warning flags are cloth too
