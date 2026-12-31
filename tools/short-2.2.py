@@ -5,7 +5,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import film; from stage import Stage
 W, H, S, FPS, WORK = 405, 720, 1.6, 30, os.environ.get('WORK', '/tmp/sh22'); BAR = film.BAR
 FLY = "window.fly=(p,q,a,b,k)=>{const C=cityClock,m=(u,v)=>u.map((x,i)=>x+(v[i]-x)*k),P=m(p,q),T=m(a,b);C.camera.position.set(...P);C.controls.target.set(...T);C.camera.lookAt(...T)};cityClock.scene.traverse(o=>{if(o.isSprite&&o.scale.x>o.scale.y*1.5)o.layers.set(5)});"
-HALF = "{const h=cityClock.sun.shadow;h.autoUpdate=false;window.__n=(window.__n||0)+1;if(__n%2)h.needsUpdate=true;const Q=cityClock.REFL;if(Q&&Q.k>0)Q.k=1}"   # shadows redrawn every other frame: a third quicker
+HALF = "{const Q=cityClock.REFL;if(Q&&Q.k>0)Q.k=1}"   # shadows are redrawn on every frame: any less and they slip behind whatever is moving
 TIDE = "window.__tide=cityClock.SEA.tide=cityClock.SEA.goalT=.9;"
 AIR = "Object.assign(cityClock.weather,{wind:%s,windX:.8,windZ:-.5});"
 # id, bars, date, sky, speed, set-up, camera, caption

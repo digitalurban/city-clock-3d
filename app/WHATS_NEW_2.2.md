@@ -1,6 +1,6 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 150. There was no 2.1 in the App Store.
+Everything added since 2.0 (Build 103). Builds 104 to 151. There was no 2.1 in the App Store.
 
 ## For the App Store ("What's New in This Version")
 
@@ -12,6 +12,7 @@ The city has grown out into the country.
 • Westfield Brickworks, with its kiln, clay pit and boats to load
 • A deep-water port: cargo ships come in over the horizon, and a tug swings them on to the quay
 • Goods that go somewhere: from ship, canal boat and water mill to the shops, crate by crate, on lorries you can follow
+• New city stats: the town, its goods and its traffic at a glance, and a tap takes you there
 • By the sea: an Art Deco lido, gardens, bowls and crazy golf
 • Post boxes and a mail van to empty them. Bin day, with a crew. Milk on the doorstep, and a fox after dark
 • The clockmaker’s shop, rebuilt: more than 60 clocks, all telling your real time
@@ -133,3 +134,8 @@ The city has grown out into the country.
 - The coast road now runs all the way from the port to Mill Drove, round the back of the heliport
 - Fixed: a person stopped on the very edge of a lifting bridge could hold up the canal and the road for good. A car caught by a falling barrier drives on clear
 - Fixed: the mill's old lorry drove through the brook. A tree stood in the middle of Pier Walk
+
+## Build 151
+- City stats rebuilt, with three pages. Town: who is out, at work and at home, how that has changed since you opened the city, what has sold today and which tables are busiest. Goods: every step from ship, canal, water mill and windmill to the shops, what is waiting for export, and which shops are running low. Moving: roads, railway, bridges, cranes and boats. Tap a step or a name to go there
+- The city table has a Goods page, with each shop's stock and what is on its way, and the lorries are listed under Transport
+- Fixed: up close, the shadow of a moving vehicle slipped back on every other frame
