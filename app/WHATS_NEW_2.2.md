@@ -1,6 +1,6 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 149. There was no 2.1 in the App Store.
+Everything added since 2.0 (Build 103). Builds 104 to 150. There was no 2.1 in the App Store.
 
 ## For the App Store ("What's New in This Version")
 
@@ -11,6 +11,7 @@ The city has grown out into the country.
 • Withy Vale: a stone viaduct, a country halt, a water mill and an observatory on the hill
 • Westfield Brickworks, with its kiln, clay pit and boats to load
 • A deep-water port: cargo ships come in over the horizon, and a tug swings them on to the quay
+• Goods that go somewhere: from ship, canal boat and water mill to the shops, crate by crate, on lorries you can follow
 • By the sea: an Art Deco lido, gardens, bowls and crazy golf
 • Post boxes and a mail van to empty them. Bin day, with a crew. Milk on the doorstep, and a fox after dark
 • The clockmaker’s shop, rebuilt: more than 60 clocks, all telling your real time
@@ -124,3 +125,11 @@ The city has grown out into the country.
 
 ## Build 149
 - Coal smoke from the pump house chimney beside the water tower. A slip in the sum had been hiding it. The beam engine lets off a puff of steam at each stroke
+
+## Build 150
+- Freight that joins up. The quay crane at Eastgate lands the ship's cargo a pallet at a time. Two lorries load it and take it along the coast road and over the level crossing to 13 shops and cafes, where it is carried in at the door. Shop cards show the stock room and the last delivery
+- A farm landing on the canal, with its own crane. Three narrowboats now have open holds. They load there, and two of the old wharf cranes in the town empty them. The canal carrier's lorry takes the goods on to the shops, and the port lorries take what is for export back to the ship. The other wharf cranes stand idle until there is work, in place of swinging the same crate for ever
+- Withy Mill works from end to end. A cart brings grain down from the hill farms, the hoist takes it up, the wheel grinds it, and the mill lorry delivers flour and oatmeal to the bakery and the shops
+- The coast road now runs all the way from the port to Mill Drove, round the back of the heliport
+- Fixed: a person stopped on the very edge of a lifting bridge could hold up the canal and the road for good. A car caught by a falling barrier drives on clear
+- Fixed: the mill's old lorry drove through the brook. A tree stood in the middle of Pier Walk

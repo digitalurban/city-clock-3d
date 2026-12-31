@@ -3002,7 +3002,7 @@ for (let s = 0; s < pathA.L; s += 7 + rand() * 7) {
   trees.push({ x: p.x + p.dz * o, z: p.z - p.dx * o, y: 0.06, s: 0.6 + rand() * 0.4 });
 }
 
-for (const t of trees) if (t.z < 0 && Math.abs(t.x - MILL.x) < 3.4) t.x = MILL.x + (t.x < MILL.x ? -4.4 : 4.4); else if (t.z > 157 && Math.abs(t.x - LANE.x) < 3.4) t.x = LANE.x + (t.x < LANE.x ? -4.4 : 4.4);   // clear of the lanes
+for (const t of trees) if (t.z < 0 && Math.abs(t.x - MILL.x) < 3.4) t.x = MILL.x + (t.x < MILL.x ? -4.4 : 4.4); else if (t.z < 0 && Math.abs(t.x - 120) < 3.3) t.x = 120 + (t.x < 120 ? -4.2 : 4.2); else if (t.x > 38 && t.x < 119 && t.z > -28.6 && t.z < -23.6) t.z = -22.6; else if (t.z > 157 && Math.abs(t.x - LANE.x) < 3.4) t.x = LANE.x + (t.x < LANE.x ? -4.4 : 4.4);   // clear of the lanes
 for (let i = trees.length - 1; i >= 0; i--) if (MAINL.near(trees[i].x, trees[i].z, 3.3) || BRANCH.far(trees[i].x, trees[i].z) < 2.8 || inYard(trees[i].x, trees[i].z, 1) || inWLane(trees[i].x, trees[i].z, 2.4)) trees.splice(i, 1);   // and of the main line
 
 /* ------------------------------------------------ Central Station */
@@ -3299,7 +3299,7 @@ function dijkstraTo(t) {
 {
   const X = MILL.x, Z = MILL.z, CLAY = '#a79c89', mr = mulberry32(808), mp = a => a[Math.floor(mr() * a.length)];
   { const Z0 = WLANE.z; details.push(box(6.4, 0.05, 3.5, -4.9, 0.06, Z0, '#8e9296'), box(1.1, 0.2, 3.7, -8.3, 0.1, Z0, '#8b8478'), tag('deck', box(10.0, 0.16, 3.7, -13.4, 0.24, Z0, '#7d674d'))); for (let x = -17.9; x < -8.6; x += 0.5) details.push(box(0.05, 0.02, 3.72, x, 0.325, Z0, '#5e4c38')); const a = new THREE.BoxGeometry(1.3, 0.1, 3.6); a.rotateZ(0.2); a.translate(-18.95, 0.17, Z0); const g = new THREE.BoxGeometry(2.3, 0.1, 3.5); g.rotateZ(0.13); g.translate(-24.75, -0.06, 24.6); details.push(colorize(a, '#8b8478'), tag('gravel', colorize(g, CLAY)), trail([[-19.2, Z0], [-20.4, Z0 - 0.35], [-21.4, Z0 - 1.6], [-21.8, Z0 - 4], [-21.8, 29.5], [-22.1, 27], [-22.9, 25.3], [-24.1, 24.6]], 3.5, 0.112, CLAY)); }
-  details.push(trail([[122.2, -26.4], [150, -26.4], [190, -26.5], [230, -26.4], [262, -26.4], [270.5, -26.9], [275.2, -30], [276.6, -35], [276.8, -45], [277, -52], [278.6, -55.4], [281, -56]], 2.9, -0.075, '#a49c8c'));
+  details.push(trail([[122.2, -26.4], [150, -26.4], [190, -26.5], [230, -26.4], [262, -26.4], [270.5, -26.9], [275.2, -30], [276.6, -35], [276.8, -45], [277, -52], [278.6, -55.4], [281, -56]], 2.9, -0.075, '#a49c8c'), trail([[X + 0.6, -26.4], [50, -26.4], [70, -26.45], [92, -26.4], [108, -26.4], [118.4, -26.4]], 3.0, x => lerp(0.105, -0.078, clamp((x - 53) / 9, 0, 1)), '#a49c8c'), trail([[276.6, -35], [277.3, -39.5], [280.4, -43.1], [287, -44.2], [300, -44.25], [318, -44.25], [333, -44.2], [339.5, -45], [343, -48.6], [343.9, -54], [345.2, -60.5], [349.6, -68]], 2.8, -0.072, '#a99f8c'));
   greens.push(cyl(18, 21, 0.6, 40, X, -0.22, Z, '#a3bf82'));                                                         // the low mound it stands on
   details.push(box(3.5, 0.05, 6.4, X, 0.06, -4.9, '#8e9296'), tag('gravel', box(3.5, 0.05, 15.6, X, 0.07, -27.2, CLAY)));           // lane either side of the line
   for (const [z, h] of [[-8.3, 0.2], [-19.0, 0.2]]) details.push(tag('gravel', box(3.7, h, 1.1, X, h / 2, z, '#8b8478')));          // ramps
@@ -3361,7 +3361,7 @@ function dijkstraTo(t) {
     details.push(tag('ashlar', box(4.4, 0.14, pLen + 2.4, px, 0.01, pzMid + 0.6, '#d9cfba')));
     for (const o of [-2.28, 2.28]) details.push(box(0.18, 0.16, pLen + 1.4, px + o, 0.03, pzMid + 0.4, '#b8ae99'));
     for (let z = -26; z > pzEnd + 5; z -= 14) {
-      lamps.push({ x: px - 2.6, z, y: -0.04 }, { x: px + 2.6, z: z - 7, y: -0.04 });
+      lamps.push({ x: px - 2.6, z: z < -26 ? z : z - 5.5, y: -0.04 }, { x: px + 2.6, z: z - 7, y: -0.04 });
       trees.push({ x: px - 3.9, z: z - 3, y: -0.1, s: 0.95 }, { x: px + 3.9, z: z - 10, y: -0.1, s: 0.95 });
     }
     // wooden fingerpost pointing north to The Pier
@@ -4616,6 +4616,7 @@ function spawnCar(car, atBoundary) {
 // weekday mornings. They borrow an idle car from the pool and give it back when they leave town.
 const SERVICE = { emT: 30 + R() * 60 };
 const SVC_NAME = { police: () => 'Police · Unit ' + (10 + Math.floor(R() * 80)), ambulance: () => 'Ambulance · ' + pick(['Alpha', 'Bravo', 'Delta'], R) + ' ' + (1 + Math.floor(R() * 9)), fire: () => 'Fire engine · ' + pick(['Red', 'Blue', 'White'], R) + ' Watch', bin: () => 'Bin lorry · Round ' + (1 + Math.floor(R() * 12)), milk: () => 'Milk float · Dawn Round ' + (1 + Math.floor(R() * 6)) };
+const _pq = new THREE.Quaternion(), _pz = new THREE.Vector3(0, 0, 1);
 function asType(c, type, color) { const T = CAR_TYPES[type]; Object.assign(c, { look: null, type, len: T.len, w: T.w, h: T.h, cab: T.cab, color: color || T.color || pick(CAR_COLORS, R) }); }
 function restoreCar(c) { if (c.orig) { asType(c, c.orig.type, c.orig.color); c.vmax = c.orig.vmax; c.plate = c.orig.plate; } c.svc = null; c.siren = false; c.dropT = 0; }
 function sendService(type, anywhere) {
@@ -4677,7 +4678,7 @@ function updateCars(dt) {
     if (!c.active) continue;
     if (c.scale < 1) c.scale = Math.min(1, c.scale + dt * 2.5);
     if (c.engine && c.engine.state !== 'road') { driveEngine(c, dt); continue; }   // in the fire station, or pulling out or backing in
-    if (c.off) { if (c.coal) driveCoal(c, dt); else if (c.hop) driveHop(c, dt); else if (c.type === 'van') driveFarmLane(c, dt); else driveDrove(c, dt); continue; }   // a flour lorry on Mill Drove or in the mill yard, or the farm van on Farm Lane
+    if (c.cart) continue; if (c.off) { if (c.freight) driveFreight(c, dt); else if (c.coal) driveCoal(c, dt); else if (c.hop) driveHop(c, dt); else if (c.type === 'van') driveFarmLane(c, dt); else driveDrove(c, dt); continue; }   // a flour lorry on Mill Drove or in the mill yard, or the farm van on Farm Lane
     let vt = c.vmax * (WB === 'rain' || WB === 'snow' ? 0.78 : 1);
     vt = Math.min(vt, Math.sqrt(2 * 5 * Math.max(0, c.gap - 0.9)));
     // delivery vans, bin lorries and dawn milk floats pull up now and then mid-street
@@ -4685,7 +4686,7 @@ function updateCars(dt) {
       if (c.dropT > 0) { c.dropT -= dt; vt = 0; c.status = c.type === 'bin' ? 'Collecting bins' : c.type === 'milk' ? 'Delivering milk' : 'Making a delivery'; if (c.dropT <= 0) c.status = 'Moving'; }
       else if (!c.cleared && c.s > HR + 3 && edgeLen(c.a, c.b) - c.s > 6 && R() < dt / (c.type === 'bin' ? 12 : c.type === 'milk' ? 10 : 70)) c.dropT = c.type === 'milk' ? 3 + R() * 3 : c.type === 'bin' ? 4 + R() * 4 : 5 + R() * 7;
     }
-    if (c.flour && !c.turn) vt = Math.min(vt, c.coal ? coalStop(c, dt) : c.engine ? engineStop(c, dt) : c.hop ? hopStop(c, dt) : c.bus ? busStop(c, dt) : c.bins ? STREETLIFE.binStop(c, dt) : c.visit ? visitStop(c, dt) : flourAtBakery(c, dt));
+    if (c.flour && !c.turn) vt = Math.min(vt, c.freight ? freightStop(c, dt) : c.coal ? coalStop(c, dt) : c.engine ? engineStop(c, dt) : c.hop ? hopStop(c, dt) : c.bus ? busStop(c, dt) : c.bins ? STREETLIFE.binStop(c, dt) : c.visit ? visitStop(c, dt) : flourAtBakery(c, dt));
     // hold traffic cleanly before the canal lift bridge while barriers are down / leaves are raised
     if (!c.turn && Math.abs(c.x - CANAL_CX) < 22) {
       const A = cnodes[c.a], B = cnodes[c.b];
@@ -4693,7 +4694,7 @@ function updateCars(dt) {
         if (!(Q.open || Q.up > 0 || Q.barrier > 0.08)) continue;
         const L = edgeLen(c.a, c.b), dx = (B.x - A.x) / L, dz = (B.z - A.z) / L, zBr = A.z + (CANAL_CX - A.x) / dx * dz; if (Math.abs(zBr - Q.z) > 1) continue;
         const brS = (CANAL_CX - Math.sign(dx) * 3.1 - A.x - dz * 0.92) / dx - 0.3 - Math.abs(Q.sk) * 0.5 - c.len / 2, dBr = brS - c.s;
-        if (dBr > -1.7 && dBr < 12) { vt = Math.min(vt, Math.sqrt(2 * 5 * Math.max(0, dBr))); if (dBr < 1.2) c.status = 'Waiting at canal bridge'; }
+        if (dBr > (Q.up > 0 ? -1.7 : -0.15) && dBr < 12) { vt = Math.min(vt, Math.sqrt(2 * 5 * Math.max(0, dBr))); if (dBr < 1.2) c.status = 'Waiting at canal bridge'; }
       }
     }
     if (c.gap < 1.2) c.status = 'Queueing';
@@ -4714,8 +4715,8 @@ function updateCars(dt) {
       if (c.v > 0.3 && c.gap > 1.5 && (c.cleared || toStop > 1.3)) c.status = 'Moving';
       if (c.cleared && c.s >= Lab - HR) {
         const A = cnodes[c.a], B = cnodes[c.b], Cn = cnodes[c.next];
-        const toMill = !c.flour ? null : c.goal === 'mill' && c.b === MILL.node ? DROVE : c.goal === 'farm' && c.b === LANE.node ? FARMRD : c.goal === 'village' && c.b === WLANE.node ? HOPRD : c.goal === 'longdrove' && c.b === LANE.node ? PITRD : c.goal === 'coalyard' && c.b === WLANE.node ? COALRD : null;   // off the streets, up one of the lanes
-        const d1 = dirOf(A, B), d2 = toMill ? { x: toMill.dx || 0, z: toMill.dx ? 0 : toMill === DROVE ? -1 : 1 } : dirOf(B, Cn), p0 = lanePos(c.a, c.b, Lab - HR), p2 = toMill ? toMill.at(0) : lanePos(c.b, c.next, HR);
+        const toMill = !c.flour ? null : c.goal === 'port' && c.b === MILL.node ? PORTRD : c.goal === 'withy' && c.b === MILL.node ? WITHYRD : c.goal === 'mill' && c.b === MILL.node ? DROVE : c.goal === 'farm' && c.b === LANE.node ? FARMRD : c.goal === 'village' && c.b === WLANE.node ? HOPRD : c.goal === 'longdrove' && c.b === LANE.node ? PITRD : c.goal === 'coalyard' && c.b === WLANE.node ? COALRD : null;   // off the streets, up one of the lanes
+        const d1 = dirOf(A, B), d2 = toMill ? { x: toMill.dx || 0, z: toMill.dx ? 0 : toMill === DROVE || toMill === PORTRD || toMill === WITHYRD ? -1 : 1 } : dirOf(B, Cn), p0 = lanePos(c.a, c.b, Lab - HR), p2 = toMill ? toMill.at(0) : lanePos(c.b, c.next, HR);
         // a cubic curve that leaves along the old street and arrives along the new one, at any angle (U-turns too)
         const span = Math.hypot(p2.x - p0.x, p2.z - p0.z), dd = d1.x * d2.x + d1.z * d2.z, k = Math.max(0.2, span * (dd >= 0 ? 0.39 - 0.06 * dd : 0.39 + 0.28 * -dd));
         const T = { p0, c1: { x: p0.x + d1.x * k, z: p0.z + d1.z * k }, c2: { x: p2.x - d2.x * k, z: p2.z - d2.z * k }, p2, t: 0, len: 0, toMill };
@@ -4749,7 +4750,7 @@ function updateCars(dt) {
   for (const c of cars) {
     const look = !c.active || c.mesh || c === CAB.car && !beamVis ? null : VEH[c.look || (c.look = vehLook(c))]; if (!look || look.n >= look.cap) { for (const m of [carHead, carTail, carBeam, carTailGlow, carBeaconA, carBeaconB]) m.setMatrixAt(c.id, HIDE); continue; }
     const sc = c.scale, y = c.y || 0, k = look.n++;
-    _q.setFromAxisAngle(_Y, c.rot);
+    _q.setFromAxisAngle(_Y, c.rot); if (c.pitch) _q.multiply(_pq.setFromAxisAngle(_pz, c.pitch));
     const cos = Math.cos(c.rot), sin = -Math.sin(c.rot);
     const put = (m, off, h, len, w, y0) => { _v.set(c.x + cos * off * sc, y + y0 * sc, c.z + sin * off * sc); _s.set(len * sc, h * sc, w * sc); _m4.compose(_v, _q, _s); m.setMatrixAt(c.id, _m4); };
     _v.set(c.x, y, c.z); _s.setScalar(sc); _m4.compose(_v, _q, _s); if (c === CAB.car) _m4.copy(HIDE); look.body.setMatrixAt(k, _m4); if (look.glass) look.glass.setMatrixAt(k, _m4); look.body.setColorAt(k, _col.set(c.grit ? '#f0a21c' : c.color));
@@ -4815,7 +4816,7 @@ const flourHours = () => nowHour >= 5 && nowHour < 18.5;
 const flourMaps = {};
 function flourMap(goal) {
   if (flourMaps[goal]) return flourMaps[goal];
-  const D = new Map(), B = goal === 'bakery' ? MILL.bakery : STOPS[goal], off = { mill: MILL, farm: LANE, village: WLANE, coalyard: WLANE, longdrove: LANE }[goal], todo = off ? cnodes[off.node].adj.map(p => [0, p, off.node]) : [[0, B.a, B.b]];
+  const D = new Map(), B = goal === 'bakery' ? MILL.bakery : STOPS[goal], off = { mill: MILL, port: MILL, withy: MILL, farm: LANE, village: WLANE, coalyard: WLANE, longdrove: LANE }[goal], todo = off ? cnodes[off.node].adj.map(p => [0, p, off.node]) : [[0, B.a, B.b]];
   while (todo.length) {
     let m = 0; for (let i = 1; i < todo.length; i++) if (todo[i][0] < todo[m][0]) m = i;
     const [d, a, b] = todo.splice(m, 1)[0], k = a * 1000 + b; if (D.has(k)) continue; D.set(k, d);
@@ -4937,6 +4938,7 @@ function driveDrove(c, dt) {
   const o = c.off, half = c.len / 2; let vt = o.s > DROVE.gateIn + 18 && o.s < DROVE.gateOut - 6 ? 1.9 : 2.6; c.status = 'Moving';
   const hold = (at, why) => { const d = at - o.s; if (d < -0.3) return; vt = Math.min(vt, Math.sqrt(2 * 3 * Math.max(0, d))); if (d < 0.4) c.status = why; };
   for (const q of FLOUR.lorries) if (q !== c && q.off && q.off.s > o.s) hold(q.off.s - c.len - 1.3, 'Waiting for the dock');
+  { const g = offAhead(c); if (g < 6) vt = Math.min(vt, Math.sqrt(2 * 3 * Math.max(0, g - 1))); }
   // wait at the crossing unless there is time to get right across
   const clear = !CROSS.shut && !trainDue(10);
   if (o.s < DROVE.gateIn - half + 0.3 && !clear) hold(DROVE.gateIn - half, 'Waiting at the level crossing');
@@ -5352,15 +5354,15 @@ function stationEta(st) {
 const BOAT_CFG = [
   { name: 'Kestrel', z: 38, dir: 1, len: 6.2, hull: '#3d2e1e', cabin: '#7a5c3a', stripe: '#c0392b' },
   { name: 'Willow', z: 67, dir: -1, len: 5.5, far: 1, hull: '#1c3d2c', cabin: '#3d6e50', stripe: '#e67e22' },
-  { name: 'Maid Marian', z: 112, dir: 1, len: 6.8, hull: '#2a2a3f', cabin: '#4a4a6a', stripe: '#2980b9' },
-  { name: 'Rosie', z: 119, dir: -1, len: 5.8, hull: '#4a1f1f', cabin: '#c9b27c', stripe: '#2f6b4f' },
+  { name: 'Maid Marian', z: 112, dir: 1, len: 6.8, hull: '#2a2a3f', cabin: '#4a4a6a', stripe: '#2980b9', freight: 1 },
+  { name: 'Rosie', z: 205, dir: -1, len: 5.8, hull: '#4a1f1f', cabin: '#c9b27c', stripe: '#2f6b4f', freight: 1 },
   { name: 'Black Diamond', z: 260, dir: -1, len: 6.8, hull: '#23262b', cabin: '#8a2f2a', stripe: '#d9b75a', coal: 1 },
   { name: 'Kingfisher', z: 214, dir: 1, len: 6.0, far: 1, hull: '#1f3f5c', cabin: '#2f7f98', stripe: '#e8a23a' },
   { name: 'Perseverance', z: WAY.L2 + 60, dir: -1, len: 6.8, hull: '#26302a', cabin: '#2f5d50', stripe: '#c8362c', coal: 1 },
   { name: 'Little Drover', z: WAY.L4 + 200, dir: 1, len: 5.6, far: 1, hull: '#5a2f24', cabin: '#e0cfa2', stripe: '#34507a' },
   { name: 'Fen Lily', z: WAY.L1 + 14, dir: 1, len: 5.8, hull: '#2f4a34', cabin: '#d8d2c0', stripe: '#8a4f9e' },
   { name: 'Marigold', z: -8, dir: 1, len: 5.6, hull: '#4a3420', cabin: '#d9862f', stripe: '#f0d998' },
-  { name: 'Old Tom', z: 300, dir: 1, len: 6.2, hull: '#2b2f36', cabin: '#6b7f8c', stripe: '#c0392b' },
+  { name: 'Old Tom', z: 300, dir: 1, len: 6.2, hull: '#2b2f36', cabin: '#6b7f8c', stripe: '#c0392b', freight: 1 },
   { name: 'Dragonfly', z: WAY.L3 + 20, dir: -1, len: 5.4, far: 1, hull: '#1f4a4a', cabin: '#3f9a8f', stripe: '#e8c25a' },
 ];
 // the lock: gates at the top and the bottom, and a chamber between them that fills and empties
@@ -5417,13 +5419,13 @@ const HOMECFG = [['Wren', '#f0d998'], ['Second Wind', '#e8c25a'], ['The Kettle',
 NBOAT.paintNames([...BOAT_CFG.map(b => [b.name, b.coal ? '#f0d998' : ['#e0cfa2', '#d8d2c0', '#c9b27c'].includes(b.cabin) ? '#8a2f2a' : '#f6e7bd']), ...HOMECFG]);
 const boats = BOAT_CFG.map((b, i) => {
   const g = new THREE.Group(); scene.add(g);
-  const L = b.len, bow = L * 0.15, sh = new THREE.Shape(), CL = b.coal ? 0.24 : 0.62, CO = b.coal ? -0.24 : -0.05, RB = i < 4 ? R : boatRnd;
-  const xa = L * (CO - CL / 2), xb = L * (CO + CL / 2), top = 0.64, F = NBOAT.fit({ L, xa, xb, t: top, stripe: b.stripe, cabin: b.cabin, i, cratch: !b.coal && i % 2 === 0, port: b.coal || i % 3 === 1 }), flat = o => clay({ side: THREE.DoubleSide, ...o });
+  const L = b.len, bow = L * 0.15, sh = new THREE.Shape(), HOLD = b.coal || b.freight, CL = HOLD ? 0.24 : 0.62, CO = HOLD ? -0.24 : -0.05, RB = i < 4 ? R : boatRnd;
+  const xa = L * (CO - CL / 2), xb = L * (CO + CL / 2), top = 0.64, F = NBOAT.fit({ L, xa, xb, t: top, stripe: b.stripe, cabin: b.cabin, i, cratch: !HOLD && i % 2 === 0, port: HOLD || i % 3 === 1 }), flat = o => clay({ side: THREE.DoubleSide, ...o });
   const hull = new THREE.Mesh(NBOAT.hull(L), flat({ color: b.hull })), st = new THREE.Mesh(NBOAT.strake(L), flat({ color: b.stripe })), cab = new THREE.Mesh(NBOAT.cabin(xa, xb, top), clay({ color: b.cabin })), roof = new THREE.Mesh(NBOAT.roof(xa, xb, top), clay({ color: shade(b.cabin, -0.05) })); g.add(hull, st, cab, roof);
   const bare = P => mergeGeometries(P.map(q => { q = ni(q); for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color') q.deleteAttribute(k); return q; })), win = new THREE.Mesh(bare(F.pane.map(q => { q = ni(q); q.deleteAttribute('color'); return q; })), new THREE.MeshStandardMaterial({ color: '#2a3540', roughness: 0.15, metalness: 0.2, emissive: '#ffcf7a', emissiveIntensity: 0 })); g.add(win);
-  if (!b.coal) { const y = top + 0.07, k = i % 4, m = xa + (xb - xa) * 0.5; if (k === 0) for (let q = 0; q < 4; q++) F.D.push(cyl(0.05, 0.038, 0.075, 8, m - 0.3 + q * 0.2, y + 0.037, 0.14, '#b5653f'), colorize(new THREE.IcosahedronGeometry(0.062, 1).translate(m - 0.3 + q * 0.2, y + 0.11, 0.14), ['#c94c4c', '#e8a33d', '#5d9150', '#f4f1ea'][q])); else if (k === 1) for (let q = 0; q < 7; q++) F.D.push(cyl(0.035, 0.035, 0.34, 7, 0, 0, 0, q % 2 ? '#a5805a' : '#8a6446').rotateX(Math.PI / 2).translate(m - 0.24 + (q % 4) * 0.075 + (q > 3 ? 0.037 : 0), y + 0.035 + (q > 3 ? 0.062 : 0), 0.05)); else if (k === 2) F.D.push(box(0.44, 0.07, 0.26, m, y + 0.035, 0.06, '#8a6446'), ...[0, 1, 2, 3, 4, 5].map(q => colorize(new THREE.IcosahedronGeometry(0.045, 0).translate(m - 0.15 + (q % 3) * 0.15, y + 0.095, (q > 2 ? 0.12 : 0.0)), q % 2 ? '#5d9150' : '#7da862'))); else F.D.push(box(0.5, 0.014, 0.3, m, y + 0.03, 0.04, '#1f2c44'), box(0.52, 0.01, 0.32, m, y + 0.022, 0.04, '#b9bec2')); }
+  if (!HOLD) { const y = top + 0.07, k = i % 4, m = xa + (xb - xa) * 0.5; if (k === 0) for (let q = 0; q < 4; q++) F.D.push(cyl(0.05, 0.038, 0.075, 8, m - 0.3 + q * 0.2, y + 0.037, 0.14, '#b5653f'), colorize(new THREE.IcosahedronGeometry(0.062, 1).translate(m - 0.3 + q * 0.2, y + 0.11, 0.14), ['#c94c4c', '#e8a33d', '#5d9150', '#f4f1ea'][q])); else if (k === 1) for (let q = 0; q < 7; q++) F.D.push(cyl(0.035, 0.035, 0.34, 7, 0, 0, 0, q % 2 ? '#a5805a' : '#8a6446').rotateX(Math.PI / 2).translate(m - 0.24 + (q % 4) * 0.075 + (q > 3 ? 0.037 : 0), y + 0.035 + (q > 3 ? 0.062 : 0), 0.05)); else if (k === 2) F.D.push(box(0.44, 0.07, 0.26, m, y + 0.035, 0.06, '#8a6446'), ...[0, 1, 2, 3, 4, 5].map(q => colorize(new THREE.IcosahedronGeometry(0.045, 0).translate(m - 0.15 + (q % 3) * 0.15, y + 0.095, (q > 2 ? 0.12 : 0.0)), q % 2 ? '#5d9150' : '#7da862'))); else F.D.push(box(0.5, 0.014, 0.3, m, y + 0.03, 0.04, '#1f2c44'), box(0.52, 0.01, 0.32, m, y + 0.022, 0.04, '#b9bec2')); }
   const kit = new THREE.Mesh(bare(F.D), clay({ vertexColors: true, side: THREE.DoubleSide })); g.add(kit); if (F.name != null) g.add(new THREE.Mesh(NBOAT.sign(i, F.name, top), (NBOAT.sign(0, 0, 1), NBOAT.mat())));
-  const chim = new THREE.Mesh(bare(NBOAT.flue(0, -0.15, 0)), clay({ vertexColors: true })); chim.position.set(b.coal ? -L * 0.17 : L * 0.18, 0.8, 0.2); g.add(chim); g.chim = chim;
+  const chim = new THREE.Mesh(bare(NBOAT.flue(0, -0.15, 0)), clay({ vertexColors: true })); chim.position.set(HOLD ? -L * 0.17 : L * 0.18, 0.8, 0.2); g.add(chim); g.chim = chim;
   // bow & port/starboard navigation lanterns (glow warmly after dusk)
   const navBowMat = new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffdf9a', emissiveIntensity: 0, roughness: 0.3 });
   const navPortMat = new THREE.MeshStandardMaterial({ color: '#6b1a1a', emissive: '#ff3b30', emissiveIntensity: 0, roughness: 0.3 });
@@ -5432,12 +5434,12 @@ const boats = BOAT_CFG.map((b, i) => {
   const np = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), navPortMat); np.position.set(L * 0.24, 0.56, -BW * 0.44); g.add(np);
   const ns = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), navStbdMat); ns.position.set(L * 0.24, 0.56, BW * 0.44); g.add(ns);
   let heap = null;
-  if (b.coal) {   // an open hold with high sides, and the coal in it
+  if (HOLD) {   // an open hold with high sides, and the coal or the crates in it
     const wood = clay({ color: '#6b4f3a' }), dark = clay({ color: '#191a1c' }), a = -L * 0.1, e = L * 0.34, w = e - a, m = (a + e) / 2; for (const q of [-1, 1]) { const m2 = new THREE.Mesh(new THREE.BoxGeometry(w, 0.26, 0.06), wood); m2.position.set(m, 0.42, q * BW * 0.43); g.add(m2); } for (const x of [a, m, e]) { const m2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, BW * 0.86), wood); m2.position.set(x, 0.42, 0); g.add(m2); } const fl = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, BW * 0.84), dark); fl.position.set(m, 0.32, 0); g.add(fl);
-    const hg = new THREE.PlaneGeometry(w - 0.1, BW * 0.8, 18, 7).rotateX(-Math.PI / 2), P = hg.attributes.position, q = mulberry32(50 + i); for (let k = 0; k < P.count; k++) { const u = P.getX(k) / (w / 2), v = P.getZ(k) / (BW * 0.4); P.setY(k, 0.34 * (1 - v * v * 0.75) * (0.82 + 0.18 * Math.cos(u * 9.4)) * Math.min(1, (1 - Math.abs(u)) * 6 + 0.35) + (q() - 0.5) * 0.07); } hg.computeVertexNormals(); heap = new THREE.Mesh(hg.toNonIndexed(), clay({ color: '#1d1e21', roughness: 0.55 })); heap.geometry.computeVertexNormals(); heap.position.set(m, 0.34, 0); g.add(heap);
+    if (b.coal) { const hg = new THREE.PlaneGeometry(w - 0.1, BW * 0.8, 18, 7).rotateX(-Math.PI / 2), P = hg.attributes.position, q = mulberry32(50 + i); for (let k = 0; k < P.count; k++) { const u = P.getX(k) / (w / 2), v = P.getZ(k) / (BW * 0.4); P.setY(k, 0.34 * (1 - v * v * 0.75) * (0.82 + 0.18 * Math.cos(u * 9.4)) * Math.min(1, (1 - Math.abs(u)) * 6 + 0.35) + (q() - 0.5) * 0.07); } hg.computeVertexNormals(); heap = new THREE.Mesh(hg.toNonIndexed(), clay({ color: '#1d1e21', roughness: 0.55 })); heap.geometry.computeVertexNormals(); heap.position.set(m, 0.34, 0); g.add(heap); }
   }
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  return { ...b, i, group: g, win, heap, paint: [hull.material, st.material, cab.material, roof.material], load: b.dir < 0 && b.z < WHARF_S ? 1 : 0, navMats: [navBowMat, navPortMat, navStbdMat], chimX: b.coal ? -L * 0.17 : L * 0.18, chimZ: 0.2, s: b.z, off: b.dir * 0.95, x: laneX(b.dir), y: WATER_Y, rot: boatRot(b.dir), v: 0.7, maxV: 0.65 + RB() * 0.2, state: 'cruise', t: 0, bob: RB() * 6 };
+  return { ...b, i, group: g, win, heap, paint: [hull.material, st.material, cab.material, roof.material], load: b.dir < 0 && b.z < WHARF_S ? 1 : 0, navMats: [navBowMat, navPortMat, navStbdMat], chimX: HOLD ? -L * 0.17 : L * 0.18, chimZ: 0.2, crates: [], s: b.z, off: b.dir * 0.95, x: laneX(b.dir), y: WATER_Y, rot: boatRot(b.dir), v: 0.7, maxV: 0.65 + RB() * 0.2, state: 'cruise', t: 0, bob: RB() * 6 };
 });
 // up and down the canal. Every boat turns in the basin at the north end. At the other, some turn in the winding hole beyond the colliery, and the rest go on to the river and Little Drove. Coal boats load below the screens and unload in town
 const TOWN_S = 34.4, _wp = {};
@@ -5483,6 +5485,7 @@ function updateBoats(dt, time) {
         if (b.load < 1 && b.s > WAY.L2) { if (hold(WHARF_S, 'Coming in to the colliery wharf')) { why = 'Loading coal'; b.fill = true; b.load = Math.min(1, b.load + dt / 90); } else b.fill = false; } else b.fill = false;
         if (b.load > 0 && b.s < 100 && hold(TOWN_S, 'Coming in to unload')) { why = 'Unloading coal'; b.load = Math.max(0, b.load - dt / 45); PIT.quay = Math.min(1, (PIT.quay || 0) + dt / 60); }
       }
+      if (b.freight) { if (b.dir > 0) b.full = false; else why = FREIGHT.boat(b, hold, dt) || why; }
       if (YARD.boat === b && YARD.ph === 'come' && hold(WAY.YS, 'Coming in to the boatyard')) { b.state = 'yard'; YARD.ph = 'over'; continue; }
       if (BRICK.boat === b && BRICK.ph === 'come' && hold(BRICK.s0, 'Calling at the brickworks')) { b.state = 'brick'; BRICK.ph = 'in'; BRICK.k = 0; b.turn = 0; continue; }
       if (b.s > WAY.L5 - 3) vt = Math.min(vt, 0.6);
@@ -5787,7 +5790,7 @@ const moteMat = new THREE.ShaderMaterial({
   fragmentShader: `uniform vec3 uCol; uniform float uOp; void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.08, d); gl_FragColor = vec4(uCol, a * a * uOp); }`
 });
 const microMotes = new THREE.Points(moteGeo, moteMat); microMotes.frustumCulled = false; microMotes.visible = false; scene.add(microMotes);
-const busyDeck = B => cars.some(c => c.active && onDeck(B, c.x, c.z, c.len / 2 * 0.9 - 0.7)) || peds.some(p => !p.hidden && onDeck(B, p.x, p.z, -0.7)) || riders.some(p => p.at !== 'home' && p.at !== 'bus' && onDeck(B, p.x, p.z, -0.7)) || kids.some(p => p.shown && p.path && onDeck(B, p.x, p.z, -0.7));
+const busyDeck = B => cars.some(c => c.active && onDeck(B, c.x, c.z, c.len / 2 * 0.9 - 0.7)) || peds.some(p => !p.hidden && onDeck(B, p.x, p.z, -0.82)) || riders.some(p => p.at !== 'home' && p.at !== 'bus' && onDeck(B, p.x, p.z, -0.82)) || kids.some(p => p.shown && p.path && onDeck(B, p.x, p.z, -0.82));
 function updateCityAdditions(dt) {
   const n = nightF, sw = smokeWx(), isCold = sw.cold;
   // 1. house chimney smoke wisps: driven by shared smokeWx() (cold days, snow, chilly mornings, evenings & nights)
@@ -5810,6 +5813,7 @@ function updateCityAdditions(dt) {
   candleHaloMat.opacity = cVis * 0.52 * flicker;
   // 3. working wharfside jib cranes: swing smoothly between quay and water edge, hoisting crates
   for (const cr of wharfCranes) {
+    if (cr.L) continue; { cr.crate.scale.setScalar(0.24); cr.g.rotation.y = cr.tw * (0.9 + 0.5 * Math.sin(cr.ph)) + Math.sin(simT * 0.23 + cr.ph) * 0.03 * (weather.wind || 4) / 6; const l = 1.1 + 0.3 * Math.sin(cr.ph * 3); cr.cable.scale.y = l; cr.cable.position.y = -l / 2; cr.crate.position.y = -l - 0.05; continue; }
     const cyc = (simT * cr.speed + cr.ph) % (Math.PI * 2);
     // swing angle: spends time paused over water & over quay while hoisting
     const swing = Math.sin(cyc) * 0.78;
@@ -9674,7 +9678,7 @@ RESCUE.boat.info = () => ({ ic: '🛟', sub: 'All-weather lifeboat 12-07', statu
 const AIRF = { name: 'City Heliport', x: 318, z: -66, r: 18, h: 6, dist: 66, y: 0.02 };
 const airPads = [['tour', 303, '#e9a92e'], ['rescue', 318, '#c8262f'], ['news', 333, '#2b63b8']].map(([id, x, col]) => ({ id, name: { tour: 'Tours pad', rescue: 'Rescue pad', news: 'News pad' }[id], x, z: -71.2, y: 0.05, col, r: 4, h: 4, dist: 34 })), PAD = airPads[1];
 AIRF.on = (x, z) => x > 295 && x < 341 && z > -78.8 && z < -56.8 || x > 304.4 && x < 338 && z >= -56.8 && z < -46.6 || x > 278.6 && x < 305 && z > -63 && z < -49.4;
-AIRF.road = (x, z) => x > 119 && x < 273 && Math.abs(z + 26.4) < 1.45 || Math.hypot(x - 272, z + 31.2) < 6.4 && Math.hypot(x - 272, z + 31.2) > 3.2 && x > 271.5 && z < -25 + 4 && z < -26 || Math.abs(x - 276.8) < 1.6 && z < -30 && z > -56 || x > 275.4 && x < 281 && Math.abs(z + 56) < 1.7;
+AIRF.road = (x, z) => x > 119 && x < 273 && Math.abs(z + 26.4) < 1.45 || Math.hypot(x - 272, z + 31.2) < 6.4 && Math.hypot(x - 272, z + 31.2) > 3.2 && x > 271.5 && z < -25 + 4 && z < -26 || Math.abs(x - 276.8) < 1.6 && z < -30 && z > -56 || x > 275.4 && x < 281 && Math.abs(z + 56) < 1.7 || x > 36 && x < 119 && Math.abs(z + 26.4) < 1.5 || x > 276 && x < 342 && Math.abs(z + 44.2) < 1.5 - (x < 281 ? (281 - x) * 0.1 : 0) || Math.abs(x - 344) < 1.5 && z < -44 && z > -66;
 AIRF.solid = (x, z) => x > 304.6 && x < 317.4 && z > -54.3 && z < -47.6 || x > 319.9 && x < 334.3 && (z > -47.4 || (x < 320.7 || x > 333.5) && z > -57.4) || airPads.some(p => Math.hypot(x - p.x, z - p.z) < 1.3 && AIRF.H && AIRF.H[p.id].st === 'pad') || AIRF.cars.some(c => Math.abs(x - c[0]) < 0.75 && Math.abs(z - c[1]) < 1.35);
 AIRF.cars = [[284, -59.6], [287, -59.6], [293, -59.6], [287, -52.4], [296, -52.4]];
 { const W = 1840, H = 880, t = canvasTex(W, H, q => { const X = x => (x - 295) * 40, Z = z => (z + 79) * 40; q.fillStyle = '#6d7478'; q.fillRect(0, 0, W, H); for (let i = 0; i < 9000; i++) { q.fillStyle = `rgba(${i % 2 ? '255,255,255' : '30,34,38'},0.05)`; const s = 2 + R() * 7; q.fillRect(R() * W, R() * H, s, s); } q.strokeStyle = 'rgba(40,44,48,.35)'; q.lineWidth = 2; for (let x = 0; x <= W; x += 230) { q.beginPath(); q.moveTo(x, 0); q.lineTo(x, H); q.stroke(); } for (let y = 0; y <= H; y += 220) { q.beginPath(); q.moveTo(0, y); q.lineTo(W, y); q.stroke(); }
@@ -10196,8 +10200,213 @@ for (const [z0, sx] of [[GATE_S, -1], [GATE_N, -1]]) {
   const m = new THREE.Mesh(mergeGeometries(parts.map(ni)), M.vc); m.castShadow = true; arm.add(m); H.add(arm); const post = new THREE.Mesh(mergeGeometries([box(0.3, 1.1, 0.3, px, 0.6, z0, '#e9e6de'), box(0.09, 2.1, 0.09, px + sx * 0.45, 1.1, z0, '#3d3f42'), box(0.8, 0.34, 0.1, px + sx * 0.45, 2.0, z0, '#26272a')].map(ni)), M.vc); post.castShadow = true; H.add(post);
   const lampsX = [-0.22, 0.22].map(o => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.16, 10).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#4a1512' })); l.position.set(px + sx * 0.45 + o, 2.0, z0); H.add(l); return l.material; }); barriers.push({ arm, sx, C: CROSS3, lamps: lampsX });
 }
+// ---- freight: ship to quay, quay to lorry, lorry to shop door; and from the farm landing by canal to the wharf cranes, the same way on. What the country sends for
+// export comes off the boats too, and goes down to the port on whichever lorry is next going home. Every crate is one crate all the way through
+const COASTMID = [[MILL.x + 5, -26.4], [60, -26.4], [92, -26.4], [118, -26.4], [150, -26.4], [190, -26.45], [208, -26.45], [230, -26.4], [262, -26.4], [270.5, -26.9], [275, -30], [276.5, -34.6], [277.6, -39.6], [280.8, -43.1], [287, -44.2], [300, -44.25], [318, -44.25], [333, -44.2], [339.5, -45], [343, -48.6], [343.9, -54], [345.2, -60.5], [350, -68.6], [358, -75.6], [376, -80], [396, -82], [424, -79.4]], freightRoad = (rest, yard, dockAt) => {
+  const X = MILL.x, mid = [...COASTMID, ...rest];
+  const c0 = new THREE.CatmullRomCurve3(mid.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal'), S = c0.getSpacedPoints(Math.round(c0.getLength() / 3.6)), side = e => S.map((p, i) => { const a = S[Math.max(0, i - 1)], b = S[Math.min(S.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z); return [p.x + (b.z - a.z) / l * 0.7 * e, p.z - (b.x - a.x) / l * 0.7 * e]; });
+  const pts = []; for (let z = -3.6; z > -22; z -= 3) pts.push([X - 0.8, z]); pts.push([X - 0.7, -23.6], [X + 0.5, -26.0], [X + 2.6, -27.0], ...side(1));
+  pts.push(...yard, ...side(-1).reverse());
+  pts.push([X + 3.0, -25.6], [X + 1.4, -24.7], [X + 0.82, -22.6]); for (let z = -20; z < -4; z += 3) pts.push([X + 0.8, z]); pts.push([X + 0.8, -3.6]);
+  const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal'); c.arcLengthDivisions = 5000; const L = c.getLength(), v = new THREE.Vector3(), at = s => { c.getPointAt(clamp(s / L, 0, 1), v); return { x: v.x, z: v.z }; };
+  const find = (from, to, fn) => { let b = from, bv = Infinity; for (let s = from; s <= to; s += 0.1) { const e = fn(at(s)); if (e < bv) { bv = e; b = s; } } return b; }, h = L / 2;
+  const R = { L, at, dock: find(h - 40, h + 40, p => Math.hypot(p.x - dockAt[0], p.z - dockAt[1])), out: find(h, h + 60, p => Math.abs(p.z + 79.4) + (p.x > 452 ? 0 : 20)), gateIn: find(0, 24, p => Math.abs(p.z - (GATE_S + 0.7))), gateOut: find(L - 24, L, p => Math.abs(p.z - (GATE_N - 0.7))), turnR: find(0, 40, p => Math.abs(p.z + 22.4)), join: find(L - 40, L - 14, p => Math.abs(p.x - (X + 3.2))), walkOut: find(40, h, p => Math.abs(p.x - 116.4)), walkIn: find(h, L - 30, p => Math.abs(p.x - 123.6)) };
+  R.y = (x, z) => x > 460 ? (Math.abs(x - VALE.xS(202)) < 3.4 && Math.abs(z - 202) < 2 ? lerp(-0.1, 0.11, clamp((3.4 - Math.abs(x - VALE.xS(202))) * 1.6, 0, 1)) : z > 60 ? VALE.at(x, z) - 0.12 : -0.08) : x < X + 2 ? (z > -21 ? 0.09 + 0.23 * clamp(Math.min(-7.3 - z, z + 20), 0, 1) : 0.09) : x > 449 && z < -76.5 ? lerp(-0.04, 1.27, smooth01(-77.8, -85, z)) : x > 449 ? -0.04 : Math.abs(x - 199.2) < 4 ? lerp(-0.07, 0.14, clamp(4 - Math.abs(x - 199.2), 0, 1)) : Math.abs(x - 120) < 3 ? lerp(-0.07, 0.08, clamp((3 - Math.abs(x - 120)) * 3, 0, 1)) : x < 63 ? lerp(0.11, -0.07, clamp((x - 53) / 9, 0, 1)) : -0.07;
+  return R;
+};
+const PORTRD = freightRoad([[446, -76.7]], [[449.4, -77.4], [451.6, -79.2], [452.25, -82], [452.25, -86], [451.8, -91], [450.6, -97], [450.0, -102], [450.4, -106.4], [452.2, -108.4], [454.1, -107.4], [454.7, -104.4], [454.7, -99], [454.3, -93], [453.9, -87], [453.9, -81.5], [453.0, -78.2], [450.2, -76.3]], [454.7, -105.2]);
+// and past the port, up the valley and over the brook, to the yard of the water mill
+const WMX = VALE.xS(189) - 4.65, WITHYRD = freightRoad([[446, -76.7], [458, -76.2], [474, -76.5], [492, -77], [504, -74], [509, -62], [513, -24], [516, 24], [517, 64], ...VALE.lane.slice().reverse().filter((p, i) => i % 4 === 2 && p.x > 504).map(p => [p.x, p.z]), [501.2, 202], [499.6, 202]], [[498.4, 202.2], [WMX + 3.9, 201.0], [WMX + 3.6, 198.9], [WMX + 3.4, 196.8], [WMX + 2.6, 195.1], [WMX + 1.2, 194.65], [WMX - 0.1, 195.0], [WMX - 0.6, 196.4], [WMX - 0.5, 198.4], [WMX + 0.4, 200.3], [WMX + 2.4, 201.4], [WMX + 4.6, 201.55]], [WMX + 1.3, 194.65]);
+// how far to whatever is in front, for anything that is off the town's streets
+function offAhead(c) {
+  let g = 99; const hx = Math.cos(c.rot), hz = -Math.sin(c.rot);
+  for (const q of cars) { if (q === c || !q.active || !(q.off || q.turn)) continue; const dx = q.x - c.x, dz = q.z - c.z, f = dx * hx + dz * hz; if (f <= 0 || f > 16 || Math.abs(dx * hz - dz * hx) > 1.0 || Math.cos(q.rot - c.rot) < 0.3) continue; g = Math.min(g, f - (q.len + c.len) / 2); }
+  return g;
+}
+const FREIGHT = (() => {
+  const fr = mulberry32(1950), any = a => a[Math.floor(fr() * a.length)], N = Math.PI, SHOP = {}, LV = [], WH = [], S = { landed: 0, sent: 0, delivered: 0, lifts: 0, wharfed: 0 };
+  // ---- who takes in goods, what they take from over the sea and what from up the canal, and where a lorry stops for them
+  const FROMILL = { grocer: ['flour', 'oatmeal'], bakery: ['flour'], pizza: ['flour'], tea: ['oatmeal'], bistro: ['flour'], cafe: ['oatmeal'] }, add = (key, name, st, door, sea, land, ref) => { if (!st) return; const k = 'fr:' + key; STOPS[k] = { a: st.a, b: st.b, s: st.s, road: st.road, door }; SHOP[k] = { k, name, sea, land, mill: FROMILL[key] || [], ref, door, stock: 2 + Math.floor(fr() * 3), sell: fr() * 200, due: 0, last: null, n: 0 }; };
+  const V = n => VENUES.find(v => v.name === n), ven = (key, n, sea, land) => { const v = V(n); if (!v) return; const o = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }[v.side]; add(key, n, nearStop(v.x + o[0] * 6, v.z + o[1] * 6), { x: v.x + o[0] * 2, z: v.z + o[1] * 2 }, sea, land, v); };
+  const own = (key, sea, land) => { const b = SHOPS[key]; if (b) add(key, b.name, b.a != null ? b : nearStop(b.x + b.ox * 3, b.z + b.oz * 3), b.door, sea, land, b); };
+  own('grocer', ['oranges', 'lemons', 'bananas'], ['apples', 'potatoes', 'eggs']); own('clocks', ['clock springs', 'brass plate'], []); own('cinema', ['film reels'], []);
+  ven('cafe', 'Cafe Sol', ['coffee'], ['milk', 'eggs']); ven('pub', 'The Local', ['sherry'], ['cider']); ven('bistro', 'Bistro', ['wine', 'olives'], ['cheese', 'mustard']); ven('books', 'Books & Co', ['books', 'atlases'], []); ven('beans', 'Bean There', ['coffee', 'sugar'], ['milk']);
+  ven('owl', 'Night Owl', ['ginger', 'rum'], []); ven('flowers', 'Flowers', ['tulip bulbs'], ['cut flowers']); ven('pizza', 'Pizzeria', ['olive oil', 'tinned tomatoes'], ['cheese', 'peppers']); ven('tea', 'Tea Rooms', ['tea', 'sugar'], ['honey', 'butter']);
+  if (MILL.bakery) add('bakery', 'The bakery', MILL.bakery, MILL.bakery.door || { x: MILL.bakery.x, z: MILL.bakery.z }, [], [], MILL.bakery);
+  const ALL = Object.values(SHOP), EXPORT = ['wool', 'malt', 'cheese', 'mustard', 'cider', 'bricks'], TINT = { oranges: '#e2a25a', lemons: '#dcc56a', bananas: '#d8c46a', apples: '#b9c07a', potatoes: '#b39a72', coffee: '#a77e58', wine: '#a5705f', rum: '#a5705f', sherry: '#a5705f', tea: '#b9a06a', books: '#c4ab84', atlases: '#c4ab84', wool: '#d9d0b8', cheese: '#d9b968', bricks: '#c08468', milk: '#d6d2c4', flour: '#f0e8d4', oatmeal: '#dcc79c', grain: '#bfa678', 'cut flowers': '#b8c48e', 'tulip bulbs': '#c39a7c', honey: '#d9ae5c', butter: '#dcc987' };
+  const crate = (g, to, from) => ({ g, to, from, sk: from === 'mill' ? 1 : 0, c: _col.set(TINT[g] || any(['#c69a62', '#b78a55', '#cfa873'])).toArray() });
+  const forShop = kind => { const c = ALL.filter(q => q[kind].length).map(q => [q.stock + q.due + fr() * 1.5, q]).sort((a, b) => a[0] - b[0])[0][1]; c.due++; return crate(any(c[kind]), c.k, kind); };
+  const say = L => { const m = new Map(); for (const k of L) m.set(k.g, (m.get(k.g) || 0) + 1); return [...m].map(([g, n]) => n > 1 ? `${g} (${n})` : g).join(', ').replace(/^./, q => q.toUpperCase()); };
+  const open = () => nowHour >= 6 && nowHour < 20 && WARN.lv < 3;
+  // ---- the crate, the pallet, and one pool of each for the whole city
+  const NC = 200, NP = 28, wood = '#ffffff', dark = '#8d7a62';
+  const crG = mergeGeometries([box(0.46, 0.4, 0.46, 0, 0.2, 0, '#e9dcc6'), ...[-1, 1].flatMap(e => [box(0.5, 0.075, 0.5, 0, 0.2 + e * 0.165, 0, wood), box(0.075, 0.4, 0.5, e * 0.215, 0.2, 0, wood), box(0.5, 0.4, 0.075, 0, 0.2, e * 0.215, wood)]), box(0.4, 0.015, 0.03, 0, 0.408, 0.08, dark), box(0.4, 0.015, 0.03, 0, 0.408, -0.08, dark), box(0.2, 0.12, 0.506, 0, 0.2, 0, '#f6f1e2')].map(ni));
+  const paG = mergeGeometries([...[-0.42, -0.14, 0.14, 0.42].map(z => box(1.12, 0.03, 0.2, 0, 0.105, z, '#b08c5e')), ...[-0.45, 0, 0.45].map(x => box(0.1, 0.09, 1.04, x, 0.045, 0, '#8a6a46'))].map(ni));
+  const cIM = new THREE.InstancedMesh(crG, M.vc, NC), pIM = new THREE.InstancedMesh(paG, M.vc, NP); for (const m of [cIM, pIM]) { m.frustumCulled = false; m.castShadow = m.receiveShadow = true; scene.add(m); } cIM.setColorAt(0, _col.set('#ffffff'));
+  const NS = 90, sIM = new THREE.InstancedMesh(roundUnit(0.3, 0.42, 0.3).scale(0.44, 0.27, 0.56), clay({ color: '#ffffff' }), NS); sIM.frustumCulled = false; sIM.castShadow = sIM.receiveShadow = true; scene.add(sIM); sIM.setColorAt(0, _col.set('#ffffff'));
+  let nc = 0, np = 0, ns = 0; const sack = (c, x, y, z, ry = 0) => { if (ns >= NS) return; _m4.compose(_v.set(x, y + 0.135, z), _q.setFromAxisAngle(_Y, ry), _s.setScalar(1)); sIM.setMatrixAt(ns, _m4); sIM.setColorAt(ns++, _col.set(c)); }; const eu = new THREE.Euler(), put = (k, x, y, z, ry = 0, s = 1) => { if (nc >= NC) return; _m4.compose(_v.set(x, y, z), _q.setFromAxisAngle(_Y, ry), _s.setScalar(s)); cIM.setMatrixAt(nc, _m4); cIM.setColorAt(nc++, _col.fromArray(k.c)); };
+  const inM = (k, M4, x, y, z) => { if (k.sk) { if (ns < NS) { _m4.makeTranslation(x, y + 0.135, z).premultiply(M4); sIM.setMatrixAt(ns, _m4); sIM.setColorAt(ns++, _col.fromArray(k.c)); } return; } if (nc >= NC) return; _m4.makeTranslation(x, y, z).premultiply(M4); cIM.setMatrixAt(nc, _m4); cIM.setColorAt(nc++, _col.fromArray(k.c)); };
+  const OF = [[-0.27, -0.26], [0.27, 0.26], [0.27, -0.26], [-0.27, 0.26]], pallet = (p, M4) => { if (np < NP) pIM.setMatrixAt(np++, M4); p.items.forEach((k, i) => inM(k, M4, OF[i][0], 0.12, OF[i][1])); };
+  // ---- a crane that goes to one place, picks up, swings and puts down. Everything it does comes from where the load is and where it is going
+  function work(L, dt) {
+    const to = (k, v, a) => { const d = v - L[k]; L[k] += clamp(d, -a * dt, a * dt); return Math.abs(v - L[k]) < 0.004; }, all = P => { const a = to('ang', P.ang, L.ra), b = to('x', P.x, L.rx), c = to('r', P.r, 1.4); return a && b && c; };
+    if (L.ph === 'idle') { to('len', L.hi, L.rl); all(L.rest); const j = L.job(); if (j) { L.j = j; L.ph = 'go'; } return; }
+    const A = L.at(L.j, 0), B = L.at(L.j, 1);
+    if (L.ph === 'go') { if (to('len', L.hi, L.rl) && all(A)) L.ph = 'down'; }
+    else if (L.ph === 'down') { if (to('len', A.len, L.rl)) { L.ph = 'grab'; L.t = 0; } }
+    else if (L.ph === 'grab') { L.t += dt; L.len = A.len; if (L.t > 1) { L.load = L.take(L.j); L.ph = L.load ? 'rise' : 'clear'; } }
+    else if (L.ph === 'rise') { if (to('len', L.hi, L.rl)) L.ph = 'swing'; }
+    else if (L.ph === 'swing') { if (all(B)) L.ph = 'lower'; }
+    else if (L.ph === 'lower') { if (to('len', B.len, L.rl)) { L.ph = 'drop'; L.t = 0; } }
+    else if (L.ph === 'drop') { L.t += dt; L.len = B.len; if (L.t > 0.8) { L.put(L.j, L.load); L.load = null; S.lifts++; L.ph = 'clear'; } }
+    else if (L.ph === 'clear') { if (to('len', L.hi, L.rl)) L.ph = 'idle'; }
+  }
+  // ---- the port. Six pallets on the ship's fore hatch, eight places on the quay for what comes in and three for what goes out
+  const QF = 1.15 + 0.13, IN = [], OUT = [], HOLD = [], CZ = -113.2, TIP = 11.4; for (const z of [-105.8, -107.2]) for (let i = 0; i < 4; i++) IN.push({ x: 457.05 + i * 1.3, z, p: null }); for (let i = 0; i < 3; i++) OUT.push({ x: 457.05 + i * 1.3, z: -109.25, p: null });
+  for (const lz of [-1.45, 0, 1.45]) for (const lx of [-0.72, 0.72]) HOLD.push({ lx, lz: 34 * 0.135 + lz, p: null });
+  const cargo = () => { for (const h of HOLD) h.p = { items: [0, 1, 2, 3].map(() => forShop('sea')) }; }; let P = null, away = false;
+  const holdAt = (h, v) => v.set(h.lx, 2.11 + 0.75, h.lz).applyMatrix4(P.ship.g.matrixWorld), _h = new THREE.Vector3(), waiting = () => IN.reduce((a, q) => a + (q.p ? q.p.items.length : 0), 0), going = () => OUT.reduce((a, q) => a + (q.p ? q.p.items.length : 0), 0);
+  const Q = { ph: 'idle', ang: -1.6, len: 3, x: 449, r: 0, hi: 3, rl: 3.4, ra: 0.42, rx: 1.1, rest: { ang: -1.62, x: 449, r: 0 }, load: null,
+    job() { if (!P || P.left < 26) return null; const un = HOLD.find(h => h.p && !h.p.out), sp = IN.find(q => !q.p); if (un && sp) return { from: un, to: sp }; const ex = OUT.find(q => q.p && (q.p.items.length > 3 || P.left < 90)), fr2 = HOLD.find(h => !h.p); return ex && fr2 ? { from: ex, to: fr2, out: 1 } : null; },
+    at(j, e) { const q = e ? j.to : j.from; let x = q.x, z = q.z, y = QF; if (q.lx != null) { holdAt(q, _h); x = _h.x; y = _h.y; z = _h.z; } const c = clamp((CZ - z) / TIP, -1, 1); return { ang: -Math.acos(c), x: x - TIP * Math.sqrt(1 - c * c), r: 0, len: 14.81 - 0.45 - (y + 0.5) - 0.18 }; },
+    take(j) { const p = j.from.p; j.from.p = null; return p; }, put(j, p) { j.to.p = p; if (j.out) { p.out = 1; S.sent += p.items.length; } else S.landed += p.items.length; } };
+  const crane = (o, dt) => {
+    P = o; o.ship.g.updateMatrixWorld(); if (o.ship.gone) { if (!away) { away = true; for (const h of HOLD) if (h.p && !h.p.out) for (const k of h.p.items) SHOP[k.to].due--; cargo(); } } else away = false;
+    if (Q.ph !== 'idle' && o.left <= 0 && (Q.j.from.lx != null && !Q.load || Q.j.to.lx != null)) { if (Q.load && Q.j.to.lx != null) { Q.j = { from: Q.j.from, to: OUT.find(q => !q.p) || IN.find(q => !q.p) || Q.j.from }; } else if (!Q.load) Q.ph = 'clear'; }
+    work(Q, dt); o.crane.position.x = Q.x; o.slew.rotation.y = Q.ang; o.cable.scale.set(1, Q.len, 1); o.cable.position.y = 8.4 - Q.len / 2; o.sling.position.y = 8.4 - Q.len - 0.45; o.sling.rotation.y = -Q.ang;
+  };
+  const craneSays = () => Q.ph === 'idle' ? HOLD.some(h => h.p && !h.p.out) ? 'The quay is full, waiting for the lorries' : 'Cargo worked, waiting for the tide' : Q.j.out ? `Loading ${say((Q.load || Q.j.from.p || { items: [] }).items).toLowerCase() || 'for export'}` : `Landing ${say((Q.load || Q.j.from.p || { items: [] }).items).toLowerCase() || 'cargo'}`;
+  // ---- the canal: a landing by the farm bridge where the boats load, and two of the old wharf cranes in the town where they are emptied
+  const pile = (W, i) => [W.px + (i % 3 - 1) * 0.55, W.py + Math.floor(i / 6) * 0.41, W.pz + (Math.floor(i / 3) % 2 - 0.5) * 0.55], CAP = 12, BY = () => 0.36;
+  const mkWh = (o) => { const W = Object.assign({ i: WH.length, pile: [], boat: null, wt: 0 }, o); W.L = { ph: 'idle', ang: W.rest, len: 1.5, x: 0, r: W.r0, hi: W.hi, rl: 1.5, ra: 0.62, rx: 1, rest: { ang: W.rest, x: 0, r: W.r0 }, load: null,
+      job: () => { const b = W.boat; if (!b || b.v > 0.02 || !open()) return null; return W.load ? (W.pile.length && b.crates.length < 6 ? {} : null) : W.pile.length < CAP - 1 && b.crates.some(k => k.w === W.i) ? {} : null; },
+      at: (j, e) => { const land = W.load ? !e : e; return land ? { ang: W.pa, x: 0, r: W.pr, len: W.top - W.py - 0.85 - (W.load ? 0 : Math.floor(Math.min(W.pile.length, CAP - 1) / 6) * 0.41) } : { ang: 0, x: 0, r: W.r0, len: W.top - ((W.boat ? W.boat.y : WATER_Y) + BY()) - 0.85 }; },
+      take: () => { if (W.load) return W.pile.length ? W.pile.splice(-2) : null; const b = W.boat, L = []; if (b) for (let i = b.crates.length - 1; i >= 0 && L.length < 2; i--) if (b.crates[i].w === W.i) L.push(...b.crates.splice(i, 1)); return L.length ? L : null; },
+      put: (j, L) => { if (W.load) { if (W.boat) W.boat.crates.push(...L); else W.pile.push(...L); } else { W.pile.push(...L); S.wharfed += L.length; } } }; WH.push(W); return W; };
+  // the working pair in town, one on Canal Street and one by Coopers Lane, each with a stop on the street behind it
+  for (const [z, name] of [[128.9, 'Canal Street'], [90.9, 'Coopers Lane']]) { const cr = wharfCranes.filter(c => c.tw > 0).reduce((a, c) => Math.abs(c.z - z) < Math.abs(a.z - z) ? c : a), st = nearStop(cr.x - 5, cr.z); if (!st || Math.abs(cr.z - z) > 3) continue;
+    const lp = lanePos(st.a, st.b, st.s), sg = lp.z > cr.z ? -1 : 1, pa = sg * 2.45, W = mkWh({ name, z: cr.z, cr, top: 0.18 + 4.25, r0: 2.7, pr: 2.7, pa, rest: sg * 1.35, hi: 1.35, px: cr.x + 2.7 * Math.cos(pa), pz: cr.z - 2.7 * Math.sin(pa), py: 0.19, key: 'fr:w' + WH.length }); cr.L = W.L; cr.crate.scale.setScalar(0.2); STOPS[W.key] = { a: st.a, b: st.b, s: st.s, road: st.road, door: { x: W.px, z: W.pz } }; W.x = cr.x; }
+  // and the landing: a timber stage on the towpath side, a post crane with a running block, and the farm's goods waiting under it
+  { const x = 196.72, z = 229, y = -0.12, Pp = [], W = mkWh({ name: 'Station Farm landing', load: 1, z, x, top: 3.55, r0: 1.55, pr: 2.7, pa: N - 0.55, rest: 1.9, hi: 1.2, px: x - 2.7 * Math.cos(0.55), pz: z - 2.7 * Math.sin(0.55), py: -0.03 });
+    for (let i = 0; i < 17; i++) Pp.push(tag('deck', box(3.6, 0.07, 0.27, 195.3, -0.07, z - 3.4 + i * 0.3, i % 3 ? '#8f7350' : '#836848'))); for (const e of [-3.5, 1.5]) Pp.push(box(3.7, 0.12, 0.12, 195.3, -0.09, z + e, '#5f4a35')); for (const [a, b] of [[197.0, z - 3.2], [197.0, z + 1.2]]) Pp.push(cyl(0.11, 0.13, 0.75, 10, a, 0.2, b, '#5b4636'), cyl(0.13, 0.13, 0.07, 10, a, 0.6, b, '#e9e4d8'));
+    Pp.push(cyl(0.3, 0.34, 0.3, 10, x, 0.08, z, '#4a3b30'), cyl(0.12, 0.16, 3.7, 10, x, 1.8, z, '#5b4636'), box(0.09, 1.5, 0.09, 193.7, 0.65, z + 1.1, '#5b4636'), box(1.5, 0.42, 0.07, 193.7, 1.3, z + 1.1, '#24382f')); farmMesh(Pp, scene);
+    const tx = canvasTex(512, 144, q => { q.fillStyle = '#24382f'; q.fillRect(0, 0, 512, 144); q.fillStyle = '#f0d998'; q.font = '700 54px Georgia,serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('FARM LANDING', 256, 50, 480); q.font = '600 34px Georgia,serif'; q.fillText('Goods by water to the town', 256, 104, 480); }), sm = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.8 }); for (const e of [0, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.44, 0.4), sm); m.position.set(193.7, 1.3, z + 1.1 + (e ? -0.04 : 0.04)); m.rotation.y = e * N; scene.add(m); }
+    const g = W.g = new THREE.Group(); g.position.set(x, 3.55, z); farmMesh([box(4.1, 0.15, 0.15, 1.35, 0.08, 0, '#6b523d'), box(0.5, 0.3, 0.34, -0.75, 0.05, 0, '#4a4f54'), new THREE.CylinderGeometry(0.05, 0.05, 1.7, 6).rotateZ(1.0).translate(0.7, 0.5, 0), new THREE.CylinderGeometry(0.03, 0.03, 2.3, 6).rotateZ(-1.1).translate(2.2, 0.55, 0), cyl(0.09, 0.11, 1.0, 8, 0, 0.5, 0, '#5b4636')].map(q => q.attributes.color ? q : colorize(q, '#4a4f54')), g); scene.add(g);
+    W.trol = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.24), clay({ color: '#2f343a' })); W.wire = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1, 0.03), clay({ color: '#2b2824' })); W.hook = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.16, 0.13), clay({ color: '#d9b24a' })); g.add(W.trol, W.wire, W.hook); W.hand = porter('#7b5a3a', 'figure', FOLK.HATS.flat); W.hand.sack.geometry = new THREE.BoxGeometry(0.42, 0.36, 0.4); W.hand.sack.material = clay({ color: '#c69a62' }); W.next = 0; }
+  const FARMW = WH[WH.length - 1], TOWNW = WH.filter(W => !W.load);
+  const farmCrate = () => { const k = fr() < 0.62 ? forShop('land') : crate(any(EXPORT), 'port', 'land'); return k; };
+  // a boat with an open hold, coming down to the town: where does she stop, and is she ready to go on?
+  const boat = (b, hold, dt) => {
+    for (const W of WH) {
+      const at = W.z + b.len * 0.12, L = W.L; if (b.s < at - 0.28 || b.s > at + 40) { if (W.boat === b && L.ph === 'idle') W.boat = null; continue; }
+      if (W.load && b.s < at + 39 && b.crates.length && !b.full && W.boat !== b && b.crates.length >= 5) b.full = true;
+      const over = W.boat === b && L.ph !== 'idle' && !(!W.load && /swing|lower|drop|clear/.test(L.ph) && !b.crates.some(k => k.w === W.i));
+      const need = open() && (W.load ? !b.full : b.crates.some(k => k.w === W.i));
+      if (!need && !over) { if (W.boat === b && L.ph === 'idle') W.boat = null; continue; }
+      if (hold(at, W.load ? 'Coming in to the farm landing' : 'Coming in to the wharf')) {
+        W.boat = b; if (L.ph === 'idle') W.wt += dt; else W.wt = 0;
+        if (W.load) { if (b.crates.length >= 6 || W.wt > 25) { b.full = true; W.wt = 0; b.crates.forEach((k, i) => { k.w = TOWNW.length ? TOWNW[Math.floor(i / 3) % TOWNW.length].i : 0; }); } }
+        else if (W.wt > 40) { W.wt = 0; for (const k of b.crates) if (k.w === W.i) k.w = W.i + 1 < TOWNW.length ? W.i + 1 : -1; }   // no room on the quay: on to the next
+        return W.load ? `Loading ${FARMW.pile.length || L.load ? 'at the farm landing' : 'the last of it'}` : `Unloading at ${W.name}`;
+      } return '';
+    } return '';
+  };
+  // ---- the lorries. Two at the port, and the canal carrier's
+  const box3 = () => { const g = porter(any(['#4d6a86', '#6b4a2e', '#5f6f4a']), 'figure', FOLK.HATS.flat); g.sack.geometry = new THREE.BoxGeometry(0.42, 0.36, 0.4); g.sack.material = clay({ color: '#c69a62' }); return g; };
+  const fleet = (slot, kind, name, col, o) => { const c = cars[MAX_CARS - slot], n = cnodes[MILL.node]; asType(c, 'coal', col); Object.assign(c, { look: 'coalempty', flour: true, scale: 1, leaving: false, svc: null, orig: null, plate: name, vmax: 3.3, v: 0, snapRot: true, a: n.adj[0], b: MILL.node, next: n.adj[1], freight: { kind, H: kind === 'mill' ? WITHYRD : PORTRD, crates: [], plan: [], want: null, t: 0, dwell: 0, done: 0, trips: 0, fade: 0, wait: 6, man: box3() } }, o); LV.push(c); return c; };
+  fleet(15, 'port', 'Eastgate lorry 1', '#2c527a', { active: true, goal: 'port', off: { s: PORTRD.dock, wait: 0 } }); fleet(16, 'port', 'Eastgate lorry 2', '#9c3b2c', { active: true, goal: 'port', off: { s: PORTRD.dock - 5, wait: 0 } }); fleet(18, 'canal', 'Canal carrier', '#2f5d50', { active: false, goal: TOWNW[0] ? TOWNW[0].key : 'port', off: null });
+  fleet(19, 'mill', 'Withy Mill lorry', '#244a3a', { active: true, goal: 'withy', off: { s: WITHYRD.dock, wait: 0 } });
+  const D0 = k => { const n = cnodes[MILL.node], D = flourMap(k); return Math.min(...n.adj.map(p => D.get(n.id * 1000 + p) ?? 1e6)); };
+  // which shops this run is for: those with most waiting, up to a full load; and the order to go round them
+  const choose = L => { const m = new Map(); for (const k of L) if (SHOP[k.to]) m.set(k.to, (m.get(k.to) || 0) + 1 + (SHOP[k.to].stock < 2 ? 1.5 : 0)); const w = new Set(); let n = 0; for (const [k] of [...m].sort((a, b) => b[1] - a[1])) { if (n >= 6 || w.size > 4) break; w.add(k); n += L.filter(q => q.to === k).length; } return w; };
+  const route = L => [...new Set(L.map(k => k.to))].filter(k => SHOP[k]).map(k => [D0(k), k]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
+  const nextGoal = c => { const K = c.freight; if (K.plan.length) return K.plan[0]; const ex = W => W.pile.filter(k => k.to === 'port').length, sh = W => W.pile.length - ex(W);
+    if (K.kind === 'mill') return 'withy'; if (K.kind === 'port') { const w = TOWNW.slice().sort((a, b) => ex(b) - ex(a))[0]; return w && ex(w) > 1 && K.crates.length < 5 && open() && !K.called ? (K.called = 1, w.key) : 'port'; }
+    const w = TOWNW.slice().sort((a, b) => sh(b) - sh(a))[0]; if (w && sh(w) && open()) { K.home = false; return w.key; } K.home = true; return TOWNW[0].key; };
+  // on the quay, and all the way there and back
+  function drive(c, dt) {
+    const o = c.off, K = c.freight, H = K.H, half = c.len / 2, clear = !CROSS.shut && !trainDue(10), a = H.at(o.s), b2 = H.at(Math.min(H.L, o.s + 3)), e2 = H.at(Math.min(H.L, o.s + 7)); c.status = o.s < H.dock ? `On the coast road, going back to the ${K.kind === 'mill' ? 'mill' : 'port'}` : 'On the coast road, coming in to town'; if (K.kind === 'mill' && a.z > -60 && a.x > 480) c.status = 'On the mill lane'; else if (K.kind === 'port' && o.s > H.dock && o.s < H.out + 0.3 && LV.some(q => q !== c && q.off && q.freight.kind === 'mill' && q.x > 432 && q.x < 474 && q.z < -70)) o.give = 1; else o.give = 0;
+    let turn = Math.atan2(e2.z - b2.z, e2.x - b2.x) - Math.atan2(b2.z - a.z, b2.x - a.x); turn -= Math.round(turn / 6.28319) * 6.28319; const quick = o.s > 34 && o.s < H.L - 40 && Math.abs(o.s - H.dock) > 34; let vt = (quick ? 6.4 : 2.5) / (1 + 3.4 * Math.abs(turn)) * (WB === 'rain' || WB === 'snow' ? 0.8 : 1);
+    const hold = (at, why, k = 2.2) => { const d = at - o.s; if (d < -0.3) return false; vt = Math.min(vt, Math.sqrt(2 * k * Math.max(0, d))); if (d < 0.4) c.status = why; return d < 0.3; };
+    if (o.give) hold(H.out - half, 'Giving way at the port gate'); { const g = offAhead(c); if (g < 14) vt = Math.min(vt, Math.sqrt(2 * 2.2 * Math.max(0, g - 1.1))); } for (const q of LV) if (q !== c && q.off && q.freight.H === H && q.off.s > o.s && q.off.s - o.s < 12 && Math.abs(q.off.s - H.dock) < 24) hold(q.off.s - c.len - 1.1, 'Waiting for the other lorry');
+    if (o.s < H.gateIn - half + 0.3 && !clear) hold(H.gateIn - half, 'Waiting at the level crossing'); if (o.s > H.dock && o.s < H.gateOut - half + 0.3 && !clear) hold(H.gateOut - half, 'Waiting at the level crossing');
+    const mill = FLOUR.lorries.some(q => q.off && q.x > MILL.x && q.z > -37 && q.z < -20.5); if (mill) { if (o.s < H.turnR + 0.3) hold(H.turnR - half, 'Giving way to the miller'); else if (o.s > H.dock && o.s < H.join - half + 0.3) hold(H.join - half, 'Giving way to the miller'); }
+    if (o.s < H.turnR + 0.3 && LV.some(q => q !== c && q.off && q.off.s > q.freight.H.dock && q.freight.H.L - q.off.s > 15 && q.freight.H.L - q.off.s < 34)) hold(H.turnR - half, 'Giving way');
+    for (const w of [H.walkOut, H.walkIn]) if (o.s < w - half + 0.3 && w - o.s < 16) { vt = Math.min(vt, 3.4); if ((o.pw = o.pw || 0) < 14 && trekkers.some(t => { const p = t.g ? t.g.position : t; return Math.abs(p.x - 120) < 2.6 && Math.abs(p.z + 26.4) < 2.8; })) { if (hold(w - half, 'Letting people across Pier Walk')) o.pw += dt; } }
+    if (K.kind === 'mill') { if (!o.done) { K.busy = 0; if (hold(H.dock, 'At the mill', 1.4)) millDock(c, dt); } }
+    else if (!o.done && hold(H.dock, 'On the quay', 1.4)) {
+      K.t += dt; K.called = 0; const ex = K.crates.findIndex(k => k.to === 'port'); K.busy = 0;
+      if (ex >= 0) { c.status = 'Unloading for the ship'; K.busy = 2; if (K.t > 2.2) { let q = OUT.find(q => q.p && q.p.items.length < 4 && !(Q.ph !== 'idle' && Q.j.from === q)); if (!q) { q = OUT.find(q => !q.p); if (q) q.p = { items: [] }; } if (q) { q.p.items.push(...K.crates.splice(ex, 1)); K.t = 0; } else c.status = 'Waiting for room on the quay'; } }
+      else if (!open()) c.status = 'Parked for the night';
+      else { const L = IN.filter(q => q.p && !(Q.ph === 'drop' && Q.j.to === q)); if (!K.want || !K.want.size) { K.want = choose(L.flatMap(q => q.p.items)); K.t = 0; if (!K.want.size) c.status = 'Waiting for a ship'; }
+        if (K.want.size) { const q = K.crates.length < 6 && L.find(q => q.p.items.some(k => K.want.has(k.to))); if (q) { c.status = 'Loading'; K.busy = 1; if (K.t > 2.4) { K.t = 0; K.crates.push(...q.p.items.splice(q.p.items.findIndex(k => K.want.has(k.to)), 1)); if (!q.p.items.length) q.p = null; } } else if (K.crates.length) { K.plan = route(K.crates); K.want = null; K.busy = 0; o.done = true; o.pw = 0; K.trips++; c.goal = K.plan[0]; } else K.want = null; } }
+    } else if (!o.done) K.busy = 0;
+    if (H.L - o.s < 0.25) {
+      vt = 0; c.status = 'Giving way'; c.goal = nextGoal(c); const n = cnodes[MILL.node], D = flourMap(c.goal), next = n.adj.slice().sort((p, q) => (D.get(n.id * 1000 + p) ?? 1e6) - (D.get(n.id * 1000 + q) ?? 1e6))[0];
+      if (!n.lock && !edgeList(n.id, next).some(q => q._s - q.len / 2 < HR + c.len + 1.4) && !(crossOcc[n.id + '|' + next] > 0)) { const d2 = dirOf(n, cnodes[next]), p0 = { x: c.x, z: c.z }, p2 = lanePos(n.id, next, HR), k = Math.max(0.6, Math.hypot(p2.x - p0.x, p2.z - p0.z) * 0.39), T = { p0, c1: { x: p0.x, z: p0.z + k }, c2: { x: p2.x - d2.x * k, z: p2.z - d2.z * k }, p2, t: 0, len: 0 }; let px = p0.x, pz = p0.z; for (let i = 1; i <= 12; i++) { const q = bez3(T, i / 12); T.len += Math.hypot(q.x - px, q.z - pz); px = q.x; pz = q.z; } n.lock = c; c.lock = n.id; c.a = n.adj.find(p => p !== next); c.b = n.id; c.next = next; c.turn = T; c.off = null; c.y = 0; c.pitch = 0; c.cleared = true; c.v = 0.4; return; }
+    } else hold(H.L, 'Giving way');
+    c.v += clamp(vt - c.v, -6 * dt, 1.5 * dt); if (c.v < 0.02 && vt < 0.05) c.v = 0; o.s = Math.min(H.L, o.s + c.v * dt); c.dist += c.v * dt;
+    const p = H.at(o.s), f = H.at(Math.min(H.L, o.s + 0.9)), bk = H.at(Math.max(0, o.s - 0.9)), hd = Math.atan2(-(f.z - bk.z), f.x - bk.x), yf = H.y(f.x, f.z), yb = H.y(bk.x, bk.z); c.x = p.x; c.z = p.z; c.y = (yf + yb + H.y(p.x, p.z)) / 3; c.pitch = Math.atan2(yf - yb, 1.8); if (c.snapRot) { c.rot = hd; c.snapRot = false; } else { let dr = hd - c.rot; dr -= Math.round(dr / 6.28319) * 6.28319; c.rot += dr * (1 - Math.exp(-11 * dt)); }
+  }
+  // ---- Withy Mill: grain off the hill farms' cart, up the hoist to the top floor, down through the stones for as long as the wheel turns, and out on the dock in sacks
+  const ML = { grain: 7, out: [], acc: 0, h: 1, ground: 0, sent: 0, brought: 0 }, MCAP = 12, grinding = () => nowHour >= 6 && nowHour < 19 && ML.grain > 0 && ML.out.length < MCAP && WARN.lv < 3;
+  const millDock = (c, dt) => { const K = c.freight, o = c.off; K.t += dt; K.wt = (K.wt || 0) + dt; if (!open()) { c.status = 'Parked for the night'; K.wt = 0; return; }
+    if (K.crates.length < 8 && ML.out.length) { c.status = 'Loading flour'; K.busy = 1; K.wt = Math.min(K.wt, 60); if (K.t > 2.4) { K.t = 0; K.crates.push(ML.out.shift()); } }
+    else if (K.crates.length >= 4 || K.crates.length && K.wt > 90) { K.plan = route(K.crates); ML.sent += K.crates.length; K.wt = 0; o.done = true; o.pw = 0; K.trips++; c.goal = K.plan[0]; } else c.status = 'Waiting for the stones'; };
+  // the farms' cart follows the path the valley works out for it, and is drawn and picked like any other lorry
+  const hill = cars[MAX_CARS - 20]; asType(hill, 'coal', '#8a5a34'); Object.assign(hill, { look: 'coalempty', flour: true, cart: true, active: false, scale: 1, leaving: false, svc: null, orig: null, plate: 'Hill farms’ cart', vmax: 3, v: 0, a: cnodes[MILL.node].adj[0], b: MILL.node, next: cnodes[MILL.node].adj[1], off: { s: 0 }, sk: false });
+  const cart = (L, dt, on) => { const c = hill; c.active = on; if (!on) return; const p = L.position; c.v = dt > 1e-4 && c.x != null ? Math.min(8, Math.hypot(p.x - c.x, p.z - c.z) / dt) : 0; c.dist += c.v * dt; c.x = p.x; c.z = p.z; c.y = p.y; c.rot = L.rotation.y - Math.PI / 2; const e = 1.1, s = Math.sin(L.rotation.y), q = Math.cos(L.rotation.y); c.pitch = Math.atan2(VALE.at(p.x + s * e, p.z + q * e) - VALE.at(p.x - s * e, p.z - q * e), 2 * e); c.sk = L.sacks.visible; c.status = VALE.lorrySt || ''; };
+  const mill = (dt, wheel) => { ML.h = Math.min(1, ML.h + dt / 9); if (grinding() && (ML.acc += dt * wheel) > 26) { ML.acc = 0; ML.grain--; ML.ground++; ML.h = 0; const k = forShop('mill'); k.c = _col.set(TINT[k.g]).toArray(); ML.out.push(k); } };
+  const GRAIN = { sk: 1, c: _col.set('#bfa678').toArray() };
+  const go = (c, g) => { const K = c.freight; c.goal = g; K.dwell = 0; K.t = 0; K.busy = 0; K.want = null; c.next = flourNext(c.a, c.b, g); c.status = 'Moving'; };
+  // at the kerb: crates in at a shop door, or on at the wharf
+  function stop(c, dt) {
+    const K = c.freight, T = STOPS[c.goal]; if (K.fade > 0) { K.fade += dt; c.scale = Math.max(0.01, 1 - K.fade * 1.6); if (K.fade > 0.65) { c.active = false; K.fade = 0; K.wait = 20; } return 0; }
+    if (!T || c.a !== T.a || c.b !== T.b) { K.busy = 0; return Infinity; } const to = T.s - c.s; if (to < -0.6) return Infinity; if (to > 0.15) return Math.sqrt(2 * 3.4 * to);
+    K.dwell += dt; K.t += dt; c.dropT = 0; const W = TOWNW.find(w => w.key === c.goal);
+    if (W) {
+      if (K.home && !W.pile.some(k => k.to !== 'port')) { K.fade = 0.01; return 0; } K.home = false;
+      const mine = k => K.kind === 'port' ? k.to === 'port' : k.to !== 'port'; if (!K.want) K.want = K.kind === 'port' ? new Set(['port']) : choose(W.pile);
+      const i = K.crates.length < 6 ? W.pile.findIndex(k => mine(k) && K.want.has(k.to)) : -1; c.status = 'Loading off the wharf'; K.busy = 1;
+      if (i >= 0) { if (K.t > 2.4) { K.t = 0; K.crates.push(...W.pile.splice(i, 1)); } } else if (K.t > 1.2) { K.plan = route(K.crates); if (K.plan.length) K.trips++; go(c, nextGoal(c)); } return 0;
+    }
+    const Sx = SHOP[c.goal], i = K.crates.findIndex(k => k.to === c.goal); c.status = `Delivering to ${Sx.name}`; K.busy = 2;
+    if (i >= 0) { if (K.t > 2.8) { K.t = 0; const k = K.crates.splice(i, 1)[0]; Sx.stock++; Sx.due = Math.max(0, Sx.due - 1); Sx.n++; Sx.last = { g: k.g, by: { sea: 'by sea', land: 'by canal', mill: 'from Withy Mill' }[k.from], at: `${pad(nowD.getHours())}:${pad(nowD.getMinutes())}` }; K.done++; S.delivered++; if (c.goal === 'fr:bakery') FLOUR.bakery += 2; if (c.goal === 'fr:grocer') TRADE.crates = Math.min(1, TRADE.crates + 0.12); } } else if (K.t > 1.4) { K.plan.shift(); go(c, nextGoal(c)); } return 0;
+  }
+  // ---- all of it, once a frame
+  const wM = new THREE.Matrix4();
+  function update(dt) {
+    for (const q of ALL) if (nowHour > 8 && nowHour < 21 && (q.sell += dt) > 300) { q.sell = fr() * 40; if (q.stock > 0) q.stock--; }
+    // the farm brings its goods down to the landing
+    { const W = FARMW, on = open() && W.pile.length < 8; if (on && (W.next -= dt) < 0) { W.next = 34; W.pile.push(farmCrate()); } carry(W.hand, on && W.next < 20 && nowHour > 6.2, { x: 192.9, z: W.z - 6.5 }, { x: W.px - 0.8, z: W.pz + 0.2 }, -0.05, dt); }
+    for (const W of WH) { const L = W.L; work(L, dt); if (W.g) { W.g.rotation.y = L.ang; W.trol.position.set(L.r, -0.05, 0); W.wire.scale.y = L.len; W.wire.position.set(L.r, -L.len / 2, 0); W.hook.position.set(L.r, -L.len, 0); } else { const c = W.cr; c.g.rotation.y = L.ang; c.cable.scale.y = L.len; c.cable.position.y = -L.len / 2; c.crate.position.y = -L.len; } }
+    // the canal carrier comes out when there is something on the wharf for it
+    for (const c of LV) { const K = c.freight; if (c.active || !open() || (K.wait -= dt) > 0 || !TOWNW.length) continue; K.wait = 2; const W = TOWNW.slice().sort((a, b) => b.pile.length - a.pile.length)[0], T = STOPS[W.key]; if (W.pile.filter(k => k.to !== 'port').length < 2 || edgeList(T.a, T.b).some(o => Math.abs(o._s - T.s) < 6.5)) continue; Object.assign(c, { active: true, a: T.a, b: T.b, s: T.s, v: 0, cleared: false, turn: null, lock: null, scale: 0.01, snapRot: true, goal: W.key, y: 0 }); Object.assign(K, { home: false, want: null, dwell: 0, t: 0, plan: [] }); c.next = flourNext(c.a, c.b, c.goal); }
+    mill(dt, VALE.wheelV || 0.7);
+    // draw every crate where it is
+    nc = np = ns = 0; for (const q of [...IN, ...OUT]) if (q.p) pallet(q.p, wM.makeTranslation(q.x, QF, q.z));
+    if (P) { if (!P.ship.gone) for (const h of HOLD) if (h.p) pallet(h.p, wM.makeTranslation(h.lx, 2.86, h.lz).premultiply(P.ship.g.matrixWorld)); if (Q.load) pallet(Q.load, wM.makeTranslation(Q.x - TIP * Math.sin(Q.ang), 14.81 - Q.len - 0.45 - 0.68, CZ - TIP * Math.cos(Q.ang))); }
+    { const y = 0.33; ML.out.forEach((k, i) => sack(TINT[k.g], WMX + 1.0 + (i % 4) * 0.52, y + Math.floor(i / 4) * 0.26, 192.5 + (i % 3 - 1) * 0.03, Math.PI / 2 * 0)); for (let i = 0; i < ML.grain; i++) sack('#bfa678', WMX - 2.35 + (i % 4) * 0.48, -0.13 + Math.floor(i / 8) * 0.26, 193.95 + (Math.floor(i / 4) % 2) * 0.6, 0); if (ML.h < 1) sack('#bfa678', WMX - 1.4, lerp(0.1, 5.9, smooth(ML.h)), 193.58, 0); }
+    for (const W of WH) { W.pile.forEach((k, i) => put(k, ...pile(W, i), 0.04 * (i % 3 - 1))); const L = W.L; if (L.load) { const tw = 1, x = W.x + Math.cos(L.ang) * L.r * tw, z = W.z - Math.sin(L.ang) * L.r, y = W.top - L.len - 0.85; L.load.forEach((k, i) => put(k, x, y + (i ? 0.41 : 0), z, 0)); } }
+    for (const b of boats) if (b.crates.length) { b.group.updateMatrixWorld(); const m = b.len * 0.12; b.crates.forEach((k, i) => inM(k, b.group.matrixWorld, m + (i % 3 - 1) * 0.6, 0.35, i < 3 ? -0.27 : 0.27)); }
+    if (hill.active && hill.sk) { wM.compose(_v.set(hill.x, hill.y, hill.z), _q.setFromEuler(eu.set(0, hill.rot, hill.pitch, 'YZX')), _s.setScalar(1)); for (let i = 0; i < 9; i++) inM(GRAIN, wM, 0.06 - Math.floor(i % 6 / 2) * 0.58, 0.53 + Math.floor(i / 6) * 0.26, i % 2 ? 0.26 : -0.26); }
+    for (const c of LV) { const K = c.freight; if (c.active && c !== CAB.car) { wM.compose(_v.set(c.x, c.y || 0, c.z), _q.setFromEuler(eu.set(0, c.rot, c.pitch || 0, 'YZX')), _s.setScalar(c.scale)); K.crates.forEach((k, i) => inM(k, wM, 0.06 - Math.floor(i % 6 / 2) * 0.58, 0.53 + Math.floor(i / 6) * (k.sk ? 0.26 : 0.41), i % 2 ? 0.26 : -0.26)); }
+      const T = c.off ? null : STOPS[c.goal], on = c.active && !!K.busy && c.v < 0.05, A = !on ? null : c.off ? K.kind === 'mill' ? { x: WMX + 1.6, z: 193.2 } : { x: 456.2, z: -105.6 } : T.door, sd = on && { x: c.x + (A.x - c.x) * 0.3, z: c.z + (A.z - c.z) * 0.3 }; if (on) carry(K.man, true, K.busy === 1 ? A : sd, K.busy === 1 ? sd : A, c.off ? K.kind === 'mill' ? -0.12 : QF : 0.18, dt); else K.man.visible = false; }
+    cIM.count = nc; pIM.count = np; sIM.count = ns; sIM.instanceMatrix.needsUpdate = sIM.instanceColor.needsUpdate = true; cIM.instanceMatrix.needsUpdate = pIM.instanceMatrix.needsUpdate = true; cIM.instanceColor.needsUpdate = true;
+  }
+  // ---- how it stands when the page opens, and what the cards say
+  cargo(); for (let i = 0; i < 3; i++) IN[i].p = { items: [0, 1, 2, 3].map(() => forShop('sea')) }; for (const b of boats) if (b.freight && b.dir < 0) { for (let i = 0; i < 6; i++) { const k = farmCrate(); k.w = TOWNW.length ? TOWNW[Math.floor(i / 3) % TOWNW.length].i : 0; b.crates.push(k); } b.full = true; } TOWNW.forEach((W, i) => { for (let k = 0; k < 5 - i * 2; k++) W.pile.push(farmCrate()); }); for (let i = 0; i < 6; i++) FARMW.pile.push(farmCrate()); for (let i = 0; i < 5; i++) { const k = forShop('mill'); ML.out.push(k); }
+  const shopRows = r => { const q = ALL.find(q => q.ref === r); if (!q) return {}; const v = LV.find(c => c.active && c.freight.crates.some(k => k.to === q.k)); return { 'In the stock room': `${q.stock} ${q.stock === 1 ? 'crate' : 'crates'}`, 'Last delivery': q.last ? `${q.last.g[0].toUpperCase()}${q.last.g.slice(1)}, ${q.last.by}, ${q.last.at}` : 'Before you got here', 'Next': v ? `On the ${{ port: 'port lorry', canal: 'canal carrier', mill: 'mill lorry' }[v.freight.kind]} now` : q.due > 0 ? 'On its way in' : 'Nothing on order' }; };
+  const portRows = () => ({ 'On the quay for the town': `${waiting()} crates`, 'Waiting to go out': going() ? `${say(OUT.flatMap(q => q.p ? q.p.items : []))}` : 'Nothing yet', 'Landed, sent': `${S.landed}, ${S.sent}`, 'Delivered in town': `${S.delivered} crates`, 'Lorries': LV.filter(c => c.freight.kind === 'port').map(c => c.status).join('; ') });
+  const where = g => g === 'port' ? 'Eastgate Port' : g === 'withy' ? 'Withy Mill' : SHOP[g] ? SHOP[g].name : TOWNW.some(w => w.key === g) ? `The wharf, ${TOWNW.find(w => w.key === g).name}` : 'Town';
+  const PL = WH.map(W => ({ name: W.load ? W.name : `${W.name} Wharf`, x: W.x, z: W.z, r: 4, h: 4, dist: 26, card: () => ({ ic: '⚓', sub: W.load ? 'Where the farm sends its goods down to the town by water' : 'Canal boats in, lorries out', status: W.boat ? `${W.boat.name} alongside` : W.L.ph !== 'idle' ? 'Crane at work' : open() ? 'Waiting for a boat' : 'Shut until six', rows: { 'On the wharf': say(W.pile) || 'Nothing', ...(W.load ? {} : { 'For export': `${W.pile.filter(k => k.to === 'port').length} crates, by the next port lorry` }), 'Next boat': (b => b ? b.name : 'None on the way')(boats.filter(b => b.freight && b.dir < 0 && b.s > W.z + 1).sort((a, b) => a.s - b.s)[0]) } }) }));
+  PL.forEach((q, i) => { SHOPS[['wharfa', 'wharfb', 'landing'][WH[i].load ? 2 : i]] = q; const hb = new THREE.Mesh(new THREE.BoxGeometry(3.4, 4.6, 3.4), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(q.x - 0.6, 2.4, q.z); hb.userData = { kind: 'place', ref: q }; scene.add(hb); pickables.push(hb); });
+  return { cart, M: ML, grinding, S, SHOP, ALL, LV, WH, IN, OUT, HOLD, Q, crane, craneSays, boat, drive, stop, update, say, where, shopRows, portRows, places: PL };
+})();
+const driveFreight = FREIGHT.drive, freightStop = FREIGHT.stop, updateFreight = FREIGHT.update;
+
 function updateVillage(dt) {
-  updateHop(dt); updateCoal(dt);
+  updateHop(dt); updateCoal(dt); updateFreight(dt);
   const V = VILLAGE, d2 = (camera.position.x - V.x) ** 2 + (camera.position.z - V.z) ** 2, near = d2 < 62500, h = nowHour, w = windKmh(); V.gA.emissiveIntensity = lampF * (h > 6 && h < 23 ? 1.05 : 0.0); V.gB.emissiveIntensity = lampF * (h > 6.5 && h < 21.5 || h > 23.5 ? 0.6 : 0.05); V.lamp.emissiveIntensity = lampF * 2.4; V.pool.opacity = lampF * 0.42;
   const F = FENMILL, goal = w < 8 ? 0 : Math.min(1.5, w / 26); F.w += (goal - F.w) * Math.min(1, dt * 0.3); F.sails.rotation.z -= F.w * dt; F.cap.rotation.y = Math.PI / 2 - windMill.yaw + Math.PI;
   V.sm.visible = near; const day = h > 7.5 && h < 21 && WB !== 'rain' && WB !== 'snow'; V.folk.forEach((p, i) => { const on = near && (day || i % 4 === 0 && h > 6 && h < 23); p.g.visible = on; if (!on) return; p.s += dt * p.v; const L = Math.abs(p.b - p.a), u = p.s % (2 * L), f = u < L, x = p.a + (f ? u : 2 * L - u); p.g.position.set(x, -0.17, p.z + 0.4 * Math.sin(x * 0.12)); p.g.rotation.y = f ? 0 : Math.PI; });
@@ -10718,13 +10927,12 @@ PIT.waters = [];
     hs(5.2, 2.4, 3.8, 1.8, 484, 207.6, N, '#ece4d2', 'stucco', '#9c5a45', '#2f5d50'); hs(5.4, 3.7, 4, 1.8, 491.6, 208.2, N, '#a8654e', 'brick', '#5d646b', '#34507a'); hs(5.0, 2.4, 3.8, 1.8, 509.6, 208, N - 0.1, '#c9c3b4', 'ashlar', '#9c5a45', '#8a2f2a'); hs(5.6, 3.7, 4, 1.8, 517.6, 203.4, N + 0.5, '#e6c6b6', 'stucco', '#6d737b', '#c79a3a');
     { const wx = O.xS(189) - 0.55, mx = wx - 4.1; hs(6.4, 5.5, 5.6, 2.5, mx, 189, 0, '#b39c84', 'ashlar', '#8c5140', '#3a3f4a');
       // lucarne sack-hoist dormer, pulley beam, hanging sack + timber loading bay dock & awning + cobbled mill yard connecting to VALE.lane (z=201.5)
-      V.push(bx(1.45, 1.65, 1.65, mx - 1.4, 5.95, 191.75, '#7a5a3c', 'board'), bx(1.75, 0.14, 1.9, mx - 1.4, 6.84, 191.85, '#5d4736', 'roof'), bx(0.1, 0.1, 1.35, mx - 1.4, 6.55, 193.05, DK), bar([mx - 1.4, 6.5, 193.55], [mx - 1.4, 2.4, 193.55], 0.015, '#d8cba8', 4), bx(0.52, 0.62, 0.42, mx - 1.4, 2.1, 193.55, '#dfd0a8'));
+      V.push(bx(1.45, 1.65, 1.65, mx - 1.4, 5.95, 191.75, '#7a5a3c', 'board'), bx(1.75, 0.14, 1.9, mx - 1.4, 6.84, 191.85, '#5d4736', 'roof'), bx(0.1, 0.1, 1.35, mx - 1.4, 6.55, 193.05, DK), bar([mx - 1.4, 6.5, 193.55], [mx - 1.4, 2.4, 193.55], 0.015, '#d8cba8', 4), bx(0.09, 0.16, 0.09, mx - 1.4, 2.35, 193.55, '#4a4f54'));
       // cobbled mill yard & driveway directly joining VALE.lane
       V.push(tag('gravel', bx(8.6, 0.08, 10.6, mx + 0.4, Yv + 0.05, 196.6, '#aba08c')));
       // timber loading bay dock, pitched awning, oak flour barrels & stacked sacks
       V.push(bx(5.6, 0.55, 1.65, mx, Yv + 0.28, 192.6, '#7a5a3c', 'deck'), colorize(new THREE.BoxGeometry(6.0, 0.12, 2.1).rotateX(0.32).translate(mx, Yv + 2.55, 192.75), '#5a636b'));
       for (const dx of [-2.6, 0, 2.6]) V.push(bx(0.12, 2.2, 0.12, mx + dx, Yv + 1.45, 193.35, '#5a4432'));
-      for (let i = 0; i < 9; i++) V.push(bx(0.6, 0.26, 0.4, mx + 0.9 + (i % 4) * 0.62 + (i > 3 ? 0.25 : 0), Yv + 0.68 + (i > 3 ? 0.27 : 0), 192.55, i % 2 ? '#e4d6b0' : '#d5c69c'));
       for (let i = 0; i < 3; i++) V.push(cy(0.24, 0.24, 0.58, 10, mx - 2.1 + i * 0.56, Yv + 0.84, 192.5, i % 2 ? '#8a5a38' : '#7a4a2c'));
       // stone wheel-pit race wall & elevated timber mill-flume feeding water over the breastshot wheel
       V.push(bx(0.55, 1.8, 5.2, wx + 0.95, Yv + 0.7, 189, '#8d867a', 'ashlar'), bx(1.05, 0.55, 4.6, wx + 0.15, 2.95, 191.5, '#6b5340', 'board'), bx(0.75, 0.12, 4.5, wx + 0.15, 3.05, 191.5, '#4f8db0'));
@@ -11033,23 +11241,23 @@ function stopHalt(T, dt, vt) {   // the express calls at Withy Halt, either way
 }
 function updateVale(dt) {
   const V = VALE, h = nowHour, wet = WB === 'rain' || WB === 'snow', cam = camera.position, near = (x, z, r) => (cam.x - x) ** 2 + (cam.z - z) ** 2 < r * r; if (!V.L) return; V.offT += dt; V.gone = Math.max(0, (V.gone || 0) - dt);
-  V.wheel.rotation.x -= dt * (0.45 + Math.min(0.8, Math.abs(RIVER.flowVel || 0.5) * 0.35)); V.glass.emissiveIntensity = lampF * (h > 6 && h < 22.8 ? 1.1 : 0.04);
+  V.wheelV = 0.45 + Math.min(0.8, Math.abs(RIVER.flowVel || 0.5) * 0.35); V.wheel.rotation.x -= dt * V.wheelV; V.glass.emissiveIntensity = lampF * (h > 6 && h < 22.8 ? 1.1 : 0.04);
   if (V.millFoam) { const f = 0.92 + Math.sin(simT * 9.5) * 0.12; V.millFoam.scale.set(1.1 * f, 0.35, 1.7 * (1.05 - Math.sin(simT * 7.2) * 0.1)); }
   if (V.lorry) {
-    const L = V.lorry, active = h > 6.5 && h < 19.5 && WARN.lv < 3; L.visible = active;
+    const L = V.lorry, active = h > 6.5 && h < 19.5 && WARN.lv < 3; L.visible = false; if (!active) FREIGHT.cart(L, dt, false);
     if (active) {
       L.hlM.emissiveIntensity = lampF * 2.2;
-      // 64s delivery cycle: 0..22s drive from Withy Halt/lane to mill driveway, 22..28s pull into mill bay, 28..40s load flour sacks, 40..46s reverse to lane, 46..64s drive out with sacks
-      const c = simT % 64, mx = V.mill.x + 0.5, lap = Math.floor(simT / 64);
-      if (V.lorryLap != null && lap > V.lorryLap) { V.deliveries = (V.deliveries || 0) + 1; if (FLOUR.store < FLOUR.MAX) FLOUR.store++; }
-      V.lorryLap = lap; V.lorrySt = c < 22 ? 'Arriving from Withy Halt' : c < 40 ? 'Loading flour sacks at the mill' : 'Delivering flour along the valley road';
-      let lx = mx, lz = 195.2, yaw = Math.PI;
-      if (c < 22) { const u = lerp(0.06, 0.42, c / 22), p = V.C.getPointAt(u), t = V.C.getTangentAt(u); lx = p.x; lz = p.z; yaw = Math.atan2(t.x, t.z); L.sacks.visible = false; }
-      else if (c < 28) { const k = smooth((c - 22) / 6), p = V.C.getPointAt(0.42); lx = lerp(p.x, mx, k); lz = lerp(p.z, 195.2, k); yaw = Math.atan2(mx - p.x, 195.2 - p.z); L.sacks.visible = false; }
-      else if (c < 40) { lx = mx; lz = 195.2; yaw = Math.PI; L.sacks.visible = c > 34; }
-      else if (c < 46) { const k = smooth((c - 40) / 6), p = V.C.getPointAt(0.42); lx = lerp(mx, p.x, k); lz = lerp(195.2, p.z, k); yaw = Math.atan2(p.x - mx, p.z - 195.2); L.sacks.visible = true; }
-      else { const u = lerp(0.42, 0.94, (c - 46) / 18), p = V.C.getPointAt(u), t = V.C.getTangentAt(u); lx = p.x; lz = p.z; yaw = Math.atan2(t.x, t.z); L.sacks.visible = true; }
-      L.position.set(lx, V.at(lx, lz) - 0.16, lz); L.rotation.y = yaw;
+      // down from the halt with grain, into the yard, unload, round and back up the hill for more. She waits at the top while there is no room at the mill
+      const M = FREIGHT.M, U0 = 0.02, U1 = 0.292, X1 = V.mill.x - 2.9, Z1 = 197.4, on2 = u => { const p = V.C.getPointAt(u), t = V.C.getTangentAt(u); return [p.x, p.z, Math.atan2(t.x, t.z), t]; }, mouth = FREIGHT.LV.some(c => c.off && Math.hypot(c.x - V.mill.x, c.z - 199) < 5.5 && c.v > 0.05);
+      V.lc = V.lc == null ? 20 : V.lc; const c0 = V.lc; if (!(c0 < 6 && M.grain > 10 && c0 + dt >= 6) && !(mouth && (c0 > 28 && c0 < 29 || c0 > 47 && c0 < 48))) V.lc += dt; const c = V.lc; if (c >= 80) V.lc = 0; L.v0 = 0;
+      const [ax, az, ay, at] = on2(U1), side = -0.42; let lx, lz, yaw; const bend = (k, back) => { const P = [[ax - at.z * side, az + at.x * side], [X1 - 0.6, 201.6], [X1, 200.4], [X1, Z1]], Q = [[X1, Z1], [X1 + 0.1, 199.6], [X1 - 0.2, 201.0], [ax + at.z * side * 0.6 - 1.6, az - at.x * side * 0.6 - 0.25]], W = back ? Q : P, f = t => { const u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; return [W.reduce((s, p, i) => s + p[0] * w[i], 0), W.reduce((s, p, i) => s + p[1] * w[i], 0)]; }, a = f(k), b = f(Math.min(1, k + 0.02)), e = f(Math.max(0, k - 0.02)); lx = a[0]; lz = a[1]; yaw = Math.atan2(b[0] - e[0], b[1] - e[1]); };
+      V.lorrySt = c < 6 ? (M.grain > 10 ? 'Waiting, the mill has all it can hold' : 'Loading grain at the halt') : c < 34 ? 'Bringing grain down the hill' : c < 48 ? 'Unloading grain at the mill' : 'Going back for more'; L.sacks.visible = c > 3 && c < 44;
+      if (c < 28) { const [x, z, y, t] = on2(lerp(U0, U1, smooth(clamp((c - 6) / 22, 0, 1)))); lx = x - t.z * side; lz = z + t.x * side; yaw = y; }
+      else if (c < 34) bend(smooth((c - 28) / 6), 0); else if (c < 48) { lx = X1; lz = Z1; yaw = Math.PI; if (c0 < 44 && c >= 44) { M.grain += 3; M.brought += 3; V.deliveries = (V.deliveries || 0) + 1; } }
+      else if (c < 54) { bend(smooth((c - 48) / 6), 1); }
+      else { const [x, z, y, t] = on2(lerp(U1 - 0.022, U0, smooth(clamp((c - 54) / 24, 0, 1)))); lx = x + t.z * side; lz = z - t.x * side; yaw = y + Math.PI; }
+      if (L.yw == null) L.yw = yaw; { let d = yaw - L.yw; d -= Math.round(d / 6.28319) * 6.28319; L.yw += d * Math.min(1, dt * 5); yaw = L.yw; }
+      L.position.set(lx, V.at(lx, lz) - 0.12, lz); L.rotation.y = yaw; FREIGHT.cart(L, dt, true);
     }
   }
   if (V.semArm) { const clr = mainTurn.some(T => !T.hid && T.cars[0].x > 340 && T.cars[0].x < 462 && T.hs !== 'done'); V.semA += ((clr ? -0.78 : 0) - V.semA) * Math.min(1, dt * 4.5); V.semArm.rotation.z = V.semA; const g = V.semA < -0.35; V.semLamp.color.set(g ? '#48e07a' : '#ff4a3a'); V.semLamp.emissive.set(g ? '#48e07a' : '#ff4a3a'); V.semLamp.emissiveIntensity = 0.7 + lampF * 1.4; }
@@ -11064,7 +11272,7 @@ function updateVale(dt) {
     if (m.do === 'wait' || m.do === 'sit') on = on && h > 6 && h < 22 && V.gone <= 0; else if (m.do === 'guard') on = on && h > 5.8 && h < 22.5; else if (m.do === 'lane') on = on && h > 6.5 && h < 21; else if (m.do === 'off') on = on && V.offT > m.wait && V.offT < 150; else if (m.do === 'kite') on = kite; else on = on && day && !wet;
     if (m.do === 'wait') { ry += w * 0.6; f.gaze = due ? 0 : w * 0.6; f.arm = m.kid && due ? A.wave : 0; } else if (m.do === 'sit' && m.arm === A.read && due) { f.gaze = 0.5; f.sit = 1; m.g.position.y = m.y - 0.02; f.arm = A.lap; } else if (m.do === 'sit') { f.sit = 1; f.arm = m.arm; f.prop = m.prop; m.g.position.y = m.y - 0.02; }
     else if (m.do === 'guard') { const go = E.hs === 'dwell' && E.ht < 5; f.arm = go ? A.wave : due ? A.hold : 0; f.prop = go ? Pp.flag : 0; ry += due ? 0 : w * 0.8; }
-    else if (m.do === 'lane' || m.do === 'off') { const D = V.laneL; let q, out = true; if (m.do === 'off') { q = Math.max(0, (V.offT - m.wait) * m.sp); if (q >= D) on = false; } else { m.u += dt * m.sp; q = m.u % (2 * D); out = q < D; if (!out) q = 2 * D - q; } const t = clamp(q / D, 0, 0.9999) * (V.lane.length - 1), i = Math.floor(t), a = V.lane[i], b = V.lane[Math.min(V.lane.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / l, nz = (b.x - a.x) / l, x = lerp(a.x, b.x, t - i) + nx * m.side, z = lerp(a.z, b.z, t - i) + nz * m.side, br = Math.abs(z - 202) < 2 && Math.abs(x - V.xS(202)) < 2.9 ? 0.28 : 0; m.g.position.set(x, V.at(x, z) - 0.16 + br, z); ry = Math.atan2(-(b.z - a.z), b.x - a.x) + (out ? 0 : Math.PI); f.still = false; }
+    else if (m.do === 'lane' || m.do === 'off') { const D = V.laneL; let q, out = true; if (m.do === 'off') { q = Math.max(0, (V.offT - m.wait) * m.sp); if (q >= D) on = false; } else { m.u += dt * m.sp; q = m.u % (2 * D); out = q < D; if (!out) q = 2 * D - q; } const t = clamp(q / D, 0, 0.9999) * (V.lane.length - 1), i = Math.floor(t), a = V.lane[i], b = V.lane[Math.min(V.lane.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / l, nz = (b.x - a.x) / l, cl = FREIGHT.LV.some(c => c.off && Math.hypot(c.x - m.g.position.x, c.z - m.g.position.z) < 6) || Math.hypot(V.lorry.position.x - m.g.position.x, V.lorry.position.z - m.g.position.z) < 5, sd = m.sd = (m.sd ?? m.side) + clamp((cl ? Math.sign(m.side || 1) * 1.32 : m.side) - (m.sd ?? m.side), -dt * 1.2, dt * 1.2), x = lerp(a.x, b.x, t - i) + nx * sd, z = lerp(a.z, b.z, t - i) + nz * sd, br = Math.abs(z - 202) < 2 && Math.abs(x - V.xS(202)) < 2.9 ? 0.28 : 0; m.g.position.set(x, V.at(x, z) - 0.16 + br, z); ry = Math.atan2(-(b.z - a.z), b.x - a.x) + (out ? 0 : Math.PI); f.still = false; }
     else if (m.do === 'miller') { f.arm = w > 0 ? A.sort : A.hold; f.bend = w > 0 ? 0.3 : 0; ry += w > 0 ? 0 : w; } else if (m.do === 'garden') { f.arm = w > -0.4 ? A.dig : 0; f.prop = m.prop; f.bend = f.arm ? 0.24 : 0; } else if (m.do === 'fish') { f.arm = m.arm; f.prop = m.prop; f.gaze = w * 0.2; }
     else if (m.do === 'watch') { f.gaze = w * 0.5; f.arm = w > 0.5 ? A.point : 0; f.prop = w > 0.5 ? 0 : m.prop || 0; } else if (m.do === 'shepherd') { f.prop = m.prop; f.arm = A.hold; ry += w; } else if (m.do === 'kite') f.arm = A.hold;
     m.g.visible = on; let a = ry - m.g.rotation.y; a -= Math.round(a / 6.28319) * 6.28319; m.g.rotation.y += a * Math.min(1, dt * 6); }
@@ -11072,7 +11280,7 @@ function updateVale(dt) {
 }
 HALT.card = () => { const E = mainTurn[0]; return { ic: '🚉', sub: 'Up on the hill, before the viaduct', status: E.hs === 'dwell' ? `${E.name} is in` : !E.hid && E.hs !== 'done' ? 'Signalled' : nowHour > 6 && nowHour < 22 ? 'Birdsong, and the wind in the wires' : 'Lamps out', rows: { 'Trains today': VALE.trains, 'Trains': 'The express, both ways', 'Height': 'The highest platform on the line' } }; };
 VALE.card = () => ({ ic: '🌉', sub: 'The main line, east of the town', status: mainTurn.some(T => !T.hid && T.cars.some(c => c.x > VALE.A && c.x < VALE.B)) ? 'A train is crossing' : 'Quiet', rows: { 'Arches': 12, 'Built': '1869 to 1872', 'Bricks': 'Two million, from Westfield', 'Under it': 'The Withy Brook and the mill lane' } });
-WMILL.card = () => ({ ic: '🌾', sub: 'On the tidal Withy Brook, flowing out to the sea', status: nowHour > 7 && nowHour < 18 ? 'Grinding on the stream' : 'The wheel is turning over', rows: { 'Wheel': 'Breastshot, eleven feet across', 'River': `Tidal to the coast (${tideText()})`, 'Miller’s lorry': nowHour > 6.5 && nowHour < 19.5 && WARN.lv < 3 ? (VALE.lorrySt || 'On the mill road') : 'Parked for the night', 'Deliveries today': VALE.deliveries || 0, 'Grinds': 'Oats and barley for the hill farms' } });
+WMILL.card = () => ({ ic: '🌾', sub: 'On the tidal Withy Brook, flowing out to the sea', status: FREIGHT.grinding() ? 'Grinding on the stream' : FREIGHT.M.out.length > 11 ? 'Stones lifted, waiting for the lorry' : 'The wheel is turning over', rows: { 'Wheel': 'Breastshot, eleven feet across', 'River': `Tidal to the coast (${tideText()})`, 'Grain in': `${FREIGHT.M.grain} sacks`, 'Flour on the dock': `${FREIGHT.M.out.length} sacks`, 'Going to': FREIGHT.say(FREIGHT.M.out) ? [...new Set(FREIGHT.M.out.map(k => FREIGHT.where(k.to)))].slice(0, 3).join(', ') : 'Nothing waiting', 'Mill lorry': FREIGHT.LV.find(c => c.freight.kind === 'mill').status, 'Farm cart': nowHour > 6.5 && nowHour < 19.5 && WARN.lv < 3 ? (VALE.lorrySt || 'On the mill road') : 'Parked for the night', 'Ground today': `${FREIGHT.M.ground} sacks` } });
 HARE.card = () => ({ ic: '🐇', sub: 'Cut in the chalk above the mill', status: 'Best from the train, going east', rows: { 'Age': 'Nobody agrees', 'Length': 'Forty paces', 'Scoured': 'Every seventh summer, with a fair' } });
 Object.assign(SHOPS, { halt: HALT, viaduct: VALE, withymill: WMILL, hare: HARE }); for (const [q, b, y] of [[HALT, [24, 4, 4], VALE.HV + 1.5], [VALE, [98, 9.5, 5], 4.6], [WMILL, [7, 8, 6], 4], [HARE, [26, 12, 40], 10]]) { const hb = new THREE.Mesh(new THREE.BoxGeometry(...b), new THREE.MeshBasicMaterial({ visible: false })); hb.position.set(q.x, y, q.z); hb.userData = { kind: 'place', ref: q }; scene.add(hb); pickables.push(hb); }
 VALE.q = (() => { let q = 0; while (MAINL.at(q).x < HALT.x) q += 0.25; return q; })();
@@ -11730,10 +11938,10 @@ const PORT_WORLD = (() => {
       L.push(bx(0.24, 2.8, 0.24, x, QY - 1.35, -116.12, '#4a3a2c', 'board'));
     }
     // 4 Tall quayside floodlight stanchions
-    for (const fx of [437.5, 449.5, 461.5, 472.5]) {
-      L.push(cy(0.08, 0.13, 6.8, 8, fx, QY + 3.4, -112.5, '#32373d'), bx(0.7, 0.16, 0.28, fx, QY + 6.75, -112.8, '#26292e'));
-      const fl = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.12, 0.24), new THREE.MeshBasicMaterial({ color: '#fff0c8' })); fl.position.set(fx, QY + 6.66, -112.85); scene.add(fl);
-      HALO.add({ g: null, p: [fx, QY + 6.65, -112.9], c: HC.warm, s: 7.5, k: () => lampF * 0.95 });
+    for (const fx of [437.5, 446.9, 463.4, 472.5]) {
+      L.push(cy(0.08, 0.13, 6.8, 8, fx, QY + 3.4, -110.5, '#32373d'), bx(0.7, 0.16, 0.28, fx, QY + 6.75, -110.8, '#26292e'));
+      const fl = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.12, 0.24), new THREE.MeshBasicMaterial({ color: '#fff0c8' })); fl.position.set(fx, QY + 6.66, -110.85); scene.add(fl);
+      HALO.add({ g: null, p: [fx, QY + 6.65, -110.9], c: HC.warm, s: 7.5, k: () => lampF * 0.95 });
     }
     // Steel crane rails along the deep-water berth
     for (const rz of [-114.9, -111.5]) L.push(bx(34, 0.09, 0.12, 454, QY + 0.14, rz, '#44484d'));
@@ -11786,7 +11994,7 @@ const PORT_WORLD = (() => {
       const yy = ci === 2 ? QY + 3.42 : QY + 1.25;
       L.push(tag('corrug', colorize(new THREE.BoxGeometry(5.6, 2.25, 2.2).rotateY(ry).translate(x, yy, z), contCols[ci])));
     }
-    for (let i = 0; i < 8; i++) L.push(bx(1.05, 0.88, 0.95, 456 + (i % 4) * 1.25, QY + 0.54 + (i > 3 ? 0.88 : 0), -106.8 - (i % 2) * 0.4, i % 2 ? '#b48a56' : '#9c7444', 'board'));
+    for (const [x0, x1, z0, z1] of [[456.3, 461.7, -108.0, -105.0], [456.3, 460.5, -110.0, -108.5]]) for (const [w, d, x, z] of [[x1 - x0, 0.08, (x0 + x1) / 2, z0], [x1 - x0, 0.08, (x0 + x1) / 2, z1], [0.08, z1 - z0, x0, (z0 + z1) / 2], [0.08, z1 - z0, x1, (z0 + z1) / 2]]) L.push(bx(w, 0.02, d, x, QY + 0.14, z, '#e8c25a'));   // painted bays: in from the ship, and out to her
 
     scene.add(mkG(L));
 
@@ -11859,12 +12067,10 @@ const PORT_WORLD = (() => {
     const sling = new THREE.Group(); sling.position.set(0, 3.2, -11.4);
     sling.add(mkG([
       bx(0.24, 0.28, 0.24, 0, 0.92, 0, '#e0b838'), // yellow hook block
-      bx(1.45, 0.92, 1.05, 0, 0, 0, '#ba8c52', 'board'),
-      bx(1.5, 0.08, 1.1, 0, 0.44, 0, '#8c6438'), bx(1.5, 0.08, 1.1, 0, -0.44, 0, '#8c6438'),
-      mkBar(new THREE.Vector3(0, 0.85, 0), new THREE.Vector3(-0.68, 0.44, -0.48), 0.018, '#2b2e32'),
-      mkBar(new THREE.Vector3(0, 0.85, 0), new THREE.Vector3(0.68, 0.44, -0.48), 0.018, '#2b2e32'),
-      mkBar(new THREE.Vector3(0, 0.85, 0), new THREE.Vector3(-0.68, 0.44, 0.48), 0.018, '#2b2e32'),
-      mkBar(new THREE.Vector3(0, 0.85, 0), new THREE.Vector3(0.68, 0.44, 0.48), 0.018, '#2b2e32'),
+      mkBar(new THREE.Vector3(0, 0.85, 0), new THREE.Vector3(-0.5, -0.24, -0.5), 0.014, '#2b2e32'),
+      mkBar(new THREE.Vector3(0, 0.85, 0), new THREE.Vector3(0.5, -0.24, -0.5), 0.014, '#2b2e32'),
+      mkBar(new THREE.Vector3(0, 0.85, 0), new THREE.Vector3(-0.5, -0.24, 0.5), 0.014, '#2b2e32'),
+      mkBar(new THREE.Vector3(0, 0.85, 0), new THREE.Vector3(0.5, -0.24, 0.5), 0.014, '#2b2e32'),
     ]));
     slew.add(sling);
 
@@ -11904,7 +12110,7 @@ const PORT_WORLD = (() => {
       if (!tank) {
         // two holds with coamings, hatch boards and wedges, winches, and a mast between them with its derricks
         for (const hz of [len * 0.135, -len * 0.07]) { const hl = len * 0.155, hw = beam * 0.6; S.push(bx(hw, 0.62, hl, 0, D + 0.31, hz, '#54606a'), bx(hw + 0.12, 0.07, hl + 0.12, 0, D + 0.6, hz, '#6b7780')); for (let r = 0; r < 7; r++) S.push(bx(hw - 0.06, 0.1, hl / 7 - 0.05, 0, D + 0.69, hz - hl / 2 + (r + 0.5) * hl / 7, r % 2 ? '#8a5038' : '#7b4631')); for (const s of [-1, 1]) for (let r = 0; r < 6; r++) S.push(bx(0.05, 0.5, 0.05, s * (hw / 2 + 0.05), D + 0.3, hz - hl / 2 + (r + 0.5) * hl / 6, '#3e474f')); }
-        const kz = len * 0.032; S.push(cy(0.13, 0.2, 6.0, 12, 0, D + 3.0, kz, C.mast), bx(2.2, 0.12, 0.16, 0, D + 5.2, kz, C.mast), bx(1.5, 0.5, 0.9, 0, D + 0.25, kz, '#5b6167')); for (const s of [-1, 1]) { const tip = V(s * 0.9, D + 4.5, kz + s * 4.2), ft = V(s * 0.45, D + 0.9, kz + s * 0.3); S.push(mkBar(ft, tip, 0.075, C.mast), mkBar(V(s * 0.9, D + 5.2, kz), tip, 0.016, K), mkBar(tip, V(s * 0.6, D + 1.0, kz + s * 3.4), 0.014, K), bx(0.12, 0.2, 0.12, s * 0.6, D + 1.0, kz + s * 3.4, '#e0b838')); S.push(colorize(new THREE.CylinderGeometry(0.2, 0.2, 0.7, 12).rotateZ(N / 2).translate(s * 0.5, D + 0.68, kz + s * 0.2), '#3f6b58')); }
+        const kz = len * 0.032; S.push(cy(0.13, 0.2, 6.0, 12, 0, D + 3.0, kz, C.mast), bx(2.2, 0.12, 0.16, 0, D + 5.2, kz, C.mast), bx(1.5, 0.5, 0.9, 0, D + 0.25, kz, '#5b6167')); for (const s of [-1, 1]) { const tip = V(s * 0.9, D + 5.0, kz + s * 1.25), ft = V(s * 0.45, D + 0.9, kz + s * 0.3); S.push(mkBar(ft, tip, 0.075, C.mast), mkBar(V(s * 0.9, D + 5.2, kz), tip, 0.016, K), mkBar(tip, V(s * 0.7, D + 1.0, kz + s * 0.95), 0.014, K), bx(0.12, 0.2, 0.12, s * 0.7, D + 1.0, kz + s * 0.95, '#e0b838')); S.push(colorize(new THREE.CylinderGeometry(0.2, 0.2, 0.7, 12).rotateZ(N / 2).translate(s * 0.5, D + 0.68, kz + s * 0.2), '#3f6b58')); }
       } else {
         // a coastal tanker: a raised walk down the middle over the pipes, tank lids, and the valves amidships where the hose goes on
         const z0 = -len * 0.165, z1 = len * 0.27; S.push(bx(0.9, 0.05, z1 - z0, 0, D + 1.0, (z0 + z1) / 2, '#8f959a')); for (const s of [-1, 1]) railing(S, [[s * 0.42, D + 1.02, z0], [s * 0.42, D + 1.02, z1]], 0.5, '#e9e4d8'); for (let z = z0 + 0.4; z < z1; z += 2.1) S.push(bx(0.07, 1.0, 0.07, -0.38, D + 0.5, z, '#6b7278'), bx(0.07, 1.0, 0.07, 0.38, D + 0.5, z, '#6b7278')); for (const [x, r, c] of [[-0.72, 0.1, '#b9392f'], [0.72, 0.1, '#b9392f'], [-1.02, 0.07, '#d8a638'], [1.02, 0.07, '#7e868c']]) S.push(colorize(new THREE.CylinderGeometry(r, r, z1 - z0 - 0.6, 10).rotateX(N / 2).translate(x, D + 0.24, (z0 + z1) / 2), c)); for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const z = lerp(z0 + 1.6, z1 - 1.6, i / 3), x = s * beam * 0.325; S.push(cy(0.36, 0.36, 0.42, 18, x, D + 0.21, z, '#9aa2a6'), cy(0.42, 0.42, 0.06, 18, x, D + 0.45, z, '#6b7278'), cy(0.03, 0.03, 0.4, 6, x, D + 0.7, z, K), colorize(new THREE.TorusGeometry(0.16, 0.022, 6, 16).rotateX(N / 2).translate(x, D + 0.9, z), '#b9392f')); }
@@ -11957,55 +12163,17 @@ const PORT_WORLD = (() => {
       for (const [x, z] of [[446.6, -110.4], [464.4, -110.3]]) { L.push(bx(1.2, 0.1, 1.0, x, QY + 0.16, z, '#a98458')); for (let i = 0; i < 8; i++) L.push(colorize(new THREE.CapsuleGeometry(0.17, 0.3, 4, 8).rotateZ(N / 2).scale(1, 0.7, 1).translate(x - 0.27 + (i % 2) * 0.54, QY + 0.32 + Math.floor(i / 4) * 0.22, z - 0.22 + Math.floor(i % 4 / 2) * 0.44), i % 3 ? '#cbb68c' : '#bfa877')); }
       for (const x of [439.2, 459.6, 470.4]) { L.push(cy(0.04, 0.05, 1.3, 8, x, QY + 0.75, -114.3, '#f4f1ea'), bx(0.5, 0.55, 0.06, x, QY + 1.2, -114.3, '#f4f1ea'), colorize(new THREE.TorusGeometry(0.19, 0.055, 8, 18).translate(x, QY + 1.2, -114.36), '#e4572e')); } for (const x of [441.4, 455, 467.4]) for (let i = 0; i < 3; i++) L.push(colorize(new THREE.TorusGeometry(0.34 - i * 0.04, 0.05, 6, 18).rotateX(N / 2).translate(x, QY + 0.16 + i * 0.08, -113.9), '#c2a676')); for (const x of [444, 466]) { for (const e of [-0.2, 0.2]) L.push(bx(0.05, 2.7, 0.05, x + e, QY - 1.2, -116.1, '#6b7278')); for (let y = 0; y < 10; y++) L.push(bx(0.4, 0.035, 0.05, x, QY - 0.05 - y * 0.26, -116.12, '#6b7278')); }
       scene.add(mkG(L)); }
-    const dockers = [[450.2, -113.6, N, '#4d6a86', FOLK.ARMS.point, 0], [461.2, -112.0, 2.6, '#7b4a2f', FOLK.ARMS.hold, FOLK.PROPS.box], [445.2, -112.4, 3.4, '#3f6b4a', 0, 0], [457.2, -111.4, 1.2, '#8a3a2f', FOLK.ARMS.hold, FOLK.PROPS.book]].map(([x, z, ry, top, arm, prop], i) => { const m = FOLK.obj('day', { top, s: 0.98, seed: 8900 + i * 19, skin: SKIN[(i * 2 + 1) % SKIN.length], fix: { fOver: FOLK.OVER.vis, over: '#f0d020', fHat: FOLK.HATS.hard, hat: i === 3 ? '#f4f1ea' : '#e8c25a', legs: '#2f3b4a' } }); m.position.set(x, QY + 0.13, z); m.rotation.y = -N / 2 + ry; scene.add(m); FOLK.on(m).arm = arm; FOLK.on(m).prop = prop; return m; });
+    const dockers = [[454.4, -114.3, N, '#4d6a86', FOLK.ARMS.point, 0], [462.6, -109.2, 2.6, '#7b4a2f', FOLK.ARMS.hold, FOLK.PROPS.box], [442.6, -113.0, 3.4, '#3f6b4a', 0, 0], [455.7, -110.4, 1.2, '#8a3a2f', FOLK.ARMS.hold, FOLK.PROPS.book]].map(([x, z, ry, top, arm, prop], i) => { const m = FOLK.obj('day', { top, s: 0.98, seed: 8900 + i * 19, skin: SKIN[(i * 2 + 1) % SKIN.length], fix: { fOver: FOLK.OVER.vis, over: '#f0d020', fHat: FOLK.HATS.hard, hat: i === 3 ? '#f4f1ea' : '#e8c25a', legs: '#2f3b4a' } }); m.position.set(x, QY + 0.13, z); m.rotation.y = -N / 2 + ry; scene.add(m); FOLK.on(m).arm = arm; FOLK.on(m).prop = prop; return m; });
 
-    // --- Two Animated Port Freight Lorries shuttling cargo between Eastgate Warehouse, Coastal Road & Heliport/Withy Mill ---
-    const makeTruck = (cabCol, bedCol, canvas) => {
-      const g = new THREE.Group(), T = [];
-      T.push(bx(1.55, 0.24, 4.6, 0, 0.54, 0, '#23262b')); // steel chassis
-      T.push(bx(1.52, 1.15, 1.35, 0, 1.22, 1.55, cabCol), bx(1.58, 0.12, 1.42, 0, 1.84, 1.55, '#ede7d6')); // cab + roof
-      T.push(bx(1.40, 0.48, 0.08, 0, 1.38, 2.24, '#8db4c8')); // windscreen
-      if (canvas) {
-        T.push(bx(1.62, 1.35, 3.0, 0, 1.34, -0.72, bedCol, 'board'));
-        T.push(colorize(new THREE.CylinderGeometry(0.81, 0.81, 3.0, 10, 1, false, 0, N).rotateZ(N / 2).rotateY(N / 2).scale(1, 0.35, 1).translate(0, 2.0, -0.72), '#dfd6bf'));
-      } else {
-        T.push(bx(1.62, 0.48, 3.0, 0, 0.9, -0.72, '#6b4e34', 'board'));
-        for (let i = 0; i < 6; i++) T.push(bx(0.68, 0.56, 0.85, (i % 2 ? 0.36 : -0.36), 1.42, -1.65 + Math.floor(i / 2) * 0.92, i % 2 ? '#c49658' : '#a87d44', 'board'));
-      }
-      for (const sx of [-0.78, 0.78]) for (const sz of [-1.55, -0.65, 1.45]) T.push(colorize(new THREE.CylinderGeometry(0.32, 0.32, 0.2, 12).rotateZ(N / 2).translate(sx, 0.34, sz), '#1a1c1f'));
-      g.add(mkG(T));
-      const hlM = new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffe099', emissiveIntensity: 0 });
-      const tlM = new THREE.MeshStandardMaterial({ color: '#a82222', emissive: '#ff2b24', emissiveIntensity: 0 });
-      for (const sx of [-0.54, 0.54]) {
-        const hl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), hlM); hl.position.set(sx, 0.82, 2.26); g.add(hl);
-        const tl = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 5), tlM); tl.position.set(sx, 0.68, -2.30); g.add(tl);
-      }
-      scene.add(g);
-      return { g, hlM, tlM };
-    };
-    const truck1 = makeTruck('#2c527a', '#3a6650', true);
-    const truck2 = makeTruck('#9c3b2c', '#7a5a3a', false);
-    // Smooth port-to-coast freight loop: Warehouse loading bay -> Port Gate -> Coastal Road west to Heliport -> return
-    const truckPathW = new THREE.CatmullRomCurve3([
-      [461, -101.5], [453, -101.5], [453, -86], [453, -76], [420, -79], [396, -82], [358, -76], [338, -56],
-      [358, -76], [396, -82], [420, -79], [453, -76], [453, -86], [453, -101.5], [461, -101.5]
-    ].map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
-    const truckPathE = new THREE.CatmullRomCurve3([
-      [457, -102.5], [453, -100], [453, -86], [453, -76], [492, -77], [504, -74], [509, -62], [513, -24], [516, 24],
-      [513, -24], [509, -62], [504, -74], [492, -77], [453, -76], [453, -86], [453, -100], [457, -102.5]
-    ].map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
-    const portRoadY = (x, z) => z < -85 ? QY + 0.12 : z < -76.5 ? lerp(QY + 0.12, -0.04, smooth01(-85, -76.5, z)) : -0.04;
-    const _tp = new THREE.Vector3(), _tt = new THREE.Vector3();
     let gateOpen = 0;
 
     let portStatus = 'Quiet on the quay';
-    let cargoLoads = 0;
     const PORT = addPlace('port', {
       name: 'Eastgate Deep-Water Port', x: PX, y: QY, z: -104, r: 22, h: 12, dist: 96,
       card: () => ({
         ic: '⚓', sub: 'Deep-water commercial quay, Customs House & travelling gantry crane',
         status: portStatus,
-        rows: { 'Berth': 'Granite deep-water quay · 34 m capacity', 'MV North Sea Trader': SHIPWORD[ship1.phase] || 'At sea', 'MT Fenland Star': SHIPWORD[ship2.phase] || 'At sea', 'Escort': 'Harbour Tug Steadfast', 'Cargo handled': `${cargoLoads} crane lifts today`, 'Road link': 'Connected to Coastal Road & Withy Mill' }
+        rows: { 'Berth': 'Granite deep-water quay · 34 m capacity', 'MV North Sea Trader': SHIPWORD[ship1.phase] || 'At sea', 'MT Fenland Star': SHIPWORD[ship2.phase] || 'At sea', 'Escort': 'Harbour Tug Steadfast', ...FREIGHT.portRows() }
       })
     }, [38, 10, 28]);
 
@@ -12015,7 +12183,6 @@ const PORT_WORLD = (() => {
     const LANE_IN = new THREE.CatmullRomCurve3([[905, -1330], [720, -930], [560, -590], [465, -360], [449, -240], [449, -138]].map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal');
     const LANE_OUT = new THREE.CatmullRomCurve3([[449, -138], [447, -240], [415, -380], [300, -640], [150, -960], [-30, -1330]].map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal');
     for (const c of [LANE_IN, LANE_OUT]) { c.arcLengthDivisions = 600; c.L = c.getLength(); }
-    let craneWire = 2.6;
     const SWX = 449, SWZ = -138, BX = 453, BZ = -120.2, PERIOD = 900, T_IN = 205, T_SW = 240, T_BER = 262, T_OFF = 445, T_CLR = 467, T_SW2 = 502, T_OUT = 702;
     const _sp = new THREE.Vector3(), _st = new THREE.Vector3(), _smM = new THREE.Matrix4(), _smS = new THREE.Vector3(), ez = p => { p = clamp(p, 0, 1); return p * p * (3 - 2 * p); };
     // how far along a lane: steady at sea, and slowing down (or gathering way) over the last part
@@ -12078,39 +12245,14 @@ const PORT_WORLD = (() => {
       { const on = nowHour > 5.8 && nowHour < 20.5 && (camera.position.x - 455) ** 2 + (camera.position.z + 114) ** 2 < 14400; for (const m of dockers) m.visible = on; }
       { const J = job || TUGHOME, w = tug.userData.wk; w.x = J[0]; w.z = J[1]; tug.position.set(J[0], COAST.y + Math.sin(t * 1.4) * 0.07, J[1]); tug.rotation.y = J[2]; }
 
-      // Animate Port Freight Lorries & automatic Port Gatehouse barrier arm
-      let nearGate = false;
-      [[truck1, truckPathW, 130, 0], [truck2, truckPathE, 155, 0.45]].forEach(([tr, path, dur, off]) => {
-        const u = ((t / dur) + off) % 1;
-        // Brief loading dwell at warehouse (u < 0.08 or u > 0.92)
-        const s = u < 0.08 ? 0 : u > 0.92 ? 1 : (u - 0.08) / 0.84;
-        path.getPointAt(clamp(s, 0, 1), _tp);
-        path.getTangentAt(clamp(s, 0.001, 0.999), _tt);
-        const py = portRoadY(_tp.x, _tp.z);
-        tr.g.position.set(_tp.x, py, _tp.z);
-        tr.g.rotation.y = Math.atan2(_tt.x, _tt.z);
-        tr.hlM.emissiveIntensity = lampF * 1.4;
-        tr.tlM.emissiveIntensity = lampF * 1.1;
-        if (Math.hypot(_tp.x - 453, _tp.z + 86) < 9.5) nearGate = true;
-      });
+      // the gatehouse lifts its barrier for whatever is coming
+      const nearGate = cars.some(c => c.freight && c.off && Math.hypot(c.x - 453, c.z + 86) < 8.5);
       gateOpen += ((nearGate ? 1 : 0) - gateOpen) * Math.min(1, dt * 3.5);
       gateArm.rotation.z = gateOpen * 1.25;
 
-      // Working Dockside Gantry Crane slews & hoists cargo whenever a ship is berthed
-      if (dockedShip && dockedShip.kind === 'cargo') {
-        const cyc = (t * 0.12) % 1;
-        const toward = (v, g, rate) => v + clamp(g - v, -rate * dt, rate * dt); crane.position.x = toward(crane.position.x, 453 + Math.sin(t * 0.09) * 5.2, 0.8);
-        const swing = cyc < 0.4 ? smooth01(0, 0.4, cyc) : cyc < 0.55 ? 1 : cyc < 0.9 ? 1 - smooth01(0.55, 0.9, cyc) : 0;
-        slew.rotation.y = toward(slew.rotation.y, lerp(-0.25, 1.35, swing), 0.5);
-        const drop = (cyc > 0.35 && cyc < 0.55) ? Math.sin(((cyc - 0.35) / 0.2) * N) : (cyc > 0.88 || cyc < 0.08) ? 0.65 : 0;
-        const wireLen = craneWire = toward(craneWire, 2.6 + (Math.abs(slew.rotation.y - lerp(-0.25, 1.35, swing)) < 0.1 ? drop : 0) * 4.2, 2.2);
-        cable.scale.set(1, wireLen, 1); cable.position.y = 8.4 - wireLen / 2;
-        sling.position.y = 8.4 - wireLen - 0.45;
-        if (Math.floor(t * 0.12) !== cargoLoads) cargoLoads = Math.floor(t * 0.12);
-        portStatus = `${dockedShip.name} berthed · Gantry crane unloading`;
-      } else {
-        slew.rotation.y += clamp(1.5 - slew.rotation.y, -0.3 * dt, 0.3 * dt); craneWire += clamp(2.6 - craneWire, -2.2 * dt, 2.2 * dt); cable.scale.set(1, craneWire, 1); cable.position.y = 8.4 - craneWire / 2; sling.position.y = 8.4 - craneWire - 0.45;
-      }
+      // the quay crane: a pallet at a time out of the ship and on to the quay, and what the town is sending away back into her
+      FREIGHT.crane({ crane, slew, cable, sling, ship: ship1, left: dockedShip === ship1 ? T_OFF - ((((t + shipT0) % PERIOD) + PERIOD) % PERIOD) : 0 }, dt);
+      if (dockedShip && dockedShip.kind === 'cargo') portStatus = `${dockedShip.name} berthed · ${FREIGHT.craneSays()}`;
       if (dockedShip) { if (dockedShip.kind === 'tanker') portStatus = `${dockedShip.name} berthed · Pumping heating oil ashore`; } else if (approachingShip) {
         portStatus = approachingShip.phase === 'in' ? `${approachingShip.name} inbound from the North Sea` : `${approachingShip.name} berthing · Tug Steadfast alongside`;
       } else {
@@ -15739,7 +15881,7 @@ function renderDetail(force) {
     ic = { bus: '🚌', van: '🚐', taxi: '🚕', car: '🚗', police: '🚓', ambulance: '🚑', fire: '🚒', bin: '🚛', milk: '🥛', flour: '🚚', coal: '🚚', dray: '🐴', mail: '📮' }[r.type]; sub = { car: 'Private car', taxi: 'Black-cab-style taxi', van: 'Delivery van', bus: 'City bus', police: 'Police car · on a call', ambulance: 'Ambulance · on blue lights', fire: 'Fire engine · on a shout', bin: 'Bin lorry · collection round', milk: 'Milk float · dawn round', flour: 'Windmill to bakery', coal: 'Coal merchant · Westgate Coal Yard' }[r.type]; status = r.status;
     const A = cnodes[r.turn ? r.b : r.a], B = cnodes[r.turn ? r.next : r.b], d = dirOf(A, B), road = ENAME.get(A.id * 1000 + B.id) || 'Street';
     if (r.visit) sub = r.type === 'dray' ? 'Shire horse and dray · Ringway Brewery' : r.type === 'mail' ? 'Post boxes, then the station' : 'Station Farm · town deliveries'; if (r.engine) { sub = 'Fire engine · Fire Station'; status = r.status; }
-    if (r.coal) body = rows({ 'Speed': `${kmh(r.v)} km/h`, 'Coal on board': `${Math.round(r.coal.load * 40)} sacks`, 'Going to': COAL.where[r.goal] || 'Town', 'Rounds today': r.coal.n }); else if (r.hop) { const B = r.bus; sub = `Line ${r.rt.no} · ${r.rt.from} to ${r.rt.at}`; body = rows({ 'Next stop': B.L.stops[B.i].name, 'On board': `${B.seats.filter(Boolean).length} of ${B.seats.length}`, 'Trips today': r.rt.trips, 'Runs': r.rt === HOP ? '06:30 to 22:30' : '06:30 to 22:45' }); } else if (r.bus) { const B = r.bus, S = B.L.stops[B.i]; sub = `Line ${B.L.no} · ${B.L.name}`; body = rows({ 'Next stop': S.name, 'On board': `${B.seats.filter(Boolean).length} of ${B.seats.length}`, 'Leaves there': inMin(busDue(S)[0]), 'Running': B.late > 45 ? `${Math.max(1, Math.round(B.late / 60))} min late` : 'On time', 'Carried so far': B.carried }); } else
+    if (r.cart) { sub = 'Hill farms · grain to Withy Mill'; body = rows({ 'On board': VALE.lorry.sacks.visible ? '3 loads of oats and barley' : 'Empty sacks', 'At the mill now': `${FREIGHT.M.grain} sacks waiting`, 'Brought today': `${FREIGHT.M.brought} sacks`, 'Speed': `${kmh(r.v)} km/h` }); } else if (r.freight) { const K = r.freight; sub = K.kind === 'mill' ? 'Withy Mill · stones to shop door' : K.kind === 'port' ? 'Eastgate Port · quay to shop door' : 'Canal carrier · wharf to shop door'; body = rows({ 'On board': FREIGHT.say(K.crates) || 'Nothing yet', 'Going to': FREIGHT.where(r.goal), 'After that': K.plan.slice(1).map(FREIGHT.where).join(', ') || (K.kind === 'mill' ? 'Back to the mill' : K.kind === 'port' ? 'Back to the port' : 'Back to the wharf'), 'Speed': `${kmh(r.v)} km/h`, 'Crates delivered': K.done }); } else if (r.coal) body = rows({ 'Speed': `${kmh(r.v)} km/h`, 'Coal on board': `${Math.round(r.coal.load * 40)} sacks`, 'Going to': COAL.where[r.goal] || 'Town', 'Rounds today': r.coal.n }); else if (r.hop) { const B = r.bus; sub = `Line ${r.rt.no} · ${r.rt.from} to ${r.rt.at}`; body = rows({ 'Next stop': B.L.stops[B.i].name, 'On board': `${B.seats.filter(Boolean).length} of ${B.seats.length}`, 'Trips today': r.rt.trips, 'Runs': r.rt === HOP ? '06:30 to 22:30' : '06:30 to 22:45' }); } else if (r.bus) { const B = r.bus, S = B.L.stops[B.i]; sub = `Line ${B.L.no} · ${B.L.name}`; body = rows({ 'Next stop': S.name, 'On board': `${B.seats.filter(Boolean).length} of ${B.seats.length}`, 'Leaves there': inMin(busDue(S)[0]), 'Running': B.late > 45 ? `${Math.max(1, Math.round(B.late / 60))} min late` : 'On time', 'Carried so far': B.carried }); } else
     body = r.engine ? rows({ 'Road': r.engine.state === 'in' ? 'In the station' : road, 'Speed': `${kmh(r.v)} km/h`, 'Call': r.engine.call ? r.engine.call.text : 'None', 'Calls so far': r.engine.calls }) : r.visit ? rows({ 'Road': road, 'Speed': `${kmh(r.v)} km/h`, 'Carrying': r.type === 'mail' ? (r.goal === 'station' ? 'Letters for the train' : r.goal === 'post' ? 'Mailbags' : 'Letters from the boxes') : r.type === 'dray' ? (r.goal === 'pub' ? 'Four full barrels' : 'Empties') : r.goal === 'grocer' ? 'Vegetables and barley' : r.goal === 'brewery' ? 'Barley' : 'Empty crates', 'Going to': { grocer: SHOPS.grocer.name, brewery: SHOPS.brewery.name, pub: 'The Local', farm: FARM.name, station: 'Central Station', post: 'Post Office' }[r.goal] || (STOPS[r.goal] ? `Post box, ${STOPS[r.goal].road}` : 'Town') }) : r.bins ? (() => { const b = STREETLIFE.binCard(); return rows({ 'Road': road, 'Speed': `${kmh(r.v)} km/h`, 'Round': STREETLIFE.ROUNDS[b.T] || 'Town', 'This week': b.kind, 'Still to do today': `${b.left} bins`, 'Emptied': r.bins.tipped }); })() : r.flour ? rows({ 'Road': r.off ? 'Mill Drove' : road, 'Speed': `${kmh(r.v)} km/h`, 'Carrying': r.load ? `${r.load} sacks of flour` : 'Empty', 'Going to': r.off && !r.off.loaded ? 'The granary' : r.goal === 'bakery' ? MILL.bakery.name : MILL.name }) : rows({ 'Road': road, 'Heading': Math.abs(d.x) > 0.5 ? (d.x > 0 ? 'East' : 'West') : (d.z > 0 ? 'South' : 'North'), 'Speed': `${kmh(r.v)} km/h`, 'Next junction': r.turn ? 'Turning now' : (cnodes[r.b].signal ? `Signals (${sig(r.b, cnodes[r.b].phase[r.a])})` : 'Give way'), 'Driven today': `${(r.dist * UNIT_M / 1000).toFixed(1)} km` });
     r.speedHist = r.speedHist || []; spark = sparkSVG(r.speedHist, Math.max(...r.speedHist, 4));
   } else if (sel.kind === 'train') {
@@ -15752,11 +15894,11 @@ function renderDetail(force) {
     body = rows(o); r.speedHist = r.speedHist || []; spark = sparkSVG(r.speedHist, r.vmax * 1.2);
   } else if (sel.kind === 'boat') {
     ic = '🛶'; sub = `Narrowboat · ${(r.len * UNIT_M * 3.28).toFixed(0)} ft`; status = r.status || 'Cruising';
-    body = rows({ 'Heading': r.dir > 0 ? (r.far ? 'Little Drove, by the river' : 'The winding hole past the colliery') : 'The North Basin', ...(r.coal ? { 'Cargo': r.load > 0.05 ? `Coal, ${Math.round(r.load * 24)} tons` : 'Empty, going back for coal' } : {}), 'Speed': `${(r.v * UNIT_M * 2.237).toFixed(1)} mph`, 'Speed limit': '4 mph', 'Lane': r.dir > 0 ? 'East (keep right)' : 'West (keep right)' });
+    body = rows({ 'Heading': r.dir > 0 ? (r.far ? 'Little Drove, by the river' : 'The winding hole past the colliery') : 'The North Basin', ...(r.coal ? { 'Cargo': r.load > 0.05 ? `Coal, ${Math.round(r.load * 24)} tons` : 'Empty, going back for coal' } : {}), ...(r.freight ? { 'In the hold': FREIGHT.say(r.crates) || 'Empty, going back for more' } : {}), 'Speed': `${(r.v * UNIT_M * 2.237).toFixed(1)} mph`, 'Speed limit': '4 mph', 'Lane': r.dir > 0 ? 'East (keep right)' : 'West (keep right)' });
   } else if (sel.kind === 'venue') {
     const occ = r.seats.filter(s => s.occ >= 0).length, shutW = WARN.shut[VENUES.indexOf(r)], open = nowHour >= r.open[0] && nowHour < r.open[1] && !shutW;
     ic = { cafe: '☕', pub: '🍺', bar: '🍸', restaurant: '🍽️', shop: '🛍️' }[r.type]; sub = r.type[0].toUpperCase() + r.type.slice(1) + ' on the plaza'; status = shutW ? 'Shut up for the weather warning' : open ? `Open until ${pad(r.open[1] % 24)}:00` : `Closed · opens ${pad(r.open[0])}:00`;
-    body = rows({ 'Seated now': `${occ} / ${r.seats.length}`, 'Served today': r.served, 'Hours': `${pad(r.open[0])}:00–${pad(r.open[1] % 24)}:00`, 'Regulars': peds.filter(p => p.venue === r).length });
+    body = rows({ 'Seated now': `${occ} / ${r.seats.length}`, 'Served today': r.served, 'Hours': `${pad(r.open[0])}:00–${pad(r.open[1] % 24)}:00`, 'Regulars': peds.filter(p => p.venue === r).length, ...FREIGHT.shopRows(r) });
   } else if (sel.kind === 'station') {
     const here = trains.find(t => t.state === 'dwell' && t.at === r);
     ic = '🚉'; sub = r === STATIONS[0] ? 'Main station · City Loop' : 'City Loop station'; status = here ? `${here.name} at the platform` : `Next train in ~${stationEta(r)} s`;
@@ -15766,7 +15908,7 @@ function renderDetail(force) {
     body = rows({ 'Clock regulars': NCLOCK, 'Per segment': 5, 'Clocks formed today': stats.clocks, 'Display time': '25 s each minute' });
   }
   else if (sel.kind === 'folk' || sel.kind === 'sail') { const k = r.info(); ic = k.ic; sub = k.sub; status = k.status; body = rows(k.rows); }
-  else if (sel.kind === 'place') { const k = r.card(); ic = k.ic; sub = k.sub; status = k.status; body = rows(k.rows); }
+  else if (sel.kind === 'place') { const k = r.card(); ic = k.ic; sub = k.sub; status = k.status; body = rows({ ...k.rows, ...FREIGHT.shopRows(r) }); }
   else if (sel.kind === 'farm') {
     const jobs = [...new Set(farmMachines.filter(m => m.F).map(m => JOB[m.F.job]))], o = {}; ic = '🚜'; sub = `Arable and livestock · ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][farmMonth]} in the fields`;
     status = farmWorking() ? (jobs[0] || 'Quiet in the fields') : farmWet() ? 'Stopped by the weather' : 'Finished for the day';
@@ -15781,7 +15923,7 @@ function renderDetail(force) {
   } else if (sel.kind === 'bakery') {
     const c = FLOUR.lorries.find(c => c.unloadT > 0), on = FLOUR.lorries.some(c => !c.off && c.goal === 'bakery');
     ic = '🥖'; sub = `Baker's shop · ${r.road}`; status = c ? 'Flour delivery at the door' : r.baking ? 'Baking' : nowHour >= 6 && nowHour < 18 ? 'Open' : 'Closed';
-    body = rows({ 'Flour': `${FLOUR.bakery} sacks`, 'Next delivery': c ? 'Unloading now' : on ? 'On its way' : flourHours() ? 'Loading at the mill' : 'After 05:00', 'Flour from': MILL.name, 'Deliveries so far': FLOUR.trips });
+    body = rows({ 'Flour': `${FLOUR.bakery} sacks`, 'From Withy Mill': `${FREIGHT.SHOP['fr:bakery'] ? FREIGHT.SHOP['fr:bakery'].n : 0} sacks`, 'Next delivery': c ? 'Unloading now' : on ? 'On its way' : flourHours() ? 'Loading at the mill' : 'After 05:00', 'Flour from': MILL.name, 'Deliveries so far': FLOUR.trips });
   }
   const canFollow = ['ped', 'car', 'train', 'boat', 'tractor', 'folk', 'sail'].includes(sel.kind);
   el.innerHTML = `<div class="dh"><div class="ic">${ic}</div><div><div class="tt">${title}</div><div class="st">${sub}</div></div><button class="x" id="dx">✕</button></div><div class="status">${status}</div>${body}${spark}<div class="dact">${canFollow ? `<button id="dfol" class="${following ? 'on' : ''}">${following ? 'Following' : 'Follow'}</button>` : ''}<button id="dfly">Fly to</button>${r.act && r.act() ? `<button id="dact1" class="on">${r.act().label}</button>` : ''}${(q => q ? `<button id="dgo" class="${EXP.openAt(q) ? 'on' : ''}">${EXP.openAt(q) ? q.stair ? 'Climb the stairs' : 'Go inside' : `Opens ${pad(Math.floor(q.open[0]))}:${pad(Math.round(q.open[0] % 1 * 60))}`}</button>` : '')(EXP.roomOf(sel))}${sel.kind === 'station' ? '<button id="dgo" class="on">Walk from here</button>' : ''}${sel.kind === 'place' && walkSpotFor(r) ? '<button id="dwalk" class="on">🚶 Walk here</button>' : ''}${r === WXS ? '<button id="dwx" class="on">Instruments</button>' : ''}${r === NEWSP ? '<button id="dnews" class="on">Read the Chronicle</button>' : ''}${sel.kind === 'car' && r.bus ? '<button id="dtop" class="on">Ride on the top deck</button>' : ''}${['car', 'train', 'boat', 'sail'].includes(sel.kind) ? `<button id="ddrv">${sel.kind === 'train' ? 'Cab view' : sel.kind === 'car' ? "Driver's view" : '⛵ Onboard'}</button>` : ''}</div>`;
@@ -16563,7 +16705,7 @@ window.cityFire = () => fireCall();   // cityFire() rings the fire station bell
 window.cityAudio = { AUD, AMB, spots, hear };
 PIT.people(); PIT.reachFolk(); PIT.villFolk(); VALE.people(); BRICK.people();
 EXPANSION.flushPanes();
-window.cityClock = { CBR, onDeck, underBr, bridgeHold, setPhotoMode, toggleTour: () => setAutoTour(!autoTour), toggleHQ: () => { prefs.hq = !HQ; savePrefs(); location.reload(); }, BRICK, VALE, mainTurn, STREETLIFE, PORTSHIPS, SHED47: window.SHED47, MAINL, HOP4, PITRD, STOPS, YARD, REACH, PIT, BRANCH, trains, LOCK, LOCK2, COAL, COALRD, RIVER, stops: STOPS, WAY, boats, canalSwans, sealIM, fx, WALKW: () => walking, DOGS, SOLID, trekkers, REGULARS, ROUND, AUD, AMB, EXP, audioInit, hear, updateAmbience, synth, FOLK, shoreZ, COAST, HALO, lookBack: (y = 2.7, p = 0) => { if (driving) { driving.lookYaw = y; driving.lookPitch = p; } }, CREW, BRIDE, CAB, cars, AIRF, HELIS, NEWSH, TOURH, newsStory, SHOALS, HOP, HOPRD, CROSS3, WLANE, GALLOP, PDECK, REFL, LAPSE, setLapse, WINTER, dofPass, POND, VILLAGE, CHURCH, FENMILL, BALLOONS, MEADOW, flyBalloon, SEA, NS, ASTRO, STARS, SKYSHOW, meteor, prefs, rainWet: n => { wxAmt.rain = n; }, setBoatView, RESCUE, HELI, PAD, rescueCall, heliJob, floatsNow, seaU, VIEWPOINTS, flyView, allViews, renderer, composer, controls, getTourStops, ISLP, railY, mainTurn, mainEta, fleet, ROOMS: EXP.ROOMS, EXP, busWorld, doorSpots, STATIONS, useAct: EXP.useAct, startWalking, stopWalking, get walking() { return walking; }, WAKE, startDriving, setBusView, MAINL, railFolk, updateMain, WILD, WPARTY, GEESE, DOLPH, rabbits, squirrels, fountains, SUNDEG, PARKPLANT, parkList, lamps, ISLE, ferryFloor, FERRY, ferryFolk, ferryTimes, ferryState, ferryDepth, VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, SONG, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
+window.cityClock = { FREIGHT, PORTRD, WITHYRD, wharfCranes, nearStop, lanePos, carSegs, townFronts, CBR, onDeck, underBr, bridgeHold, setPhotoMode, toggleTour: () => setAutoTour(!autoTour), toggleHQ: () => { prefs.hq = !HQ; savePrefs(); location.reload(); }, BRICK, VALE, mainTurn, STREETLIFE, PORTSHIPS, SHED47: window.SHED47, MAINL, HOP4, PITRD, STOPS, YARD, REACH, PIT, BRANCH, trains, LOCK, LOCK2, COAL, COALRD, RIVER, stops: STOPS, WAY, boats, canalSwans, sealIM, fx, WALKW: () => walking, DOGS, SOLID, trekkers, REGULARS, ROUND, AUD, AMB, EXP, audioInit, hear, updateAmbience, synth, FOLK, shoreZ, COAST, HALO, lookBack: (y = 2.7, p = 0) => { if (driving) { driving.lookYaw = y; driving.lookPitch = p; } }, CREW, BRIDE, CAB, cars, AIRF, HELIS, NEWSH, TOURH, newsStory, SHOALS, HOP, HOPRD, CROSS3, WLANE, GALLOP, PDECK, REFL, LAPSE, setLapse, WINTER, dofPass, POND, VILLAGE, CHURCH, FENMILL, BALLOONS, MEADOW, flyBalloon, SEA, NS, ASTRO, STARS, SKYSHOW, meteor, prefs, rainWet: n => { wxAmt.rain = n; }, setBoatView, RESCUE, HELI, PAD, rescueCall, heliJob, floatsNow, seaU, VIEWPOINTS, flyView, allViews, renderer, composer, controls, getTourStops, ISLP, railY, mainTurn, mainEta, fleet, ROOMS: EXP.ROOMS, EXP, busWorld, doorSpots, STATIONS, useAct: EXP.useAct, startWalking, stopWalking, get walking() { return walking; }, WAKE, startDriving, setBusView, MAINL, railFolk, updateMain, WILD, WPARTY, GEESE, DOLPH, rabbits, squirrels, fountains, SUNDEG, PARKPLANT, parkList, lamps, ISLE, ferryFloor, FERRY, ferryFolk, ferryTimes, ferryState, ferryDepth, VEH, PLANTS, FARM_: FARM, GRASS, mapGrass, buses, busStops, riders, warnTest: { ukAt, readFeed, ukTime }, JOIN, BOXES, cathedral, livestock, sheepdog, VENUES, NEWS, viewWindow, cellPos, facades, indoor, roomData, select, updateIndoors, pace, aoPass, sun, engine, EVENTS, crowd, SHOPS, STOPS, TRADE, visits, kids, FARM, farmMachines, farmhands, MILL, FLOUR, windMill, CROSS, CROSS2, DROVE, FARMRD, LANE, ALLOT, diggers, trekkers, SEA, COAST, RIVER, ROCKS, poolers, SIDE: [bathers, strollers, fleet], LIGHT, FLASH, get sel() { return sel; }, CR, FB, MARK, tour: { stops: getTourStops, set: setAutoTour, get at() { return tourStop && tourStop.id; } }, goers: [filmgoers, anglers], ducks, POND, WARN, CRICKET, WXS, FSHOP, weather, peds, cars, trains, boats, SONG, stats, select, STATIONS, pathA, cnodes, blocks, pnodes, pedges, scene, camera, controls }; // handy for poking around in devtools
 </script>
 </body>
 </html>
