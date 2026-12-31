@@ -1,6 +1,6 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 157. There was no 2.1 in the App Store.
+Everything added since 2.0 (Build 103). Builds 104 to 158. There was no 2.1 in the App Store.
 
 ## For the App Store ("What's New in This Version")
 
@@ -178,3 +178,9 @@ The city has grown out into the country.
 - One wind for everything. Fixed: Drove Fen Mill turned its sails the wrong way in an easterly or westerly wind. It now faces the wind, as the windmill does, and the flags stream away from it
 - The weathervanes on the barn, the station and the school turn with the wind, rain and snow slant whichever way it blows, and the boats use the same wind as everything else when the weather is chosen by hand
 - The last flags that were painted boards are cloth: the pier, the island, the ferry, the yachts, the crazy golf and the Miners' Institute
+
+## Build 158
+- The people you ride with are the city's own: on the buses, in a taxi, beside a driver and behind you in the helicopter they have faces, look about, read and use the phone. On a bus they are whoever really got on
+- New figures for the ferry's skipper and the drayman, and a proper Shire horse for the dray and the plough team
+- Washing blows across its line the way the wind goes, and the mill cottage takes its washing in for the night and the rain
+- For us: `tools/audit.py` looks through every shape in the finished city for stiff flags and faces with no eyes
