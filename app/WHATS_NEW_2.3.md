@@ -19,9 +19,13 @@ In progress, on the branch `v2.3`. Nothing here is in 2.2.
 - Her card counts the times she has been turned
 
 ## Build 162: a livelier sea
-- **Real chop.** A small patch of sea is worked out from a wave spectrum on the graphics card every frame and laid over the swell. Rough water is irregular instead of running in long furrows, and the waves travel with the real wind
+- **Real chop.** A small patch of sea is worked out from a wave spectrum on the graphics card every frame and laid over the swell. Rough water is irregular instead of running in long furrows, and the fine waves travel with the real wind
 - **Foam where waves break.** White water starts where the surface folds over, gathers on the crests, and fades
 - **Sets of waves.** The swell now rises and falls in groups. Boats, the ferry and wakes ride the same swell as before
 - **Phones** get a smaller patch, worked out every other frame. It stops whenever the sea is out of sight
-- **Settings, Sea: New or Classic.** Classic is exactly the sea of Build 161. The change is live and is remembered
+- **Settings, Sea style: New or Classic.** Classic is exactly the sea of Build 161. The change is live and is remembered
 - After [Abyssal](https://github.com/squall01337/abyssal-ocean) by squall01337 (MIT licence in `vendor/abyssal-ocean`), credited in Settings
+
+## Build 163: small fixes to the new sea
+- The fine waves follow the live wind, while the swell follows the wave forecast, so the two can cross as they do at sea
+- Choosing New or Classic no longer disturbs the calm, choppy and storm choice, or the other way round
