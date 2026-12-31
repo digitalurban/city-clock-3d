@@ -1,6 +1,6 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 153. There was no 2.1 in the App Store.
+Everything added since 2.0 (Build 103). Builds 104 to 154. There was no 2.1 in the App Store.
 
 ## For the App Store ("What's New in This Version")
 
@@ -20,6 +20,7 @@ The city has grown out into the country.
 • A public library with a reading room you can walk into
 • Smoke and steam follow your weather. On a still day they go straight up
 • The Spotter’s Almanac: 18 stamps to collect, a daily lost item to find, and your own photo on the front page of the Chronicle
+• Flags and windsocks move like real cloth in your real wind, and people cycle to work
 • People indoors now talk with their hands, sip their tea and look up when you come near
 • New places to walk into: two pubs, a mill, a signal box and more
 • All the new landmarks are in Explore
@@ -158,3 +159,10 @@ The city has grown out into the country.
 - Fixed: the clay track from the brickworks cut across the canal at the bend
 - The fen drain now runs under Drove Road in a brick culvert, from where the field ditches meet, instead of stopping in the middle of a field
 - Fixed: engine drivers and firemen reached through the sides of the cab
+
+## Build 154
+- The Iron Duchess has a job. She stops at Westgate Goods, a new bank beside the loop, and porters unload her vans. The railway's own lorry takes what has come to the shops, crate by crate. It is in City stats as By rail
+- Flags and windsocks are real cloth, worked out from the wind where you are: they hang in a calm, stir in a breeze and stream in a gale. Bunting swings in the same gusts
+- Every flag shows the trade of the place that flies it, with new flagstaffs at the brickworks, the colliery, the farm shop, Westgate, the cricket ground and Drove Fen Mill
+- The shops use up stock by the customers they have served, so busy places run low first
+- The people are a Norfolk mix
