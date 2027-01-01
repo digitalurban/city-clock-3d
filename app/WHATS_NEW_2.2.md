@@ -1,6 +1,6 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 168. There was no 2.1 in the App Store. The work done under the name 2.3 (Builds 160 to 165, listed build by build in `WHATS_NEW_2.3.md`) goes out in this version.
+Everything added since 2.0 (Build 103). Builds 104 to 169. There was no 2.1 in the App Store. The work done under the name 2.3 (Builds 160 to 165, listed build by build in `WHATS_NEW_2.3.md`) goes out in this version.
 
 ## For the App Store ("What's New in This Version")
 
@@ -8,6 +8,7 @@ The city has grown out into the country, and now it makes a living.
 
 • A city with an economy: people have homes, jobs and purses, shops have tills, and every penny goes somewhere
 • Every car has a driver with somewhere to be, and the country buses carry villagers on real errands
+• New light: haze that glows around a low sun, shafts of sunlight past the sails and rooftops, and grass and leaves that catch it. Prefer the old look? It’s in City Options
 • A sea that follows the marine forecast for your coast: the height, period and direction of the swell and of the wind waves, with white water when it blows
 • Long Drove: a small colliery and its pit village, with coal boats and pigeon lofts. Its engine, Fenland Pride, runs round her train and is turned at both ends of the line
 • The canal now goes somewhere: working locks, a houseboat community, two boatyards and a way through to the river
