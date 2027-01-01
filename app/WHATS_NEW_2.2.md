@@ -1,6 +1,6 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 167. There was no 2.1 in the App Store. The work done under the name 2.3 (Builds 160 to 165, listed build by build in `WHATS_NEW_2.3.md`) goes out in this version.
+Everything added since 2.0 (Build 103). Builds 104 to 168. There was no 2.1 in the App Store. The work done under the name 2.3 (Builds 160 to 165, listed build by build in `WHATS_NEW_2.3.md`) goes out in this version.
 
 ## For the App Store ("What's New in This Version")
 
