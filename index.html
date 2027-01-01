@@ -7147,8 +7147,8 @@ function updateEnvironment(dt) {
   const nightHemi = (fx.polish ? 0.50 : 0.44) * (1.04 - 0.05 * NS.mk);
   hemi.intensity = lerp(dayHemi * lerp(0.88, 0.72, overF) * (1 - 0.26 * gloomF), nightHemi, n) * (HQ && scene.environment ? lerp(0.62, 0.85, n) : 1) * (1 + 0.45 * (1 - HAND.k)) + flash * 2.2; if (HQ) scene.environmentIntensity = lerp(lerp(0.32, 0.42, overF), 0.24, n);
   if (FILM.on && fx.polish) {   // a stronger, warmer sun when it is low, and less light from everywhere else
-    const g = FILM.g = gold * (1 - n) * (1 - overF) * wxDim; sun.intensity *= 1 + 0.5 * g + 0.06 * (1 - n) * (1 - overF); sun.color.lerp(_c1.set('#ffb063'), g * 0.35);
-    hemi.intensity *= 1 - 0.10 * g - 0.04 * (1 - n) * (1 - overF); hemi.color.lerp(_c1.set('#9db6e6'), g * 0.3);
+    const g = FILM.g = gold * (1 - n) * (1 - overF) * wxDim; sun.intensity *= 1 + 0.55 * g + 0.14 * (1 - n) * (1 - overF); sun.color.lerp(_c1.set('#ffbb78'), g * 0.35);
+    hemi.intensity *= 1 - (HQ ? 0.02 : 0.12) * g - (HQ ? 0.03 : 0.10) * (1 - n) * (1 - overF); hemi.color.lerp(_c1.set('#9db6e6'), g * 0.3);
   } else FILM.g = 0;
   plazaNightGlow.intensity = fx.polish ? lampF * 14 : lampF * 8;
   if (window.__fountainGlows) for (const fm of window.__fountainGlows) fm.opacity = lampF * (fx.polish ? 0.42 : 0.25);
@@ -7169,14 +7169,14 @@ function updateEnvironment(dt) {
   // balanced eye adaptation: bright, clean daylight without muddy shadows or milky blow-out
   if (fx.polish) {
     const lowSun = 1 - clamp((elDeg - 2) / 38, 0, 1);
-    renderer.toneMappingExposure = lerp(lerp(1.14, 1.26, lowSun * lowSun) * lerp(1.06, 1.0, wxDim) * (1 - 0.12 * snowU.value) * (1 - 0.08 * gloomF) * (FILM.on ? 1.05 : 1), 1.15, n);
+    renderer.toneMappingExposure = lerp(lerp(1.14, 1.26, lowSun * lowSun) * lerp(1.06, 1.0, wxDim) * (1 - 0.12 * snowU.value) * (1 - 0.08 * gloomF) * (FILM.on ? 1.03 : 1), 1.15, n);
   }
   // under cloud the shadows go soft and pale; in sun they're crisp
   // shadows stay at full strength: weakening them lit shaded slopes more than slopes facing away from the sun,
   // so roof ends turned darker than anything in shadow. The dimmer sun and brighter sky make overcast soft instead
   sun.shadow.intensity = 1;
   const U = sky.material.uniforms, wm = WB;
-  U.top.value.copy(PAL.skyTop).lerp(FILM.on ? PAL.filmTop : PAL.goldTop, gold * 0.8); _c2.copy(PAL.skyHor).lerp(FILM.on ? _c1.copy(PAL.filmHor).lerp(PAL.goldHor, 0.75 * (1 - smooth01(0, 7, elDeg))) : PAL.goldHor, Math.min(1, gold * 1.25) * (1 - 0.7 * overF));
+  U.top.value.copy(PAL.skyTop).lerp(FILM.on ? PAL.filmTop : PAL.goldTop, gold * 0.8); _c2.copy(PAL.skyHor).lerp(FILM.on ? _c1.copy(PAL.filmHor).lerp(PAL.goldHor, 0.35 + 0.45 * (1 - smooth01(0, 7, elDeg))) : PAL.goldHor, Math.min(1, gold * 1.25) * (1 - 0.7 * overF));
   const wk = { rain: [PAL.rainTop, PAL.rainHor, 0.85], cloudy: [PAL.cloudTop, PAL.cloudHor, 0.85], fog: [PAL.fogSky, PAL.fogSky, 0.92], snow: [PAL.snowTop, PAL.snowHor, 0.8] }[wm];
   if (wk) { U.top.value.lerp(wk[0], wk[2]); _c2.lerp(wk[1], wk[2]); }
   U.top.value.lerp(PAL.nightTop, n); _c2.lerp(PAL.nightHor, n * n * (3 - 2 * n) * (1 - gold * 0.45)); if (flash > 0) { U.top.value.lerp(PAL.flash, flash * 0.6); _c2.lerp(PAL.flash, flash * 0.5); } U.top.value.lerp(_c1.set('#5d6a80'), gloomF * 0.4 * (1 - n)); U.horizon.value.copy(_c2).lerp(_c1.set('#8496b0'), wk ? gloomF * 0.45 * (1 - n) : 0);
@@ -7200,7 +7200,7 @@ function updateEnvironment(dt) {
     window.__treeBackU.wind.value.set((weather.windX || 0.7) * wSpd, (weather.windZ || 0.4) * wSpd, simT * (0.8 + 0.55 * wSpd));
   }
   if (wk) _c2.lerp(_c1.set('#7f90ab'), gloomF * 0.55 * (1 - n)); scene.fog.color.copy(_c2);
-  FILM.back.value.copy(sun.color).multiplyScalar(FILM.on && fx.polish ? (1 - n) * (1 - overF) * (0.15 + 0.5 * gold) : 0); uSkySheen.value.copy(U.horizon.value).lerp(U.top.value, 0.45).multiplyScalar(lerp(0.65, 0.25, n));
+  FILM.back.value.copy(sun.color).multiplyScalar(FILM.on && fx.polish ? (1 - n) * (1 - overF) * (0.12 + 0.32 * gold) : 0); uSkySheen.value.copy(U.horizon.value).lerp(U.top.value, 0.45).multiplyScalar(lerp(0.65, 0.25, n));
   AIR.sun.copy(ld); AIR.hor.copy(_c2); AIR.day = 1 - n; AIR.gold = gold;
   const dist = camera.position.distanceTo(controls.target);
   if (WB === 'fog') { scene.fog.near = dist * 0.35; scene.fog.far = dist * 1.45; } else if (WB === 'rain') { scene.fog.near = dist * 0.9; scene.fog.far = Math.min(dist * 3, 1400); } else { scene.fog.near = Math.min(dist * 1.25, 420); scene.fog.far = clamp(dist * 3, 650, 1150); }
@@ -17076,7 +17076,7 @@ aoPass.updateGtaoMaterial({ radius: 2.2, distanceExponent: 1.4, thickness: 2.5, 
 // (where the pass found no surface) as no occlusion, or those areas turn into pale blotches
 // The same pass lays on the air, since it knows how far away everything is: haze that gathers with distance and low in the streets,
 // warmer towards the sun, and broad patches of lighter and darker ground where the cloud overhead is thinner and thicker.
-aoPass.blendMaterial.fragmentShader = `${HQ ? '#include <packing>\nuniform sampler2D uShM; uniform mat4 uShP; uniform float uVol; uniform vec3 uVolC;' : ''} uniform float uFilm, uRange, uRho, uFSun; uniform vec3 uFAmb; uniform sampler2D tAir; uniform highp sampler2D tFull; uniform float uHasFull; uniform float intensity, uAir, uStart, uLen, uDap, uSunK, uMist, uHiq; uniform vec2 uFog, uDrift; uniform vec3 uHazeC, uSunC, uSunD, uCam; uniform mat4 uInv, uVP; uniform sampler2D tDiffuse, tScene; uniform highp sampler2D tDepth; varying vec2 vUv;
+aoPass.blendMaterial.fragmentShader = `${HQ ? '#include <packing>\nuniform sampler2D uShM; uniform mat4 uShP; uniform float uVol; uniform vec3 uVolC;' : ''} uniform float uFilm, uRange, uRho, uFSun, uClear; uniform vec3 uFAmb; uniform sampler2D tAir; uniform highp sampler2D tFull; uniform float uHasFull; uniform float intensity, uAir, uStart, uLen, uDap, uSunK, uMist, uHiq; uniform vec2 uFog, uDrift; uniform vec3 uHazeC, uSunC, uSunD, uCam; uniform mat4 uInv, uVP; uniform sampler2D tDiffuse, tScene; uniform highp sampler2D tDepth; varying vec2 vUv;
 float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
 void main() {
@@ -17130,14 +17130,14 @@ void main() {
     for (int n = 0; n < 4; n++) { vec2 at = vUv + vec2(n < 2 ? -dt.x : dt.x, n == 0 || n == 3 ? -dt.y : dt.y) * (uHasFull > 0.5 ? 2.0 : 1.0); float zz = uHasFull > 0.5 ? texture2D(tFull, at).x : texture2D(tDepth, at).x; vec4 q = uInv * vec4(vec3(vUv, min(zz, 0.99995)) * 2.0 - 1.0, 1.0); vec3 v = q.xyz / q.w - uCam; float d = length(v); vec3 dir = v / d; if (leaf) d = min(d, ld); else if (zz > 0.99999) { d = 2200.0; sk += 0.25; }
       float H = 22.0, y0 = max(0.0, uCam.y), e0 = exp(-y0 / H), dy = abs(dir.y) < 1e-3 ? 1e-3 : dir.y, rs = min(d, uRange + (y0 > 42.0 && dir.y < 0.0 ? (42.0 - y0) / dir.y : 0.0)), aer = 0.16 * exp(-max(0.0, dir.y) * 9.0) * exp(-y0 * 0.004);
       float t1 = uRho * (H / dy * (e0 - exp(-max(0.0, y0 + dy * d) / H)) + d * aer), tn = min(t1, uRho * (H / dy * (e0 - exp(-max(0.0, y0 + dy * rs) / H)) + rs * aer));
-      float mu = dot(dir, uSunD), ph = (1.0 - 0.4624) / (12.56637 * pow(max(0.02, 1.4624 - 1.36 * mu), 1.5)); vec3 sunL = mix(uSunC, vec3(dot(uSunC, vec3(0.3, 0.6, 0.1))), 0.28) * uFSun * (ph + 0.045); float vis = 0.0, vw = 1e-4, dd = min(d, 500.0) / 500.0;
+      float mu = dot(dir, uSunD), ph = (1.0 - 0.4624) / (12.56637 * pow(max(0.02, 1.4624 - 1.36 * mu), 1.5)); vec3 sunL = mix(uSunC, vec3(dot(uSunC, vec3(0.3, 0.6, 0.1))), 0.36) * uFSun * (ph + 0.012); float vis = 0.0, vw = 1e-4, dd = min(d, 500.0) / 500.0;
       for (int i = 0; i < 2; i++) { vec4 t = texture2D(tAir, vUv + (i == 0 ? -0.5 : 0.5) * px * (n % 2 == 0 ? vec2(1.0) : vec2(1.0, -1.0))); float u = 1.0 / (0.01 + abs(t.g - dd) * 8.0); vis += t.r * u; vw += u; } vis /= vw;
-      float T = exp(-t1), Tn = exp(-tn); hz += uFAmb * (1.0 - T) + sunL * ((1.0 - Tn) * vis * vis * 1.5 + (Tn - T)); kp += T; }
+      float open = smoothstep(uClear * 0.55, uClear * 1.9, d), fwd = smoothstep(0.25, 0.95, mu); t1 *= mix(open * 0.8, 1.0, fwd * mix(0.35, 1.0, open)); tn = min(tn * mix(open * 0.8, 1.0, fwd * mix(0.35, 1.0, open)), t1); float T = exp(-t1), Tn = exp(-tn); hz += uFAmb * (1.0 - T) + sunL * ((1.0 - Tn) * vis * vis * 1.5 + (Tn - T)); kp += T; }
     solid = max(solid, step(0.1, sk)); if (sk > 0.9) a = 1.0; kp *= 0.25; haze = haze * kp + hz * 0.25; keep *= mix(1.0, kp, uFilm);
   }
   gl_FragColor = vec4(haze * solid, mix(1.0, a, intensity * solid) * mix(1.0, keep, solid)); }`;
 if (HQ) Object.assign(aoPass.blendMaterial.uniforms, { uShM: { value: null }, uShP: { value: new THREE.Matrix4() }, uVol: { value: 0 }, uVolC: { value: new THREE.Color() } });
-Object.assign(aoPass.blendMaterial.uniforms, { uFilm: { value: 0 }, uRange: { value: 150 }, uRho: { value: 0 }, uFSun: { value: 0 }, uFAmb: { value: new THREE.Color() }, tAir: { value: null }, tFull: { value: null }, uHasFull: { value: 0 }, tScene: { value: null }, tDepth: { value: aoPass.depthTexture }, uAir: { value: 0 }, uStart: { value: 60 }, uLen: { value: 200 }, uDap: { value: 0 }, uSunK: { value: 0 }, uMist: { value: 0 }, uHiq: { value: HIQ ? 1 : 0 }, uFog: { value: new THREE.Vector2(1e5, 2e5) }, uDrift: { value: new THREE.Vector2() }, uHazeC: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uCam: { value: new THREE.Vector3() }, uInv: { value: new THREE.Matrix4() }, uVP: { value: new THREE.Matrix4() } });
+Object.assign(aoPass.blendMaterial.uniforms, { uFilm: { value: 0 }, uRange: { value: 150 }, uRho: { value: 0 }, uClear: { value: 100 }, uFSun: { value: 0 }, uFAmb: { value: new THREE.Color() }, tAir: { value: null }, tFull: { value: null }, uHasFull: { value: 0 }, tScene: { value: null }, tDepth: { value: aoPass.depthTexture }, uAir: { value: 0 }, uStart: { value: 60 }, uLen: { value: 200 }, uDap: { value: 0 }, uSunK: { value: 0 }, uMist: { value: 0 }, uHiq: { value: HIQ ? 1 : 0 }, uFog: { value: new THREE.Vector2(1e5, 2e5) }, uDrift: { value: new THREE.Vector2() }, uHazeC: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uCam: { value: new THREE.Vector3() }, uInv: { value: new THREE.Matrix4() }, uVP: { value: new THREE.Matrix4() } });
 Object.assign(aoPass.blendMaterial, { blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });   // haze + picture x shade
 aoPass.blendMaterial.needsUpdate = true;
 aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: HIQ ? 6 : 5, rings: 2, samples: HQ ? 12 : HIQ ? 10 : 8 });
@@ -17266,9 +17266,9 @@ const gradePass = new ShaderPass({
       vec3 warmHi = mix(vec3(1.02, 0.995, 0.95), vec3(1.05, 0.98, 0.90), uGold);
       vec3 coolSh = mix(vec3(0.94, 0.98, 1.075), vec3(0.92, 0.96, 1.06), uNight);
       c *= mix(coolSh, warmHi, smoothstep(0.08, 0.75, luma));
-      if (uFilm > 0.001) {   // like film: greens lean to olive in warm light, bright things lose their colour gently, and the deepest shade keeps a little blue
-        float gr = max(0.0, c.g - max(c.r, c.b)), k = uFilm * (0.35 + 0.65 * uGold); c += vec3(0.12, 0.02, -0.06) * gr * k; float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-        c = mix(c, vec3(l), uFilm * (0.05 + 0.34 * smoothstep(0.55, 1.0, l))); c = mix(c, c * c * (3.0 - 2.0 * c), 0.24 * uFilm); c = c * (1.0 - 0.02 * uFilm) + vec3(0.010, 0.013, 0.020) * uFilm;
+      if (uFilm > 0.001) {   // like film: deeper shade, richer colour, warm light against cool shadow, and only the very brightest things lose their colour
+        float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); vec3 q = c * c * (3.0 - 2.0 * c); c = mix(c, q, (uHQ > 0.5 ? 0.08 : 0.34) * uFilm); float m = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        c = max(vec3(0.0), mix(vec3(m), c, 1.0 + uFilm * (0.06 - 0.34 * smoothstep(0.62, 1.0, l)))); c *= mix(vec3(1.0), mix(vec3(0.97, 0.99, 1.045), vec3(1.03, 1.005, 0.975), smoothstep(0.05, 0.55, l)), uFilm * (0.35 + 0.65 * uGold)); c *= 1.0 + 0.05 * uFilm;
       }
       vec2 d = (vUv - 0.5) * vec2(1.25, 1.0);
       c *= 1.0 - dot(d, d) * mix(uVig, uVig * 0.65, uNight);
@@ -17392,7 +17392,7 @@ function updateFx(dt = 1 / 60) {
     U.uHazeC.value.copy(AIR.hor); U.uSunC.value.copy(sun.color).multiplyScalar(1.12); U.uSunK.value = HAND.k * day * (1 - overF) * (0.32 + 0.45 * AIR.gold);
     U.uStart.value = driving || walking ? 30 : D * 1.05; U.uLen.value = Math.max(85, D * 2.1); U.uAir.value = fx.polish ? lerp(lerp(0.16, 0.20, overF) + 0.11 * AIR.gold * (1 - overF) + 0.05 * gloomF, 0.16, n) * (fog ? 0.4 : 1) : 0;
     { const f = FILM.on && fx.polish && day > 0.02 && camera.position.y > -50 ? 1 : 0, clear = 1 - overF, low = 1 - smooth01(0.08, 0.6, AIR.sun.y), wet = WB === 'rain' || fog ? 0.5 : 1; AIRV.on = f > 0 && sun.shadow.map && clear * HAND.k > 0.05; U.uFilm.value = f;
-      U.uRho.value = f * day * wet * lerp(0.0007, 0.0021, low * clear) * (0.9 + 0.3 * AIR.gold * clear) * clamp(110 / D, 0.34, 1); U.uRange.value = clamp(D * 2.2, 70, 210); U.uFSun.value = clear * HAND.k * day * lerp(0.9, HQ ? 2.0 : 2.5, low); U.uFAmb.value.copy(AIR.hor).lerp(_hqW, 0.35).multiplyScalar(lerp(0.62, 0.46, low * clear)); }
+      U.uRho.value = f * day * wet * lerp(0.0007, 0.0021, low * clear) * (0.9 + 0.3 * AIR.gold * clear) * clamp(110 / D, 0.34, 1); U.uClear.value = driving || walking ? 45 : Math.max(50, D); U.uRange.value = clamp(D * 2.2, 70, 210); U.uFSun.value = clear * HAND.k * day * lerp(0.9, HQ ? 1.8 : 2.1, low); U.uFAmb.value.copy(AIR.hor).lerp(_hqW, 0.35).multiplyScalar(lerp(0.62, 0.46, low * clear)); }
     const dawnBell = smooth01(4.6, 6.4, nowHour) * (1 - smooth01(6.9, 9.2, nowHour));
     const duskBell = smooth01(17.2, 19.3, nowHour) * (1 - smooth01(20.2, 22.0, nowHour));
     U.uMist.value = fx.polish && !fog ? Math.max(dawnBell * 0.08, duskBell * 0.06) * (1 - n * 0.5) : 0;

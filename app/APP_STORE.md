@@ -1,6 +1,6 @@
 # App Store listing: City Clock 3D 2.0 (Build 98)
 
-> **Next version: 2.2 (Build 169).** Its What's New text is in `WHATS_NEW_2.2.md`. The rest of this page is the listing as it stands for 2.0.
+> **Next version: 2.2 (Build 170).** Its What's New text is in `WHATS_NEW_2.2.md`. The rest of this page is the listing as it stands for 2.0.
 
 City Clock 3D is a **universal app** (bundle ID `org.digitalurban.cityclock3d`) for **iPhone, iPad and Mac** (universal purchase). The copy below stays within Apple's character limits (locale: English U.K.). Counts are checked by `python3 tools/store-text.py`.
 
