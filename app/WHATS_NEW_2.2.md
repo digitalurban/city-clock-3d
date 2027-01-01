@@ -1,6 +1,6 @@
 # City Clock 3D 2.2: what's new
 
-Everything added since 2.0 (Build 103). Builds 104 to 166. There was no 2.1 in the App Store. The work done under the name 2.3 (Builds 160 to 165, listed build by build in `WHATS_NEW_2.3.md`) goes out in this version.
+Everything added since 2.0 (Build 103). Builds 104 to 167. There was no 2.1 in the App Store. The work done under the name 2.3 (Builds 160 to 165, listed build by build in `WHATS_NEW_2.3.md`) goes out in this version.
 
 ## For the App Store ("What's New in This Version")
 
@@ -85,7 +85,7 @@ The city has grown out into the country, and now it makes a living.
 - The Spotter's Almanac, a notebook with 18 stamps for places seen and things done
 - A lost item hidden in the city each day, to find and return
 - A photograph commission each day. Your picture goes on the front page of the City Chronicle
-- Three things that get built as you go: the bandstand at Long Drove, a new narrowboat at the boatyard, and a boathouse on the estuary
+- Three things that get built as you go: the bandstand at Long Drove, a new narrowboat at the boatyard, and a boathouse on the estuary. The boathouse is weatherboarded and slated, with a skiff inside, a slip into the water and a gangway from the breakwater
 - Places to walk into: The Heron, the Lamp & Lark, Withy Mill, Withy Halt signal box, the harbourmaster's watch house, the bird hide and the library
 
 ### The countryside
